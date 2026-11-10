@@ -9,8 +9,18 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
 import 'package:nauka_jazdy/features/paywall/presentation/paywall_screen.dart';
+import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
+import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
+import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/kategorie.dart';
 import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
 import 'package:nauka_jazdy/main.dart';
@@ -141,6 +151,196 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ListaZnakow), findsNothing);
       expect(find.byType(ZnakiDrogowe), findsOneWidget);
+      expect(navBar, findsOneWidget);
+
+      // 2b. /knowledge/quiz from ZnakiDrogowe button
+      await tester.ensureVisible(find.byKey(const Key('signs_quiz_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('signs_quiz_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignQuizScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignQuizScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2d. /knowledge/intersections from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_intersections_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_intersections_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(IntersectionsGuideScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(IntersectionsGuideScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2e. /knowledge/cheatsheet from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_cheatsheet_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_cheatsheet_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HighwayCodeCheatsheetScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(HighwayCodeCheatsheetScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2f. /knowledge/practical from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_practical_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_practical_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PracticalExamScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(PracticalExamScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2g. /knowledge/lights from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_lights_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_lights_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardLightsScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardLightsScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2h. /knowledge/lessons from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_lessons_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_lessons_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DrivingLessonsTrackerScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(DrivingLessonsTrackerScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2d. /knowledge/intersections from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_intersections_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_intersections_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(IntersectionsGuideScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(IntersectionsGuideScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2e. /knowledge/cheatsheet from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_cheatsheet_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_cheatsheet_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HighwayCodeCheatsheetScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(HighwayCodeCheatsheetScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2f. /knowledge/practical from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_practical_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_practical_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PracticalExamScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(PracticalExamScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2g. /knowledge/lights from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_lights_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_lights_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardLightsScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardLightsScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2h. /knowledge/lessons from ZnakiDrogowe button
+      await tester.ensureVisible(
+          find.byKey(const Key('knowledge_lessons_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('knowledge_lessons_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DrivingLessonsTrackerScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(DrivingLessonsTrackerScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2c. /knowledge/sign/B-36 deep link
+      router.push('/knowledge/sign/B-36');
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignDetailScreen), findsOneWidget);
+      expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignDetailScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2b. /knowledge/quiz from ZnakiDrogowe button
+      await tester.ensureVisible(find.byKey(const Key('signs_quiz_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('signs_quiz_button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignQuizScreen), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignQuizScreen), findsNothing);
+      expect(navBar, findsOneWidget);
+
+      // 2c. /knowledge/sign/B-36 deep link
+      router.push('/knowledge/sign/B-36');
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignDetailScreen), findsOneWidget);
+      expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
+      expect(navBar, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadSignDetailScreen), findsNothing);
       expect(navBar, findsOneWidget);
 
       // 3. /paywall from Profil tab

@@ -7,6 +7,39 @@ enum MediaType {
   none,
 }
 
+/// Element pytania egzaminacyjnego, którego dotyczy nagranie wideo PJM.
+enum PjmClipTarget {
+  question,
+  answerA,
+  answerB,
+  answerC,
+}
+
+/// Pojedynczy klip wideo tłumaczenia na Polski Język Migowy (PJM).
+@immutable
+class PjmClipSpec {
+  final PjmClipTarget target;
+  final String labelKey;
+  final String fileName;
+
+  const PjmClipSpec({
+    required this.target,
+    required this.labelKey,
+    required this.fileName,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PjmClipSpec &&
+          other.target == target &&
+          other.labelKey == labelKey &&
+          other.fileName == fileName;
+
+  @override
+  int get hashCode => Object.hash(target, labelKey, fileName);
+}
+
 /// Niezmienny model pytania egzaminacyjnego wczytywanego z plików CSV.
 @immutable
 class QuestionModel {
@@ -34,8 +67,17 @@ class QuestionModel {
   /// Lista kategorii prawa jazdy z kolumny 8 (np. `['A', 'B', ...]`).
   final List<String> licenseCategories;
 
-  /// Opcjonalna nazwa pliku wideo z tłumaczeniem migowym (PJM) z kolumny 9.
+  /// Opcjonalna nazwa pliku wideo z tłumaczeniem migowym (PJM) treści pytania z kolumny 9.
   final String? pjmQuestionVideo;
+
+  /// Opcjonalna nazwa pliku wideo z tłumaczeniem migowym (PJM) odpowiedzi A z kolumny 10.
+  final String? pjmAnswerAVideo;
+
+  /// Opcjonalna nazwa pliku wideo z tłumaczeniem migowym (PJM) odpowiedzi B z kolumny 11.
+  final String? pjmAnswerBVideo;
+
+  /// Opcjonalna nazwa pliku wideo z tłumaczeniem migowym (PJM) odpowiedzi C z kolumny 12.
+  final String? pjmAnswerCVideo;
 
   /// Wartość punktowa pytania (1, 2 lub 3 pkt; domyślnie 2 w przypadku braku).
   final int points;
@@ -56,6 +98,9 @@ class QuestionModel {
     required this.mediaType,
     required this.licenseCategories,
     this.pjmQuestionVideo,
+    this.pjmAnswerAVideo,
+    this.pjmAnswerBVideo,
+    this.pjmAnswerCVideo,
     this.points = 2,
     required this.thematicCategory,
     required this.explanationPl,
@@ -66,6 +111,11 @@ class QuestionModel {
     String cell(int index) {
       if (index >= row.length || row[index] == null) return '';
       return row[index].toString().trim();
+    }
+
+    String? optionalCell(int index) {
+      final value = cell(index);
+      return value.isEmpty ? null : value;
     }
 
     final int lp = int.tryParse(cell(0)) ?? 0;
@@ -85,8 +135,10 @@ class QuestionModel {
           .where((category) => category.isNotEmpty),
     );
 
-    final String rawPjm = cell(9);
-    final String? pjmQuestionVideo = rawPjm.isEmpty ? null : rawPjm;
+    final String? pjmQuestionVideo = optionalCell(9);
+    final String? pjmAnswerAVideo = optionalCell(10);
+    final String? pjmAnswerBVideo = optionalCell(11);
+    final String? pjmAnswerCVideo = optionalCell(12);
 
     final Map<String, String> questionText = Map<String, String>.unmodifiable({
       'pl': cell(2),
@@ -132,6 +184,9 @@ class QuestionModel {
       mediaType: parsedMedia.type,
       licenseCategories: licenseCategories,
       pjmQuestionVideo: pjmQuestionVideo,
+      pjmAnswerAVideo: pjmAnswerAVideo,
+      pjmAnswerBVideo: pjmAnswerBVideo,
+      pjmAnswerCVideo: pjmAnswerCVideo,
       points: points,
       thematicCategory: cell(26),
       explanationPl: cell(27),
@@ -172,6 +227,28 @@ class QuestionModel {
 
   /// Zwraca `true`, jeśli pytanie jest pytaniem zamkniętym typu Tak/Nie.
   bool get isYesNo => correctAnswer == 'Tak' || correctAnswer == 'Nie';
+
+  /// Lista dostępnych klipów wideo PJM dla tego pytania (kolumny 9–12 pliku CSV).
+  List<PjmClipSpec> get availablePjmClips {
+    final clips = <PjmClipSpec>[];
+    void addIfPresent(PjmClipTarget target, String labelKey, String? raw) {
+      final trimmed = raw?.trim() ?? '';
+      if (trimmed.isNotEmpty) {
+        clips.add(
+          PjmClipSpec(target: target, labelKey: labelKey, fileName: trimmed),
+        );
+      }
+    }
+
+    addIfPresent(PjmClipTarget.question, 'Pytanie', pjmQuestionVideo);
+    addIfPresent(PjmClipTarget.answerA, 'A', pjmAnswerAVideo);
+    addIfPresent(PjmClipTarget.answerB, 'B', pjmAnswerBVideo);
+    addIfPresent(PjmClipTarget.answerC, 'C', pjmAnswerCVideo);
+    return List<PjmClipSpec>.unmodifiable(clips);
+  }
+
+  /// Czy pytanie posiada co najmniej jedno przypisane nagranie wideo PJM w CSV.
+  bool get hasPjmVideo => availablePjmClips.isNotEmpty;
 
   /// Zwraca treść pytania dla [langCode] z bezpiecznym fallbackiem do `'pl'`.
   String getQuestion(String langCode) {
@@ -221,6 +298,10 @@ class QuestionModel {
     List<String>? licenseCategories,
     String? pjmQuestionVideo,
     bool clearPjmQuestionVideo = false,
+    String? pjmAnswerAVideo,
+    String? pjmAnswerBVideo,
+    String? pjmAnswerCVideo,
+    bool clearPjmAnswerVideos = false,
     int? points,
     String? thematicCategory,
     String? explanationPl,
@@ -237,6 +318,15 @@ class QuestionModel {
       pjmQuestionVideo: clearPjmQuestionVideo
           ? null
           : (pjmQuestionVideo ?? this.pjmQuestionVideo),
+      pjmAnswerAVideo: clearPjmAnswerVideos
+          ? null
+          : (pjmAnswerAVideo ?? this.pjmAnswerAVideo),
+      pjmAnswerBVideo: clearPjmAnswerVideos
+          ? null
+          : (pjmAnswerBVideo ?? this.pjmAnswerBVideo),
+      pjmAnswerCVideo: clearPjmAnswerVideos
+          ? null
+          : (pjmAnswerCVideo ?? this.pjmAnswerCVideo),
       points: points ?? this.points,
       thematicCategory: thematicCategory ?? this.thematicCategory,
       explanationPl: explanationPl ?? this.explanationPl,
@@ -256,6 +346,9 @@ class QuestionModel {
         other.mediaType == mediaType &&
         listEquals(other.licenseCategories, licenseCategories) &&
         other.pjmQuestionVideo == pjmQuestionVideo &&
+        other.pjmAnswerAVideo == pjmAnswerAVideo &&
+        other.pjmAnswerBVideo == pjmAnswerBVideo &&
+        other.pjmAnswerCVideo == pjmAnswerCVideo &&
         other.points == points &&
         other.thematicCategory == thematicCategory &&
         other.explanationPl == explanationPl;
@@ -274,6 +367,9 @@ class QuestionModel {
         mediaType,
         Object.hashAll(licenseCategories),
         pjmQuestionVideo,
+        pjmAnswerAVideo,
+        pjmAnswerBVideo,
+        pjmAnswerCVideo,
         points,
         thematicCategory,
         explanationPl,

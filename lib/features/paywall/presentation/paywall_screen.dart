@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Pełnoekranowy ekran subskrypcji PRO (7,99 PLN) prezentowany w trybie modalnym / pełnoekranowym.
 class PaywallScreen extends StatelessWidget {
@@ -90,7 +91,7 @@ class PaywallScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Nauka Jazdy PRO',
+                          T.t('Nauka Jazdy PRO'),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontFamily: 'Inter',
@@ -99,7 +100,9 @@ class PaywallScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Odblokuj pełne przygotowanie do egzaminu państwowego WORD.',
+                          T.t(
+                            'Odblokuj pełne przygotowanie do egzaminu państwowego WORD.',
+                          ),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontFamily: 'Inter',
@@ -117,7 +120,7 @@ class PaywallScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            '7,99 PLN / miesiąc',
+                            T.t('7,99 PLN / miesiąc'),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontFamily: 'Inter',
                               fontWeight: FontWeight.w800,
@@ -154,7 +157,7 @@ class PaywallScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  item.title,
+                                  T.t(item.title),
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontFamily: 'Inter',
                                     fontWeight: FontWeight.w700,
@@ -162,7 +165,7 @@ class PaywallScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  item.subtitle,
+                                  T.t(item.subtitle),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     fontFamily: 'Inter',
                                     color: colorScheme.onSurfaceVariant,
@@ -185,16 +188,18 @@ class PaywallScreen extends StatelessWidget {
                     ),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
-                            'Zakupy w aplikacji (StoreKit) zostaną podłączone przed publikacją w App Store.',
+                            T.t(
+                              'Zakupy w aplikacji (StoreKit) zostaną podłączone przed publikacją w App Store.',
+                            ),
                           ),
                         ),
                       );
                     },
-                    child: const Text(
-                      'Aktywuj PRO za 7,99 PLN',
-                      style: TextStyle(
+                    child: Text(
+                      T.t('Aktywuj PRO za 7,99 PLN'),
+                      style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,

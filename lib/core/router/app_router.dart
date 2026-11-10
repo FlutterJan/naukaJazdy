@@ -4,21 +4,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
+import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
+import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
+import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
+import 'package:nauka_jazdy/features/learning/flashcards_screen.dart';
+import 'package:nauka_jazdy/features/learning/question_screen.dart';
+import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
+import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/paywall/presentation/paywall_screen.dart';
+import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
+import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
+import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
-import 'package:nauka_jazdy/gratulacje.dart';
+import 'package:nauka_jazdy/features/saved/review_center_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/kategorie.dart';
 import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
 import 'package:nauka_jazdy/listyTestow.dart';
-import 'package:nauka_jazdy/question.dart';
 import 'package:nauka_jazdy/testQuestion.dart';
-import 'package:nauka_jazdy/testy.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
-import 'package:nauka_jazdy/zapisanePyt.dart';
 import 'package:nauka_jazdy/znakiDrogowe.dart';
 
 /// Klucz głównego nawigatora (dla tras pełnoekranowych ukrywających dolny pasek nawigacji).
@@ -61,6 +79,12 @@ class TestSimulationRouteArgs {
   final int currentPos;
   final int currentScore;
   final List<Map<String, dynamic>> resultsList;
+  final ExamSimulationMode examMode;
+  final ExamFormat? examFormat;
+  final int? suddenDeathInitialBest;
+  final DateTime? examStartedAt;
+  final ExamSimulationMode examMode;
+  final DateTime? examStartedAt;
 
   const TestSimulationRouteArgs({
     required this.kategoriaPrawaJazdy,
@@ -68,6 +92,12 @@ class TestSimulationRouteArgs {
     this.currentPos = 0,
     this.currentScore = 0,
     this.resultsList = const <Map<String, dynamic>>[],
+    this.examMode = ExamSimulationMode.officialWord,
+    this.examFormat,
+    this.suddenDeathInitialBest,
+    this.examStartedAt,
+    this.examMode = ExamSimulationMode.officialWord,
+    this.examStartedAt,
   });
 }
 
@@ -76,11 +106,35 @@ class TestResultsRouteArgs {
   final int score;
   final int totalQuestions;
   final List<Map<String, dynamic>> results;
+  final Duration? elapsedDuration;
+  final int? kategoriaPrawaJazdy;
+  final ExamSimulationMode? examMode;
+  final ExamFormat examFormat;
+  final int? suddenDeathBestStreak;
+  final bool isNewRecord;
+  final Duration? elapsedDuration;
+  final int? kategoriaPrawaJazdy;
+  final ExamSimulationMode? examMode;
+  final ExamFormat examFormat;
+  final int? suddenDeathBestStreak;
+  final bool isNewRecord;
 
   const TestResultsRouteArgs({
     required this.score,
     required this.totalQuestions,
     required this.results,
+    this.elapsedDuration,
+    this.kategoriaPrawaJazdy,
+    this.examMode,
+    this.examFormat = ExamFormat.fullWord,
+    this.suddenDeathBestStreak,
+    this.isNewRecord = false,
+    this.elapsedDuration,
+    this.kategoriaPrawaJazdy,
+    this.examMode,
+    this.examFormat = ExamFormat.fullWord,
+    this.suddenDeathBestStreak,
+    this.isNewRecord = false,
   });
 }
 
@@ -92,6 +146,15 @@ class SignsCategoryRouteArgs {
   const SignsCategoryRouteArgs({
     this.categoryId,
     this.title,
+  });
+}
+
+@immutable
+class RoadSignQuizRouteArgs {
+  final String? categoryFilter;
+
+  const RoadSignQuizRouteArgs({
+    this.categoryFilter,
   });
 }
 
@@ -241,12 +304,52 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                     ),
                   ),
                   GoRoute(
-                    path: 'congratulations',
+                    path: 'traps',
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => _buildAdaptivePage(
                       state: state,
-                      child: const Koniec(),
+                      child: const ExamTrapsScreen(),
                     ),
+                  ),
+                  GoRoute(
+                    path: 'search',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const QuestionSearchScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'flashcards',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const FlashcardsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'congratulations',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final extra = state.extra;
+                      if (extra is SessionSummaryArgs) {
+                        return _buildAdaptivePage(
+                          state: state,
+                          child: SessionSummaryScreen(
+                            categoryIndex: extra.categoryIndex,
+                            licenseIndex: extra.licenseIndex,
+                            correctCount: extra.correctCount,
+                            totalCount: extra.totalCount,
+                            wrongQuestionIds: extra.wrongQuestionIds,
+                            xpEarned: extra.xpEarned,
+                          ),
+                        );
+                      }
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const SessionSummaryScreen(),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -260,7 +363,7 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                 path: '/exam',
                 pageBuilder: (context, state) => _buildAdaptivePage(
                   state: state,
-                  child: const Testy(),
+                  child: const ExamHubScreen(),
                 ),
                 routes: [
                   GoRoute(
@@ -290,14 +393,86 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             indexTestu: testIndex,
                             currentScore: extra.currentScore,
                             resultsList: extra.resultsList,
+                            examMode: extra.examMode,
+                            examFormat: extra.examFormat,
+                            suddenDeathInitialBest:
+                                extra.suddenDeathInitialBest,
+                            examStartedAt: extra.examStartedAt,
+                            examMode: extra.examMode,
+                            examStartedAt: extra.examStartedAt,
                           ),
                         );
                       }
 
-                      final int licenseIndex = ref
-                          .read(appSettingsProvider)
-                          .licenseCategory
-                          .legacyIndex;
+                      final licenseCategory =
+                          ref.read(appSettingsProvider).licenseCategory;
+                      final int licenseIndex = licenseCategory.legacyIndex;
+                      final selectedExamMode =
+                          ref.read(examSimulationModeProvider);
+
+                      if (testIndex < 0 &&
+                          QuestionRepository.instance.isInitialized) {
+                        final generator = ref.read(wordExamGeneratorProvider);
+                        if (testIndex == -2) {
+                          final sprintSheet = generator.generateSprintExamSync(
+                            category: licenseCategory,
+                          );
+                          return _buildAdaptivePage(
+                            state: state,
+                            child: TestQuestion(
+                              key: ValueKey('exam_sprint_$queryPos'),
+                              kategoriaPrawaJazdy: licenseIndex,
+                              index: sprintSheet.rowIndices,
+                              akutlanyIndexPyt: queryPos,
+                              indexTestu: -2,
+                              currentScore: 0,
+                              examMode: selectedExamMode,
+                              examFormat: ExamFormat.sprint,
+                              examStartedAt: DateTime.now(),
+                            ),
+                          );
+                        }
+                        if (testIndex == -3) {
+                          final sdIndices =
+                              generator.generateSuddenDeathRowIndicesSync(
+                            category: licenseCategory,
+                          );
+                          return _buildAdaptivePage(
+                            state: state,
+                            child: TestQuestion(
+                              key: ValueKey('exam_sudden_death_$queryPos'),
+                              kategoriaPrawaJazdy: licenseIndex,
+                              index: sdIndices,
+                              akutlanyIndexPyt: queryPos,
+                              indexTestu: -3,
+                              currentScore: 0,
+                              examMode: selectedExamMode,
+                              examFormat: ExamFormat.suddenDeath,
+                              examStartedAt: DateTime.now(),
+                            ),
+                          );
+                        }
+                        final randomSheet = generator.generateExamSync(
+                          category: licenseCategory,
+                        );
+                        return _buildAdaptivePage(
+                          state: state,
+                          child: TestQuestion(
+                            key: ValueKey('exam_random_$queryPos'),
+                            kategoriaPrawaJazdy: licenseIndex,
+                            index: randomSheet.rowIndices,
+                            akutlanyIndexPyt: queryPos,
+                            indexTestu: -1,
+                            currentScore: 0,
+                            examMode: selectedExamMode,
+                            examFormat: ExamFormat.fullWord,
+                            examStartedAt: DateTime.now(),
+                            examMode: selectedExamMode,
+                            examStartedAt: DateTime.now(),
+                          ),
+                        );
+                      }
+
                       final List<List<int>> testTable =
                           _testTableForLicenseIndex(licenseIndex);
                       final int safeTestIndex = testTable.isEmpty
@@ -316,6 +491,10 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                           akutlanyIndexPyt: queryPos,
                           indexTestu: safeTestIndex,
                           currentScore: 0,
+                          examMode: selectedExamMode,
+                          examStartedAt: DateTime.now(),
+                          examMode: selectedExamMode,
+                          examStartedAt: DateTime.now(),
                         ),
                       );
                     },
@@ -332,6 +511,18 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             score: extra.score,
                             totalQuestions: extra.totalQuestions,
                             results: extra.results,
+                            elapsedDuration: extra.elapsedDuration,
+                            kategoriaPrawaJazdy: extra.kategoriaPrawaJazdy,
+                            examMode: extra.examMode,
+                            examFormat: extra.examFormat,
+                            suddenDeathBestStreak: extra.suddenDeathBestStreak,
+                            isNewRecord: extra.isNewRecord,
+                            elapsedDuration: extra.elapsedDuration,
+                            kategoriaPrawaJazdy: extra.kategoriaPrawaJazdy,
+                            examMode: extra.examMode,
+                            examFormat: extra.examFormat,
+                            suddenDeathBestStreak: extra.suddenDeathBestStreak,
+                            isNewRecord: extra.isNewRecord,
                           ),
                         );
                       }
@@ -344,6 +535,14 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                         ),
                       );
                     },
+                  ),
+                  GoRoute(
+                    path: 'history',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const ExamHistoryScreen(),
+                    ),
                   ),
                 ],
               ),
@@ -393,6 +592,192 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                           categoryId: resolvedCategoryId,
                           name: resolvedTitle,
                         ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'sign/:signCode',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final rawCode = state.pathParameters['signCode'] ?? '';
+                      final decodedCode = Uri.decodeComponent(rawCode);
+                      final extra = state.extra;
+                      final licenseCode =
+                          ref.read(appSettingsProvider).licenseCategory.code;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: RoadSignDetailScreen(
+                          initialSign: extra is RoadSignModel ? extra : null,
+                          signCode: decodedCode,
+                          preferredLicenseCode: licenseCode,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'quiz',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final extra = state.extra;
+                      final queryCat = state.uri.queryParameters['category'];
+                      final String? categoryFilter =
+                          extra is RoadSignQuizRouteArgs
+                              ? extra.categoryFilter
+                              : queryCat;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: RoadSignQuizScreen(
+                          initialCategoryFilter: categoryFilter,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'intersections',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final int initialCard = int.tryParse(
+                            state.uri.queryParameters['card'] ?? '0',
+                          ) ??
+                          0;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: IntersectionsGuideScreen(
+                          initialCardIndex: initialCard,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'cheatsheet',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const HighwayCodeCheatsheetScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'practical',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const PracticalExamScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'lights',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const DashboardLightsScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'lessons',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const DrivingLessonsTrackerScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'sign/:signCode',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final rawCode = state.pathParameters['signCode'] ?? '';
+                      final decodedCode = Uri.decodeComponent(rawCode);
+                      final extra = state.extra;
+                      final licenseCode =
+                          ref.read(appSettingsProvider).licenseCategory.code;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: RoadSignDetailScreen(
+                          initialSign: extra is RoadSignModel ? extra : null,
+                          signCode: decodedCode,
+                          preferredLicenseCode: licenseCode,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'quiz',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final extra = state.extra;
+                      final queryCat = state.uri.queryParameters['category'];
+                      final String? categoryFilter =
+                          extra is RoadSignQuizRouteArgs
+                              ? extra.categoryFilter
+                              : queryCat;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: RoadSignQuizScreen(
+                          initialCategoryFilter: categoryFilter,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'intersections',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final int initialCard = int.tryParse(
+                            state.uri.queryParameters['card'] ?? '0',
+                          ) ??
+                          0;
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: IntersectionsGuideScreen(
+                          initialCardIndex: initialCard,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'cheatsheet',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const HighwayCodeCheatsheetScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'practical',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const PracticalExamScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'lights',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const DashboardLightsScreen(),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'lessons',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: const DrivingLessonsTrackerScreen(),
                       );
                     },
                   ),
@@ -486,10 +871,10 @@ class _AppShellScaffold extends ConsumerWidget {
         backgroundColor: isDark ? const Color(0xFF161A20) : Colors.white,
         elevation: 8,
         destinations: [
-          const NavigationDestination(
-            icon: Icon(CupertinoIcons.house),
-            selectedIcon: Icon(CupertinoIcons.house_fill),
-            label: 'Start',
+          NavigationDestination(
+            icon: const Icon(CupertinoIcons.house),
+            selectedIcon: const Icon(CupertinoIcons.house_fill),
+            label: T.t('Start'),
           ),
           NavigationDestination(
             icon: const Icon(CupertinoIcons.book),
@@ -501,15 +886,15 @@ class _AppShellScaffold extends ConsumerWidget {
             selectedIcon: const Icon(CupertinoIcons.doc_checkmark_fill),
             label: T.t('Testy'),
           ),
-          const NavigationDestination(
-            icon: Icon(CupertinoIcons.compass),
-            selectedIcon: Icon(CupertinoIcons.compass_fill),
-            label: 'Wiedza',
+          NavigationDestination(
+            icon: const Icon(CupertinoIcons.compass),
+            selectedIcon: const Icon(CupertinoIcons.compass_fill),
+            label: T.t('Wiedza'),
           ),
-          const NavigationDestination(
-            icon: Icon(CupertinoIcons.person),
-            selectedIcon: Icon(CupertinoIcons.person_fill),
-            label: 'Profil',
+          NavigationDestination(
+            icon: const Icon(CupertinoIcons.person),
+            selectedIcon: const Icon(CupertinoIcons.person_fill),
+            label: T.t('Profil'),
           ),
         ],
       ),

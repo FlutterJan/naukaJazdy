@@ -9,6 +9,8 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
+import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
@@ -328,11 +330,17 @@ class _KategorieState extends ConsumerState<Kategorie> {
         final colors = dialogContext.appColors;
         return AlertDialog(
           title: Text(
-            'Resetuj postęp działu',
+            T.t('Resetuj postęp działu'),
             style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
           ),
           content: Text(
-            'Czy chcesz wyzerować postęp w dziale „${item.title}” dla kategorii ${currentLicense.code}?',
+            T.tf(
+              'Czy chcesz wyzerować postęp w dziale „{title}” dla kategorii {code}?',
+              <String, Object?>{
+                'title': item.title,
+                'code': currentLicense.code,
+              },
+            ),
             style:
                 AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
           ),
@@ -348,7 +356,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Resetuj postęp'),
+              child: Text(T.t('Resetuj postęp')),
             ),
           ],
         );
@@ -369,19 +377,23 @@ class _KategorieState extends ConsumerState<Kategorie> {
     _refreshItems();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Zresetowano postęp: ${item.title}'),
+        content: Text(
+          T.tf('Zresetowano postęp: {title}', <String, Object?>{
+            'title': item.title,
+          }),
+        ),
       ),
     );
   }
 
   static String _formatQuestionCount(int count) {
-    if (count == 1) return '1 pytanie';
+    if (count == 1) return T.t('1 pytanie');
     final int mod10 = count % 10;
     final int mod100 = count % 100;
     if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
-      return '$count pytania';
+      return T.tf('{count} pytania', <String, Object?>{'count': count});
     }
-    return '$count pytań';
+    return T.tf('{count} pytań', <String, Object?>{'count': count});
   }
 
   @override
@@ -409,6 +421,10 @@ class _KategorieState extends ConsumerState<Kategorie> {
         ? _buildItems(settings.licenseCategory)
         : _items;
     final filtered = _filteredItems(items);
+    final bool showTrapsBanner =
+        _searchQuery.trim().isEmpty && _selectedFilter == _CategoryFilter.all;
+    final int categoryRowCount =
+        isTablet ? (filtered.length / 2).ceil() : filtered.length;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -429,14 +445,39 @@ class _KategorieState extends ConsumerState<Kategorie> {
               )
             : null,
         title: Text(
-          '${T.t('Nauka')} • Kat. ${settings.licenseCategory.code}',
+          '${T.t('Nauka')} • ${T.tf('Kat. {code}', <String, Object?>{
+            'code': settings.licenseCategory.code,
+          })}',
           style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
         ),
         actions: [
+          IconButton(
+            key: const Key('kategorie_global_search_button'),
+            tooltip: T.t('Szukaj pytania w całej bazie'),
+            icon: const Icon(CupertinoIcons.search),
+            onPressed: () {
+              HapticService.lightImpact();
+              final goRouter = GoRouter.maybeOf(context);
+              if (goRouter != null) {
+                goRouter.push('/learn/search');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const QuestionSearchScreen(),
+                  ),
+                );
+              }
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
-              onPressed: () => context.push('/learn/saved'),
+              onPressed: () {
+                final goRouter = GoRouter.maybeOf(context);
+                if (goRouter != null) {
+                  goRouter.push('/learn/saved');
+                }
+              },
               icon: const Icon(CupertinoIcons.bookmark_fill, size: 17),
               label: Text(T.t('Zapisane pytania')),
             ),
@@ -464,7 +505,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                               });
                             },
                             decoration: InputDecoration(
-                              hintText: 'Szukaj działu tematycznego...',
+                              hintText: T.t('Szukaj działu tematycznego...'),
                               prefixIcon: const Icon(CupertinoIcons.search),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
@@ -509,10 +550,34 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                 16,
                                 28,
                               ),
-                              itemCount: isTablet
-                                  ? (filtered.length / 2).ceil()
-                                  : filtered.length,
-                              itemBuilder: (context, index) {
+                              itemCount:
+                                  categoryRowCount + (showTrapsBanner ? 1 : 0),
+                              itemBuilder: (context, rawIndex) {
+                                if (showTrapsBanner && rawIndex == 0) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: _KategorieExamTrapsBanner(
+                                      licenseCode: settings.licenseCategory.code,
+                                      onTap: () {
+                                        HapticService.lightImpact();
+                                        final goRouter =
+                                            GoRouter.maybeOf(context);
+                                        if (goRouter != null) {
+                                          goRouter.push('/learn/traps');
+                                        } else {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const ExamTrapsScreen(),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  );
+                                }
+                                final int index =
+                                    showTrapsBanner ? rawIndex - 1 : rawIndex;
                                 if (!isTablet) {
                                   final item = filtered[index];
                                   return Padding(
@@ -604,10 +669,15 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filters = [
-      (_CategoryFilter.all, 'Wszystkie ($totalCategoriesCount)'),
-      (_CategoryFilter.inProgress, 'W trakcie'),
-      (_CategoryFilter.unfinished, 'Nieukończone'),
-      (_CategoryFilter.mastered, 'Opanowane (100%)'),
+      (
+        _CategoryFilter.all,
+        T.tf('Wszystkie ({count})', <String, Object?>{
+          'count': totalCategoriesCount,
+        }),
+      ),
+      (_CategoryFilter.inProgress, T.t('W trakcie')),
+      (_CategoryFilter.unfinished, T.t('Nieukończone')),
+      (_CategoryFilter.mastered, T.t('Opanowane (100%)')),
     ];
 
     return Wrap(
@@ -698,7 +768,13 @@ class _ThematicCategoryCard extends StatelessWidget {
                         ),
                         if (item.answeredCount > 0)
                           Text(
-                            '• Poprawne: ${item.correctCount}  Błędne: ${item.wrongCount}',
+                            T.tf(
+                              '• Poprawne: {correct}  Błędne: {wrong}',
+                              <String, Object?>{
+                                'correct': item.correctCount,
+                                'wrong': item.wrongCount,
+                              },
+                            ),
                             style: AppTypography.labelSmall.copyWith(
                               color: colors.textSecondary,
                             ),
@@ -831,7 +907,7 @@ class _EmptyFilterState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Brak działów spełniających kryteria',
+              T.t('Brak działów spełniających kryteria'),
               textAlign: TextAlign.center,
               style: AppTypography.titleMedium.copyWith(
                 color: colors.textPrimary,
@@ -839,7 +915,7 @@ class _EmptyFilterState extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Zmień wyszukiwaną frazę lub wybierz inny filtr.',
+              T.t('Zmień wyszukiwaną frazę lub wybierz inny filtr.'),
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
                 color: colors.textSecondary,
@@ -848,10 +924,85 @@ class _EmptyFilterState extends StatelessWidget {
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: onReset,
-              child: const Text('Wyczyść filtry'),
+              child: Text(T.t('Wyczyść filtry')),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _KategorieExamTrapsBanner extends StatelessWidget {
+  final String licenseCode;
+  final VoidCallback onTap;
+
+  const _KategorieExamTrapsBanner({
+    required this.licenseCode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      key: const Key('kategorie_exam_traps_banner'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      backgroundColor: colors.warningSurface,
+      borderColor: colors.warning.withValues(alpha: 0.45),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: colors.warning.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              size: 24,
+              color: colors.warning,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  T.t('Top 100 Pułapek Egzaminacyjnych WORD'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  T.tf(
+                    'Kat. {code} • Wyselekcjonowane pytania za 3 pkt',
+                    <String, Object?>{'code': licenseCode},
+                  ),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 16,
+            color: colors.warning,
+          ),
+        ],
       ),
     );
   }

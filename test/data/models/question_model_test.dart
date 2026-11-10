@@ -141,6 +141,49 @@ void main() {
       expect(() => model.licenseCategories.add('C'), throwsUnsupportedError);
       expect(() => model.questionText['fr'] = 'x', throwsUnsupportedError);
     });
+
+    test('parses all PJM video columns 9..12 (question + options A, B, C)', () {
+      final row = <dynamic>[
+        '10',
+        '290',
+        'Który sygnał nakazuje zatrzymanie?',
+        'Czerwone',
+        'Zielone',
+        'Żółte',
+        'A',
+        'photo.jpg',
+        'B',
+        'pjm290.wmv',
+        'pjm290a.wmv',
+        'pjm290b.wmv',
+        'pjm290c.wmv',
+        'Which signal requires stopping?',
+        'Red',
+        'Green',
+        'Yellow',
+      ];
+
+      final model = QuestionModel.fromCsvRow(row);
+
+      expect(model.hasPjmVideo, isTrue);
+      expect(model.pjmQuestionVideo, 'pjm290.wmv');
+      expect(model.pjmAnswerAVideo, 'pjm290a.wmv');
+      expect(model.pjmAnswerBVideo, 'pjm290b.wmv');
+      expect(model.pjmAnswerCVideo, 'pjm290c.wmv');
+      expect(
+        model.availablePjmClips.map((c) => c.fileName).toList(),
+        ['pjm290.wmv', 'pjm290a.wmv', 'pjm290b.wmv', 'pjm290c.wmv'],
+      );
+      expect(
+        model.availablePjmClips.map((c) => c.target).toList(),
+        [
+          PjmClipTarget.question,
+          PjmClipTarget.answerA,
+          PjmClipTarget.answerB,
+          PjmClipTarget.answerC,
+        ],
+      );
+    });
   });
 }
 

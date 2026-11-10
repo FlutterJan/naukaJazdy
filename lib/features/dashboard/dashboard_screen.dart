@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/listyTestow.dart';
 import 'package:nauka_jazdy/progresBar.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -90,55 +91,14 @@ List<int> generateRandomWordExamRowIndices(
   List<QuestionModel> licenseQuestions, {
   math.Random? random,
 }) {
-  final rng = random ?? math.Random();
-  final valid = licenseQuestions.where((q) => q.lp > 0).toList();
-  if (valid.isEmpty) return const <int>[];
-
-  final basic = valid.where((q) => q.isYesNo).toList()..shuffle(rng);
-  final specialized = valid.where((q) => !q.isYesNo).toList()..shuffle(rng);
-
-  final selected = <QuestionModel>[];
-  final usedIds = <int>{};
-
-  void takeFromBucket(List<QuestionModel> source, int points, int needed) {
-    int picked = 0;
-    for (final q in source) {
-      if (picked >= needed) break;
-      if (q.points == points && usedIds.add(q.id)) {
-        selected.add(q);
-        picked++;
-      }
-    }
-  }
-
-  void fillDeficit(List<QuestionModel> source, int targetTotal) {
-    for (final q in source) {
-      if (selected.length >= targetTotal) break;
-      if (usedIds.add(q.id)) {
-        selected.add(q);
-      }
-    }
-  }
-
-  // Część podstawowa (20 pytań: 10x3, 6x2, 4x1 = 46 pkt)
-  takeFromBucket(basic, 3, 10);
-  takeFromBucket(basic, 2, 6);
-  takeFromBucket(basic, 1, 4);
-  fillDeficit(basic, 20);
-
-  // Część specjalistyczna (12 pytań: 6x3, 4x2, 2x1 = 28 pkt)
-  takeFromBucket(specialized, 3, 6);
-  takeFromBucket(specialized, 2, 4);
-  takeFromBucket(specialized, 1, 2);
-  fillDeficit(specialized, 32);
-
-  // Awaryjne uzupełnienie do 32 pytań, jeśli pula testowa jest bardzo mała.
-  if (selected.length < 32) {
-    final fallbackPool = List<QuestionModel>.from(valid)..shuffle(rng);
-    fillDeficit(fallbackPool, math.min(32, valid.length));
-  }
-
-  return selected.map((q) => q.lp).toList(growable: false);
+  return WordExamGenerator.instance
+      .generateFromPool(
+        licenseQuestions,
+        category: LicenseCategory.b,
+        filterByCategory: false,
+        random: random,
+      )
+      .rowIndices;
 }
 
 @immutable
@@ -444,18 +404,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _startRandomWordExam(LicenseCategory license) async {
     HapticService.lightImpact();
-    await QuestionRepository.instance.ensureInitialized();
+    final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
+          category: license,
+          random: _random,
+        );
     if (!mounted) return;
 
-    final pool =
-        QuestionRepository.instance.getAllQuestionsForLicense(license.code);
-    final rowIndices = generateRandomWordExamRowIndices(pool, random: _random);
-
+    final rowIndices = sheet.rowIndices;
     if (rowIndices.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Brak dostępnych pytań dla kategorii ${license.code}.',
+            T.tf(
+              'Brak dostępnych pytań dla kategorii {code}.',
+              <String, Object?>{'code': license.code},
+            ),
           ),
         ),
       );
@@ -469,6 +432,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         index: rowIndices,
         currentPos: 0,
         currentScore: 0,
+        examMode: ref.read(examSimulationModeProvider),
+        examStartedAt: DateTime.now(),
+        examMode: ref.read(examSimulationModeProvider),
+        examStartedAt: DateTime.now(),
       ),
     );
   }
@@ -525,11 +492,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       children: [
                         Expanded(
                           child: _BentoTile(
-                            title: 'Nauka działami',
+                            title: T.t('Nauka działami'),
                             icon: CupertinoIcons.book_fill,
                             accentColor: colors.primary,
-                            primaryValue:
-                                '${stats.answeredQuestions} / ${stats.totalQuestions} pytań',
+                            primaryValue: T.tf(
+                              '{answered} / {total} pytań',
+                              <String, Object?>{
+                                'answered': stats.answeredQuestions,
+                                'total': stats.totalQuestions,
+                              },
+                            ),
                             footer: ClipRRect(
                               borderRadius: BorderRadius.circular(999),
                               child: LinearProgressIndicator(
@@ -545,11 +517,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _BentoTile(
-                            title: 'Symulacja Egzaminu',
+                            title: T.t('Symulacja Egzaminu'),
                             icon: CupertinoIcons.doc_checkmark_fill,
                             accentColor: colors.secondary,
-                            primaryValue:
-                                'Zdanych: ${stats.passedTestsCount}/${stats.totalTestsCount}',
+                            primaryValue: T.tf(
+                              'Zdanych: {passed}/{total}',
+                              <String, Object?>{
+                                'passed': stats.passedTestsCount,
+                                'total': stats.totalTestsCount,
+                              },
+                            ),
                             footer: _ExamLastScorePill(
                               lastScore: stats.lastTestScore,
                             ),
@@ -566,14 +543,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       children: [
                         Expanded(
                           child: _BentoTile(
-                            title: 'Powtórka Błędów i Zapisane',
+                            title: T.t('Powtórka Błędów i Zapisane'),
                             icon: CupertinoIcons.bookmark_fill,
                             accentColor: stats.wrongCount > 0
                                 ? colors.error
                                 : colors.warning,
-                            primaryValue: '${stats.wrongCount} do powtórki',
+                            primaryValue: T.tf(
+                              '{count} do powtórki',
+                              <String, Object?>{'count': stats.wrongCount},
+                            ),
                             footer: Text(
-                              'Zapisane: ${stats.favoriteCount}',
+                              T.tf('Zapisane: {count}', <String, Object?>{
+                                'count': stats.favoriteCount,
+                              }),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.labelMedium.copyWith(
@@ -586,12 +568,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _BentoTile(
-                            title: 'Znaki Drogowe i Przepisy',
+                            title: T.t('Znaki Drogowe i Przepisy'),
                             icon: CupertinoIcons.compass_fill,
                             accentColor: colors.success,
-                            primaryValue: 'Katalog offline',
+                            primaryValue: T.t('Katalog offline'),
                             footer: Text(
-                              '10 kategorii znaków',
+                              T.t('10 kategorii znaków'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.labelMedium.copyWith(
@@ -608,6 +590,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   _RandomWordExamCard(
                     licenseCode: settings.licenseCategory.code,
                     onTap: () => _startRandomWordExam(settings.licenseCategory),
+                  ),
+                  const SizedBox(height: 12),
+                  _ExamTrapsEntryCard(
+                    licenseCode: settings.licenseCategory.code,
+                    onTap: () {
+                      HapticService.lightImpact();
+                      context.push('/learn/traps');
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _QuestionSearchEntryCard(
+                    onTap: () {
+                      HapticService.lightImpact();
+                      context.push('/learn/search');
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _FlashcardsEntryCard(
+                    licenseCode: settings.licenseCategory.code,
+                    onTap: () {
+                      HapticService.lightImpact();
+                      context.push('/learn/flashcards');
+                    },
                   ),
                 ],
               ),
@@ -635,7 +640,7 @@ class _DashboardTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final String dayWord = streakDays == 1 ? 'dzień' : 'dni';
+    final String dayWord = streakDays == 1 ? T.t('dzień') : T.t('dni');
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -645,7 +650,7 @@ class _DashboardTopBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Cześć, Kierowco!',
+                T.t('Cześć, Kierowco!'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.headlineMedium.copyWith(
@@ -655,7 +660,7 @@ class _DashboardTopBar extends StatelessWidget {
               const SizedBox(height: 8),
               Semantics(
                 button: true,
-                label: 'Zmień kategorię prawa jazdy i język',
+                label: T.t('Zmień kategorię prawa jazdy i język'),
                 child: InkWell(
                   onTap: onLicenseTap,
                   borderRadius: BorderRadius.circular(999),
@@ -675,7 +680,9 @@ class _DashboardTopBar extends StatelessWidget {
                         const Text('🚗', style: TextStyle(fontSize: 13)),
                         const SizedBox(width: 6),
                         Text(
-                          'Kat. ${licenseCategory.code}',
+                          T.tf('Kat. {code}', <String, Object?>{
+                            'code': licenseCategory.code,
+                          }),
                           style: AppTypography.labelLarge.copyWith(
                             color: colors.textPrimary,
                           ),
@@ -789,22 +796,28 @@ class _HeroReadinessCard extends StatelessWidget {
       final target = DateTime(examDate!.year, examDate!.month, examDate!.day);
       final diff = target.difference(today).inDays;
       if (diff == 0) {
-        return 'Dzisiaj Twój egzamin państwowy WORD — powodzenia!';
+        return T.t('Dzisiaj Twój egzamin państwowy WORD — powodzenia!');
       } else if (diff > 0) {
-        return 'Do egzaminu zostało $diff ${diff == 1 ? 'dzień' : 'dni'}.';
+        return T.tf(
+          'Do egzaminu zostało {days} {unit}.',
+          <String, Object?>{
+            'days': diff,
+            'unit': diff == 1 ? T.t('dzień') : T.t('dni'),
+          },
+        );
       }
     }
 
     if (stats.passChancePercent >= 75) {
-      return 'Wysoka gotowość! Utrwal trudniejsze pytania i powtórki.';
+      return T.t('Wysoka gotowość! Utrwal trudniejsze pytania i powtórki.');
     }
     if (stats.passChancePercent >= 40) {
-      return 'Dobry kierunek — rozwiąż kolejny test próbny WORD.';
+      return T.t('Dobry kierunek — rozwiąż kolejny test próbny WORD.');
     }
     if (stats.answeredQuestions == 0 && stats.completedTestsCount == 0) {
-      return 'Rozpocznij naukę działami i sprawdź się w symulacji WORD.';
+      return T.t('Rozpocznij naukę działami i sprawdź się w symulacji WORD.');
     }
-    return 'Przerabiaj kolejne działy, aby podnieść pewność na egzaminie.';
+    return T.t('Przerabiaj kolejne działy, aby podnieść pewność na egzaminie.');
   }
 
   @override
@@ -829,7 +842,7 @@ class _HeroReadinessCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'GOTOWOŚĆ EGZAMINACYJNA',
+                      T.t('GOTOWOŚĆ EGZAMINACYJNA'),
                       style: AppTypography.labelMedium.copyWith(
                         color: colors.primary,
                         fontWeight: FontWeight.w700,
@@ -837,7 +850,7 @@ class _HeroReadinessCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Szansa na zdanie egzaminu',
+                      T.t('Szansa na zdanie egzaminu'),
                       style: AppTypography.titleLarge.copyWith(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -881,7 +894,9 @@ class _HeroReadinessCard extends StatelessWidget {
             onPressed: onContinueTap,
             icon: const Icon(CupertinoIcons.play_fill, size: 18),
             label: Text(
-              'Kontynuuj naukę (Dział: ${stats.resumeCategoryTitle})',
+              T.tf('Kontynuuj naukę (Dział: {title})', <String, Object?>{
+                'title': stats.resumeCategoryTitle,
+              }),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -981,8 +996,10 @@ class _ExamLastScorePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final String label = lastScore != null
-        ? 'Ostatni: $lastScore / 74 pkt'
-        : 'Ostatni: — / 74 pkt';
+        ? T.tf('Ostatni: {score} / 74 pkt', <String, Object?>{
+            'score': lastScore,
+          })
+        : T.t('Ostatni: — / 74 pkt');
     final Color textColor = lastScore == null
         ? colors.textSecondary
         : (lastScore! >= 68 ? colors.success : colors.error);
@@ -1037,7 +1054,7 @@ class _RandomWordExamCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Losowy Egzamin Państwowy WORD (32 pytania)',
+                  T.t('Losowy Egzamin Państwowy WORD (32 pytania)'),
                   style: AppTypography.titleSmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
@@ -1045,7 +1062,10 @@ class _RandomWordExamCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Kat. $licenseCode • 20 podstawowych + 12 specjalistycznych • Próg 68/74 pkt',
+                  T.tf(
+                    'Kat. {code} • 20 podstawowych + 12 specjalistycznych • Próg 68/74 pkt',
+                    <String, Object?>{'code': licenseCode},
+                  ),
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -1073,22 +1093,234 @@ class _RandomWordExamCard extends StatelessWidget {
   }
 }
 
+class _ExamTrapsEntryCard extends StatelessWidget {
+  final String licenseCode;
+  final VoidCallback onTap;
+
+  const _ExamTrapsEntryCard({
+    required this.licenseCode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      key: const Key('dashboard_exam_traps_card'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(18),
+      borderColor: colors.warning.withValues(alpha: 0.4),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: colors.warningSurface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              size: 24,
+              color: colors.warning,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  T.t('Top 100 Pułapek Egzaminacyjnych WORD'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  T.tf(
+                    'Kat. {code} • Tylko pytania za 3 pkt • Tramwaje, policjant, przeczenia',
+                    <String, Object?>{'code': licenseCode},
+                  ),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: colors.errorSurface,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              T.tf('{points} pkt', const <String, Object?>{'points': 3}),
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.error,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuestionSearchEntryCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _QuestionSearchEntryCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      key: const Key('dashboard_search_questions_card'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              CupertinoIcons.search,
+              size: 22,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  T.t('Wyszukaj pytanie w całej bazie'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  T.t(
+                    'Wpisz numer #ID, treść pytania lub słowo z wyjaśnienia',
+                  ),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: colors.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FlashcardsEntryCard extends StatelessWidget {
+  final String licenseCode;
+  final VoidCallback onTap;
+
+  const _FlashcardsEntryCard({
+    required this.licenseCode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      key: const Key('dashboard_flashcards_card'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(18),
+      borderColor: colors.secondary.withValues(alpha: 0.35),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: colors.secondary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.style_rounded,
+              size: 22,
+              color: colors.secondary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  T.t('Szybkie Fiszki (Swipe Mode)'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  T.tf(
+                    'Kat. {code} • Prędkości, odstępy, wymiary, alkohol, światła',
+                    <String, Object?>{'code': licenseCode},
+                  ),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: colors.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _QuickCategoryLanguageSheet extends ConsumerWidget {
   const _QuickCategoryLanguageSheet();
 
   static String _licenseSubtitle(LicenseCategory category) {
     return switch (category) {
-      LicenseCategory.a => 'Motocykle',
-      LicenseCategory.b => 'Osobowe',
-      LicenseCategory.c => 'Ciężarowe',
-      LicenseCategory.d => 'Autobusy',
-      LicenseCategory.t => 'Ciągniki',
+      LicenseCategory.a => T.t('Motocykle'),
+      LicenseCategory.b => T.t('Osobowe'),
+      LicenseCategory.c => T.t('Ciężarowe'),
+      LicenseCategory.d => T.t('Autobusy'),
+      LicenseCategory.t => T.t('Ciągniki'),
     };
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    T.syncFromLanguage(settings.language);
     final notifier = ref.read(appSettingsProvider.notifier);
     final colors = context.appColors;
 
@@ -1138,7 +1370,9 @@ class _QuickCategoryLanguageSheet extends ConsumerWidget {
                           height: 28,
                           fit: BoxFit.contain,
                         ),
-                        title: 'Kat. ${category.code}',
+                        title: T.tf('Kat. {code}', <String, Object?>{
+                          'code': category.code,
+                        }),
                         subtitle: _licenseSubtitle(category),
                       ),
                   ],
@@ -1177,7 +1411,9 @@ class _QuickCategoryLanguageSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Videos and questions are sourced from the official public database of the Polish Ministry of Infrastructure.',
+                  T.t(
+                    'Videos and questions are sourced from the official public database of the Polish Ministry of Infrastructure.',
+                  ),
                   textAlign: TextAlign.center,
                   style: AppTypography.labelSmall.copyWith(
                     color: colors.textSecondary,

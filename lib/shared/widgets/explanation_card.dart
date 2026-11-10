@@ -16,6 +16,7 @@ class ExamExplanationCard extends StatefulWidget {
   final String correctAnswerLabel;
   final String explanationPl;
   final String languageCode;
+  final String? trapHighlightText;
 
   const ExamExplanationCard({
     super.key,
@@ -25,6 +26,7 @@ class ExamExplanationCard extends StatefulWidget {
     required this.correctAnswerLabel,
     required this.explanationPl,
     required this.languageCode,
+    this.trapHighlightText,
   });
 
   @override
@@ -255,6 +257,14 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
                           height: 1.5,
                         ),
                       ),
+                      if (widget.trapHighlightText != null &&
+                          widget.trapHighlightText!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _TrapHighlightBox(
+                          key: const Key('exam_trap_highlight_box'),
+                          text: widget.trapHighlightText!,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -272,6 +282,7 @@ Future<void> showQuestionHintSheet(
   required String explanationPl,
   required String languageCode,
   required int points,
+  String? trapHighlightText,
 }) {
   HapticService.lightImpact();
   return showModalBottomSheet<void>(
@@ -282,6 +293,7 @@ Future<void> showQuestionHintSheet(
       explanationPl: explanationPl,
       languageCode: languageCode,
       points: points,
+      trapHighlightText: trapHighlightText,
     ),
   );
 }
@@ -290,11 +302,13 @@ class _HintBottomSheetBody extends StatefulWidget {
   final String explanationPl;
   final String languageCode;
   final int points;
+  final String? trapHighlightText;
 
   const _HintBottomSheetBody({
     required this.explanationPl,
     required this.languageCode,
     required this.points,
+    this.trapHighlightText,
   });
 
   @override
@@ -382,7 +396,7 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Podpowiedź',
+                        T.t('Podpowiedź'),
                         style: AppTypography.titleLarge.copyWith(
                           color: colors.textPrimary,
                         ),
@@ -399,7 +413,9 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
                         border: Border.all(color: colors.border),
                       ),
                       child: Text(
-                        '${widget.points} pkt',
+                        T.tf('{points} pkt', <String, Object?>{
+                          'points': widget.points,
+                        }),
                         style: AppTypography.labelMedium.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -417,12 +433,22 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
                   ),
                 Flexible(
                   child: SingleChildScrollView(
-                    child: Text(
-                      text,
-                      style: AppTypography.bodyLarge.copyWith(
-                        color: colors.textPrimary,
-                        height: 1.55,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          text,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: colors.textPrimary,
+                            height: 1.55,
+                          ),
+                        ),
+                        if (widget.trapHighlightText != null &&
+                            widget.trapHighlightText!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _TrapHighlightBox(text: widget.trapHighlightText!),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -435,6 +461,61 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TrapHighlightBox extends StatelessWidget {
+  final String text;
+
+  const _TrapHighlightBox({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.warningSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colors.warning.withValues(alpha: 0.5),
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 17,
+                color: colors.warning,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  T.t('Na czym polega podchwytliwość:'),
+                  style: AppTypography.labelMedium.copyWith(
+                    color: colors.warning,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textPrimary,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

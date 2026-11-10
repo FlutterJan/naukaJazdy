@@ -1,14 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
+import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
+import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:nauka_jazdy/znakiDrogowe.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('RoadSignRepository & RoadSignBadge', () {
-    test('loads all 10 categories offline from assets/road_signs_pl.json', () async {
+  setUp(() {
+    T.aktualnyJezyk = 0;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  group('RoadSignRepository, Search & WORD Insights', () {
+    test('loads all 10 categories offline and resolves signs by code in O(1)',
+        () async {
       final repo = RoadSignRepository.instance;
       await repo.ensureInitialized();
 
@@ -27,7 +44,8 @@ void main() {
 
       for (final category in expectedCategories) {
         final signs = repo.getSignsForCategory(category);
-        expect(signs, isNotEmpty, reason: 'Category $category should not be empty');
+        expect(signs, isNotEmpty,
+            reason: 'Category $category should not be empty');
         for (final sign in signs) {
           expect(sign.code, isNotEmpty);
           expect(sign.namePl, isNotEmpty);
@@ -41,6 +59,9 @@ void main() {
       }
 
       expect(repo.allSigns.length, 359);
+      expect(repo.getSignByCode('b-36')?.namePl, 'Zakaz zatrzymywania się');
+      expect(repo.getSignByCode('A-7')?.namePl, 'Ustąp pierwszeństwa');
+      expect(repo.getSignByCode('D-1')?.namePl, 'Droga z pierwszeństwem');
       expect(
         RoadSignRepository.resolveCategoryId(
           'https://znaki-drogowe.pl/znaki-ostrzegawcze',
@@ -55,7 +76,121 @@ void main() {
       );
     });
 
-    testWidgets('RoadSignBadge renders vector shields for all sign families', (tester) async {
+    test('global search matches sign codes and Polish names without diacritics',
+        () async {
+      final repo = RoadSignRepository.instance;
+      await repo.ensureInitialized();
+
+      final byCode = searchRoadSigns(
+        repo.allSigns,
+        query: 'B-36',
+        languageIndex: 0,
+      );
+      expect(byCode, isNotEmpty);
+      expect(byCode.first.code, 'B-36');
+
+      final byCompactCode = searchRoadSigns(
+        repo.allSigns,
+        query: 'b36',
+        languageIndex: 0,
+      );
+      expect(byCompactCode, isNotEmpty);
+      expect(byCompactCode.first.code, 'B-36');
+
+      final byNameNoDiacritics = searchRoadSigns(
+        repo.allSigns,
+        query: 'ustap pierwszenstwa',
+        languageIndex: 0,
+      );
+      expect(byNameNoDiacritics.any((s) => s.code == 'A-7'), isTrue);
+
+      final byStoppingPhrase = searchRoadSigns(
+        repo.allSigns,
+        query: 'zakaz zatrzymywania',
+        languageIndex: 0,
+      );
+      expect(byStoppingPhrase.first.code, 'B-36');
+    });
+
+    test('finds related exam questions with strict code boundary matching',
+        () async {
+      await RoadSignRepository.instance.ensureInitialized();
+      await QuestionRepository.instance.ensureInitialized();
+      final allQuestions = QuestionRepository.instance.allQuestions;
+
+      final b36Matches = findRelatedExamQuestions(
+        allQuestions,
+        signCode: 'B-36',
+        preferredLicenseCode: 'B',
+      );
+      expect(b36Matches, isNotEmpty);
+      expect(b36Matches.length, greaterThanOrEqualTo(20));
+
+      final d1Matches = findRelatedExamQuestions(
+        allQuestions,
+        signCode: 'D-1',
+        preferredLicenseCode: 'B',
+      );
+      expect(d1Matches, isNotEmpty);
+      // Upewniamy się, że kod `D-1` nie dopasowuje przypadkowo `D-10` bez `D-1`.
+      final d1Regex = RegExp(r'(?<![A-Za-z0-9-])D-1(?![A-Za-z0-9-])',
+          caseSensitive: false);
+      for (final m in d1Matches) {
+        final combined = [
+          ...m.question.questionText.values,
+          ...m.question.answers.values.expand((e) => e),
+          m.question.explanationPl,
+        ].join(' ');
+        expect(d1Regex.hasMatch(combined), isTrue);
+      }
+
+      // Weryfikacja pułapki B-35 vs B-36 na egzamin WORD.
+      final b36Sign = RoadSignRepository.instance.getSignByCode('B-36')!;
+      final b36Insight = getWordInsightForSign(b36Sign);
+      expect(b36Insight.trapHighlight, contains('B-35'));
+      expect(b36Insight.contrastSignCodes, contains('B-35'));
+    });
+
+    test('generateRoadSignQuiz creates 10 unique 4-option quiz questions',
+        () async {
+      final repo = RoadSignRepository.instance;
+      await repo.ensureInitialized();
+
+      final quiz = generateRoadSignQuiz(
+        repo.allSigns,
+        count: 10,
+        random: math.Random(42),
+      );
+      expect(quiz, hasLength(10));
+
+      final seenTargetCodes = <String>{};
+      for (final q in quiz) {
+        expect(seenTargetCodes.add(q.targetSign.code), isTrue);
+        expect(q.options, hasLength(4));
+        expect(q.correctIndex, inInclusiveRange(0, 3));
+        expect(q.options[q.correctIndex].code, q.targetSign.code);
+        expect(
+          q.options.map((o) => o.namePl.toLowerCase()).toSet(),
+          hasLength(4),
+        );
+      }
+
+      final warningOnly = generateRoadSignQuiz(
+        repo.allSigns,
+        count: 5,
+        categoryFilter: 'warning',
+        random: math.Random(7),
+      );
+      expect(warningOnly, hasLength(5));
+      for (final q in warningOnly) {
+        expect(q.targetSign.category, 'warning');
+      }
+    });
+  });
+
+  group('Signs UI Integration (Home, Details, Linked Questions, Quiz)', () {
+    testWidgets('RoadSignBadge renders vector shields for all sign families',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -86,10 +221,15 @@ void main() {
       expect(find.text('G-3'), findsOneWidget);
     });
 
-    testWidgets('ListaZnakow loads signs offline and supports search filtering', (tester) async {
+    testWidgets(
+        'ListaZnakow searches signs and opens RoadSignDetailScreen with WORD rules & linked questions',
+        (tester) async {
+      await QuestionRepository.instance.ensureInitialized();
+
       await tester.pumpWidget(
-        const MaterialApp(
-          home: ListaZnakow(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const ListaZnakow(
             categoryId: 'warning',
             name: 'Znaki ostrzegawcze',
           ),
@@ -104,20 +244,163 @@ void main() {
       await tester.enterText(find.byType(TextField), 'A-7');
       await tester.pumpAndSettle();
 
-      expect(
-        find.descendant(
-          of: find.byType(RoadSignBadge),
-          matching: find.text('A-7'),
-        ),
-        findsOneWidget,
-      );
       expect(find.text('Ustąp pierwszeństwa'), findsOneWidget);
       expect(find.text('A-1'), findsNothing);
 
-      // Otwarcie modalu szczegółów z zasadą na egzamin WORD.
+      // Kliknięcie znaku otwiera pełny ekran szczegółów znaku.
       await tester.tap(find.text('Ustąp pierwszeństwa'));
       await tester.pumpAndSettle();
-      expect(find.text('Zasada na egzamin WORD'), findsOneWidget);
+
+      expect(find.byType(RoadSignDetailScreen), findsOneWidget);
+      expect(find.text('Co dokładnie oznacza na egzaminie WORD?'), findsOneWidget);
+      expect(
+        find.textContaining('Powiązane pytania egzaminacyjne ('),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'ZnakiDrogowe global search finds B-36, navigates to details with B-35 contrast & linked questions',
+        (tester) async {
+      await RoadSignRepository.instance.ensureInitialized();
+      await QuestionRepository.instance.ensureInitialized();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const ZnakiDrogowe(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Widoczny przycisk Quizu oraz wyszukiwarka globalna.
+      expect(find.byKey(const Key('signs_global_search_field')), findsOneWidget);
+      expect(find.text('Quiz ze znaków drogowych'), findsOneWidget);
+
+      // Wyszukiwanie globalne po kodzie `B-36`.
+      await tester.enterText(
+        find.byKey(const Key('signs_global_search_field')),
+        'B-36',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
+      expect(find.text('Znaki zakazu'), findsOneWidget);
+
+      // Przejście do szczegółów znaku B-36.
+      await tester.tap(find.text('Zakaz zatrzymywania się'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RoadSignDetailScreen), findsOneWidget);
+      expect(find.text('Co dokładnie oznacza na egzaminie WORD?'), findsOneWidget);
+      expect(find.textContaining('B-35'), findsWidgets);
+
+      final relatedFinder =
+          find.textContaining('Powiązane pytania egzaminacyjne (');
+      expect(relatedFinder, findsOneWidget);
+      final relatedHeaderText = tester.widget<Text>(relatedFinder).data ?? '';
+      expect(relatedHeaderText, isNot('Powiązane pytania egzaminacyjne (0)'));
+
+      // Kliknięcie kontrastowego znaku B-35 przechodzi do jego ekranu szczegółów.
+      await tester.ensureVisible(find.byKey(const Key('sign_contrast_B-35')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign_contrast_B-35')));
+      await tester.pumpAndSettle();
+      expect(find.text('Zakaz postoju'), findsOneWidget);
+
+      // Wracamy do B-36 i otwieramy pierwsze powiązane pytanie egzaminacyjne.
+      await tester.tap(find.byIcon(Icons.arrow_back_ios));
+      await tester.pumpAndSettle();
+      final b36Related = findRelatedExamQuestions(
+        QuestionRepository.instance.allQuestions,
+        signCode: 'B-36',
+        preferredLicenseCode: 'B',
+      );
+      final targetMatch = b36Related.first;
+      final firstQuestionFinder = find.byKey(
+        Key('sign_related_question_${targetMatch.question.id}'),
+      );
+      await tester.ensureVisible(firstQuestionFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(firstQuestionFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(QuestionPreviewScreen), findsOneWidget);
+      expect(find.text('Pytanie #${targetMatch.question.id}'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(QuestionPreviewScreen),
+          matching: find.byIcon(Icons.arrow_back_ios),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    });
+
+    testWidgets(
+        'Quiz ze znaków drogowych hides sign code until answered, runs timer, handles timeout & shows summary',
+        (tester) async {
+      await RoadSignRepository.instance.ensureInitialized();
+      final deterministicQuiz = generateRoadSignQuiz(
+        RoadSignRepository.instance.allSigns,
+        count: 2,
+        random: math.Random(10),
+      );
+      final q1 = deterministicQuiz[0];
+      final q2 = deterministicQuiz[1];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: RoadSignQuizScreen(
+            initialQuestions: deterministicQuiz,
+            secondsPerQuestion: 3,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quiz ze znaków drogowych'), findsOneWidget);
+      expect(find.text('Pytanie 1 / 2'), findsOneWidget);
+      // Kod znaku jest ukryty na tarczy przed udzieleniem odpowiedzi!
+      expect(find.text(q1.targetSign.code), findsNothing);
+
+      // Odliczanie czasu działa: 3 s -> 2 s.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('2 s'), findsOneWidget);
+
+      // Klikamy poprawną odpowiedź.
+      await tester.tap(find.byKey(Key('sign_quiz_option_${q1.correctIndex}')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(q1.targetSign.code), findsWidgets);
+      expect(find.textContaining('Dobrze! Znak ${q1.targetSign.code}'),
+          findsOneWidget);
+      expect(find.text('Wynik: 1'), findsOneWidget);
+
+      // Przejście do pytania 2/2.
+      await tester.ensureVisible(find.byKey(const Key('sign_quiz_next_button')));
+      await tester.tap(find.byKey(const Key('sign_quiz_next_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pytanie 2 / 2'), findsOneWidget);
+
+      // Pozwalamy upłynąć czasowi (3 sekundy) w pytaniu 2.
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Czas minął — to znak ${q2.targetSign.code}'),
+        findsOneWidget,
+      );
+
+      // Zakończenie quizu i podsumowanie.
+      await tester.ensureVisible(find.byKey(const Key('sign_quiz_next_button')));
+      await tester.tap(find.byKey(const Key('sign_quiz_next_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.byKey(const Key('sign_quiz_restart_button')), findsOneWidget);
     });
   });
 }

@@ -30,6 +30,7 @@ class RoadSignRepository {
   List<RoadSignModel> _allSigns = const <RoadSignModel>[];
   Map<String, List<RoadSignModel>> _signsByCategory =
       const <String, List<RoadSignModel>>{};
+  Map<String, RoadSignModel> _signsByCode = const <String, RoadSignModel>{};
 
   bool get isInitialized => _isInitialized;
   List<RoadSignModel> get allSigns => _allSigns;
@@ -68,6 +69,7 @@ class RoadSignRepository {
     final List<RoadSignModel> all = <RoadSignModel>[];
     final Map<String, List<RoadSignModel>> grouped =
         <String, List<RoadSignModel>>{};
+    final Map<String, RoadSignModel> byCode = <String, RoadSignModel>{};
 
     for (final item in rawSigns) {
       if (item is Map<String, dynamic>) {
@@ -75,6 +77,7 @@ class RoadSignRepository {
         if (sign.code.isEmpty) continue;
         all.add(sign);
         (grouped[sign.category] ??= <RoadSignModel>[]).add(sign);
+        byCode[sign.code.trim().toUpperCase()] = sign;
       }
     }
 
@@ -83,6 +86,7 @@ class RoadSignRepository {
       for (final entry in grouped.entries)
         entry.key: List<RoadSignModel>.unmodifiable(entry.value),
     });
+    _signsByCode = Map<String, RoadSignModel>.unmodifiable(byCode);
     _isInitialized = true;
   }
 
@@ -90,6 +94,11 @@ class RoadSignRepository {
   List<RoadSignModel> getSignsForCategory(String categoryId) {
     final String normalized = resolveCategoryId(categoryId);
     return _signsByCategory[normalized] ?? const <RoadSignModel>[];
+  }
+
+  /// Zwraca znak o dokładnym kodzie (bez względu na wielkość liter) w czasie O(1).
+  RoadSignModel? getSignByCode(String code) {
+    return _signsByCode[code.trim().toUpperCase()];
   }
 
   /// Mapuje zarówno identyfikatory kategorii (`'warning'`, `'prohibition'`, ...),

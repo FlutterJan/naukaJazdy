@@ -67,7 +67,8 @@ void main() {
       expect(find.text('Learning'), findsOneWidget);
     });
 
-    testWidgets('Testy renders dynamic count of 40 test sets matching MainPage',
+    testWidgets(
+        'Testy renders random WORD exam hero mode and all 40 training sets matching MainPage',
         (tester) async {
       final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
@@ -78,13 +79,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('test 1'), findsOneWidget);
+      expect(
+        find.text('Symulacja Egzaminu Państwowego WORD (Losowy Arkusz)'),
+        findsOneWidget,
+      );
+      expect(find.text('Zestawy Treningowe 1–40'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('test 40'),
+        find.text('Zestaw 1'),
+        250,
+        scrollable: find.byType(Scrollable),
+      );
+      expect(find.text('Zestaw 1'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Zestaw 40'),
         400,
         scrollable: find.byType(Scrollable),
       );
-      expect(find.text('test 40'), findsOneWidget);
+      expect(find.text('Zestaw 40'), findsOneWidget);
     });
 
     testWidgets('Kategorie and Koniec back buttons pop cleanly via Navigator.pop',

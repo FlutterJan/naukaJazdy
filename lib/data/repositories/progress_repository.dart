@@ -262,6 +262,16 @@ class ProgressRepository {
     await prefs.setInt(_selectedLanguageKey, index);
   }
 
+  /// Zwraca niemodyfikowalną mapę postępu dla kategorii [licenseCode].
+  Map<int, QuestionProgress> getProgressMapForLicense(String licenseCode) {
+    final code = UserProgressModel.normalizeLicenseCode(licenseCode);
+    final map = _progressByLicense[code];
+    if (map == null || map.isEmpty) {
+      return const <int, QuestionProgress>{};
+    }
+    return Map<int, QuestionProgress>.unmodifiable(map);
+  }
+
   /// Zwraca status konkretnego pytania w danej kategorii prawa jazdy.
   QuestionProgress getQuestionProgress(String licenseCode, int questionId) {
     final code = UserProgressModel.normalizeLicenseCode(licenseCode);
@@ -269,24 +279,35 @@ class ProgressRepository {
         QuestionProgress.unseen(questionId);
   }
 
-  /// Zapisuje wynik odpowiedzi użytkownika na pytanie dla danej kategorii prawa jazdy.
+  /// Zapisuje wynik odpowiedzi użytkownika na pytanie dla danej kategorii prawa jazdy
+  /// wraz z pełną aktualizacją parametrów SuperMemo SM-2.
   /// Aktualizuje pamięć RAM natychmiast przed asynchronicznym zapisem na dysk.
   Future<void> recordQuestionAnswer({
     required String licenseCode,
     required int questionId,
     required bool isCorrect,
     DateTime? answeredAt,
+    int? quality,
   }) async {
     final code = UserProgressModel.normalizeLicenseCode(licenseCode);
     final map =
         _progressByLicense.putIfAbsent(code, () => <int, QuestionProgress>{});
     final existing = map[questionId] ?? QuestionProgress.unseen(questionId);
+    final DateTime timestamp = answeredAt ?? DateTime.now();
+    final SpacedRepetitionState nextSm2 = existing
+        .toSm2State(fallbackNow: timestamp)
+        .evaluateAnswer(isCorrect: isCorrect, now: timestamp, quality: quality);
 
     map[questionId] = existing.copyWith(
       status: isCorrect ? QuestionStatus.correct : QuestionStatus.wrong,
-      lastAnsweredAt: answeredAt ?? DateTime.now(),
+      lastAnsweredAt: timestamp,
       mistakeCount:
           isCorrect ? existing.mistakeCount : existing.mistakeCount + 1,
+      repetitions: nextSm2.repetitions,
+      easeFactor: nextSm2.easeFactor,
+      intervalDays: nextSm2.intervalDays,
+      nextReviewDate: nextSm2.nextReviewDate,
+      masteryLevel: nextSm2.masteryLevel,
     );
 
     await _persistLicenseProgress(code);
@@ -338,6 +359,28 @@ class ProgressRepository {
       } else {
         hints.remove(explanationHint);
       }
+      await prefs.setStringList(_legacyFavoriteHintsKey, hints);
+    }
+  }
+
+  /// Zwraca listę zapisanych podpowiedzi i pigułek wiedzy (`ulubione_podpowiedzi`).
+  List<String> getSavedHints() {
+    final prefs = _prefs;
+    if (prefs == null) return const <String>[];
+    return List<String>.unmodifiable(
+      (prefs.getStringList(_legacyFavoriteHintsKey) ?? const <String>[])
+          .where((item) => item.trim().isNotEmpty),
+    );
+  }
+
+  /// Usuwa wskazaną podpowiedź z listy `ulubione_podpowiedzi`.
+  Future<void> removeSavedHint(String hint) async {
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    _prefs = prefs;
+    final hints = List<String>.from(
+      prefs.getStringList(_legacyFavoriteHintsKey) ?? const <String>[],
+    );
+    if (hints.remove(hint)) {
       await prefs.setStringList(_legacyFavoriteHintsKey, hints);
     }
   }
@@ -545,6 +588,11 @@ class ProgressRepository {
             status: QuestionStatus.unseen,
             mistakeCount: 0,
             clearLastAnsweredAt: true,
+            repetitions: 0,
+            easeFactor: SpacedRepetitionState.initialEaseFactor,
+            intervalDays: 0,
+            clearNextReviewDate: true,
+            masteryLevel: MasteryLevel.newQuestion,
           );
         } else {
           map.remove(id);

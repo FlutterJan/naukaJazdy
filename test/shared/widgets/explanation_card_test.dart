@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -208,9 +210,9 @@ void main() {
       // Przed wyborem odpowiedzi karta wyjaśnienia jest zwinięta.
       expect(find.byKey(const Key('exam_explanation_card')), findsNothing);
 
-      // Przycisk żarówki na pasku narzędzi otwiera podpowiedź przed odpowiedzią.
-      expect(find.byKey(const Key('hint_toolbar_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('hint_toolbar_button')));
+      // Przycisk wyjaśnienia na dolnym pasku otwiera podpowiedź przed odpowiedzią.
+      expect(find.byKey(const Key('question_explain_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('question_explain_button')));
       await tester.pumpAndSettle();
       expect(find.text('Podpowiedź'), findsOneWidget);
       expect(
@@ -229,7 +231,13 @@ void main() {
         find.text('✗ Błędna odpowiedź (Poprawna: Tak)'),
         findsOneWidget,
       );
-      expect(find.text('3 pkt'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('exam_explanation_card')),
+          matching: find.text('3 pkt'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('Osoba kierująca ruchem'),
         findsOneWidget,
@@ -239,7 +247,9 @@ void main() {
     testWidgets(
         'ZapisanePyt shows toolbar hint before answering and expands explanation card on tap',
         (tester) async {
+      late SharedPreferences prefs;
       await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
         await QuestionRepository.instance.ensureInitialized();
         await ProgressRepository.instance.ensureInitialized();
         await ProgressRepository.instance.setFavorite(
@@ -250,11 +260,26 @@ void main() {
       });
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const ZapisanePyt(),
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MaterialApp(
+            themeMode: ThemeMode.light,
+            home: ZapisanePyt(),
+          ),
         ),
       );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find
+            .ancestor(
+              of: find.byKey(const Key('review_tab_favorites')),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('favorite_question_card_99')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('exam_explanation_card')), findsNothing);

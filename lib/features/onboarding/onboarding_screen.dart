@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// 3-krokowy ekran powitalny wyświetlany przy pierwszym uruchomieniu aplikacji
 /// (gdy flaga `onboarding_completed` w `SharedPreferences` ma wartość `false`).
@@ -55,6 +56,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
+    T.syncFromLanguage(settings.language);
     final notifier = ref.read(appSettingsProvider.notifier);
     final colors = context.appColors;
 
@@ -276,21 +278,23 @@ class _StepLanguageAndLicense extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Witaj w Nauce Jazdy',
+            T.t('Witaj w Nauce Jazdy'),
             style: AppTypography.headlineMedium.copyWith(
               color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Wybierz język pytań oraz kategorię prawa jazdy, do której się przygotowujesz.',
+            T.t(
+              'Wybierz język pytań oraz kategorię prawa jazdy, do której się przygotowujesz.',
+            ),
             style: AppTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            'Język pytań i interfejsu',
+            T.t('Język pytań i interfejsu'),
             style: AppTypography.titleSmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -354,7 +358,7 @@ class _StepLanguageAndLicense extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Kategoria prawa jazdy',
+            T.t('Kategoria prawa jazdy'),
             style: AppTypography.titleSmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -393,7 +397,9 @@ class _StepLanguageAndLicense extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              'Kategoria ${item.category.code}',
+                              T.tf('Kategoria {code}', <String, Object?>{
+                                'code': item.category.code,
+                              }),
                               style: AppTypography.titleSmall.copyWith(
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w700,
@@ -411,7 +417,7 @@ class _StepLanguageAndLicense extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  'Rekomendowana',
+                                  T.t('Rekomendowana'),
                                   style: AppTypography.labelSmall.copyWith(
                                     color: colors.primary,
                                     fontWeight: FontWeight.w700,
@@ -423,7 +429,7 @@ class _StepLanguageAndLicense extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          item.subtitle,
+                          T.t(item.subtitle),
                           style: AppTypography.bodySmall.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -481,14 +487,14 @@ class _StepExamDateAndGoal extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Kiedy masz egzamin w WORD?',
+            T.t('Kiedy masz egzamin w WORD?'),
             style: AppTypography.headlineMedium.copyWith(
               color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Dopasujemy przypomnienia i codzienne tempo przygotowań.',
+            T.t('Dopasujemy przypomnienia i codzienne tempo przygotowań.'),
             style: AppTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
@@ -525,7 +531,7 @@ class _StepExamDateAndGoal extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Jeszcze nie mam terminu – uczę się we własnym tempie',
+                    T.t('Jeszcze nie mam terminu – uczę się we własnym tempie'),
                     style: AppTypography.titleSmall.copyWith(
                       color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
@@ -576,7 +582,7 @@ class _StepExamDateAndGoal extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Wybierz planowaną datę egzaminu',
+                        T.t('Wybierz planowaną datę egzaminu'),
                         style: AppTypography.titleSmall.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -585,8 +591,10 @@ class _StepExamDateAndGoal extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         hasExamDate
-                            ? 'Wybrano: ${_formatDate(examDate!)}'
-                            : 'Dotknij, aby wskazać termin w kalendarzu',
+                            ? T.tf('Wybrano: {date}', <String, Object?>{
+                                'date': _formatDate(examDate!),
+                              })
+                            : T.t('Dotknij, aby wskazać termin w kalendarzu'),
                         style: AppTypography.bodySmall.copyWith(
                           color: hasExamDate
                               ? colors.primary
@@ -610,7 +618,7 @@ class _StepExamDateAndGoal extends StatelessWidget {
             ),
           ),
           Text(
-            'Dzienny cel nauki',
+            T.t('Dzienny cel nauki'),
             style: AppTypography.titleSmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -639,7 +647,13 @@ class _StepExamDateAndGoal extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${goal.minutes} min / ${goal.questions} pytań dziennie',
+                          T.tf(
+                            '{minutes} min / {questions} pytań dziennie',
+                            <String, Object?>{
+                              'minutes': goal.minutes,
+                              'questions': goal.questions,
+                            },
+                          ),
                           style: AppTypography.titleSmall.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
@@ -647,7 +661,7 @@ class _StepExamDateAndGoal extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          goal.label,
+                          T.t(goal.label),
                           style: AppTypography.bodySmall.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -687,31 +701,46 @@ class _StepValueProposition extends StatelessWidget {
         : null;
 
     final String dateSummary = settings.examDate != null
-        ? 'Plan do egzaminu: ${settings.examDate!.day.toString().padLeft(2, '0')}.${settings.examDate!.month.toString().padLeft(2, '0')}.${settings.examDate!.year}'
-        : 'Tempo: we własnym tempie';
+        ? T.tf('Plan do egzaminu: {date}', <String, Object?>{
+            'date':
+                '${settings.examDate!.day.toString().padLeft(2, '0')}.${settings.examDate!.month.toString().padLeft(2, '0')}.${settings.examDate!.year}',
+          })
+        : T.t('Tempo: we własnym tempie');
 
     final pillars = [
       (
         icon: CupertinoIcons.checkmark_shield_fill,
         color: colors.success,
         title: liveCount != null
-            ? 'Kompletna baza: $liveCount pytań dla Kat. $licenseCode'
-            : 'Kompletna baza pytań WORD dla Kat. $licenseCode',
-        subtitle: 'Wideo 16:9 w pełnym kadrze oraz zdjęcia ze znakami w HD.',
+            ? T.tf('Kompletna baza: {count} pytań dla Kat. {code}', <String, Object?>{
+                'count': liveCount,
+                'code': licenseCode,
+              })
+            : T.tf('Kompletna baza pytań WORD dla Kat. {code}', <String, Object?>{
+                'code': licenseCode,
+              }),
+        subtitle: T.t('Wideo 16:9 w pełnym kadrze oraz zdjęcia ze znakami w HD.'),
       ),
       (
         icon: CupertinoIcons.flame_fill,
         color: colors.warning,
-        title:
-            'Cel dzienny: ${settings.dailyGoal.minutes} min / ${settings.dailyGoal.questions} pytań dziennie',
+        title: T.tf(
+          'Cel dzienny: {minutes} min / {questions} pytań dziennie',
+          <String, Object?>{
+            'minutes': settings.dailyGoal.minutes,
+            'questions': settings.dailyGoal.questions,
+          },
+        ),
         subtitle: dateSummary,
       ),
       (
         icon: CupertinoIcons.compass_fill,
         color: colors.primary,
-        title: 'Symulator WORD 32 pytania + znaki drogowe offline',
-        subtitle:
-            'Natychmiastowe wyjaśnienia po każdej odpowiedzi w języku ${settings.language.shortLabel}.',
+        title: T.t('Symulator WORD 32 pytania + znaki drogowe offline'),
+        subtitle: T.tf(
+          'Natychmiastowe wyjaśnienia po każdej odpowiedzi w języku {lang}.',
+          <String, Object?>{'lang': settings.language.shortLabel},
+        ),
       ),
     ];
 
@@ -749,7 +778,10 @@ class _StepValueProposition extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Twój plan na Kat. $licenseCode: 100% oficjalnej bazy Ministerstwa Infrastruktury 2026',
+                  T.tf(
+                    'Twój plan na Kat. {code}: 100% oficjalnej bazy Ministerstwa Infrastruktury 2026',
+                    <String, Object?>{'code': licenseCode},
+                  ),
                   textAlign: TextAlign.center,
                   style: AppTypography.headlineSmall.copyWith(
                     color: colors.textPrimary,
@@ -846,7 +878,9 @@ class _BottomCtaBar extends StatelessWidget {
                   : 'onboarding_next_button',
             ),
             onPressed: isCompleting ? null : (isLastStep ? onFinish : onNext),
-            child: Text(isLastStep ? 'Rozpocznij naukę' : 'Dalej'),
+            child: Text(
+              isLastStep ? T.t('Rozpocznij naukę') : T.t('Dalej'),
+            ),
           ),
         ),
       ),

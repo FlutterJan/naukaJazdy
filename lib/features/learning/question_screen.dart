@@ -1,0 +1,1392 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
+import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+
+/// Wsteczny alias zachowujący pełną kompatybilność z istniejącym kodem i testami.
+typedef Question = QuestionScreen;
+
+enum _QuestionGridFilter {
+  all,
+  wrong,
+  unseen,
+}
+
+/// Nowoczesny ekran nauki działami z licznikiem postępu, wagą punktową WORD,
+/// szufladą siatki pytań (`1..N`), obsługą gestu swipe oraz ergonomicznym
+/// dolnym paskiem nawigacji (`Poprzednie`, `Wyjaśnij`, `Następne pytanie`).
+class QuestionScreen extends StatefulWidget {
+  final int kategoriaPrawaJazdy;
+  final List<int> index;
+  final int akutlanyIndexPyt;
+  final int indexKategorii;
+  final List<int>? questionIds;
+  @visibleForTesting
+  final MediaPreloaderService? preloader;
+
+  const QuestionScreen({
+    super.key,
+    required this.kategoriaPrawaJazdy,
+    required this.index,
+    required this.akutlanyIndexPyt,
+    required this.indexKategorii,
+    this.questionIds,
+    this.preloader,
+  });
+
+  @override
+  State<QuestionScreen> createState() => _QuestionScreenState();
+}
+
+class _QuestionScreenState extends State<QuestionScreen> {
+  PageController? _pageController;
+
+  bool _isLoading = true;
+  Object? _loadError;
+
+  List<QuestionModel> _questions = const <QuestionModel>[];
+  int _currentIndex = 0;
+
+  /// Wybory i błędy w bieżącej sesji nauki kluczowane po `question.id`.
+  final Map<int, int> _sessionSelections = <int, int>{};
+  final Set<int> _sessionMistakes = <int>{};
+  final Map<int, bool> _favoriteOverrides = <int, bool>{};
+
+  bool _completedCategory = false;
+
+  String get _licenseCode =>
+      UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
+
+  String get _currentLangCode => switch (T.aktualnyJezyk) {
+        1 => 'en',
+        2 => 'de',
+        3 => 'uk',
+        _ => 'pl',
+      };
+
+  MediaPreloaderService get _effectivePreloader =>
+      widget.preloader ?? MediaPreloaderService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    if (QuestionRepository.instance.isInitialized &&
+        ProgressRepository.instance.isInitialized) {
+      _applyResolvedQuestions();
+    } else {
+      _initializeRepositories();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (!_completedCategory && _questions.isNotEmpty) {
+      _saveProgressIndex(_currentIndex);
+    }
+    _effectivePreloader.evictUnusedPreloads();
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  void _schedulePreloadNext(int currentIndex) {
+    if (_questions.isEmpty || currentIndex + 1 >= _questions.length) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _effectivePreloader.preloadNextFromList(
+        context,
+        questions: _questions,
+        currentIndex: currentIndex,
+      );
+    });
+  }
+
+  Future<void> _initializeRepositories() async {
+    try {
+      await Future.wait([
+        QuestionRepository.instance.ensureInitialized(),
+        ProgressRepository.instance.ensureInitialized(),
+      ]);
+      if (!mounted) return;
+      setState(_applyResolvedQuestions);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error;
+      });
+    }
+  }
+
+  void _applyResolvedQuestions() {
+    final resolved = _resolveQuestionsList();
+    _questions = resolved;
+    _currentIndex = resolved.isEmpty
+        ? 0
+        : widget.akutlanyIndexPyt.clamp(0, resolved.length - 1);
+    _pageController?.dispose();
+    _pageController = PageController(initialPage: _currentIndex);
+    _isLoading = false;
+    _loadError = null;
+    _schedulePreloadNext(_currentIndex);
+  }
+
+  List<QuestionModel> _resolveQuestionsList() {
+    final questionRepo = QuestionRepository.instance;
+    if (widget.questionIds != null && widget.questionIds!.isNotEmpty) {
+      return widget.questionIds!
+          .map(questionRepo.getQuestionById)
+          .whereType<QuestionModel>()
+          .toList(growable: false);
+    }
+
+    if (widget.index.isNotEmpty) {
+      final categoryQuestions = questionRepo
+          .getAllQuestionsForThematicCategory(widget.indexKategorii);
+      return <QuestionModel>[
+        for (final rowIndex in widget.index)
+          if (rowIndex >= 0 && rowIndex < categoryQuestions.length)
+            categoryQuestions[rowIndex],
+      ];
+    }
+
+    return questionRepo.getQuestionsForThematicCategory(
+      widget.indexKategorii,
+      _licenseCode,
+    );
+  }
+
+  Future<void> _saveProgressIndex(int indexToSave) async {
+    await ProgressRepository.instance.saveLastQuestionIndex(
+      widget.indexKategorii,
+      widget.kategoriaPrawaJazdy,
+      indexToSave,
+    );
+  }
+
+  void _notifyProgressChanged() {
+    try {
+      ProviderScope.containerOf(context, listen: false)
+          .read(progressRevisionProvider.notifier)
+          .bump();
+    } catch (_) {
+      // Ignorujemy brak ProviderScope w izolowanych testach jednostkowych.
+    }
+  }
+
+  bool _isSelectionCorrect(
+    int selectedValue,
+    String correctAnswer,
+    bool yesNo,
+  ) {
+    final normalized = correctAnswer.trim();
+    if (yesNo) {
+      return (normalized == 'Tak' && selectedValue == 2) ||
+          (normalized == 'Nie' && selectedValue == 1);
+    }
+    return (normalized == 'A' && selectedValue == 1) ||
+        (normalized == 'B' && selectedValue == 2) ||
+        (normalized == 'C' && selectedValue == 3);
+  }
+
+  bool _isQuestionFavorite(QuestionModel question) {
+    return _favoriteOverrides[question.id] ??
+        ProgressRepository.instance.isQuestionFavorite(
+          question.id,
+          licenseCode: _licenseCode,
+        );
+  }
+
+  Future<void> _toggleFavorite(QuestionModel question) async {
+    final bool nextFavorite = !_isQuestionFavorite(question);
+    if (nextFavorite) {
+      HapticService.mediumImpact();
+    } else {
+      HapticService.lightImpact();
+    }
+    setState(() {
+      _favoriteOverrides[question.id] = nextFavorite;
+    });
+
+    await ProgressRepository.instance.setFavorite(
+      licenseCode: _licenseCode,
+      questionId: question.id,
+      isFavorite: nextFavorite,
+      explanationHint: question.explanationPl,
+    );
+    _notifyProgressChanged();
+  }
+
+  Future<void> _handleAnswerSelection(
+    QuestionModel question,
+    int newValue,
+  ) async {
+    final bool correctChoice = _isSelectionCorrect(
+      newValue,
+      question.correctAnswer,
+      question.isYesNo,
+    );
+    final bool isFirstSelection = !_sessionSelections.containsKey(question.id);
+
+    setState(() {
+      if (isFirstSelection && !correctChoice) {
+        _sessionMistakes.add(question.id);
+      }
+      _sessionSelections[question.id] = newValue;
+    });
+
+    if (isFirstSelection) {
+      final bool recordedCorrect =
+          !_sessionMistakes.contains(question.id) && correctChoice;
+      await ProgressRepository.instance.recordQuestionAnswer(
+        licenseCode: _licenseCode,
+        questionId: question.id,
+        isCorrect: recordedCorrect,
+      );
+      await _saveProgressIndex(_currentIndex);
+      _notifyProgressChanged();
+    }
+  }
+
+  void _handlePageChanged(int newIndex) {
+    if (newIndex == _currentIndex) return;
+    HapticService.selectionClick();
+    setState(() {
+      _currentIndex = newIndex;
+    });
+    _saveProgressIndex(newIndex);
+    _schedulePreloadNext(newIndex);
+  }
+
+  void _goToPrevious() {
+    if (_currentIndex <= 0) return;
+    HapticService.lightImpact();
+    final int target = _currentIndex - 1;
+    _saveProgressIndex(target);
+    _pageController?.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _goToNext() async {
+    if (_questions.isEmpty) return;
+    HapticService.lightImpact();
+
+    if (_currentIndex >= _questions.length - 1) {
+      _completedCategory = true;
+      await _saveProgressIndex(0);
+      _notifyProgressChanged();
+      if (!mounted) return;
+
+      final List<int> wrongIds = <int>[];
+      int correctCount = 0;
+      final progressRepo = ProgressRepository.instance;
+      for (final q in _questions) {
+        final bool sessionMistake = _sessionMistakes.contains(q.id);
+        final status = progressRepo.getQuestionProgress(_licenseCode, q.id).status;
+        if (sessionMistake || status == QuestionStatus.wrong) {
+          wrongIds.add(q.id);
+        } else if (status == QuestionStatus.correct) {
+          correctCount++;
+        }
+      }
+      final int xpEarned = correctCount * 10 + 50;
+
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.pushReplacement(
+          '/learn/congratulations',
+          extra: SessionSummaryArgs(
+            categoryIndex: widget.indexKategorii,
+            licenseIndex: widget.kategoriaPrawaJazdy,
+            correctCount: correctCount,
+            totalCount: _questions.length,
+            wrongQuestionIds: wrongIds,
+            xpEarned: xpEarned,
+          ),
+        );
+      } else {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => SessionSummaryScreen(
+              categoryIndex: widget.indexKategorii,
+              licenseIndex: widget.kategoriaPrawaJazdy,
+              correctCount: correctCount,
+              totalCount: _questions.length,
+              wrongQuestionIds: wrongIds,
+              xpEarned: xpEarned,
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    final int target = _currentIndex + 1;
+    await _saveProgressIndex(target);
+    _pageController?.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _jumpToIndex(int targetIndex) {
+    if (targetIndex < 0 || targetIndex >= _questions.length) return;
+    if (targetIndex == _currentIndex) return;
+    HapticService.selectionClick();
+    setState(() {
+      _currentIndex = targetIndex;
+    });
+    _pageController?.jumpToPage(targetIndex);
+    _saveProgressIndex(targetIndex);
+  }
+
+  Future<void> _handleBackPressed() async {
+    HapticService.lightImpact();
+    if (!_completedCategory && _questions.isNotEmpty) {
+      await _saveProgressIndex(_currentIndex);
+    }
+    if (!mounted) return;
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      router?.go('/learn');
+    }
+  }
+
+  Future<void> _openQuestionGridSheet() async {
+    if (_questions.isEmpty) return;
+    HapticService.lightImpact();
+    final int? pickedIndex = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.appColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _QuestionNavigatorSheet(
+        questions: _questions,
+        currentIndex: _currentIndex,
+        licenseCode: _licenseCode,
+        categoryTitle: _resolvedCategoryTitle,
+        languageCode: _currentLangCode,
+      ),
+    );
+    if (pickedIndex != null && mounted) {
+      _jumpToIndex(pickedIndex);
+    }
+  }
+
+  String get _resolvedCategoryTitle {
+    if (widget.indexKategorii >= 0 &&
+        widget.indexKategorii < dashboardThematicCategories.length) {
+      return T.t(dashboardThematicCategories[widget.indexKategorii]);
+    }
+    return T.t('Nauka');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: _BackIconButton(onPressed: _handleBackPressed),
+        ),
+        body: Center(
+          child: CircularProgressIndicator(color: colors.primary),
+        ),
+      );
+    }
+
+    if (_loadError != null) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: _BackIconButton(onPressed: _handleBackPressed),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              '${T.t("Błąd ładowania pytania")}: $_loadError',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyLarge.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_questions.isEmpty) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: _BackIconButton(onPressed: _handleBackPressed),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  CupertinoIcons.question_circle,
+                  size: 48,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  T.t('Brak pytań w tym dziale dla wybranej kategorii.'),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: _handleBackPressed,
+                  child: Text(T.t('Powrót do menu')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final int total = _questions.length;
+    final int safeIndex = _currentIndex.clamp(0, total - 1);
+    final QuestionModel currentQuestion = _questions[safeIndex];
+    final bool isFavorite = _isQuestionFavorite(currentQuestion);
+    final bool hasAnswered =
+        (_sessionSelections[currentQuestion.id] ?? 0) != 0;
+    final bool isLast = safeIndex >= total - 1;
+    final double progressRatio = (safeIndex + 1) / math.max(1, total);
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        backgroundColor: colors.background,
+        surfaceTintColor: Colors.transparent,
+        automaticallyImplyLeading: false,
+        leadingWidth: 60,
+        leading: _BackIconButton(onPressed: _handleBackPressed),
+        titleSpacing: 4,
+        centerTitle: false,
+        title: InkWell(
+          onTap: _openQuestionGridSheet,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${T.t('Pytanie')} ${safeIndex + 1} / $total',
+                  key: const Key('question_progress_counter'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  _resolvedCategoryTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          _QuestionPointsBadge(
+            key: const Key('question_points_badge'),
+            points: currentQuestion.points,
+          ),
+          const SizedBox(width: 6),
+          _HeaderIconButton(
+            key: const Key('question_grid_button'),
+            icon: Icons.grid_view_rounded,
+            tooltip: T.t('Lista pytań w dziale'),
+            color: colors.textPrimary,
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.border,
+            onPressed: _openQuestionGridSheet,
+          ),
+          const SizedBox(width: 6),
+          _HeaderIconButton(
+            key: const Key('question_favorite_button'),
+            icon: isFavorite
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
+            tooltip: T.t('Zapisz do ulubionych'),
+            color: isFavorite ? colors.error : colors.textSecondary,
+            backgroundColor:
+                isFavorite ? colors.errorSurface : colors.surfaceElevated,
+            borderColor: isFavorite
+                ? colors.error.withValues(alpha: 0.45)
+                : colors.border,
+            onPressed: () => _toggleFavorite(currentQuestion),
+          ),
+          const SizedBox(width: 12),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(5),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: progressRatio),
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            builder: (context, animatedValue, _) {
+              return LinearProgressIndicator(
+                key: const Key('question_linear_progress'),
+                value: animatedValue.clamp(0.0, 1.0),
+                minHeight: 4,
+                backgroundColor: colors.surfaceElevated,
+                valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
+              );
+            },
+          ),
+        ),
+      ),
+      body: PageView.builder(
+        key: const Key('question_page_view'),
+        controller: _pageController,
+        itemCount: total,
+        onPageChanged: _handlePageChanged,
+        itemBuilder: (context, pageIndex) {
+          final QuestionModel question = _questions[pageIndex];
+          final int? selectedValue = _sessionSelections[question.id];
+          return _QuestionPageBody(
+            question: question,
+            languageCode: _currentLangCode,
+            selectedValue: selectedValue,
+            isSelectionCorrect: selectedValue != null &&
+                _isSelectionCorrect(
+                  selectedValue,
+                  question.correctAnswer,
+                  question.isYesNo,
+                ),
+            preloader: _effectivePreloader,
+            onAnswerSelected: (choice) =>
+                _handleAnswerSelection(question, choice),
+          );
+        },
+      ),
+      bottomNavigationBar: _QuestionBottomBar(
+        canGoPrevious: safeIndex > 0,
+        hasAnswered: hasAnswered,
+        isLastQuestion: isLast,
+        prevLabel: T.t('Poprzednie'),
+        explainLabel: T.t('Wyjaśnij'),
+        nextLabel: isLast ? T.t('Zakończ dział') : T.t('Następne pytanie'),
+        skipLabel: isLast ? T.t('Zakończ') : T.t('Pomiń'),
+        onPreviousPressed: _goToPrevious,
+        onExplainPressed: () => showQuestionHintSheet(
+          context,
+          explanationPl: currentQuestion.explanationPl,
+          languageCode: _currentLangCode,
+          points: currentQuestion.points,
+        ),
+        onNextPressed: _goToNext,
+      ),
+    );
+  }
+}
+
+class _BackIconButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _BackIconButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Center(
+      child: Material(
+        color: colors.surfaceElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.border),
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 5),
+              child: Icon(
+                Icons.arrow_back_ios,
+                size: 18,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final Color backgroundColor;
+  final Color borderColor;
+  final VoidCallback onPressed;
+
+  const _HeaderIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: backgroundColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: borderColor),
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, size: 19, color: color),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionPointsBadge extends StatelessWidget {
+  final int points;
+
+  const _QuestionPointsBadge({
+    super.key,
+    required this.points,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final ({Color text, Color bg, Color border}) palette = switch (points) {
+      >= 3 => (
+          text: colors.error,
+          bg: colors.errorSurface,
+          border: colors.error.withValues(alpha: 0.45),
+        ),
+      2 => (
+          text: colors.warning,
+          bg: colors.warningSurface,
+          border: colors.warning.withValues(alpha: 0.45),
+        ),
+      _ => (
+          text: colors.primary,
+          bg: colors.primary.withValues(alpha: 0.14),
+          border: colors.primary.withValues(alpha: 0.4),
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.border),
+      ),
+      child: Text(
+        T.tf('{points} pkt', {'points': points}),
+        style: AppTypography.labelMedium.copyWith(
+          color: palette.text,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionPageBody extends StatelessWidget {
+  final QuestionModel question;
+  final String languageCode;
+  final int? selectedValue;
+  final bool isSelectionCorrect;
+  final MediaPreloaderService preloader;
+  final ValueChanged<int> onAnswerSelected;
+
+  const _QuestionPageBody({
+    required this.question,
+    required this.languageCode,
+    required this.selectedValue,
+    required this.isSelectionCorrect,
+    required this.preloader,
+    required this.onAnswerSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final double rawWidth = MediaQuery.of(context).size.width;
+    final double uiWidth = rawWidth > 600 ? 600 : rawWidth;
+    final List<String> answers = question.getAnswers(languageCode);
+
+    return Center(
+      child: SizedBox(
+        width: uiWidth,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            uiWidth * 0.04,
+            12,
+            uiWidth * 0.04,
+            28,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ExamMediaViewer(
+                key: ValueKey('media_${question.id}'),
+                mediaFileName: question.mediaFileName,
+                mediaType: question.mediaType,
+                preloader: preloader,
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: uiWidth * 0.02,
+                  vertical: 18,
+                ),
+                child: Text(
+                  question.getQuestion(languageCode),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+              if (question.isYesNo)
+                YesNoAnswerBar(
+                  selectedValue: selectedValue,
+                  correctAnswer: question.correctAnswer,
+                  mode: AnswerMode.study,
+                  onSelected: onAnswerSelected,
+                )
+              else
+                AbcAnswerList(
+                  options: <String>[
+                    answers.isNotEmpty ? answers[0] : '',
+                    answers.length > 1 ? answers[1] : '',
+                    answers.length > 2 ? answers[2] : '',
+                  ],
+                  selectedValue: selectedValue,
+                  correctAnswer: question.correctAnswer,
+                  mode: AnswerMode.study,
+                  onSelected: onAnswerSelected,
+                ),
+              ExamExplanationCard(
+                isVisible: selectedValue != null,
+                isCorrect: isSelectionCorrect,
+                points: question.points,
+                correctAnswerLabel: question.correctAnswer,
+                explanationPl: question.explanationPl,
+                languageCode: languageCode,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '${T.t('Pytanie:')} #${question.id}',
+                textAlign: TextAlign.center,
+                style: AppTypography.labelSmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionBottomBar extends StatelessWidget {
+  final bool canGoPrevious;
+  final bool hasAnswered;
+  final bool isLastQuestion;
+  final String prevLabel;
+  final String explainLabel;
+  final String nextLabel;
+  final String skipLabel;
+  final VoidCallback onPreviousPressed;
+  final VoidCallback onExplainPressed;
+  final VoidCallback onNextPressed;
+
+  const _QuestionBottomBar({
+    required this.canGoPrevious,
+    required this.hasAnswered,
+    required this.isLastQuestion,
+    required this.prevLabel,
+    required this.explainLabel,
+    required this.nextLabel,
+    required this.skipLabel,
+    required this.onPreviousPressed,
+    required this.onExplainPressed,
+    required this.onNextPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final Color strongBorder = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkBorderStrong
+        : AppColors.lightBorderStrong;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.card,
+        border: Border(top: BorderSide(color: colors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
+                children: [
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      key: const Key('question_prev_button'),
+                      onPressed: canGoPrevious ? onPreviousPressed : null,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        side: BorderSide(
+                          color: canGoPrevious ? strongBorder : colors.border,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        foregroundColor: colors.textPrimary,
+                        disabledForegroundColor:
+                            colors.textSecondary.withValues(alpha: 0.45),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.arrow_back_rounded, size: 17),
+                            const SizedBox(width: 4),
+                            Text(
+                              prevLabel,
+                              style: AppTypography.labelLarge.copyWith(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 48,
+                    child: Material(
+                      color: colors.warningSurface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: colors.warning.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: InkWell(
+                        key: const Key('question_explain_button'),
+                        onTap: onExplainPressed,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.lightbulb_fill,
+                                    size: 16,
+                                    color: colors.warning,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    explainLabel,
+                                    style: AppTypography.labelLarge.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.warning,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        key: const Key('question_next_button'),
+                        onPressed: onNextPressed,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          backgroundColor: hasAnswered
+                              ? (isLastQuestion
+                                  ? colors.success
+                                  : colors.primary)
+                              : colors.surfaceElevated,
+                          foregroundColor:
+                              hasAnswered ? Colors.white : colors.textPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: hasAnswered
+                                ? BorderSide.none
+                                : BorderSide(color: strongBorder),
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                hasAnswered ? nextLabel : skipLabel,
+                                style: AppTypography.labelLarge.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: hasAnswered
+                                      ? Colors.white
+                                      : colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                hasAnswered && isLastQuestion
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: hasAnswered
+                                    ? Colors.white
+                                    : colors.textPrimary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionNavigatorSheet extends StatefulWidget {
+  final List<QuestionModel> questions;
+  final int currentIndex;
+  final String licenseCode;
+  final String categoryTitle;
+  final String languageCode;
+
+  const _QuestionNavigatorSheet({
+    required this.questions,
+    required this.currentIndex,
+    required this.licenseCode,
+    required this.categoryTitle,
+    required this.languageCode,
+  });
+
+  @override
+  State<_QuestionNavigatorSheet> createState() =>
+      _QuestionNavigatorSheetState();
+}
+
+class _QuestionNavigatorSheetState extends State<_QuestionNavigatorSheet> {
+  _QuestionGridFilter _filter = _QuestionGridFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final progressRepo = ProgressRepository.instance;
+
+    int correctCount = 0;
+    int wrongCount = 0;
+    int unseenCount = 0;
+    final List<({int index, QuestionStatus status})> entries = [];
+
+    for (int i = 0; i < widget.questions.length; i++) {
+      final status = progressRepo
+          .getQuestionProgress(widget.licenseCode, widget.questions[i].id)
+          .status;
+      switch (status) {
+        case QuestionStatus.correct:
+          correctCount++;
+        case QuestionStatus.wrong:
+          wrongCount++;
+        case QuestionStatus.unseen:
+          unseenCount++;
+      }
+      final bool matches = switch (_filter) {
+        _QuestionGridFilter.all => true,
+        _QuestionGridFilter.wrong => status == QuestionStatus.wrong,
+        _QuestionGridFilter.unseen => status == QuestionStatus.unseen,
+      };
+      if (matches) {
+        entries.add((index: i, status: status));
+      }
+    }
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.68,
+      minChildSize: 0.42,
+      maxChildSize: 0.92,
+      expand: false,
+      builder: (context, scrollController) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.darkBorderStrong
+                          : AppColors.lightBorderStrong,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              T.t('Pytania w dziale'),
+                              style: AppTypography.titleLarge.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${widget.categoryTitle} • ${widget.currentIndex + 1} / ${widget.questions.length}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      _LegendDot(
+                        color: colors.success,
+                        label: '${T.t('Poprawne')} ($correctCount)',
+                      ),
+                      _LegendDot(
+                        color: colors.error,
+                        label: '${T.t('Błędne')} ($wrongCount)',
+                      ),
+                      _LegendDot(
+                        color: colors.textSecondary,
+                        label: '${T.t('Nierozwiązane')} ($unseenCount)',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _GridFilterChip(
+                        label:
+                            '${T.t('Wszystkie')} (${widget.questions.length})',
+                        selected: _filter == _QuestionGridFilter.all,
+                        onTap: () =>
+                            setState(() => _filter = _QuestionGridFilter.all),
+                      ),
+                      _GridFilterChip(
+                        label: '${T.t('Błędne')} ($wrongCount)',
+                        selected: _filter == _QuestionGridFilter.wrong,
+                        onTap: () =>
+                            setState(() => _filter = _QuestionGridFilter.wrong),
+                      ),
+                      _GridFilterChip(
+                        label: '${T.t('Nierozwiązane')} ($unseenCount)',
+                        selected: _filter == _QuestionGridFilter.unseen,
+                        onTap: () => setState(
+                            () => _filter = _QuestionGridFilter.unseen),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Divider(height: 1, color: colors.border),
+                Expanded(
+                  child: entries.isEmpty
+                      ? Center(
+                          child: Text(
+                            T.t('Brak pytań pasujących do filtra.'),
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
+                          controller: scrollController,
+                          padding: const EdgeInsets.all(20),
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 56,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 1.0,
+                          ),
+                          itemCount: entries.length,
+                          itemBuilder: (context, gridPos) {
+                            final item = entries[gridPos];
+                            final bool isCurrent =
+                                item.index == widget.currentIndex;
+
+                            final ({Color bg, Color border, Color text}) tileColors =
+                                switch (item.status) {
+                              QuestionStatus.correct => (
+                                  bg: colors.successSurface,
+                                  border: colors.success,
+                                  text: colors.success,
+                                ),
+                              QuestionStatus.wrong => (
+                                  bg: colors.errorSurface,
+                                  border: colors.error,
+                                  text: colors.error,
+                                ),
+                              QuestionStatus.unseen => (
+                                  bg: colors.surfaceElevated,
+                                  border: colors.border,
+                                  text: colors.textSecondary,
+                                ),
+                            };
+
+                            return Material(
+                              color: tileColors.bg,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(
+                                  color: isCurrent
+                                      ? colors.primary
+                                      : tileColors.border,
+                                  width: isCurrent ? 2.5 : 1.2,
+                                ),
+                              ),
+                              child: InkWell(
+                                key: Key('question_grid_item_${item.index}'),
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () {
+                                  HapticService.selectionClick();
+                                  Navigator.of(context).pop(item.index);
+                                },
+                                child: Center(
+                                  child: Text(
+                                    '${item.index + 1}',
+                                    style: AppTypography.labelLarge.copyWith(
+                                      color: isCurrent
+                                          ? (item.status == QuestionStatus.unseen
+                                              ? colors.primary
+                                              : tileColors.text)
+                                          : tileColors.text,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({
+    required this.color,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            color: colors.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GridFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _GridFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) {
+        HapticService.selectionClick();
+        onTap();
+      },
+      selectedColor: colors.primary.withValues(alpha: 0.14),
+      backgroundColor: colors.surfaceElevated,
+      side: BorderSide(
+        color: selected ? colors.primary : colors.border,
+      ),
+      labelStyle: AppTypography.labelMedium.copyWith(
+        color: selected ? colors.primary : colors.textSecondary,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+}

@@ -121,6 +121,7 @@ class YesNoAnswerBar extends StatelessWidget {
   final AnswerMode mode;
   final ValueChanged<int> onSelected;
   final bool enableHaptics;
+  final bool enabled;
 
   const YesNoAnswerBar({
     super.key,
@@ -129,6 +130,7 @@ class YesNoAnswerBar extends StatelessWidget {
     this.mode = AnswerMode.study,
     required this.onSelected,
     this.enableHaptics = true,
+    this.enabled = true,
   });
 
   _OptionStyleSpec _styleForOption(
@@ -209,15 +211,17 @@ class YesNoAnswerBar extends StatelessWidget {
         borderColor: spec.borderColor,
         borderWidth: spec.borderWidth,
         enableHaptics: false,
-        onTap: () {
-          _triggerAnswerHaptic(
-            optionValue: optionValue,
-            correctValue: correctValue,
-            mode: mode,
-            enableHaptics: enableHaptics,
-          );
-          onSelected(optionValue);
-        },
+        onTap: enabled
+            ? () {
+                _triggerAnswerHaptic(
+                  optionValue: optionValue,
+                  correctValue: correctValue,
+                  mode: mode,
+                  enableHaptics: enableHaptics,
+                );
+                onSelected(optionValue);
+              }
+            : null,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -288,6 +292,7 @@ class AbcAnswerList extends StatelessWidget {
   final AnswerMode mode;
   final ValueChanged<int> onSelected;
   final bool enableHaptics;
+  final bool enabled;
 
   const AbcAnswerList({
     super.key,
@@ -297,6 +302,7 @@ class AbcAnswerList extends StatelessWidget {
     this.mode = AnswerMode.study,
     required this.onSelected,
     this.enableHaptics = true,
+    this.enabled = true,
   });
 
   @override
@@ -320,16 +326,18 @@ class AbcAnswerList extends StatelessWidget {
               mode: mode,
             ),
             colors: colors,
-            onTap: () {
-              final optionValue = i + 1;
-              _triggerAnswerHaptic(
-                optionValue: optionValue,
-                correctValue: correctValue,
-                mode: mode,
-                enableHaptics: enableHaptics,
-              );
-              onSelected(optionValue);
-            },
+            onTap: enabled
+                ? () {
+                    final optionValue = i + 1;
+                    _triggerAnswerHaptic(
+                      optionValue: optionValue,
+                      correctValue: correctValue,
+                      mode: mode,
+                      enableHaptics: enableHaptics,
+                    );
+                    onSelected(optionValue);
+                  }
+                : null,
           ),
       ],
     );
@@ -341,7 +349,7 @@ class _AbcAnswerCard extends StatelessWidget {
   final String text;
   final _OptionVisualState visualState;
   final AppColorExtension colors;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _AbcAnswerCard({
     super.key,

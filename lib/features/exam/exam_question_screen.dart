@@ -1,0 +1,1749 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:csv/csv.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/router/app_router.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
+import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+export 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
+
+/// Wsteczny alias zachowujący pełną kompatybilność z istniejącym routingiem i testami.
+typedef TestQuestion = ExamQuestionScreen;
+
+/// Fazy zegara zgodne z państwowym egzaminem teoretycznym WORD (PWPW Info-Car).
+enum ExamTimerPhase {
+  /// Faza 1 (Tak/Nie): 15 sekund na zapoznanie z pytaniem i pierwszym kadrem (wideo buforuje w tle).
+  reading,
+
+  /// Oczekiwanie na zbuforowanie filmu lub zdjęcia przez słabe łącze (zegar wstrzymany).
+  bufferingWait,
+
+  /// Faza 2 (Tak/Nie z filmem): odtwarzanie wideo (zegar odpowiedzi zatrzymany).
+  playingVideo,
+
+  /// Faza 3 (Tak/Nie): 15 sekund na decyzję po filmie lub po Fazie 1 zdjęcia.
+  answeringBasic,
+
+  /// Pytanie specjalistyczne A/B/C: jednolity czas 50 sekund (pauzowany przy buforowaniu).
+  answeringSpecialized,
+}
+
+/// Symulator pytania egzaminacyjnego WORD (PWPW Info-Car):
+/// - Część podstawowa (Tak/Nie): Faza 1 (15 s zapoznanie z buforowaniem wideo w tle) ->
+///   Faza 2 (odtwarzanie filmu bez uciekającego czasu / oczekiwanie przy buforowaniu) ->
+///   Faza 3 (15 s na decyzję).
+/// - Część specjalistyczna (A/B/C): jednolity czas 50 s z pauzą na czas buforowania.
+/// - Wizualny pasek czasu (`LinearProgressIndicator`) zielony -> żółty -> czerwony z pulsowaniem w ostatnich 5 s.
+class ExamQuestionScreen extends StatefulWidget {
+  static const int basicReadingSeconds = 15;
+  static const int basicDecisionSeconds = 15;
+  static const int specializedSeconds = WordExamGenerator.specializedTimeSeconds;
+  static const int criticalPulseSeconds = 5;
+
+  final int kategoriaPrawaJazdy;
+  final List<int> index;
+  final int akutlanyIndexPyt;
+  final int indexTestu;
+  final int currentScore;
+  final List<Map<String, dynamic>> resultsList;
+  final ExamSimulationMode examMode;
+  final ExamFormat? examFormat;
+  final int? suddenDeathInitialBest;
+  final DateTime? examStartedAt;
+  final MediaPreloaderService? preloader;
+  @visibleForTesting
+  final ExamVideoControllerBuilder? videoControllerBuilder;
+  @visibleForTesting
+  final ExamVideoSurfaceBuilder? videoSurfaceBuilder;
+  @visibleForTesting
+  final ExamPhotoProviderBuilder? photoProviderBuilder;
+  @visibleForTesting
+  final Duration tickDuration;
+
+  const ExamQuestionScreen({
+    super.key,
+    required this.kategoriaPrawaJazdy,
+    required this.index,
+    required this.akutlanyIndexPyt,
+    required this.indexTestu,
+    required this.currentScore,
+    this.resultsList = const [],
+    this.examMode = ExamSimulationMode.officialWord,
+    this.examFormat,
+    this.suddenDeathInitialBest,
+    this.examStartedAt,
+    this.preloader,
+    this.videoControllerBuilder,
+    this.videoSurfaceBuilder,
+    this.photoProviderBuilder,
+    this.tickDuration = const Duration(seconds: 1),
+  });
+
+  /// Wyznacza płynny kolor paska czasu: zielony -> żółty -> czerwony (ostatnie 5 s).
+  @visibleForTesting
+  static Color resolveTimerColor({
+    required int remainingSeconds,
+    required int totalSeconds,
+    required bool isPaused,
+    required AppColorExtension colors,
+  }) {
+    if (isPaused) {
+      return colors.secondary;
+    }
+    if (remainingSeconds <= criticalPulseSeconds) {
+      return AppColors.error;
+    }
+    final double ratio = totalSeconds <= 0
+        ? 0.0
+        : (remainingSeconds / totalSeconds).clamp(0.0, 1.0);
+    final double criticalRatio =
+        totalSeconds <= criticalPulseSeconds
+            ? 0.0
+            : (criticalPulseSeconds / totalSeconds);
+
+    if (ratio >= 0.55) {
+      final double t = ((1.0 - ratio) / 0.45).clamp(0.0, 1.0);
+      return Color.lerp(AppColors.success, AppColors.warning, t) ??
+          AppColors.success;
+    }
+    final double span = (0.55 - criticalRatio).clamp(0.01, 1.0);
+    final double t = ((0.55 - ratio) / span).clamp(0.0, 1.0);
+    return Color.lerp(AppColors.warning, AppColors.error, t) ??
+        AppColors.warning;
+  }
+
+  @override
+  State<ExamQuestionScreen> createState() => _ExamQuestionScreenState();
+}
+
+class _ExamQuestionScreenState extends State<ExamQuestionScreen>
+    with SingleTickerProviderStateMixin {
+  Timer? _timer;
+  late final AnimationController _pulseController;
+
+  ExamTimerPhase _phase = ExamTimerPhase.reading;
+  ExamMediaLoadState _mediaLoadState = ExamMediaLoadState.ready;
+  int _countdown = ExamQuestionScreen.basicReadingSeconds;
+  int _phaseTotalSeconds = ExamQuestionScreen.basicReadingSeconds;
+  int _playTrigger = 0;
+
+  bool isYesNot = true;
+  int odpowiedz = 0;
+  bool _hasConfirmedTrainingAnswer = false;
+  List<String> dane = List.filled(12, '');
+  QuestionModel? _loadedQuestionModel;
+  late final DateTime _examStartedAt;
+  bool _isLoading = true;
+  bool _isExitingQuestion = false;
+  int _suddenDeathBestRecord = 0;
+  int? _suddenDeathBaseline;
+
+  MediaPreloaderService get _effectivePreloader =>
+      widget.preloader ?? MediaPreloaderService.instance;
+
+  bool get _isTrainingMode => widget.examMode == ExamSimulationMode.training;
+
+  ExamFormat get _effectiveFormat =>
+      widget.examFormat ??
+      switch (widget.indexTestu) {
+        -2 => ExamFormat.sprint,
+        -3 => ExamFormat.suddenDeath,
+        >= 0 => ExamFormat.trainingSet,
+        _ => ExamFormat.fullWord,
+      };
+
+  bool get _isSuddenDeath => _effectiveFormat == ExamFormat.suddenDeath;
+
+  MediaType get _mediaType {
+    if (dane[3] == 'film' && dane[2].isNotEmpty) {
+      return MediaType.video;
+    }
+    if (dane[2].isNotEmpty) {
+      return MediaType.image;
+    }
+    return MediaType.none;
+  }
+
+  bool get _isMediaBuffering =>
+      _mediaType != MediaType.none &&
+      (_mediaLoadState == ExamMediaLoadState.loading ||
+          _mediaLoadState == ExamMediaLoadState.buffering ||
+          _mediaLoadState == ExamMediaLoadState.error);
+
+  /// Czy odliczanie jest wstrzymane wyłącznie przez buforowanie sieciowe lub oczekiwanie na wideo.
+  bool get _isBufferingPause {
+    if (_isLoading || _isExitingQuestion || _hasConfirmedTrainingAnswer) {
+      return false;
+    }
+    switch (_phase) {
+      case ExamTimerPhase.bufferingWait:
+        return true;
+      case ExamTimerPhase.playingVideo:
+        return false;
+      case ExamTimerPhase.reading:
+        return _mediaType == MediaType.image && _isMediaBuffering;
+      case ExamTimerPhase.answeringBasic:
+        return _mediaType == MediaType.image && _isMediaBuffering;
+      case ExamTimerPhase.answeringSpecialized:
+        return _isMediaBuffering;
+    }
+  }
+
+  /// Czy w bieżącym stanie zegar powinien stać w miejscu (film, buforowanie lub po zatwierdzeniu w trybie treningowym).
+  bool get _isClockPaused {
+    if (_isLoading || _isExitingQuestion || _hasConfirmedTrainingAnswer) {
+      return true;
+    }
+    if (_phase == ExamTimerPhase.playingVideo) {
+      return true;
+    }
+    return _isBufferingPause;
+  }
+
+  ({
+    bool isCorrect,
+    int pointsPossible,
+    int pointsEarned,
+    String correctAnswer,
+  }) _evaluateSelectedAnswer() {
+    bool isCorrect = false;
+    final int points = int.tryParse(dane[10]) ?? 0;
+    final String correctAnswer = dane[1];
+
+    if (isYesNot) {
+      if ((correctAnswer.contains('Tak') && odpowiedz == 2) ||
+          (correctAnswer.contains('Nie') && odpowiedz == 1)) {
+        isCorrect = true;
+      }
+    } else {
+      if ((correctAnswer == 'A' && odpowiedz == 1) ||
+          (correctAnswer == 'B' && odpowiedz == 2) ||
+          (correctAnswer == 'C' && odpowiedz == 3)) {
+        isCorrect = true;
+      }
+    }
+
+    final int pointsEarned = (odpowiedz == 0) ? 0 : (isCorrect ? points : 0);
+    return (
+      isCorrect: isCorrect,
+      pointsPossible: points,
+      pointsEarned: pointsEarned,
+      correctAnswer: correctAnswer,
+    );
+  }
+
+  bool get _isCriticalLastFiveSeconds =>
+      !_isClockPaused &&
+      _countdown > 0 &&
+      _countdown <= ExamQuestionScreen.criticalPulseSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _examStartedAt = widget.examStartedAt ?? DateTime.now();
+    _suddenDeathBaseline = widget.suddenDeathInitialBest;
+    _suddenDeathBestRecord = widget.suddenDeathInitialBest ?? 0;
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _loadSuddenDeathRecord();
+    _loadQuestionData();
+  }
+
+  Future<SharedPreferences> _resolvePrefs() async {
+    if (mounted) {
+      try {
+        final provided = ProviderScope.containerOf(context, listen: false)
+            .read(sharedPreferencesProvider);
+        if (provided != null) return provided;
+      } catch (_) {}
+    }
+    return SharedPreferences.getInstance();
+  }
+
+  Future<void> _loadSuddenDeathRecord() async {
+    if (!_isSuddenDeath) return;
+    final prefs = await _resolvePrefs();
+    if (!mounted) return;
+    final storedBest = ExamFormatStatsStore.readSuddenDeathBestStreak(
+      prefs,
+      widget.kategoriaPrawaJazdy,
+    );
+    setState(() {
+      _suddenDeathBaseline ??= storedBest;
+      _suddenDeathBestRecord =
+          storedBest > _suddenDeathBestRecord ? storedBest : _suddenDeathBestRecord;
+    });
+  }
+
+  Future<List<String>> processCsvDataAsync(int rowIndex) async {
+    final loaded = await _loadCsvRowData(rowIndex);
+    return loaded.fields;
+  }
+
+  Future<({List<String> fields, QuestionModel? model})> _loadCsvRowData(
+    int rowIndex,
+  ) async {
+    final int przesuniecie = T.aktualnyJezyk;
+    final int x = przesuniecie > 0 ? przesuniecie * 4 + 7 : 0;
+    const String assetPath = 'assets/DANE1.csv';
+    final List<String> loadedDane = List.filled(12, '');
+    QuestionModel? parsedModel;
+
+    try {
+      final String input = await rootBundle.loadString(assetPath);
+      final List<List<dynamic>> rows =
+          const CsvToListConverter(fieldDelimiter: ';').convert(input);
+
+      if (rowIndex < rows.length) {
+        final row = rows[rowIndex];
+        final values = row.map((cell) => cell.toString()).toList();
+        parsedModel = QuestionModel.fromCsvRow(row);
+
+        if (values.length > 27) {
+          loadedDane[0] = values[2 + x];
+          loadedDane[1] = values[6];
+          loadedDane[2] = values[7].replaceAll('.wmv', '');
+          loadedDane[3] = values[7].contains('.wmv') ? 'film' : 'zdjecie';
+          loadedDane[4] = values[3 + x];
+          loadedDane[5] = values[4 + x];
+          loadedDane[6] = values[5 + x];
+          loadedDane[7] = values[1];
+          loadedDane[8] = values[27];
+          loadedDane[9] = values[0];
+          loadedDane[10] = values[25];
+          loadedDane[11] = values[26];
+        }
+      }
+    } catch (_) {
+      // Pozostaw puste pola w przypadku błędu odczytu CSV.
+    }
+
+    return (fields: loadedDane, model: parsedModel);
+  }
+
+  Future<void> _loadQuestionData() async {
+    if (widget.index.isEmpty ||
+        widget.akutlanyIndexPyt < 0 ||
+        widget.akutlanyIndexPyt >= widget.index.length) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
+    final loaded =
+        await _loadCsvRowData(widget.index[widget.akutlanyIndexPyt]);
+    if (!mounted) return;
+    final loadedDane = loaded.fields;
+
+    final bool yesNoQuestion =
+        loadedDane[1].contains('Tak') || loadedDane[1].contains('Nie');
+    final MediaType resolvedType =
+        (loadedDane[3] == 'film' && loadedDane[2].isNotEmpty)
+            ? MediaType.video
+            : (loadedDane[2].isNotEmpty ? MediaType.image : MediaType.none);
+
+    setState(() {
+      dane = loadedDane;
+      _loadedQuestionModel = loaded.model;
+      isYesNot = yesNoQuestion;
+      odpowiedz = 0;
+      _hasConfirmedTrainingAnswer = false;
+      _playTrigger = 0;
+      _mediaLoadState = resolvedType == MediaType.none
+          ? ExamMediaLoadState.ready
+          : ExamMediaLoadState.loading;
+
+      if (yesNoQuestion) {
+        _phase = ExamTimerPhase.reading;
+        _countdown = ExamQuestionScreen.basicReadingSeconds;
+        _phaseTotalSeconds = ExamQuestionScreen.basicReadingSeconds;
+      } else {
+        _phase = ExamTimerPhase.answeringSpecialized;
+        _countdown = ExamQuestionScreen.specializedSeconds;
+        _phaseTotalSeconds = ExamQuestionScreen.specializedSeconds;
+      }
+
+      _isLoading = false;
+    });
+
+    _syncTimerAndPulse();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _schedulePreloadNextQuestion();
+      }
+    });
+  }
+
+  Future<void> _schedulePreloadNextQuestion() async {
+    final int nextPos = widget.akutlanyIndexPyt + 1;
+    if (nextPos < 0 || nextPos >= widget.index.length) return;
+    if (!QuestionRepository.instance.isInitialized) {
+      try {
+        await QuestionRepository.instance.ensureInitialized();
+      } catch (_) {
+        return;
+      }
+    }
+    if (!mounted) return;
+    final QuestionModel? nextQuestion =
+        QuestionRepository.instance.getQuestionByCsvRow(widget.index[nextPos]);
+    if (nextQuestion != null) {
+      await _effectivePreloader.preloadQuestionMedia(
+        context,
+        question: nextQuestion,
+      );
+    }
+  }
+
+  void _syncTimerAndPulse() {
+    if (!mounted) return;
+    if (_isClockPaused) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(widget.tickDuration, (_) => _onTimerTick());
+    }
+
+    if (_isCriticalLastFiveSeconds) {
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+    } else if (_pulseController.isAnimating || _pulseController.value != 0.0) {
+      _pulseController.stop();
+      _pulseController.value = 0.0;
+    }
+  }
+
+  void _onTimerTick() {
+    if (!mounted || _isClockPaused) {
+      _syncTimerAndPulse();
+      return;
+    }
+
+    if (_countdown > 1) {
+      setState(() {
+        _countdown--;
+      });
+      _syncTimerAndPulse();
+      return;
+    }
+
+    // Czas bieżącej fazy dobiegł końca.
+    if (_phase == ExamTimerPhase.reading) {
+      if (_mediaType == MediaType.video) {
+        _onStartVideoRequested();
+      } else {
+        _enterBasicAnsweringPhase();
+      }
+      return;
+    }
+
+    setState(() {
+      _countdown = 0;
+    });
+    _timer?.cancel();
+    _timer = null;
+    _pulseController.stop();
+    HapticService.vibrate();
+    _calculateAndGoNext();
+  }
+
+  void _onStartVideoRequested() {
+    if (!mounted || _isExitingQuestion) return;
+    if (!isYesNot || _mediaType != MediaType.video) return;
+    if (_phase != ExamTimerPhase.reading) return;
+
+    _timer?.cancel();
+    _timer = null;
+
+    setState(() {
+      _playTrigger++;
+      _countdown = ExamQuestionScreen.basicDecisionSeconds;
+      _phaseTotalSeconds = ExamQuestionScreen.basicDecisionSeconds;
+
+      if (_mediaLoadState == ExamMediaLoadState.finished) {
+        _phase = ExamTimerPhase.answeringBasic;
+      } else if (_mediaLoadState == ExamMediaLoadState.playing) {
+        _phase = ExamTimerPhase.playingVideo;
+      } else {
+        // Jeśli wideo jeszcze się buforuje lub oczekuje na start playbacku,
+        // zegar odpowiedzi pozostaje wstrzymany.
+        _phase = ExamTimerPhase.bufferingWait;
+      }
+    });
+
+    _syncTimerAndPulse();
+  }
+
+  void _enterBasicAnsweringPhase() {
+    if (!mounted || _isExitingQuestion) return;
+    setState(() {
+      _phase = ExamTimerPhase.answeringBasic;
+      _countdown = ExamQuestionScreen.basicDecisionSeconds;
+      _phaseTotalSeconds = ExamQuestionScreen.basicDecisionSeconds;
+    });
+    _syncTimerAndPulse();
+  }
+
+  void _onMediaStateChanged(ExamMediaLoadState nextState) {
+    if (!mounted || _isExitingQuestion) return;
+    if (_mediaLoadState == nextState) return;
+
+    setState(() {
+      _mediaLoadState = nextState;
+
+      if (isYesNot && _mediaType == MediaType.video) {
+        if (_phase == ExamTimerPhase.bufferingWait) {
+          if (nextState == ExamMediaLoadState.playing) {
+            _phase = ExamTimerPhase.playingVideo;
+          } else if (nextState == ExamMediaLoadState.finished) {
+            _phase = ExamTimerPhase.answeringBasic;
+            _countdown = ExamQuestionScreen.basicDecisionSeconds;
+            _phaseTotalSeconds = ExamQuestionScreen.basicDecisionSeconds;
+          }
+        } else if (_phase == ExamTimerPhase.playingVideo) {
+          if (nextState == ExamMediaLoadState.loading ||
+              nextState == ExamMediaLoadState.buffering ||
+              nextState == ExamMediaLoadState.error) {
+            _phase = ExamTimerPhase.bufferingWait;
+          } else if (nextState == ExamMediaLoadState.finished) {
+            _phase = ExamTimerPhase.answeringBasic;
+            _countdown = ExamQuestionScreen.basicDecisionSeconds;
+            _phaseTotalSeconds = ExamQuestionScreen.basicDecisionSeconds;
+          }
+        }
+      }
+    });
+
+    _syncTimerAndPulse();
+  }
+
+  Future<void> _saveTestResult(
+    int score,
+    int maxPoints, {
+    required Duration elapsed,
+    required List<Map<String, dynamic>> resultsList,
+  }) async {
+    SharedPreferences? providedPrefs;
+    ProviderContainer? container;
+    if (mounted) {
+      try {
+        container = ProviderScope.containerOf(context, listen: false);
+        providedPrefs = container.read(sharedPreferencesProvider);
+      } catch (_) {}
+    }
+
+    final prefs = providedPrefs ?? await SharedPreferences.getInstance();
+    final String key =
+        'test_result_kat_${widget.kategoriaPrawaJazdy}_index_${widget.indexTestu}';
+    final Map<String, dynamic> testData = <String, dynamic>{
+      'score': score,
+      'maxPoints': maxPoints,
+    };
+    await prefs.setString(key, jsonEncode(testData));
+    await prefs.setInt(
+      'last_test_score_kat_${widget.kategoriaPrawaJazdy}',
+      score,
+    );
+
+    final int durationSeconds = elapsed.inSeconds < 0 ? 0 : elapsed.inSeconds;
+    await ExamHistoryRepository.instance.recordAttempt(
+      licenseCategory: UserProgressModel.licenseCodeForIndex(
+        widget.kategoriaPrawaJazdy,
+      ),
+      score: score,
+      maxPoints: maxPoints,
+      passed: WordExamGenerator.isPassingScore(score),
+      durationSeconds: durationSeconds,
+      wrongQuestionIds: extractWrongExamQuestionIds(resultsList),
+      testIndex: widget.indexTestu,
+      examMode: widget.examMode,
+      prefs: prefs,
+    );
+
+    if (mounted && container != null) {
+      try {
+        container.read(progressRevisionProvider.notifier).bump();
+        container.read(examHistoryRevisionProvider.notifier).bump();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _saveSprintResult(int score, int maxPoints) async {
+    final prefs = await _resolvePrefs();
+    await ExamFormatStatsStore.saveSprintLastResult(
+      prefs,
+      licenseIndex: widget.kategoriaPrawaJazdy,
+      score: score,
+      maxPoints: maxPoints,
+    );
+    _bumpProgressProviders();
+  }
+
+  Future<({int bestStreak, bool isNewRecord})> _saveSuddenDeathResult(
+    int streak, {
+    int? initialBaseline,
+  }) async {
+    final prefs = await _resolvePrefs();
+    final saved = await ExamFormatStatsStore.saveSuddenDeathStreak(
+      prefs,
+      licenseIndex: widget.kategoriaPrawaJazdy,
+      streak: streak,
+      initialBestBaseline: initialBaseline,
+    );
+    _bumpProgressProviders();
+    return saved;
+  }
+
+  void _bumpProgressProviders() {
+    if (!mounted) return;
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      container.read(progressRevisionProvider.notifier).bump();
+      container.read(examHistoryRevisionProvider.notifier).bump();
+    } catch (_) {}
+  }
+
+  void _confirmTrainingAnswer() {
+    if (!_isTrainingMode ||
+        odpowiedz == 0 ||
+        _hasConfirmedTrainingAnswer ||
+        _isExitingQuestion) {
+      return;
+    }
+    final evaluation = _evaluateSelectedAnswer();
+    if (evaluation.isCorrect) {
+      HapticService.mediumImpact();
+    } else {
+      HapticService.heavyImpact();
+    }
+    setState(() {
+      _hasConfirmedTrainingAnswer = true;
+    });
+    _syncTimerAndPulse();
+  }
+
+  Future<void> _calculateAndGoNext() async {
+    _timer?.cancel();
+    _timer = null;
+    _pulseController.stop();
+
+    if (!_isExitingQuestion && mounted) {
+      setState(() {
+        _isExitingQuestion = true;
+      });
+    }
+
+    final evaluation = _evaluateSelectedAnswer();
+    final bool isCorrect = evaluation.isCorrect;
+    final int points = evaluation.pointsPossible;
+    final int pointsEarned = evaluation.pointsEarned;
+    final String correctAnswer = evaluation.correctAnswer;
+    final int newScore = widget.currentScore + pointsEarned;
+
+    String userAnswerString;
+    if (odpowiedz == 0) {
+      userAnswerString = T.t('Brak');
+    } else if (isYesNot) {
+      userAnswerString = (odpowiedz == 1) ? T.t('Nie') : T.t('Tak');
+    } else {
+      userAnswerString = (odpowiedz == 1)
+          ? 'A'
+          : (odpowiedz == 2)
+              ? 'B'
+              : 'C';
+    }
+
+    final Map<String, dynamic> resultData = <String, dynamic>{
+      'questionText': dane[0],
+      'userAnswer': userAnswerString,
+      'correctAnswer': correctAnswer,
+      'isCorrect': isCorrect,
+      'points': pointsEarned,
+      'pointsPossible': points,
+      'questionId': dane[7],
+      'mediaFile': dane[2],
+      'mediaType': dane[3],
+      'thematicCategory': dane[11],
+      'explanation': dane[8],
+      if (!isYesNot) 'answers': <String>[dane[4], dane[5], dane[6]],
+      if (_loadedQuestionModel != null) 'questionModel': _loadedQuestionModel,
+    };
+
+    final int? answeredQuestionId = int.tryParse(dane[7].trim());
+    if (answeredQuestionId != null) {
+      await ProgressRepository.instance.ensureInitialized();
+      await ProgressRepository.instance.recordQuestionAnswer(
+        licenseCode: UserProgressModel.licenseCodeForIndex(
+          widget.kategoriaPrawaJazdy,
+        ),
+        questionId: answeredQuestionId,
+        isCorrect: isCorrect,
+      );
+      if (mounted) {
+        try {
+          ProviderScope.containerOf(context, listen: false)
+              .read(progressRevisionProvider.notifier)
+              .bump();
+        } catch (_) {}
+      }
+    }
+
+    final List<Map<String, dynamic>> newResultsList =
+        List<Map<String, dynamic>>.from(widget.resultsList)..add(resultData);
+
+    final bool suddenDeathEndedByError = _isSuddenDeath && !isCorrect;
+    final bool reachedLastQuestion =
+        widget.akutlanyIndexPyt >= widget.index.length - 1;
+    final bool shouldFinishExam = suddenDeathEndedByError || reachedLastQuestion;
+
+    if (shouldFinishExam) {
+      final Duration elapsed = DateTime.now().difference(_examStartedAt);
+      int finalScoreToShow = newScore;
+      int? sdBestStreak;
+      bool sdIsNewRecord = false;
+
+      if (_effectiveFormat == ExamFormat.sprint) {
+        await _saveSprintResult(newScore, WordExamGenerator.sprintMaxPoints);
+      } else if (_isSuddenDeath) {
+        HapticService.heavyImpact();
+        final int streak =
+            newResultsList.where((r) => r['isCorrect'] == true).length;
+        final saved = await _saveSuddenDeathResult(
+          streak,
+          initialBaseline: _suddenDeathBaseline ?? _suddenDeathBestRecord,
+        );
+        finalScoreToShow = streak;
+        sdBestStreak = saved.bestStreak;
+        sdIsNewRecord = saved.isNewRecord;
+      } else {
+        const int maxPointsInTest = WordExamGenerator.maxPoints;
+        await _saveTestResult(
+          newScore,
+          maxPointsInTest,
+          elapsed: elapsed,
+          resultsList: newResultsList,
+        );
+      }
+
+      await _effectivePreloader.evictUnusedPreloads();
+
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.pushReplacement(
+          '/exam/results',
+          extra: TestResultsRouteArgs(
+            score: finalScoreToShow,
+            totalQuestions: newResultsList.length,
+            results: newResultsList,
+            elapsedDuration: elapsed,
+            kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
+            examMode: widget.examMode,
+            examFormat: _effectiveFormat,
+            suddenDeathBestStreak: sdBestStreak,
+            isNewRecord: sdIsNewRecord,
+          ),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => TestResultsScreen(
+              score: finalScoreToShow,
+              totalQuestions: newResultsList.length,
+              results: newResultsList,
+              elapsedDuration: elapsed,
+              kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
+              examMode: widget.examMode,
+              examFormat: _effectiveFormat,
+              suddenDeathBestStreak: sdBestStreak,
+              isNewRecord: sdIsNewRecord,
+            ),
+          ),
+        );
+      }
+    } else {
+      if (_isSuddenDeath && isCorrect) {
+        final int currentStreak = widget.akutlanyIndexPyt + 1;
+        if (currentStreak > _suddenDeathBestRecord) {
+          _suddenDeathBestRecord = currentStreak;
+          await _saveSuddenDeathResult(
+            currentStreak,
+            initialBaseline: _suddenDeathBaseline,
+          );
+        }
+      }
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(context);
+      final int nextPos = widget.akutlanyIndexPyt + 1;
+      final int resolvedBaseline =
+          _suddenDeathBaseline ?? _suddenDeathBestRecord;
+      if (router != null) {
+        router.pushReplacement(
+          '/exam/simulation/${widget.indexTestu}?q=$nextPos',
+          extra: TestSimulationRouteArgs(
+            kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
+            index: widget.index,
+            currentPos: nextPos,
+            currentScore: newScore,
+            resultsList: newResultsList,
+            examMode: widget.examMode,
+            examFormat: _effectiveFormat,
+            suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
+            examStartedAt: _examStartedAt,
+          ),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => ExamQuestionScreen(
+              key: ValueKey('exam_${widget.indexTestu}_$nextPos'),
+              kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
+              index: widget.index,
+              akutlanyIndexPyt: nextPos,
+              indexTestu: widget.indexTestu,
+              currentScore: newScore,
+              resultsList: newResultsList,
+              examMode: widget.examMode,
+              examFormat: _effectiveFormat,
+              suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
+              examStartedAt: _examStartedAt,
+              preloader: widget.preloader,
+              videoControllerBuilder: widget.videoControllerBuilder,
+              videoSurfaceBuilder: widget.videoSurfaceBuilder,
+              photoProviderBuilder: widget.photoProviderBuilder,
+              tickDuration: widget.tickDuration,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  String _phaseLabelText() {
+    if (_hasConfirmedTrainingAnswer) {
+      return T.t('Tryb Treningowy • Odpowiedź zatwierdzona');
+    }
+    if (_phase == ExamTimerPhase.playingVideo) {
+      return T.t('Odtwarzanie filmu...');
+    }
+    if (_phase == ExamTimerPhase.bufferingWait || _isBufferingPause) {
+      if (_mediaType == MediaType.video) {
+        return T.t('Buforowanie wideo...');
+      }
+      if (_mediaType == MediaType.image) {
+        return T.t('Buforowanie zdjęcia...');
+      }
+      return T.t('Oczekiwanie na multimedia...');
+    }
+    switch (_phase) {
+      case ExamTimerPhase.reading:
+        return T.t('Faza 1 • Zapoznanie z pytaniem');
+      case ExamTimerPhase.answeringBasic:
+        return _mediaType == MediaType.video
+            ? T.t('Faza 3 • Czas na odpowiedź')
+            : T.t('Faza 2 • Czas na odpowiedź');
+      case ExamTimerPhase.answeringSpecialized:
+        return T.t('Czas na odpowiedź (A/B/C)');
+      case ExamTimerPhase.bufferingWait:
+      case ExamTimerPhase.playingVideo:
+        return T.t('Odtwarzanie filmu...');
+    }
+  }
+
+  String _timerCapsuleText() {
+    if (_phase == ExamTimerPhase.playingVideo) {
+      return T.t('Odtwarzanie filmu...');
+    }
+    if (_isBufferingPause) {
+      return T.t('Buforowanie...');
+    }
+    return "${T.t('Czas:')} $_countdown s";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      T.syncFromLanguage(
+        ProviderScope.containerOf(context, listen: false)
+            .read(appSettingsProvider)
+            .language,
+      );
+    } catch (_) {}
+    final colors = context.appColors;
+
+    if (_isLoading) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(T.t('Ładowanie pytania...')),
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+        ),
+        backgroundColor: colors.background,
+        body: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final double rawWidth = MediaQuery.of(context).size.width;
+    final double rawHeight = MediaQuery.of(context).size.height;
+    final double uiWidth = rawWidth > 600 ? 600 : rawWidth;
+
+    final String pytanie = dane[0];
+    final String odpowiedz1 = dane[4];
+    final String odpowiedz2 = dane[5];
+    final String odpowiedz3 = dane[6];
+    final String nrPytania = dane[7];
+    final int pkt = int.tryParse(dane[10]) ?? 0;
+
+    final bool paused = _isClockPaused;
+    final bool bufferingPause = _isBufferingPause;
+    final Color barColor = ExamQuestionScreen.resolveTimerColor(
+      remainingSeconds: _countdown,
+      totalSeconds: _phaseTotalSeconds,
+      isPaused: paused,
+      colors: colors,
+    );
+    final double barProgress = _phaseTotalSeconds <= 0
+        ? 0.0
+        : (_countdown / _phaseTotalSeconds).clamp(0.0, 1.0);
+    final String partTitle =
+        isYesNot ? T.t('Część Podstawowa') : T.t('Część Specjalistyczna');
+    final int questionNumber = widget.akutlanyIndexPyt + 1;
+    final int totalQuestions = widget.index.length;
+    final evaluation =
+        _hasConfirmedTrainingAnswer ? _evaluateSelectedAnswer() : null;
+    final String appBarTitle = switch (_effectiveFormat) {
+      ExamFormat.sprint => T.t('Szybki Sprint 10/25'),
+      ExamFormat.suddenDeath => T.t('Nagła Śmierć'),
+      _ => T.t('Egzamin WORD'),
+    };
+    final String statusPartLabel = _isSuddenDeath
+        ? T.tf('Seria: {streak} • Rekord: {best}', {
+            'streak': widget.akutlanyIndexPyt,
+            'best': _suddenDeathBestRecord,
+          })
+        : T.tf('{part} • Pytanie {current} / {total}', {
+            'part': partTitle,
+            'current': questionNumber,
+            'total': totalQuestions,
+          });
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        toolbarHeight: 54,
+        automaticallyImplyLeading: false,
+        backgroundColor: colors.background,
+        surfaceTintColor: Colors.transparent,
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                appBarTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.titleLarge.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: _isTrainingMode
+                    ? colors.warningSurface
+                    : colors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _isTrainingMode
+                    ? T.t('Tryb Treningowy')
+                    : T.t('Tryb Państwowy'),
+                style: AppTypography.labelSmall.copyWith(
+                  color: _isTrainingMode ? colors.warning : colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: T.t('Zakończ egzamin'),
+            onPressed: () {
+              showAlertDialog(context);
+            },
+            icon: const Icon(
+              Icons.cancel,
+              color: Color.fromARGB(160, 244, 67, 54),
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: SizedBox(
+          width: uiWidth,
+          child: Column(
+            children: [
+              _ExamStatusPanel(
+                partLabel: statusPartLabel,
+                pointsValue: pkt,
+                timerCapsuleText: _timerCapsuleText(),
+                phaseLabel: _phaseLabelText(),
+                countdownSeconds: _countdown,
+                totalSeconds: _phaseTotalSeconds,
+                progress: barProgress,
+                color: barColor,
+                isPaused: paused,
+                isBuffering: bufferingPause,
+                isPlayingVideo: _phase == ExamTimerPhase.playingVideo,
+                isCritical: _isCriticalLastFiveSeconds,
+                pulseAnimation: _pulseController,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      SizedBox(height: rawHeight * 0.01),
+                      if (_isExitingQuestion)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: SizedBox.shrink(),
+                          ),
+                        )
+                      else
+                        ExamMediaViewer(
+                          mediaFileName: dane[2],
+                          mediaType: _mediaType,
+                          preloader: _effectivePreloader,
+                          controllerBuilder: widget.videoControllerBuilder,
+                          videoSurfaceBuilder: widget.videoSurfaceBuilder,
+                          photoProviderBuilder: widget.photoProviderBuilder,
+                          // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
+                          // i buforuje w tle bez autostartu do Fazy 2.
+                          autoPlay: !isYesNot && _mediaType == MediaType.video,
+                          playTrigger: _playTrigger,
+                          examMode: true,
+                          onStartVideoRequested:
+                              isYesNot && _mediaType == MediaType.video
+                                  ? _onStartVideoRequested
+                                  : null,
+                          onMediaStateChanged: _onMediaStateChanged,
+                          onVideoFinished: () {
+                            if (isYesNot &&
+                                (_phase == ExamTimerPhase.playingVideo ||
+                                    _phase == ExamTimerPhase.bufferingWait)) {
+                              _enterBasicAnsweringPhase();
+                            }
+                          },
+                          margin: EdgeInsets.symmetric(
+                            horizontal: uiWidth * 0.04,
+                            vertical: uiWidth * 0.015,
+                          ),
+                        ),
+                      if (isYesNot &&
+                          _mediaType == MediaType.video &&
+                          _phase == ExamTimerPhase.reading &&
+                          !_isExitingQuestion)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            uiWidth * 0.04,
+                            6,
+                            uiWidth * 0.04,
+                            0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _mediaLoadState == ExamMediaLoadState.ready
+                                      ? T.tf(
+                                          'Pierwsza klatka gotowa • odtwarzanie ruszy po {sec} s',
+                                          {'sec': _countdown},
+                                        )
+                                      : T.t('Wideo buforuje się w tle...'),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              FilledButton.icon(
+                                key: const Key('exam_start_video_button'),
+                                onPressed: _onStartVideoRequested,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: colors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(T.t('Start wideo')),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (isYesNot &&
+                          _mediaType != MediaType.video &&
+                          _phase == ExamTimerPhase.reading &&
+                          !_isExitingQuestion)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            uiWidth * 0.04,
+                            6,
+                            uiWidth * 0.04,
+                            0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  T.t(
+                                    'Po fazie zapoznania rozpocznie się 15 s na odpowiedź',
+                                  ),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              TextButton(
+                                key: const Key('exam_skip_reading_button'),
+                                onPressed: _enterBasicAnsweringPhase,
+                                child: Text(T.t('Przejdź do odpowiedzi')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Container(
+                        margin: EdgeInsets.all(uiWidth * 0.05),
+                        child: Text(
+                          pytanie,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: rawHeight * 0.015),
+                      Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
+                        child: isYesNot
+                            ? YesNoAnswerBar(
+                                selectedValue:
+                                    odpowiedz == 0 ? null : odpowiedz,
+                                correctAnswer: _hasConfirmedTrainingAnswer
+                                    ? dane[1]
+                                    : null,
+                                mode: _hasConfirmedTrainingAnswer
+                                    ? AnswerMode.study
+                                    : AnswerMode.exam,
+                                enabled: !_hasConfirmedTrainingAnswer,
+                                onSelected: (value) {
+                                  if (_hasConfirmedTrainingAnswer) return;
+                                  setState(() {
+                                    odpowiedz = value;
+                                  });
+                                },
+                              )
+                            : AbcAnswerList(
+                                options: [odpowiedz1, odpowiedz2, odpowiedz3],
+                                selectedValue:
+                                    odpowiedz == 0 ? null : odpowiedz,
+                                correctAnswer: _hasConfirmedTrainingAnswer
+                                    ? dane[1]
+                                    : null,
+                                mode: _hasConfirmedTrainingAnswer
+                                    ? AnswerMode.study
+                                    : AnswerMode.exam,
+                                enabled: !_hasConfirmedTrainingAnswer,
+                                onSelected: (value) {
+                                  if (_hasConfirmedTrainingAnswer) return;
+                                  setState(() {
+                                    odpowiedz = value;
+                                  });
+                                },
+                              ),
+                      ),
+                      if (evaluation != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            uiWidth * 0.04,
+                            14,
+                            uiWidth * 0.04,
+                            0,
+                          ),
+                          child: _TrainingFeedbackCard(
+                            isCorrect: evaluation.isCorrect,
+                            pointsEarned: evaluation.pointsEarned,
+                            correctAnswer: evaluation.correctAnswer,
+                            runningTotalScore:
+                                widget.currentScore + evaluation.pointsEarned,
+                            explanation: dane[8].trim(),
+                          ),
+                        ),
+                      const SizedBox(height: 18),
+                      Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: (_isTrainingMode &&
+                                  !_hasConfirmedTrainingAnswer)
+                              ? FilledButton.icon(
+                                  key: const Key('exam_confirm_answer_button'),
+                                  onPressed: odpowiedz != 0
+                                      ? _confirmTrainingAnswer
+                                      : null,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: colors.warning,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 15,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                  ),
+                                  label: Text(
+                                    T.t('Zatwierdź odpowiedź'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                )
+                              : FilledButton.icon(
+                                  key: const Key('exam_next_button'),
+                                  onPressed: odpowiedz != 0
+                                      ? _calculateAndGoNext
+                                      : null,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: colors.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 15,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.arrow_forward),
+                                  label: Text(
+                                    T.t('Następne pytanie'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        T.tf(
+                          'ID: #{id} • Zmiana odpowiedzi możliwa przed przejściem dalej',
+                          {'id': nrPytania},
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExamStatusPanel extends StatelessWidget {
+  final String partLabel;
+  final int pointsValue;
+  final String timerCapsuleText;
+  final String phaseLabel;
+  final int countdownSeconds;
+  final int totalSeconds;
+  final double progress;
+  final Color color;
+  final bool isPaused;
+  final bool isBuffering;
+  final bool isPlayingVideo;
+  final bool isCritical;
+  final Animation<double> pulseAnimation;
+
+  const _ExamStatusPanel({
+    required this.partLabel,
+    required this.pointsValue,
+    required this.timerCapsuleText,
+    required this.phaseLabel,
+    required this.countdownSeconds,
+    required this.totalSeconds,
+    required this.progress,
+    required this.color,
+    required this.isPaused,
+    required this.isBuffering,
+    required this.isPlayingVideo,
+    required this.isCritical,
+    required this.pulseAnimation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      T.syncFromLanguage(
+        ProviderScope.containerOf(context, listen: false)
+            .read(appSettingsProvider)
+            .language,
+      );
+    } catch (_) {}
+    final colors = context.appColors;
+    final Color pointsAccent = switch (pointsValue) {
+      3 => AppColors.error,
+      2 => AppColors.warning,
+      _ => AppColors.primary,
+    };
+
+    return Container(
+      key: const Key('exam_status_panel'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isCritical ? AppColors.error.withValues(alpha: 0.5) : colors.border,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: AnimatedBuilder(
+        animation: pulseAnimation,
+        builder: (context, _) {
+          final double pulseValue = isCritical ? pulseAnimation.value : 0.0;
+          final double scale = 1.0 + (0.015 * pulseValue);
+          final double opacity = isCritical ? (0.84 + 0.16 * pulseValue) : 1.0;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.start,
+                children: [
+                  _StatusCapsule(
+                    key: const Key('exam_capsule_part_progress'),
+                    text: partLabel,
+                    icon: Icons.fact_check_outlined,
+                    foregroundColor: colors.textPrimary,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                  ),
+                  _StatusCapsule(
+                    key: const Key('exam_capsule_points'),
+                    text: T.tf('Wartość: {points} pkt', {'points': pointsValue}),
+                    icon: Icons.stars_rounded,
+                    foregroundColor: pointsAccent,
+                    backgroundColor: pointsAccent.withValues(alpha: 0.12),
+                    borderColor: pointsAccent.withValues(alpha: 0.35),
+                  ),
+                  Transform.scale(
+                    key: const Key('exam_timer_pulse_container'),
+                    scale: scale,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: _StatusCapsule(
+                        key: const Key('exam_capsule_timer'),
+                        text: timerCapsuleText,
+                        icon: isPlayingVideo
+                            ? Icons.play_circle_outline_rounded
+                            : isPaused
+                                ? Icons.pause_circle_outline_rounded
+                                : Icons.timer_outlined,
+                        foregroundColor: isCritical
+                            ? AppColors.error
+                            : isPaused
+                                ? colors.secondary
+                                : colors.textPrimary,
+                        backgroundColor: color.withValues(alpha: 0.12),
+                        borderColor: color.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      phaseLabel,
+                      key: const Key('exam_phase_label'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: isCritical
+                            ? AppColors.error
+                            : isPaused
+                                ? colors.secondary
+                                : colors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (isPaused)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isBuffering) ...[
+                          SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.secondary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ] else ...[
+                          Icon(
+                            Icons.pause_circle_outline_rounded,
+                            size: 15,
+                            color: colors.secondary,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          T.t('Zegar zatrzymany'),
+                          key: const Key('exam_timer_status_text'),
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.secondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      '$countdownSeconds s / $totalSeconds s',
+                      key: const Key('exam_timer_status_text'),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: isCritical ? AppColors.error : colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              TweenAnimationBuilder<Color?>(
+                tween: ColorTween(begin: color, end: color),
+                duration: const Duration(milliseconds: 240),
+                builder: (context, animatedColor, _) {
+                  final resolvedColor = animatedColor ?? color;
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: progress, end: progress),
+                    duration: const Duration(milliseconds: 240),
+                    builder: (context, animatedValue, _) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          key: const Key('exam_timer_progress_bar'),
+                          value: isBuffering ? null : animatedValue,
+                          minHeight: 8,
+                          backgroundColor: colors.border,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            resolvedColor,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StatusCapsule extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Color foregroundColor;
+  final Color backgroundColor;
+  final Color borderColor;
+
+  const _StatusCapsule({
+    super.key,
+    required this.text,
+    required this.icon,
+    required this.foregroundColor,
+    required this.backgroundColor,
+    required this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foregroundColor),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: foregroundColor,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrainingFeedbackCard extends StatelessWidget {
+  final bool isCorrect;
+  final int pointsEarned;
+  final String correctAnswer;
+  final int runningTotalScore;
+  final String explanation;
+
+  const _TrainingFeedbackCard({
+    required this.isCorrect,
+    required this.pointsEarned,
+    required this.correctAnswer,
+    required this.runningTotalScore,
+    required this.explanation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      T.syncFromLanguage(
+        ProviderScope.containerOf(context, listen: false)
+            .read(appSettingsProvider)
+            .language,
+      );
+    } catch (_) {}
+    final colors = context.appColors;
+    final Color accent = isCorrect ? colors.success : colors.error;
+    final Color bg = isCorrect ? colors.successSurface : colors.errorSurface;
+
+    return Container(
+      key: const Key('exam_training_feedback_card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                size: 20,
+                color: accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isCorrect
+                      ? T.tf('Poprawna odpowiedź! Zdobyto +{points} pkt', {
+                          'points': pointsEarned,
+                        })
+                      : T.tf(
+                          'Błędna odpowiedź • Zdobyto 0 pkt (Poprawna: {correct})',
+                          {'correct': T.t(correctAnswer)},
+                        ),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            T.tf('Suma punktów w zestawie: {score} / {max} pkt', {
+              'score': runningTotalScore,
+              'max': WordExamGenerator.maxPoints,
+            }),
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (explanation.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              explanation,
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Okno dialogowe potwierdzenia wyjścia z trwającego egzaminu WORD.
+void showAlertDialog(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) {
+      final Widget okButton = TextButton(
+        style: const ButtonStyle(
+          backgroundColor:
+              WidgetStatePropertyAll(Color.fromARGB(55, 244, 67, 54)),
+        ),
+        child: Text(
+          T.t('Wyjdź'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 14,
+            color: Color.fromARGB(180, 0, 0, 0),
+          ),
+        ),
+        onPressed: () {
+          MediaPreloaderService.instance.evictUnusedPreloads();
+          Navigator.of(dialogContext).pop();
+          if (!context.mounted) return;
+          if (GoRouter.maybeOf(context)?.canPop() ?? false) {
+            context.pop();
+          } else {
+            GoRouter.maybeOf(context)?.go('/exam');
+          }
+        },
+      );
+
+      final Widget cancelButton = TextButton(
+        style: const ButtonStyle(
+          backgroundColor:
+              WidgetStatePropertyAll(Color.fromARGB(40, 244, 67, 54)),
+        ),
+        child: Text(
+          T.t('Anuluj'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 14,
+            color: Color.fromARGB(180, 0, 0, 0),
+          ),
+        ),
+        onPressed: () {
+          Navigator.of(dialogContext).pop();
+        },
+      );
+
+      return AlertDialog(
+        title: Text(
+          T.t('Zakończ'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 24,
+            color: Colors.black87,
+          ),
+        ),
+        content: Text(
+          T.t('Czy napewno chcesz zakończyć test?'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 18,
+            color: Color.fromARGB(200, 0, 0, 0),
+          ),
+        ),
+        actions: [
+          cancelButton,
+          okButton,
+        ],
+      );
+    },
+  );
+}
