@@ -1,0 +1,1262 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/router/app_router.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/listyTestow.dart';
+import 'package:nauka_jazdy/progresBar.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Kolejność 22 działów tematycznych odpowiadająca plikom `assets/pogrupowaneBazy/1..22.csv`.
+const List<String> dashboardThematicCategories = <String>[
+  'Znaki ostrzegawcze',
+  'Znaki zakazu',
+  'Znaki nakazu',
+  'Znaki informacyjne',
+  'Znaki poziome',
+  'Sygnalizacja świetlna',
+  'Sygnały dawane przez osoby uprawnione',
+  'Pierwszeństwo przejazdu',
+  'Prędkość i hamowanie',
+  'Manewry na drodze (wyprzedzanie, omijanie, zmiana pasa, cofanie, zawracanie)',
+  'Zatrzymanie i postój',
+  'Zachowanie wobec pieszych i rowerzystów',
+  'Włączanie się do ruchu',
+  'Używanie świateł i sygnałów dźwiękowych',
+  'Ruch na drogach specjalnych (autostrady, ekspresowe, strefy ruchu)',
+  'Technika kierowania i obsługa pojazdu',
+  'Obowiązki kierowcy i dokumenty',
+  'Bezpieczeństwo i wyposażenie pojazdu',
+  'Wpływ stanu psychofizycznego na jazdę',
+  'Postępowanie w razie wypadku',
+  'Pierwsza pomoc',
+  'Holowanie i awarie',
+];
+
+/// Wylicza przewidywaną szansę na zdanie egzaminu (`0..100%`) na podstawie
+/// przerobionych pytań, poprawności odpowiedzi oraz średniego wyniku z testów.
+int calculateExamPassChance({
+  required int answeredQuestions,
+  required int correctQuestions,
+  required int totalQuestions,
+  required int completedTestsCount,
+  required double averageTestRatio,
+}) {
+  if (answeredQuestions <= 0 && completedTestsCount <= 0) {
+    return 0;
+  }
+
+  final double coverage = totalQuestions <= 0
+      ? 0.0
+      : (answeredQuestions / totalQuestions).clamp(0.0, 1.0);
+  final double accuracy = answeredQuestions <= 0
+      ? 0.0
+      : (correctQuestions / answeredQuestions).clamp(0.0, 1.0);
+  final double normalizedTestRatio = averageTestRatio.clamp(0.0, 1.0);
+
+  // Jakość nauki działami: 40% pokrycia bazy + 60% celności.
+  final double studyMastery = coverage * (0.4 + 0.6 * accuracy);
+
+  if (completedTestsCount > 0 && answeredQuestions > 0) {
+    final double blended = 0.45 * studyMastery + 0.55 * normalizedTestRatio;
+    return (blended * 100).round().clamp(1, 100);
+  }
+
+  if (completedTestsCount > 0) {
+    final double confidenceFactor = completedTestsCount >= 3 ? 0.85 : 0.65;
+    return (normalizedTestRatio * confidenceFactor * 100).round().clamp(1, 85);
+  }
+
+  return (studyMastery * 65).round().clamp(1, 65);
+}
+
+/// Generuje losową pulę 32 indeksów `lp` pytań (1-indeksowanych wierszy `DANE1.csv`)
+/// odwzorowującą strukturę oficjalnego egzaminu WORD (20 podstawowych + 12 specjalistycznych = 74 pkt).
+List<int> generateRandomWordExamRowIndices(
+  List<QuestionModel> licenseQuestions, {
+  math.Random? random,
+}) {
+  final rng = random ?? math.Random();
+  final valid = licenseQuestions.where((q) => q.lp > 0).toList();
+  if (valid.isEmpty) return const <int>[];
+
+  final basic = valid.where((q) => q.isYesNo).toList()..shuffle(rng);
+  final specialized = valid.where((q) => !q.isYesNo).toList()..shuffle(rng);
+
+  final selected = <QuestionModel>[];
+  final usedIds = <int>{};
+
+  void takeFromBucket(List<QuestionModel> source, int points, int needed) {
+    int picked = 0;
+    for (final q in source) {
+      if (picked >= needed) break;
+      if (q.points == points && usedIds.add(q.id)) {
+        selected.add(q);
+        picked++;
+      }
+    }
+  }
+
+  void fillDeficit(List<QuestionModel> source, int targetTotal) {
+    for (final q in source) {
+      if (selected.length >= targetTotal) break;
+      if (usedIds.add(q.id)) {
+        selected.add(q);
+      }
+    }
+  }
+
+  // Część podstawowa (20 pytań: 10x3, 6x2, 4x1 = 46 pkt)
+  takeFromBucket(basic, 3, 10);
+  takeFromBucket(basic, 2, 6);
+  takeFromBucket(basic, 1, 4);
+  fillDeficit(basic, 20);
+
+  // Część specjalistyczna (12 pytań: 6x3, 4x2, 2x1 = 28 pkt)
+  takeFromBucket(specialized, 3, 6);
+  takeFromBucket(specialized, 2, 4);
+  takeFromBucket(specialized, 1, 2);
+  fillDeficit(specialized, 32);
+
+  // Awaryjne uzupełnienie do 32 pytań, jeśli pula testowa jest bardzo mała.
+  if (selected.length < 32) {
+    final fallbackPool = List<QuestionModel>.from(valid)..shuffle(rng);
+    fillDeficit(fallbackPool, math.min(32, valid.length));
+  }
+
+  return selected.map((q) => q.lp).toList(growable: false);
+}
+
+@immutable
+class _DashboardSnapshot {
+  final int answeredQuestions;
+  final int correctQuestions;
+  final int totalQuestions;
+  final int completedTestsCount;
+  final int passedTestsCount;
+  final int totalTestsCount;
+  final int? lastTestScore;
+  final int wrongCount;
+  final int favoriteCount;
+  final int studyStreakDays;
+  final int passChancePercent;
+  final double overallProgress;
+  final int resumeCategoryIndex;
+  final int resumeQuestionIndex;
+  final String resumeCategoryTitle;
+
+  const _DashboardSnapshot({
+    this.answeredQuestions = 0,
+    this.correctQuestions = 0,
+    this.totalQuestions = 0,
+    this.completedTestsCount = 0,
+    this.passedTestsCount = 0,
+    this.totalTestsCount = 40,
+    this.lastTestScore,
+    this.wrongCount = 0,
+    this.favoriteCount = 0,
+    this.studyStreakDays = 0,
+    this.passChancePercent = 0,
+    this.overallProgress = 0.0,
+    this.resumeCategoryIndex = 0,
+    this.resumeQuestionIndex = 0,
+    this.resumeCategoryTitle = 'Znaki ostrzegawcze',
+  });
+}
+
+/// Nowoczesny ekran główny aplikacji w układzie Bento Grid.
+class DashboardScreen extends ConsumerStatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  SharedPreferences? _prefs;
+  bool _isInitializing = false;
+  late math.Random _random;
+
+  @override
+  void initState() {
+    super.initState();
+    _random = math.Random();
+    _prefs = ref.read(sharedPreferencesProvider);
+    _ensureReady();
+  }
+
+  Future<void> _ensureReady() async {
+    if (_isInitializing) return;
+    _isInitializing = true;
+
+    try {
+      final prefsFuture = _prefs != null
+          ? Future<SharedPreferences>.value(_prefs)
+          : SharedPreferences.getInstance();
+      await Future.wait([
+        QuestionRepository.instance.ensureInitialized(),
+        ProgressRepository.instance.ensureInitialized(),
+      ]);
+      final prefs = await prefsFuture;
+      if (!mounted) return;
+      setState(() {
+        _prefs = prefs;
+      });
+    } finally {
+      _isInitializing = false;
+    }
+  }
+
+  List<List<int>> _testTableForLicense(LicenseCategory category) {
+    final tables = listy();
+    return switch (category) {
+      LicenseCategory.a => tables.tabelaA,
+      LicenseCategory.b => tables.tabelaB,
+      LicenseCategory.c => tables.tabelaC,
+      LicenseCategory.d => tables.tabelaD,
+      LicenseCategory.t => tables.tabelaT,
+    };
+  }
+
+  _DashboardSnapshot _computeSnapshot(AppSettingsState settings) {
+    final questionRepo = QuestionRepository.instance;
+    final progressRepo = ProgressRepository.instance;
+    final license = settings.licenseCategory;
+    final licenseCode = license.code;
+    final licenseIndex = license.legacyIndex;
+    final testTable = _testTableForLicense(license);
+    final totalTestsCount = testTable.length;
+
+    if (!questionRepo.isInitialized || !progressRepo.isInitialized) {
+      return _DashboardSnapshot(totalTestsCount: totalTestsCount);
+    }
+
+    int totalQuestions = 0;
+    int answeredQuestions = 0;
+    int correctQuestions = 0;
+    int wrongCount = 0;
+    final Set<int> countedIdsForAccuracy = <int>{};
+
+    int? firstNonEmptyCategory;
+    int? activeIncompleteCategory;
+
+    for (int i = 0; i < dashboardThematicCategories.length; i++) {
+      final questions =
+          questionRepo.getQuestionsForThematicCategory(i, licenseCode);
+      if (questions.isNotEmpty) {
+        firstNonEmptyCategory ??= i;
+      }
+
+      final ids = questions.map((q) => q.id).toList();
+      final catTotal = ids.length;
+      final catAnswered = progressRepo.getAnsweredCountForQuestions(
+        licenseCode,
+        ids,
+      );
+      totalQuestions += catTotal;
+      answeredQuestions += catAnswered;
+
+      if (catTotal > 0 &&
+          activeIncompleteCategory == null &&
+          (progressRepo.getLastQuestionIndex(i, licenseIndex) > 0 ||
+              (catAnswered > 0 && catAnswered < catTotal))) {
+        activeIncompleteCategory = i;
+      }
+
+      for (final id in ids) {
+        if (!countedIdsForAccuracy.add(id)) continue;
+        final status = progressRepo.getQuestionProgress(licenseCode, id).status;
+        if (status == QuestionStatus.correct) {
+          correctQuestions++;
+        } else if (status == QuestionStatus.wrong) {
+          wrongCount++;
+        }
+      }
+    }
+
+    final int favoriteCount =
+        progressRepo.getFavoriteQuestionIds(licenseCode: licenseCode).length;
+
+    // Statystyki symulacji egzaminu z SharedPreferences
+    int completedTestsCount = 0;
+    int passedTestsCount = 0;
+    double scoreRatioSum = 0.0;
+    int? fallbackLastScore;
+
+    final prefs = _prefs;
+    if (prefs != null) {
+      for (int i = 0; i < totalTestsCount; i++) {
+        final rawJson = prefs.getString(
+          'test_result_kat_${licenseIndex}_index_$i',
+        );
+        if (rawJson == null || rawJson.isEmpty) continue;
+        try {
+          final decoded = jsonDecode(rawJson);
+          if (decoded is Map<String, dynamic>) {
+            final int score = (decoded['score'] as num?)?.toInt() ?? 0;
+            final int maxPoints = (decoded['maxPoints'] as num?)?.toInt() ?? 74;
+            completedTestsCount++;
+            if (score >= 68) {
+              passedTestsCount++;
+            }
+            if (maxPoints > 0) {
+              scoreRatioSum += (score / maxPoints).clamp(0.0, 1.0);
+            }
+            fallbackLastScore = score;
+          }
+        } catch (_) {
+          // Pomijamy uszkodzony wpis testu.
+        }
+      }
+
+      // Uwzględniamy również ostatni zapisany losowy egzamin WORD (`index_-1`).
+      final randomRaw = prefs.getString('test_result_kat_${licenseIndex}_index_-1');
+      if (randomRaw != null && randomRaw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(randomRaw);
+          if (decoded is Map<String, dynamic>) {
+            final int score = (decoded['score'] as num?)?.toInt() ?? 0;
+            final int maxPoints = (decoded['maxPoints'] as num?)?.toInt() ?? 74;
+            completedTestsCount++;
+            if (score >= 68) {
+              passedTestsCount++;
+            }
+            if (maxPoints > 0) {
+              scoreRatioSum += (score / maxPoints).clamp(0.0, 1.0);
+            }
+            fallbackLastScore = score;
+          }
+        } catch (_) {}
+      }
+    }
+
+    final int? lastTestScore =
+        prefs?.getInt('last_test_score_kat_$licenseIndex') ?? fallbackLastScore;
+
+    final double avgTestRatio =
+        completedTestsCount == 0 ? 0.0 : scoreRatioSum / completedTestsCount;
+
+    final int passChance = calculateExamPassChance(
+      answeredQuestions: answeredQuestions,
+      correctQuestions: correctQuestions,
+      totalQuestions: totalQuestions,
+      completedTestsCount: completedTestsCount,
+      averageTestRatio: avgTestRatio,
+    );
+
+    final int combinedTotal = totalQuestions + totalTestsCount;
+    final int combinedCompleted = answeredQuestions + passedTestsCount;
+    final double overallProgress =
+        combinedTotal <= 0 ? 0.0 : (combinedCompleted / combinedTotal).clamp(0.0, 1.0);
+
+    // Wybór ostatniego działu i pytania do szybkiego wznowienia nauki.
+    final int? storedLastThematic =
+        progressRepo.getLastThematicCategoryIndex(licenseIndex);
+    int resumeCategoryIndex = storedLastThematic ??
+        activeIncompleteCategory ??
+        firstNonEmptyCategory ??
+        0;
+
+    List<QuestionModel> resumeQuestions =
+        questionRepo.getQuestionsForThematicCategory(
+      resumeCategoryIndex,
+      licenseCode,
+    );
+    if (resumeQuestions.isEmpty && firstNonEmptyCategory != null) {
+      resumeCategoryIndex = firstNonEmptyCategory;
+      resumeQuestions = questionRepo.getQuestionsForThematicCategory(
+        resumeCategoryIndex,
+        licenseCode,
+      );
+    }
+
+    int resumeQuestionIndex =
+        progressRepo.getLastQuestionIndex(resumeCategoryIndex, licenseIndex);
+    if (resumeQuestions.isNotEmpty &&
+        resumeQuestionIndex >= resumeQuestions.length) {
+      resumeQuestionIndex = 0;
+    }
+
+    final String rawCategoryName =
+        dashboardThematicCategories[resumeCategoryIndex];
+    final String resumeCategoryTitle = T.t(rawCategoryName);
+
+    return _DashboardSnapshot(
+      answeredQuestions: answeredQuestions,
+      correctQuestions: correctQuestions,
+      totalQuestions: totalQuestions,
+      completedTestsCount: completedTestsCount,
+      passedTestsCount: passedTestsCount,
+      totalTestsCount: totalTestsCount,
+      lastTestScore: lastTestScore,
+      wrongCount: wrongCount,
+      favoriteCount: favoriteCount,
+      studyStreakDays: progressRepo.calculateStudyStreakDays(),
+      passChancePercent: passChance,
+      overallProgress: overallProgress,
+      resumeCategoryIndex: resumeCategoryIndex,
+      resumeQuestionIndex: resumeQuestionIndex,
+      resumeCategoryTitle: resumeCategoryTitle,
+    );
+  }
+
+  void _openQuickSettingsSheet() {
+    HapticService.lightImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _QuickCategoryLanguageSheet(),
+    );
+  }
+
+  void _resumeLastCategory(_DashboardSnapshot stats, LicenseCategory license) {
+    HapticService.lightImpact();
+    final questionIds = QuestionRepository.instance
+        .getQuestionsForThematicCategory(stats.resumeCategoryIndex, license.code)
+        .map((q) => q.id)
+        .toList();
+
+    context.push(
+      '/learn/category/${stats.resumeCategoryIndex}?q=${stats.resumeQuestionIndex}',
+      extra: QuestionRouteArgs(
+        kategoriaPrawaJazdy: license.legacyIndex,
+        index: const <int>[],
+        currentPos: stats.resumeQuestionIndex,
+        questionIds: questionIds,
+      ),
+    );
+  }
+
+  Future<void> _startRandomWordExam(LicenseCategory license) async {
+    HapticService.lightImpact();
+    await QuestionRepository.instance.ensureInitialized();
+    if (!mounted) return;
+
+    final pool =
+        QuestionRepository.instance.getAllQuestionsForLicense(license.code);
+    final rowIndices = generateRandomWordExamRowIndices(pool, random: _random);
+
+    if (rowIndices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Brak dostępnych pytań dla kategorii ${license.code}.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    context.push(
+      '/exam/simulation/-1',
+      extra: TestSimulationRouteArgs(
+        kategoriaPrawaJazdy: license.legacyIndex,
+        index: rowIndices,
+        currentPos: 0,
+        currentScore: 0,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(appSettingsProvider);
+    ref.watch(progressRevisionProvider);
+    final sharedPrefs = ref.watch(sharedPreferencesProvider);
+    if (sharedPrefs != null && _prefs == null) {
+      _prefs = sharedPrefs;
+    }
+
+    T.syncFromLanguage(settings.language);
+    final colors = context.appColors;
+    final stats = _computeSnapshot(settings);
+
+    final double learnRatio = stats.totalQuestions <= 0
+        ? 0.0
+        : (stats.answeredQuestions / stats.totalQuestions).clamp(0.0, 1.0);
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _DashboardTopBar(
+                    licenseCategory: settings.licenseCategory,
+                    streakDays: stats.studyStreakDays,
+                    onLicenseTap: _openQuickSettingsSheet,
+                    onProTap: () {
+                      HapticService.lightImpact();
+                      context.push('/paywall');
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  _HeroReadinessCard(
+                    stats: stats,
+                    examDate: settings.examDate,
+                    onContinueTap: () =>
+                        _resumeLastCategory(stats, settings.licenseCategory),
+                  ),
+                  const SizedBox(height: 14),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _BentoTile(
+                            title: 'Nauka działami',
+                            icon: CupertinoIcons.book_fill,
+                            accentColor: colors.primary,
+                            primaryValue:
+                                '${stats.answeredQuestions} / ${stats.totalQuestions} pytań',
+                            footer: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: learnRatio,
+                                minHeight: 6,
+                                color: colors.primary,
+                                backgroundColor: colors.border,
+                              ),
+                            ),
+                            onTap: () => context.go('/learn'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _BentoTile(
+                            title: 'Symulacja Egzaminu',
+                            icon: CupertinoIcons.doc_checkmark_fill,
+                            accentColor: colors.secondary,
+                            primaryValue:
+                                'Zdanych: ${stats.passedTestsCount}/${stats.totalTestsCount}',
+                            footer: _ExamLastScorePill(
+                              lastScore: stats.lastTestScore,
+                            ),
+                            onTap: () => context.go('/exam'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _BentoTile(
+                            title: 'Powtórka Błędów i Zapisane',
+                            icon: CupertinoIcons.bookmark_fill,
+                            accentColor: stats.wrongCount > 0
+                                ? colors.error
+                                : colors.warning,
+                            primaryValue: '${stats.wrongCount} do powtórki',
+                            footer: Text(
+                              'Zapisane: ${stats.favoriteCount}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            onTap: () => context.push('/learn/saved'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _BentoTile(
+                            title: 'Znaki Drogowe i Przepisy',
+                            icon: CupertinoIcons.compass_fill,
+                            accentColor: colors.success,
+                            primaryValue: 'Katalog offline',
+                            footer: Text(
+                              '10 kategorii znaków',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            onTap: () => context.go('/knowledge'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _RandomWordExamCard(
+                    licenseCode: settings.licenseCategory.code,
+                    onTap: () => _startRandomWordExam(settings.licenseCategory),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardTopBar extends StatelessWidget {
+  final LicenseCategory licenseCategory;
+  final int streakDays;
+  final VoidCallback onLicenseTap;
+  final VoidCallback onProTap;
+
+  const _DashboardTopBar({
+    required this.licenseCategory,
+    required this.streakDays,
+    required this.onLicenseTap,
+    required this.onProTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final String dayWord = streakDays == 1 ? 'dzień' : 'dni';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Cześć, Kierowco!',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.headlineMedium.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Semantics(
+                button: true,
+                label: 'Zmień kategorię prawa jazdy i język',
+                child: InkWell(
+                  onTap: onLicenseTap,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: colors.border, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('🚗', style: TextStyle(fontSize: 13)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Kat. ${licenseCategory.code}',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          CupertinoIcons.chevron_down,
+                          size: 13,
+                          color: colors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.warningSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: colors.warning.withValues(alpha: 0.4),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('🔥', style: TextStyle(fontSize: 13)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$streakDays $dayWord',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: onProTap,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: colors.proGradient,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          CupertinoIcons.rosette,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'PRO',
+                          style: AppTypography.labelMedium.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroReadinessCard extends StatelessWidget {
+  final _DashboardSnapshot stats;
+  final DateTime? examDate;
+  final VoidCallback onContinueTap;
+
+  const _HeroReadinessCard({
+    required this.stats,
+    required this.examDate,
+    required this.onContinueTap,
+  });
+
+  String _buildSubtitle() {
+    if (examDate != null) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final target = DateTime(examDate!.year, examDate!.month, examDate!.day);
+      final diff = target.difference(today).inDays;
+      if (diff == 0) {
+        return 'Dzisiaj Twój egzamin państwowy WORD — powodzenia!';
+      } else if (diff > 0) {
+        return 'Do egzaminu zostało $diff ${diff == 1 ? 'dzień' : 'dni'}.';
+      }
+    }
+
+    if (stats.passChancePercent >= 75) {
+      return 'Wysoka gotowość! Utrwal trudniejsze pytania i powtórki.';
+    }
+    if (stats.passChancePercent >= 40) {
+      return 'Dobry kierunek — rozwiąż kolejny test próbny WORD.';
+    }
+    if (stats.answeredQuestions == 0 && stats.completedTestsCount == 0) {
+      return 'Rozpocznij naukę działami i sprawdź się w symulacji WORD.';
+    }
+    return 'Przerabiaj kolejne działy, aby podnieść pewność na egzaminie.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final Color gaugeColor = stats.passChancePercent >= 75
+        ? colors.success
+        : stats.passChancePercent >= 40
+            ? colors.primary
+            : colors.warning;
+
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'GOTOWOŚĆ EGZAMINACYJNA',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Szansa na zdanie egzaminu',
+                      style: AppTypography.titleLarge.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _buildSubtitle(),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              CircularPercentIndicator(
+                radius: 41,
+                lineWidth: 8,
+                percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
+                animation: true,
+                animationDuration: 550,
+                circularStrokeCap: CircularStrokeCap.round,
+                backgroundColor: colors.border,
+                progressColor: gaugeColor,
+                center: Text(
+                  '${stats.passChancePercent}%',
+                  style: AppTypography.titleLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ProgressBar(progress: stats.overallProgress),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: onContinueTap,
+            icon: const Icon(CupertinoIcons.play_fill, size: 18),
+            label: Text(
+              'Kontynuuj naukę (Dział: ${stats.resumeCategoryTitle})',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BentoTile extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color accentColor;
+  final String primaryValue;
+  final Widget footer;
+  final VoidCallback onTap;
+
+  const _BentoTile({
+    required this.title,
+    required this.icon,
+    required this.accentColor,
+    required this.primaryValue,
+    required this.footer,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: accentColor),
+              ),
+              Icon(
+                CupertinoIcons.chevron_forward,
+                size: 16,
+                color: colors.textSecondary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                primaryValue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelLarge.copyWith(
+                  color: accentColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              footer,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExamLastScorePill extends StatelessWidget {
+  final int? lastScore;
+
+  const _ExamLastScorePill({required this.lastScore});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final String label = lastScore != null
+        ? 'Ostatni: $lastScore / 74 pkt'
+        : 'Ostatni: — / 74 pkt';
+    final Color textColor = lastScore == null
+        ? colors.textSecondary
+        : (lastScore! >= 68 ? colors.success : colors.error);
+
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.labelMedium.copyWith(
+        color: textColor,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _RandomWordExamCard extends StatelessWidget {
+  final String licenseCode;
+  final VoidCallback onTap;
+
+  const _RandomWordExamCard({
+    required this.licenseCode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return AppCard(
+      onTap: onTap,
+      borderColor: colors.primary.withValues(alpha: 0.35),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              CupertinoIcons.shuffle,
+              size: 22,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Losowy Egzamin Państwowy WORD (32 pytania)',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Kat. $licenseCode • 20 podstawowych + 12 specjalistycznych • Próg 68/74 pkt',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              CupertinoIcons.play_arrow_solid,
+              size: 18,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickCategoryLanguageSheet extends ConsumerWidget {
+  const _QuickCategoryLanguageSheet();
+
+  static String _licenseSubtitle(LicenseCategory category) {
+    return switch (category) {
+      LicenseCategory.a => 'Motocykle',
+      LicenseCategory.b => 'Osobowe',
+      LicenseCategory.c => 'Ciężarowe',
+      LicenseCategory.d => 'Autobusy',
+      LicenseCategory.t => 'Ciągniki',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
+    final notifier = ref.read(appSettingsProvider.notifier);
+    final colors = context.appColors;
+
+    return SafeArea(
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  T.t('Kategoria'),
+                  style: AppTypography.titleLarge.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final category in LicenseCategory.values)
+                      _SheetOptionTile(
+                        isSelected: settings.licenseCategory == category,
+                        onTap: () {
+                          HapticService.selectionClick();
+                          notifier.setLicenseCategory(category);
+                        },
+                        leading: Image.asset(
+                          'assets/kat${category.code}.png',
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.contain,
+                        ),
+                        title: 'Kat. ${category.code}',
+                        subtitle: _licenseSubtitle(category),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  T.t('Język'),
+                  style: AppTypography.titleLarge.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final lang in AppLanguage.values)
+                      _SheetOptionTile(
+                        isSelected: settings.language == lang,
+                        onTap: () {
+                          HapticService.selectionClick();
+                          notifier.setLanguage(lang);
+                        },
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.asset(
+                            'assets/flag${lang.shortLabel}.png',
+                            width: 28,
+                            height: 20,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        title: lang.shortLabel,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Videos and questions are sourced from the official public database of the Polish Ministry of Infrastructure.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetOptionTile extends StatelessWidget {
+  final bool isSelected;
+  final VoidCallback onTap;
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+
+  const _SheetOptionTile({
+    required this.isSelected,
+    required this.onTap,
+    required this.leading,
+    required this.title,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? colors.primary.withValues(alpha: 0.12)
+              : colors.surfaceElevated,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? colors.primary : colors.border,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.labelLarge.copyWith(
+                    color: isSelected ? colors.primary : colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

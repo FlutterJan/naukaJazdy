@@ -1,0 +1,100 @@
+name: nauka_jazdy
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0-127.0.dev
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- GŁÓWNE ZALEŻNOŚCI ---
+  cupertino_icons: ^1.0.8
+  video_player: ^2.10.1
+  percent_indicator: ^4.2.3
+  shared_preferences: ^2.3.2
+  flutter_gemini: ^2.0.5
+  http: ^1.2.2
+  csv: ^6.0.0
+
+  # --- NOWOCZESNA ARCHITEKTURA I UI ---
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.4
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.12.0
+  cached_network_image: ^4.0.6
+  shimmer: ^4.0.0
+  fl_chart: ^1.3.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Konfiguracja ikony aplikacji
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icon.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # Obrazy
+    - assets/car.png
+    - assets/car-2.png
+    - assets/trophy.png
+    - assets/poland.png
+    - assets/light-bulb.png
+    - assets/road-sign.png
+    - assets/brakZdjecia.jpg
+    - assets/znakiNakazu.png
+    - assets/znakiZakazu.png
+    - assets/znakiPoziome.png
+    - assets/znakiDodatkowe.png
+    - assets/kontrolki.png
+    - assets/znakInformacyjny.png
+    - assets/znakiOstrzegawcze.png
+    - assets/znakiUzupełniajace.png
+    - assets/traffic-light.png
+    - assets/policeman.png
+    - assets/tabliczkiDoZnaków.jpg
+    - assets/znakiKierunkowe.png
+    - assets/nauka.png
+    - assets/testy.png
+    - assets/znaki.png
+    - assets/zapisanePyt.png
+    - assets/katA.png
+    - assets/katB.png
+    - assets/katC.png
+    - assets/katD.png
+    - assets/katT.png
+    - assets/goal.png
+    - assets/icon.png
+
+    # Flagi
+    - assets/flagPL.png
+    - assets/flagGER.png
+    - assets/flagENG.png
+    - assets/flagUKR.png
+
+    # Dane (CSV / JSON)
+    - assets/DANE1.csv
+    - assets/road_signs_pl.json
+
+    # Import całego folderu z bazami (zamiast wpisywać pliki 1-22 ręcznie)
+    # Upewnij się, że w tym folderze są tylko pliki, a nie kolejne foldery.
+    - assets/pogrupowaneBazy/
+
+  fonts:
+     - family: Inter
+       fonts:
+         - asset: assets/Inter.ttf
+         - asset: assets/Inter-Italic.ttf
+           style: italic

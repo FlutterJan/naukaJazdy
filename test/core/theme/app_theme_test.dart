@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('AppColors & AppColorExtension', () {
+    test('matches exact light, dark OLED and semantic accent palette', () {
+      // Light
+      expect(AppColors.lightBackground, const Color(0xFFF8FAFC));
+      expect(AppColors.lightCard, const Color(0xFFFFFFFF));
+      expect(AppColors.lightBorder, const Color(0xFFE2E8F0));
+      expect(AppColors.lightTextPrimary, const Color(0xFF0F172A));
+      expect(AppColors.lightTextSecondary, const Color(0xFF64748B));
+
+      // Dark (OLED friendly)
+      expect(AppColors.darkBackground, const Color(0xFF0B0F19));
+      expect(AppColors.darkCard, const Color(0xFF111827));
+      expect(AppColors.darkBorder, const Color(0xFF1E293B));
+      expect(AppColors.darkTextPrimary, const Color(0xFFF8FAFC));
+      expect(AppColors.darkTextSecondary, const Color(0xFF94A3B8));
+
+      // Accents
+      expect(AppColors.primary, const Color(0xFF2563EB));
+      expect(AppColors.secondary, const Color(0xFF0EA5E9));
+      expect(AppColors.success, const Color(0xFF10B981));
+      expect(AppColors.error, const Color(0xFFEF4444));
+      expect(AppColors.warning, const Color(0xFFF59E0B));
+      expect(AppColors.proPurple, const Color(0xFF8B5CF6));
+      expect(AppColors.proGold, const Color(0xFFF59E0B));
+      expect(
+        AppColors.proGradient.colors,
+        const [Color(0xFF8B5CF6), Color(0xFFF59E0B)],
+      );
+    });
+
+    test('AppColorExtension copyWith and lerp interpolate correctly', () {
+      final copied = AppColorExtension.light.copyWith(primary: Colors.indigo);
+      expect(copied.primary, Colors.indigo);
+      expect(copied.background, AppColors.lightBackground);
+
+      final lerped = AppColorExtension.light.lerp(AppColorExtension.dark, 0.5);
+      expect(
+        lerped.background,
+        Color.lerp(AppColors.lightBackground, AppColors.darkBackground, 0.5),
+      );
+      expect(
+        lerped.card,
+        Color.lerp(AppColors.lightCard, AppColors.darkCard, 0.5),
+      );
+    });
+  });
+
+  group('AppTypography', () {
+    test('uses Inter across scale without negative letterSpacing', () {
+      final styles = <TextStyle?>[
+        AppTypography.displayLarge,
+        AppTypography.displayMedium,
+        AppTypography.displaySmall,
+        AppTypography.headlineLarge,
+        AppTypography.headlineMedium,
+        AppTypography.headlineSmall,
+        AppTypography.titleLarge,
+        AppTypography.titleMedium,
+        AppTypography.titleSmall,
+        AppTypography.bodyLarge,
+        AppTypography.bodyMedium,
+        AppTypography.bodySmall,
+        AppTypography.labelLarge,
+        AppTypography.labelMedium,
+        AppTypography.labelSmall,
+        AppTypography.lightTextTheme.displayLarge,
+        AppTypography.lightTextTheme.headlineMedium,
+        AppTypography.lightTextTheme.titleLarge,
+        AppTypography.lightTextTheme.bodyLarge,
+        AppTypography.lightTextTheme.labelMedium,
+        AppTypography.darkTextTheme.displayLarge,
+        AppTypography.darkTextTheme.headlineMedium,
+        AppTypography.darkTextTheme.titleLarge,
+        AppTypography.darkTextTheme.bodyLarge,
+        AppTypography.darkTextTheme.labelMedium,
+      ];
+
+      for (final style in styles) {
+        expect(style, isNotNull);
+        expect(style!.fontFamily, 'Inter');
+        expect(style.letterSpacing, isNotNull);
+        expect(style.letterSpacing!, greaterThanOrEqualTo(0.0));
+      }
+
+      expect(
+        AppTypography.lightTextTheme.displayLarge!.color,
+        AppColors.lightTextPrimary,
+      );
+      expect(
+        AppTypography.lightTextTheme.labelMedium!.color,
+        AppColors.lightTextSecondary,
+      );
+      expect(
+        AppTypography.darkTextTheme.bodyLarge!.color,
+        AppColors.darkTextPrimary,
+      );
+      expect(
+        AppTypography.darkTextTheme.labelMedium!.color,
+        AppColors.darkTextSecondary,
+      );
+    });
+  });
+
+  group('AppTheme', () {
+    test('lightTheme and darkTheme configure M3, cards, borders and extensions',
+        () {
+      final light = AppTheme.lightTheme;
+      expect(light.useMaterial3, isTrue);
+      expect(light.brightness, Brightness.light);
+      expect(light.scaffoldBackgroundColor, AppColors.lightBackground);
+      expect(light.cardTheme.color, AppColors.lightCard);
+      final lightCardShape = light.cardTheme.shape! as RoundedRectangleBorder;
+      expect(lightCardShape.side.color, AppColors.lightBorder);
+      expect(lightCardShape.side.width, 1);
+      expect(light.colorScheme.primary, AppColors.primary);
+      expect(light.colorScheme.secondary, AppColors.secondary);
+      expect(light.colorScheme.error, AppColors.error);
+      expect(light.extension<AppColorExtension>(), AppColorExtension.light);
+
+      final dark = AppTheme.darkTheme;
+      expect(dark.useMaterial3, isTrue);
+      expect(dark.brightness, Brightness.dark);
+      expect(dark.scaffoldBackgroundColor, AppColors.darkBackground);
+      expect(dark.cardTheme.color, AppColors.darkCard);
+      final darkCardShape = dark.cardTheme.shape! as RoundedRectangleBorder;
+      expect(darkCardShape.side.color, AppColors.darkBorder);
+      expect(darkCardShape.side.width, 1);
+      expect(dark.colorScheme.primary, AppColors.primary);
+      expect(dark.colorScheme.onSurface, AppColors.darkTextPrimary);
+      expect(dark.extension<AppColorExtension>(), AppColorExtension.dark);
+    });
+
+    testWidgets('MyApp wires AppTheme and switches cleanly to OLED Dark Mode',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'themeModeIndex': ThemeMode.light.index,
+      });
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(materialApp.theme, AppTheme.lightTheme);
+      expect(materialApp.darkTheme, AppTheme.darkTheme);
+
+      final mainPageContext = tester.element(find.byType(DashboardScreen));
+      expect(Theme.of(mainPageContext).brightness, Brightness.light);
+      expect(mainPageContext.appColors.background, AppColors.lightBackground);
+
+      final container = ProviderScope.containerOf(mainPageContext);
+      await container
+          .read(appSettingsProvider.notifier)
+          .setThemeMode(ThemeMode.dark);
+      await tester.pumpAndSettle();
+
+      final darkContext = tester.element(find.byType(DashboardScreen));
+      expect(Theme.of(darkContext).brightness, Brightness.dark);
+      expect(
+        Theme.of(darkContext).scaffoldBackgroundColor,
+        AppColors.darkBackground,
+      );
+      expect(darkContext.appColors.card, AppColors.darkCard);
+      expect(darkContext.appColors.border, AppColors.darkBorder);
+
+      final overlayRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+      );
+      expect(overlayRegion.value.statusBarIconBrightness, Brightness.light);
+    });
+  });
+}
+
