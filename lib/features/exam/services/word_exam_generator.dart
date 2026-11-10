@@ -72,6 +72,12 @@ class ExamSimulationModeNotifier extends Notifier<ExamSimulationMode> {
     await prefs.setString(prefsKey, mode.name);
   }
 
+  /// Odświeża tryb symulacji z podanej instancji [SharedPreferences].
+  Future<void> reloadFromPrefs(SharedPreferences prefs) async {
+    _prefs = prefs;
+    state = _decode(prefs.getString(prefsKey));
+  }
+
   static ExamSimulationMode _decode(String? raw) {
     if (raw == ExamSimulationMode.training.name) {
       return ExamSimulationMode.training;

@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/connectivity_service.dart';
 import 'package:nauka_jazdy/core/services/data_migration_service.dart';
 import 'package:nauka_jazdy/core/services/notification_service.dart';
@@ -12,13 +14,52 @@ import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
 import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/shared/widgets/app_error_fallback.dart';
 import 'package:nauka_jazdy/shared/widgets/offline_status_banner.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Konfiguruje globalne przechwytywanie błędów Fluttera, nieobsłużonych wyjątków
+/// asynchronicznych oraz przyjazny widget zastępczy zamiast ekranu błędu debug.
+void configureGlobalErrorHandling({
+  AppLogger? logger,
+  void Function(FlutterErrorDetails)? fallbackPresentError,
+}) {
+  final activeLogger = logger ?? AppLogger.instance;
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    activeLogger.error(
+      details.library ?? 'FlutterError',
+      details.exception,
+      stackTrace: details.stack,
+      message: details.context?.toDescription(),
+    );
+    if (fallbackPresentError != null) {
+      fallbackPresentError(details);
+    } else if (kDebugMode) {
+      FlutterError.presentError(details);
+    }
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    activeLogger.fatal(
+      'PlatformDispatcher',
+      error,
+      stackTrace: stack,
+    );
+    return true;
+  };
+
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return AppFriendlyErrorWidget(details: details);
+  };
+}
+
 Future<void> main() async {
   // Wymagane, aby móc wywołać SystemChrome oraz odczyt ustawień przed runApp.
   WidgetsFlutterBinding.ensureInitialized();
+  configureGlobalErrorHandling();
+  AppLogger.instance.info('AppBoot', 'App initialized');
 
   final prefs = await SharedPreferences.getInstance();
   await DataMigrationService.instance.migrateIfNeeded(prefs: prefs);

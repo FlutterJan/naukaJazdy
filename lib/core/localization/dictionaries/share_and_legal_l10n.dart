@@ -116,4 +116,155 @@ const Map<String, List<String>> shareAndLegalL10n = <String, List<String>>{
     'Alle lokalen Fortschritte und Daten wurden gelöscht.',
     'Увесь локальний прогрес і дані очищено.',
   ],
+
+  // Kopia zapasowa i przywracanie postępów (iCloud Drive / Pliki / Schowek)
+  'Kopia zapasowa postępów': <String>[
+    'Kopia zapasowa postępów',
+    'Progress backup',
+    'Fortschritts-Backup',
+    'Резервна копія прогресу',
+  ],
+  'Zapisz postępy nauki do iCloud Drive / Plików lub przenieś na nowy telefon':
+      <String>[
+    'Zapisz postępy nauki do iCloud Drive / Plików lub przenieś na nowy telefon',
+    'Save your study progress to iCloud Drive / Files or transfer to a new phone',
+    'Sichere deinen Lernfortschritt in iCloud Drive / Dateien oder übertrage ihn auf ein neues Handy',
+    'Збережіть прогрес навчання в iCloud Drive / Файли або перенесіть на новий телефон',
+  ],
+  'Eksportuj kopię zapasową postępów': <String>[
+    'Eksportuj kopię zapasową postępów',
+    'Export progress backup',
+    'Fortschritts-Backup exportieren',
+    'Експортувати резервну копію прогресу',
+  ],
+  'Przywróć z kopii zapasowej': <String>[
+    'Przywróć z kopii zapasowej',
+    'Restore from backup',
+    'Aus Backup wiederherstellen',
+    'Відновити з резервної копії',
+  ],
+  'Kopiuj JSON do schowka': <String>[
+    'Kopiuj JSON do schowka',
+    'Copy JSON to clipboard',
+    'JSON in Zwischenablage kopieren',
+    'Копіювати JSON у буфер обміну',
+  ],
+  'Wklej JSON ze schowka': <String>[
+    'Wklej JSON ze schowka',
+    'Paste JSON from clipboard',
+    'JSON aus Zwischenablage einfügen',
+    'Вставити JSON з буфера обміну',
+  ],
+  'Zapisane dane: {questions} pytań • {exams} egzaminów • {lessons} jazd':
+      <String>[
+    'Zapisane dane: {questions} pytań • {exams} egzaminów • {lessons} jazd',
+    'Saved data: {questions} questions • {exams} exams • {lessons} lessons',
+    'Gespeicherte Daten: {questions} Fragen • {exams} Prüfungen • {lessons} Fahrten',
+    'Збережені дані: {questions} питань • {exams} іспитів • {lessons} занять',
+  ],
+  'Wyeksportowano kopię: {fileName}': <String>[
+    'Wyeksportowano kopię: {fileName}',
+    'Backup exported: {fileName}',
+    'Backup exportiert: {fileName}',
+    'Резервну копію експортовано: {fileName}',
+  ],
+  'Skopiowano kopię zapasową JSON do schowka.': <String>[
+    'Skopiowano kopię zapasową JSON do schowka.',
+    'Copied JSON backup to clipboard.',
+    'JSON-Backup in die Zwischenablage kopiert.',
+    'Резервну копію JSON скопійовано в буфер обміну.',
+  ],
+  'Schowek nie zawiera danych JSON kopii zapasowej.': <String>[
+    'Schowek nie zawiera danych JSON kopii zapasowej.',
+    'Clipboard does not contain backup JSON data.',
+    'Die Zwischenablage enthält keine Backup-JSON-Daten.',
+    'Буфер обміну не містить даних резервної копії JSON.',
+  ],
+  'Kopia zapasowa przywrócona': <String>[
+    'Kopia zapasowa przywrócona',
+    'Backup restored',
+    'Backup wiederhergestellt',
+    'Резервну копію відновлено',
+  ],
+  'Przywrócono {questions} pytań i {exams} egzaminów': <String>[
+    'Przywrócono {questions} pytań i {exams} egzaminów',
+    'Restored {questions} questions and {exams} exams',
+    '{questions} Fragen und {exams} Prüfungen wiederhergestellt',
+    'Відновлено {questions} питань та {exams} іспитів',
+  ],
+  'Ulubione pytania: {count}': <String>[
+    'Ulubione pytania: {count}',
+    'Saved questions: {count}',
+    'Gespeicherte Fragen: {count}',
+    'Збережені питання: {count}',
+  ],
+  'Powtórki SM-2: {count}': <String>[
+    'Powtórki SM-2: {count}',
+    'SM-2 reviews: {count}',
+    'SM-2-Wiederholungen: {count}',
+    'Повторення SM-2: {count}',
+  ],
+  'Jazdy praktyczne: {count}': <String>[
+    'Jazdy praktyczne: {count}',
+    'Driving lessons: {count}',
+    'Fahrstunden: {count}',
+    'Практичні заняття: {count}',
+  ],
+  'Aktywna kategoria: Kat. {code}': <String>[
+    'Aktywna kategoria: Kat. {code}',
+    'Active category: Cat. {code}',
+    'Aktive Klasse: Kat. {code}',
+    'Активна категорія: Кат. {code}',
+  ],
+  'Gotowe': <String>[
+    'Gotowe',
+    'Done',
+    'Fertig',
+    'Готово',
+  ],
+  'Nie udało się wczytać kopii zapasowej': <String>[
+    'Nie udało się wczytać kopii zapasowej',
+    'Failed to load backup',
+    'Backup konnte nicht geladen werden',
+    'Не вдалося завантажити резервну копію',
+  ],
+  'Nieprawidłowa suma kontrolna pliku kopii zapasowej. Plik mógł zostać uszkodzony lub zmodyfikowany.':
+      <String>[
+    'Nieprawidłowa suma kontrolna pliku kopii zapasowej. Plik mógł zostać uszkodzony lub zmodyfikowany.',
+    'Invalid backup file checksum. The file may be corrupted or modified.',
+    'Ungültige Prüfsumme der Backup-Datei. Die Datei ist möglicherweise beschädigt oder verändert.',
+    'Недійсна контрольна сума файлу резервної копії. Файл пошкоджено або змінено.',
+  ],
+  'Nieprawidłowa struktura lub brak numeru wersji pliku kopii zapasowej.':
+      <String>[
+    'Nieprawidłowa struktura lub brak numeru wersji pliku kopii zapasowej.',
+    'Invalid backup structure or missing schema version.',
+    'Ungültige Backup-Struktur oder fehlende Versionsnummer.',
+    'Неправильна структура або відсутній номер версії файлу резервної копії.',
+  ],
+  'Nowsza wersja kopii zapasowej (v{version}) wymaga aktualizacji aplikacji.':
+      <String>[
+    'Nowsza wersja kopii zapasowej (v{version}) wymaga aktualizacji aplikacji.',
+    'Newer backup version (v{version}) requires an app update.',
+    'Neuere Backup-Version (v{version}) erfordert ein App-Update.',
+    'Новіша версія резервної копії (v{version}) вимагає оновлення додатку.',
+  ],
+  'Nieprawidłowy format pliku kopii zapasowej JSON.': <String>[
+    'Nieprawidłowy format pliku kopii zapasowej JSON.',
+    'Invalid backup JSON file format.',
+    'Ungültiges JSON-Backup-Dateiformat.',
+    'Неправильний формат файлу резервної копії JSON.',
+  ],
+  'Eksport lub wybór pliku kopii zapasowej nie powiódł się: {error}': <String>[
+    'Eksport lub wybór pliku kopii zapasowej nie powiódł się: {error}',
+    'Backup export or file selection failed: {error}',
+    'Backup-Export oder Dateiauswahl fehlgeschlagen: {error}',
+    'Помилка експорту або вибору файлу резервної копії: {error}',
+  ],
+  'Kopia zapasowa Prawko PRO 2026': <String>[
+    'Kopia zapasowa Prawko PRO 2026',
+    'Prawko PRO 2026 Backup',
+    'Prawko PRO 2026 Backup',
+    'Резервна копія Prawko PRO 2026',
+  ],
 };

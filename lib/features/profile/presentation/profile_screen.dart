@@ -3,23 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
-import 'package:nauka_jazdy/core/services/haptic_service.dart';
-import 'package:nauka_jazdy/core/services/notification_service.dart';
-import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
-import 'package:nauka_jazdy/core/theme/app_colors.dart';
-import 'package:nauka_jazdy/core/theme/app_typography.dart';
-import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
-import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
-import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
-import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
-import 'package:nauka_jazdy/features/profile/gamification_service.dart';
-import 'package:nauka_jazdy/features/profile/widgets/offline_media_panel.dart';
-import 'package:nauka_jazdy/shared/widgets/app_card.dart';
-import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Zakładka Profil: Statystyki, Ustawienia aplikacji, Data egzaminu oraz Subskrypcja PRO.
 class ProfileScreen extends ConsumerWidget {
@@ -28,23 +14,9 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
-    final subscription = ref.watch(subscriptionProvider);
     T.syncFromLanguage(settings.language);
     ref.watch(progressRevisionProvider);
-    ref.watch(examHistoryRevisionProvider);
-    ref.watch(gamificationRevisionProvider);
-    final providedPrefs = ref.watch(sharedPreferencesProvider);
-    if (providedPrefs != null) {
-      ExamHistoryRepository.instance.syncFromPrefs(providedPrefs);
-      GamificationService.instance.syncFromPrefs(providedPrefs);
-    }
     final notifier = ref.read(appSettingsProvider.notifier);
-    final GamificationSnapshot gamification =
-        ref.read(gamificationServiceProvider).buildSnapshot(
-              licenseCategory: settings.licenseCategory,
-              dailyGoal: settings.dailyGoal,
-              prefs: providedPrefs,
-            );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final rawWidth = MediaQuery.of(context).size.width;
@@ -69,6 +41,9 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
+        title: const Text(
+          'Profil i Ustawienia',
+          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
         title: Text(
           T.t('Profil i Ustawienia'),
           style: const TextStyle(
@@ -103,6 +78,9 @@ class ProfileScreen extends ConsumerWidget {
                       color: colorScheme.onPrimary,
                     ),
                   ),
+                  title: const Text(
+                    'Nauka Jazdy PRO',
+                    style: TextStyle(
                   title: Text(
                     T.t('Nauka Jazdy PRO'),
                     style: const TextStyle(
@@ -110,15 +88,11 @@ class ProfileScreen extends ConsumerWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  subtitle: const Text(
+                    'Analiza AI, brak reklam i tryb offline – 7,99 PLN',
+                    style: TextStyle(fontFamily: 'Inter'),
                   subtitle: Text(
-                    subscription.isProUser
-                        ? T.tf('Aktywny plan: {plan}', <String, Object?>{
-                            'plan': T.t(
-                              (subscription.activePlan ?? PaywallPlan.quarterly)
-                                  .titleKey,
-                            ),
-                          })
-                        : T.t('Analiza AI, brak reklam i tryb offline – 7,99 PLN'),
+                    T.t('Analiza AI, brak reklam i tryb offline – 7,99 PLN'),
                     style: const TextStyle(fontFamily: 'Inter'),
                   ),
                   trailing: const Icon(CupertinoIcons.chevron_forward),
@@ -142,6 +116,7 @@ class ProfileScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        'Statystyki — Kategoria $licenseCode',
                         T.tf('Statystyki — Kategoria {code}', <String, Object?>{
                           'code': licenseCode,
                         }),
@@ -155,6 +130,7 @@ class ProfileScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: _StatTile(
+                              label: 'Przerobione',
                               label: T.t('Przerobione'),
                               value: '$answeredCount / ${allIds.length}',
                               color: colorScheme.primary,
@@ -163,6 +139,7 @@ class ProfileScreen extends ConsumerWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _StatTile(
+                              label: 'Do powtórki',
                               label: T.t('Do powtórki'),
                               value: '$wrongCount',
                               color: colorScheme.error,
@@ -171,33 +148,6 @@ class ProfileScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_statistics_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          CupertinoIcons.gauge,
-                          color: colorScheme.primary,
-                        ),
-                        title: Text(
-                          T.t('Szczegółowe statystyki i gotowość WORD'),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          T.t(
-                            'Prawdopodobieństwo zdania (0–99%), wykresy działów i słabe strony',
-                          ),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => context.push('/profile/statistics'),
-                      ),
                       const Divider(height: 1),
                       ListTile(
                         key: const Key('profile_exam_history_tile'),
@@ -229,53 +179,6 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
-              // Passa dni nauki + kalendarz Pn-Nd + Dzienny cel
-              AppCard(
-                key: const Key('profile_streak_card'),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    WeeklyStreakCalendar(snapshot: gamification),
-                    const SizedBox(height: 14),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Text(
-                      T.t('Dzienny cel nauki'),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final goal in DailyStudyGoal.values)
-                          ChoiceChip(
-                            label: Text(
-                              '${T.t(goal.label)} (${goal.questions})',
-                            ),
-                            selected: settings.dailyGoal == goal,
-                            onSelected: (_) {
-                              notifier.setDailyGoal(goal);
-                              ref
-                                  .read(gamificationRevisionProvider.notifier)
-                                  .bump();
-                            },
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 12 Odznak Osiągnięć
-              AchievementsShowcaseCard(snapshot: gamification),
-              const SizedBox(height: 16),
-
               // Kategoria i język
               Card(
                 elevation: 0,
@@ -291,6 +194,7 @@ class ProfileScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        'Kategoria prawa jazdy',
                         T.t('Kategoria prawa jazdy'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontFamily: 'Inter',
@@ -300,10 +204,10 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
                         children: [
                           for (final category in LicenseCategory.values)
                             ChoiceChip(
+                              label: Text('Kat. ${category.code}'),
                               label: Text(
                                 T.tf('Kat. {code}', <String, Object?>{
                                   'code': category.code,
@@ -317,6 +221,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 18),
                       Text(
+                        'Język aplikacji i pytań',
                         T.t('Język aplikacji i pytań'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontFamily: 'Inter',
@@ -326,7 +231,6 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
                         children: [
                           for (final lang in AppLanguage.values)
                             ChoiceChip(
@@ -359,6 +263,7 @@ class ProfileScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
+                            'Motyw wyglądu',
                             T.t('Motyw wyglądu'),
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontFamily: 'Inter',
@@ -369,17 +274,21 @@ class ProfileScreen extends ConsumerWidget {
                           SizedBox(
                             width: double.infinity,
                             child: SegmentedButton<ThemeMode>(
+                              segments: const [
                               segments: [
                                 ButtonSegment(
                                   value: ThemeMode.system,
+                                  label: Text('System'),
                                   label: Text(T.t('System')),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.light,
+                                  label: Text('Jasny'),
                                   label: Text(T.t('Jasny')),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.dark,
+                                  label: Text('Ciemny'),
                                   label: Text(T.t('Ciemny')),
                                 ),
                               ],
@@ -393,6 +302,9 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     SwitchListTile(
+                      title: const Text(
+                        'Wibracje haptyczne',
+                        style: TextStyle(fontFamily: 'Inter'),
                       title: Text(
                         T.t('Wibracje haptyczne'),
                         style: const TextStyle(fontFamily: 'Inter'),
@@ -401,6 +313,9 @@ class ProfileScreen extends ConsumerWidget {
                       onChanged: notifier.setHapticsEnabled,
                     ),
                     SwitchListTile(
+                      title: const Text(
+                        'Efekty dźwiękowe',
+                        style: TextStyle(fontFamily: 'Inter'),
                       title: Text(
                         T.t('Efekty dźwiękowe'),
                         style: const TextStyle(fontFamily: 'Inter'),
@@ -410,6 +325,9 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     ListTile(
                       leading: const Icon(CupertinoIcons.calendar),
+                      title: const Text(
+                        'Planowana data egzaminu WORD',
+                        style: TextStyle(fontFamily: 'Inter'),
                       title: Text(
                         T.t('Planowana data egzaminu WORD'),
                         style: const TextStyle(fontFamily: 'Inter'),
@@ -417,12 +335,12 @@ class ProfileScreen extends ConsumerWidget {
                       subtitle: Text(
                         settings.examDate != null
                             ? '${settings.examDate!.day.toString().padLeft(2, '0')}.${settings.examDate!.month.toString().padLeft(2, '0')}.${settings.examDate!.year}'
+                            : 'Nie ustawiono',
                             : T.t('Nie ustawiono'),
                         style: const TextStyle(fontFamily: 'Inter'),
                       ),
                       trailing: settings.examDate != null
                           ? IconButton(
-                              tooltip: T.t('Usuń datę egzaminu'),
                               icon: const Icon(CupertinoIcons.clear_circled),
                               onPressed: () => notifier.setExamDate(null),
                             )
@@ -438,589 +356,14 @@ class ProfileScreen extends ConsumerWidget {
                         );
                         if (picked != null) {
                           await notifier.setExamDate(picked);
-                          if (!context.mounted) return;
-                          if (!ref.read(appSettingsProvider).notificationsEnabled) {
-                            final dismissed = await NotificationService.instance
-                                .hasDismissedPrePrompt(prefs: providedPrefs);
-                            if (!dismissed && context.mounted) {
-                              await NotificationPermissionCoordinator
-                                  .promptAndEnable(
-                                context,
-                                ref: ref,
-                                prefsOverride: providedPrefs,
-                              );
-                            }
-                          }
                         }
                       },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Inteligentne lokalne powiadomienia push (codzienne, Streak Saver, WORD)
-              _NotificationsSettingsCard(
-                settings: settings,
-                onEnableRemindersTap: () =>
-                    NotificationPermissionCoordinator.promptAndEnable(
-                  context,
-                  ref: ref,
-                  prefsOverride: providedPrefs,
-                ),
-                onToggleDailyReminder: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setDailyReminderEnabled(true),
-                    );
-                    return;
-                  }
-                  await notifier.setDailyReminderEnabled(enabled);
-                },
-                onPickDailyReminderTime: () async {
-                  HapticService.lightImpact();
-                  final TimeOfDay? picked = await showTimePicker(
-                    context: context,
-                    initialTime: settings.dailyReminderTime,
-                    builder: (pickerContext, child) {
-                      return MediaQuery(
-                        data: MediaQuery.of(pickerContext)
-                            .copyWith(alwaysUse24HourFormat: true),
-                        child: child ?? const SizedBox.shrink(),
-                      );
-                    },
-                  );
-                  if (picked == null) return;
-                  await notifier.setDailyReminderTime(picked);
-                  if (!context.mounted) return;
-                  if (!ref.read(appSettingsProvider).notificationsEnabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                    );
-                  }
-                },
-                onToggleStreakSaver: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setStreakSaverEnabled(true),
-                    );
-                    return;
-                  }
-                  await notifier.setStreakSaverEnabled(enabled);
-                },
-                onToggleWordCountdown: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setWordCountdownEnabled(true),
-                    );
-                    return;
-                  }
-                  await notifier.setWordCountdownEnabled(enabled);
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Zarządzanie pamięcią offline (zdjęcia i filmy .mp4)
-              OfflineMediaPanel(
-                selectedCategory: settings.licenseCategory,
-              ),
-              const SizedBox(height: 16),
-
-              // Sekcja prawna i zarządzanie danymi (App Store Compliance)
-              _LegalAndDataCard(
-                onOpenPrivacy: () => _showInfoSheet(
-                  context,
-                  title: T.t('Polityka Prywatności'),
-                  body: T.t(
-                    'Informacje o lokalnym przechowywaniu postępów nauki, braku sprzedaży danych osobowych i opcjonalnym przetwarzaniu zapytań AI.',
-                  ),
-                ),
-                onOpenTerms: () => _showInfoSheet(
-                  context,
-                  title: T.t('Warunki subskrypcji i EULA'),
-                  body: T.t(
-                    'Regulamin korzystania z subskrypcji i usług Nauka Jazdy PRO zgodny z Apple Standard EULA oraz wytycznymi App Store 3.1.2.',
-                  ),
-                ),
-                onClearAllLocalData: () => _confirmAndClearAllLocalData(
-                  context,
-                  ref,
-                  providedPrefs: providedPrefs,
-                ),
-              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showInfoSheet(
-    BuildContext context, {
-    required String title,
-    required String body,
-  }) {
-    HapticService.selectionClick();
-    final colors = context.appColors;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: AppTypography.titleLarge.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                body,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: Text(T.t('Zamknij')),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmAndClearAllLocalData(
-    BuildContext context,
-    WidgetRef ref, {
-    SharedPreferences? providedPrefs,
-  }) async {
-    HapticService.mediumImpact();
-    final messenger = ScaffoldMessenger.of(context);
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(T.t('Wyczyść wszystkie postępy i dane lokalne')),
-        content: Text(
-          T.t(
-            'Czy na pewno chcesz trwale usunąć historię egzaminów, postępy nauki, ulubione pytania, dziennik jazd oraz pliki offline?',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(T.t('Anuluj')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(T.t('Wyczyść')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    final prefs = providedPrefs ?? await SharedPreferences.getInstance();
-    await ProgressRepository.instance.clearAllProgress(prefs: prefs);
-    await ExamHistoryRepository.instance.clearHistory(prefs: prefs);
-    await prefs.remove(DrivingLessonsRepository.storageKey);
-    DrivingLessonsRepository.instance.resetCache();
-    await prefs.remove(GamificationService.storageKey);
-    await prefs.remove(GamificationService.signQuizBestScoreKey);
-    GamificationService.instance.resetCache();
-    await OfflineMediaManager.instance.clearAllCache();
-    await NotificationService.instance.syncIfInitialized(prefs: prefs);
-
-    if (!context.mounted) return;
-    ref.read(progressRevisionProvider.notifier).bump();
-    ref.read(examHistoryRevisionProvider.notifier).bump();
-    ref.read(gamificationRevisionProvider.notifier).bump();
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(T.t('Wyczyszczono wszystkie postępy i dane lokalne.')),
-      ),
-    );
-  }
-}
-
-class _LegalAndDataCard extends StatelessWidget {
-  final VoidCallback onOpenPrivacy;
-  final VoidCallback onOpenTerms;
-  final VoidCallback onClearAllLocalData;
-
-  const _LegalAndDataCard({
-    required this.onOpenPrivacy,
-    required this.onOpenTerms,
-    required this.onClearAllLocalData,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Card(
-      key: const Key('profile_legal_section_card'),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  CupertinoIcons.shield_lefthalf_fill,
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    T.t('Informacje prawne i dane'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              T.t('Źródło pytań egzaminacyjnych'),
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              T.t(
-                'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
-              ),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            ListTile(
-              key: const Key('profile_privacy_policy_tile'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(CupertinoIcons.doc_text),
-              title: Text(T.t('Polityka Prywatności')),
-              trailing: const Icon(CupertinoIcons.chevron_forward),
-              onTap: onOpenPrivacy,
-            ),
-            ListTile(
-              key: const Key('profile_terms_eula_tile'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(CupertinoIcons.doc_checkmark),
-              title: Text(T.t('Warunki subskrypcji i EULA')),
-              trailing: const Icon(CupertinoIcons.chevron_forward),
-              onTap: onOpenTerms,
-            ),
-            const Divider(height: 1),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const Key('profile_clear_all_data_button'),
-                onPressed: onClearAllLocalData,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colorScheme.error,
-                  minimumSize: const Size(double.infinity, 46),
-                  side: BorderSide(
-                    color: colorScheme.error.withValues(alpha: 0.45),
-                  ),
-                ),
-                icon: const Icon(CupertinoIcons.trash_fill, size: 18),
-                label: Text(T.t('Wyczyść wszystkie postępy i dane lokalne')),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationsSettingsCard extends StatelessWidget {
-  final AppSettingsState settings;
-  final VoidCallback onEnableRemindersTap;
-  final ValueChanged<bool> onToggleDailyReminder;
-  final VoidCallback onPickDailyReminderTime;
-  final ValueChanged<bool> onToggleStreakSaver;
-  final ValueChanged<bool> onToggleWordCountdown;
-
-  const _NotificationsSettingsCard({
-    required this.settings,
-    required this.onEnableRemindersTap,
-    required this.onToggleDailyReminder,
-    required this.onPickDailyReminderTime,
-    required this.onToggleStreakSaver,
-    required this.onToggleWordCountdown,
-  });
-
-  static String _formatDate(DateTime date) {
-    final String dd = date.day.toString().padLeft(2, '0');
-    final String mm = date.month.toString().padLeft(2, '0');
-    return '$dd.$mm.${date.year}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final colors = context.appColors;
-    final bool masterEnabled = settings.notificationsEnabled;
-    final bool dailyActive = masterEnabled && settings.dailyReminderEnabled;
-    final bool streakActive = masterEnabled && settings.streakSaverEnabled;
-    final bool countdownActive = masterEnabled && settings.wordCountdownEnabled;
-
-    return Card(
-      key: const Key('profile_notifications_section_card'),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  CupertinoIcons.bell_fill,
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    T.t('Powiadomienia i przypomnienia'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (masterEnabled ? colors.success : colors.border)
-                        .withValues(alpha: masterEnabled ? 0.14 : 0.45),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    T.t(masterEnabled ? 'Aktywne' : 'Wyłączone'),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: masterEnabled
-                          ? colors.success
-                          : colors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              T.t('Lokalne alerty w strefie Europe/Warsaw'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (!masterEnabled) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colorScheme.primary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      T.t('Przypomnimy Ci o powtórkach przed egzaminem w WORD'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      key: const Key('profile_enable_notifications_button'),
-                      onPressed: onEnableRemindersTap,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: const Icon(CupertinoIcons.bell_fill, size: 18),
-                      label: Text(
-                        T.t('Włącz przypomnienia'),
-                        softWrap: true,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            SwitchListTile(
-              key: const Key('settings_daily_reminder_switch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                T.t('Codzienne przypomnienie o nauce'),
-                style: const TextStyle(fontFamily: 'Inter'),
-              ),
-              subtitle: Text(
-                T.tf(
-                  'Codzienna porcja pytań o {time}',
-                  <String, Object?>{'time': settings.formattedDailyReminderTime},
-                ),
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
-              ),
-              value: dailyActive,
-              onChanged: onToggleDailyReminder,
-            ),
-            ListTile(
-              key: const Key('settings_daily_reminder_time_tile'),
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                CupertinoIcons.clock,
-                color: colorScheme.primary,
-              ),
-              title: Text(
-                T.t('Godzina codziennego przypomnienia'),
-                style: const TextStyle(fontFamily: 'Inter'),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      settings.formattedDailyReminderTime,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(CupertinoIcons.chevron_forward, size: 18),
-                ],
-              ),
-              onTap: onPickDailyReminderTime,
-            ),
-            const Divider(height: 1),
-            SwitchListTile(
-              key: const Key('settings_streak_saver_switch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                T.t('Ochrona Passy (Streak Saver)'),
-                style: const TextStyle(fontFamily: 'Inter'),
-              ),
-              subtitle: Text(
-                T.t(
-                  'Przypomnienie o 20:30, gdy nie wykonasz dzisiaj dziennego celu pytań',
-                ),
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
-              ),
-              value: streakActive,
-              onChanged: onToggleStreakSaver,
-            ),
-            const Divider(height: 1),
-            SwitchListTile(
-              key: const Key('settings_word_countdown_switch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                T.t('Odliczanie do Egzaminu WORD'),
-                style: const TextStyle(fontFamily: 'Inter'),
-              ),
-              subtitle: Text(
-                settings.examDate != null
-                    ? T.tf(
-                        'Powiadomienia 7 dni, 3 dni oraz 1 dzień przed egzaminem ({date})',
-                        <String, Object?>{'date': _formatDate(settings.examDate!)},
-                      )
-                    : T.t(
-                        'Ustaw datę egzaminu WORD powyżej, aby włączyć odliczanie 7, 3 i 1 dzień przed',
-                      ),
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
-              ),
-              value: countdownActive,
-              onChanged: onToggleWordCountdown,
-            ),
-          ],
         ),
       ),
     );

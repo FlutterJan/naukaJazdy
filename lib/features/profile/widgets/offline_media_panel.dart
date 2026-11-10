@@ -255,12 +255,14 @@ class _OfflineMediaPanelState extends ConsumerState<OfflineMediaPanel> {
                             color: colorScheme.primary,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            T.tf('Zajęta pamięć: {mb} MB', <String, Object?>{
-                              'mb': state.formattedTotalSizeMb,
-                            }),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          Flexible(
+                            child: Text(
+                              T.tf('Zajęta pamięć: {mb} MB', <String, Object?>{
+                                'mb': state.formattedTotalSizeMb,
+                              }),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],

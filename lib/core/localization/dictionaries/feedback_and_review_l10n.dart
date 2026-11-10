@@ -117,4 +117,54 @@ const Map<String, List<String>> feedbackAndReviewL10n =
     'Klasse: Kat. {code}',
     'Категорія: Кат. {code}',
   ],
+
+  // Globalna obsługa błędów i sekcja Diagnostyka w Ustawieniach
+  'Coś poszło nie tak – spróbuj odświeżyć ekran': [
+    'Coś poszło nie tak – spróbuj odświeżyć ekran',
+    'Something went wrong – try refreshing the screen',
+    'Etwas ist schiefgelaufen – versuche den Bildschirm neu zu laden',
+    'Щось пішло не так – спробуйте оновити екран',
+  ],
+  'Odśwież ekran': [
+    'Odśwież ekran',
+    'Refresh screen',
+    'Bildschirm aktualisieren',
+    'Оновити екран',
+  ],
+  'Diagnostyka': [
+    'Diagnostyka',
+    'Diagnostics',
+    'Diagnose',
+    'Діагностика',
+  ],
+  'Narzędzia wsparcia technicznego': [
+    'Narzędzia wsparcia technicznego',
+    'Technical support tools',
+    'Werkzeuge für den technischen Support',
+    'Інструменти технічної підтримки',
+  ],
+  'Kopiuj raport diagnostyczny': [
+    'Kopiuj raport diagnostyczny',
+    'Copy diagnostic report',
+    'Diagnosebericht kopieren',
+    'Скопіювати діагностичний звіт',
+  ],
+  'Zarejestrowane zdarzenia: {count} / {max}': [
+    'Zarejestrowane zdarzenia: {count} / {max}',
+    'Recorded events: {count} / {max}',
+    'Erfasste Ereignisse: {count} / {max}',
+    'Зафіксовані події: {count} / {max}',
+  ],
+  'Raport nie zawiera danych osobowych (PII).': [
+    'Raport nie zawiera danych osobowych (PII).',
+    'The report contains no personal data (PII).',
+    'Der Bericht enthält keine personenbezogenen Daten (PII).',
+    'Звіт не містить персональних даних (PII).',
+  ],
+  'Skopiowano raport diagnostyczny do schowka.': [
+    'Skopiowano raport diagnostyczny do schowka.',
+    'Diagnostic report copied to clipboard.',
+    'Diagnosebericht in die Zwischenablage kopiert.',
+    'Діагностичний звіт скопійовано в буфер обміну.',
+  ],
 };
