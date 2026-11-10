@@ -34,7 +34,14 @@ class _FakeBackupPlatformGateway implements BackupPlatformGateway {
   });
 
   @override
-  Future<Directory> getTemporaryDirectory() async => tempDir;
+  Future<String> writeBackupFile({
+    required String fileName,
+    required String jsonContent,
+  }) async {
+    final file = File('${tempDir.path}/$fileName');
+    file.writeAsStringSync(jsonContent);
+    return file.path;
+  }
 
   @override
   Future<ShareResultStatus> shareBackupFile({
@@ -583,25 +590,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.runAsync(() async {
-        await tester.tap(exportBtn);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
+      await tester.tap(exportBtn);
       await tester.pumpAndSettle();
 
       expect(fakeGateway.sharedFileName, 'prawko_pro_backup_20261110.json');
       final String exportedJson =
-          await File(fakeGateway.sharedFilePath!).readAsString();
+          File(fakeGateway.sharedFilePath!).readAsStringSync();
       expect(
         find.text('Wyeksportowano kopię: prawko_pro_backup_20261110.json'),
         findsOneWidget,
       );
 
       // Wyczyść bieżący stan przed przywróceniem kopii.
-      await tester.runAsync(() async {
-        await ProgressRepository.instance.clearAllProgress(prefs: prefs);
-        await ExamHistoryRepository.instance.clearHistory(prefs: prefs);
-      });
+      await ProgressRepository.instance.clearAllProgress(prefs: prefs);
+      await ExamHistoryRepository.instance.clearHistory(prefs: prefs);
       expect(
         ProgressRepository.instance.getAnsweredCountForQuestions('B', [11, 12, 13]),
         0,
@@ -617,10 +619,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.runAsync(() async {
-        await tester.tap(restoreBtn);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
+      await tester.tap(restoreBtn);
       await tester.pumpAndSettle();
 
       expect(
@@ -655,10 +654,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.runAsync(() async {
-        await tester.tap(restoreClipBtn);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
+      await tester.tap(restoreClipBtn);
       await tester.pumpAndSettle();
 
       expect(

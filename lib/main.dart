@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
@@ -11,7 +13,9 @@ import 'package:nauka_jazdy/core/services/connectivity_service.dart';
 import 'package:nauka_jazdy/core/services/data_migration_service.dart';
 import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/services/quick_actions_service.dart';
 import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
+import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_error_fallback.dart';
@@ -55,6 +59,29 @@ void configureGlobalErrorHandling({
   };
 }
 
+/// Ustawia dozwolone orientacje ekranu adaptacyjnie:
+/// na tabletach / iPadzie (`shortestSide >= 600`) oraz w trybie desktopowym
+/// zezwala na tryb poziomy i Split View, a na smartfonach zachowuje pion.
+Future<void> configurePreferredOrientations({
+  Size? logicalDisplaySize,
+}) async {
+  Size resolvedSize = logicalDisplaySize ?? Size.zero;
+  if (logicalDisplaySize == null) {
+    final Iterable<FlutterView> views =
+        WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isNotEmpty) {
+      final FlutterView view = views.first;
+      final double dpr = view.display.devicePixelRatio > 0
+          ? view.display.devicePixelRatio
+          : 1.0;
+      resolvedSize = view.display.size / dpr;
+    }
+  }
+  await SystemChrome.setPreferredOrientations(
+    AdaptiveLayout.preferredOrientationsForDisplaySize(resolvedSize),
+  );
+}
+
 Future<void> main() async {
   // Wymagane, aby móc wywołać SystemChrome oraz odczyt ustawień przed runApp.
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,11 +110,12 @@ Future<void> main() async {
     );
   }
 
-  // Blokada orientacji tylko do pionu (Portrait Up i Down)
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  final AppLanguage bootLanguage =
+      AppSettingsState.fromSharedPreferences(prefs).language;
+  await QuickActionsService.instance.initialize(language: bootLanguage);
+
+  // Adaptacyjna konfiguracja orientacji (tablety / iPad w trybie poziomym i Split View).
+  await configurePreferredOrientations();
 
   runApp(
     ProviderScope(
@@ -107,6 +135,9 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  bool _isFirstFrameRendered = false;
+  String? _deferredQuickActionRoute;
+
   @override
   void initState() {
     super.initState();
@@ -119,13 +150,65 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         _handleNotificationRoute(pendingLaunchRoute);
       });
     }
+
+    QuickActionsService.instance.setRouteHandler(_handleQuickActionRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _isFirstFrameRendered = true;
+      final String? deferred = _deferredQuickActionRoute;
+      if (deferred != null) {
+        _deferredQuickActionRoute = null;
+        _navigateToQuickActionRoute(deferred);
+      } else {
+        unawaited(QuickActionsService.instance.dispatchPendingShortcut());
+      }
+    });
   }
 
   @override
   void dispose() {
+    QuickActionsService.instance.setRouteHandler(null);
     NotificationService.instance.setRouteHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _handleQuickActionRoute(String route) {
+    if (!mounted || !QuickActionsService.isSupportedRoute(route)) return;
+    if (!_isFirstFrameRendered ||
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks) {
+      _deferredQuickActionRoute = route;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final String? queued = _deferredQuickActionRoute;
+        if (queued != null) {
+          _deferredQuickActionRoute = null;
+          _navigateToQuickActionRoute(queued);
+        }
+      });
+      return;
+    }
+    _navigateToQuickActionRoute(route);
+  }
+
+  void _navigateToQuickActionRoute(String route) {
+    if (!mounted) return;
+    try {
+      final router = ref.read(appRouterProvider);
+      final String currentPath = router.routeInformationProvider.value.uri.path;
+      if (route == QuickActionsService.routeQuickExam &&
+          currentPath == '/exam/simulation/-1') {
+        // Wymusza utworzenie nowej symulacji WORD także wtedy, gdy egzamin był już otwarty.
+        router.go(
+          '/exam/simulation/-1?launch=${DateTime.now().microsecondsSinceEpoch}',
+        );
+        return;
+      }
+      router.go(route);
+    } catch (_) {
+      // Ignorujemy wywołanie przed gotowością routera.
+    }
   }
 
   void _handleNotificationRoute(String route) {
@@ -170,6 +253,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     final settings = ref.watch(appSettingsProvider);
     final router = ref.watch(appRouterProvider);
     T.syncFromLanguage(settings.language);
+    unawaited(
+      QuickActionsService.instance.syncShortcutItems(
+        language: settings.language,
+      ),
+    );
 
     return MaterialApp.router(
       routerConfig: router,

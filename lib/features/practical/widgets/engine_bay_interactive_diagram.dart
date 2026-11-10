@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/practical/models/practical_exam_model.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Interaktywny schemat komory silnika z 5 punktami dotykowymi (Hotspots)
 /// dostosowany położeniem do wybranego modelu samochodu egzaminacyjnego WORD.
@@ -43,15 +44,24 @@ class EngineBayInteractiveDiagram extends StatelessWidget {
                   ),
                 ),
                 // Etykiety orientacyjne ułatwiające zachowanie właściwej strony auta
-                const Positioned(
+                Positioned(
                   top: 8,
                   left: 12,
                   right: 12,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _BayOrientationPill(label: 'Podszybie • Str. pasażera'),
-                      _BayOrientationPill(label: 'Str. kierowcy ↗'),
+                      Flexible(
+                        child: _BayOrientationPill(
+                          label: T.t('Podszybie • Str. pasażera'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: _BayOrientationPill(
+                          label: T.t('Str. kierowcy ↗'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -61,7 +71,10 @@ class EngineBayInteractiveDiagram extends StatelessWidget {
                   right: 0,
                   child: Center(
                     child: _BayOrientationPill(
-                      label: '${carModel.displayName} • Przód (chłodnica)',
+                      label: T.tf(
+                        '{car} • Przód (chłodnica)',
+                        {'car': carModel.displayName},
+                      ),
                     ),
                   ),
                 ),
@@ -98,7 +111,7 @@ class EngineBayInteractiveDiagram extends StatelessWidget {
       height: buttonSize,
       child: Semantics(
         button: true,
-        label: '${spec.id.number}. ${spec.id.title}',
+        label: '${spec.id.number}. ${T.t(spec.id.title)}',
         child: Material(
           color: Colors.transparent,
           shape: const CircleBorder(),
@@ -157,12 +170,16 @@ class _BayOrientationPill extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: AppTypography.labelSmall.copyWith(
-          color: Colors.white,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: AppTypography.labelSmall.copyWith(
+            color: Colors.white,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -309,7 +326,8 @@ class _EngineBayBlueprintPainter extends CustomPainter {
         canvas.drawCircle(
           center,
           w * 0.068,
-          Paint()..color = spec.id.accentColor.withValues(alpha: 0.20),
+          Paint()
+            ..color = spec.id.accentColor.withValues(alpha: 0.20),
         );
         canvas.drawCircle(
           center,
@@ -324,7 +342,8 @@ class _EngineBayBlueprintPainter extends CustomPainter {
         canvas.drawCircle(
           center,
           w * 0.095,
-          Paint()..color = Colors.white.withValues(alpha: 0.16),
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.16),
         );
       }
     }

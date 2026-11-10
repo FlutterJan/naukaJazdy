@@ -135,7 +135,10 @@ class BackupRestoreSummary {
 /// Abstrakcja operacji systemowych (udostępnianie pliku, wybór pliku, schowek),
 /// umożliwiająca w pełni deterministyczne testy jednostkowe i widgetowe.
 abstract class BackupPlatformGateway {
-  Future<Directory> getTemporaryDirectory();
+  Future<String> writeBackupFile({
+    required String fileName,
+    required String jsonContent,
+  });
 
   Future<ShareResultStatus> shareBackupFile({
     required String filePath,
@@ -157,11 +160,14 @@ class PluginBackupPlatformGateway implements BackupPlatformGateway {
   const PluginBackupPlatformGateway();
 
   @override
-  Future<Directory> getTemporaryDirectory() => getTemporaryDirectoryPath();
-
-  static Future<Directory> getTemporaryDirectoryPath() {
-    // Funkcja top-level z `package:path_provider`.
-    return getApplicationCacheOrTempDirectory();
+  Future<String> writeBackupFile({
+    required String fileName,
+    required String jsonContent,
+  }) async {
+    final Directory tempDir = await getApplicationCacheOrTempDirectory();
+    final File outFile = File('${tempDir.path}/$fileName');
+    await outFile.writeAsString(jsonContent, flush: true);
+    return outFile.path;
   }
 
   @override
@@ -709,12 +715,13 @@ class BackupService {
       gamificationService: gamificationService,
     );
 
-    final Directory tempDir = await _gateway.getTemporaryDirectory();
-    final File outFile = File('${tempDir.path}/${built.fileName}');
-    await outFile.writeAsString(built.jsonContent, flush: true);
+    final String filePath = await _gateway.writeBackupFile(
+      fileName: built.fileName,
+      jsonContent: built.jsonContent,
+    );
 
     final ShareResultStatus status = await _gateway.shareBackupFile(
-      filePath: outFile.path,
+      filePath: filePath,
       fileName: built.fileName,
       subject: subject ?? T.t('Kopia zapasowa Prawko PRO 2026'),
       sharePositionOrigin: sharePositionOrigin,
@@ -727,7 +734,7 @@ class BackupService {
 
     return BackupExportResult(
       fileName: built.fileName,
-      filePath: outFile.path,
+      filePath: filePath,
       jsonContent: built.jsonContent,
       checksum: built.checksum,
       exportedAt: built.exportedAt,

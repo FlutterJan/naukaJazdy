@@ -228,6 +228,7 @@ class _BackupRestoreCardState extends ConsumerState<BackupRestoreCard> {
       ref.read(gamificationRevisionProvider.notifier).bump();
 
       setState(() {
+        _isBusy = false;
         _snapshotSummary = BackupLocalSnapshotSummary(
           questionsCount: summary.restoredQuestionsCount,
           examsCount: summary.restoredExamsCount,
@@ -240,9 +241,11 @@ class _BackupRestoreCardState extends ConsumerState<BackupRestoreCard> {
       await _showRestoreSummaryDialog(summary);
     } on BackupValidationException catch (error) {
       if (!mounted) return;
+      setState(() => _isBusy = false);
       await _showErrorDialog(error.message);
     } catch (error) {
       if (!mounted) return;
+      setState(() => _isBusy = false);
       await _showErrorDialog(
         T.tf(
           'Eksport lub wybór pliku kopii zapasowej nie powiódł się: {error}',
@@ -250,7 +253,7 @@ class _BackupRestoreCardState extends ConsumerState<BackupRestoreCard> {
         ),
       );
     } finally {
-      if (mounted) {
+      if (mounted && _isBusy) {
         setState(() => _isBusy = false);
       }
     }

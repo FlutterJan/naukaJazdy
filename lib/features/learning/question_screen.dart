@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
 import 'package:nauka_jazdy/core/services/question_tts_service.dart';
+import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -590,8 +591,21 @@ class _QuestionScreenState extends State<QuestionScreen> {
     final bool isLast = safeIndex >= total - 1;
     final double progressRatio = (safeIndex + 1) / math.max(1, total);
 
-    return Scaffold(
-      backgroundColor: colors.background,
+    void openCurrentHint() => showQuestionHintSheet(
+          context,
+          explanationPl: currentQuestion.explanationPl,
+          languageCode: _currentLangCode,
+          points: currentQuestion.points,
+        );
+
+    return QuestionKeyboardShortcuts(
+      isYesNo: currentQuestion.isYesNo,
+      onSelectOption: (choice) =>
+          _handleAnswerSelection(currentQuestion, choice),
+      onAdvanceOrSubmit: _goToNext,
+      onHintRequested: openCurrentHint,
+      child: Scaffold(
+        backgroundColor: colors.background,
       appBar: AppBar(
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
@@ -775,13 +789,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
         nextLabel: isLast ? T.t('Zakończ dział') : T.t('Następne pytanie'),
         skipLabel: isLast ? T.t('Zakończ') : T.t('Pomiń'),
         onPreviousPressed: _goToPrevious,
-        onExplainPressed: () => showQuestionHintSheet(
-          context,
-          explanationPl: currentQuestion.explanationPl,
-          languageCode: _currentLangCode,
-          points: currentQuestion.points,
-        ),
+        onExplainPressed: openCurrentHint,
         onNextPressed: _goToNext,
+      ),
       ),
     );
   }
@@ -921,131 +931,280 @@ class _QuestionPageBody extends StatelessWidget {
     required this.onReportIssue,
   });
 
+  Widget _buildAnswerOptions(List<String> answers) {
+    if (question.isYesNo) {
+      return YesNoAnswerBar(
+        selectedValue: selectedValue,
+        correctAnswer: question.correctAnswer,
+        mode: AnswerMode.study,
+        onSelected: onAnswerSelected,
+      );
+    }
+    return AbcAnswerList(
+      options: <String>[
+        answers.isNotEmpty ? answers[0] : '',
+        answers.length > 1 ? answers[1] : '',
+        answers.length > 2 ? answers[2] : '',
+      ],
+      selectedValue: selectedValue,
+      correctAnswer: question.correctAnswer,
+      mode: AnswerMode.study,
+      onSelected: onAnswerSelected,
+    );
+  }
+
+  Widget _buildAccessibilityAndAiSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: ttsService.isSpeakingListenable,
+          builder: (context, isSpeaking, _) {
+            return QuestionAccessibilityBar(
+              isSpeaking: isSpeaking,
+              hasPjm: question.hasPjmVideo,
+              isPjmOpen: isPjmOpen,
+              onToggleTts: onToggleTts,
+              onTogglePjm: onTogglePjm,
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        AskAiInstructorButton(
+          key: const Key('question_ask_ai_button'),
+          onPressed: onAskAiInstructor,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExplanationCard() {
+    return ExamExplanationCard(
+      isVisible: selectedValue != null,
+      isCorrect: isSelectionCorrect,
+      points: question.points,
+      correctAnswerLabel: question.correctAnswer,
+      explanationPl: question.explanationPl,
+      languageCode: languageCode,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final double rawWidth = MediaQuery.of(context).size.width;
-    final double uiWidth = rawWidth > 600 ? 600 : rawWidth;
     final List<String> answers = question.getAnswers(languageCode);
 
-    return Center(
-      child: SizedBox(
-        width: uiWidth,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            uiWidth * 0.04,
-            12,
-            uiWidth * 0.04,
-            28,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ExamMediaViewer(
-                key: ValueKey('media_${question.id}'),
-                mediaFileName: question.mediaFileName,
-                mediaType: question.mediaType,
-                preloader: preloader,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool twoColumn = AdaptiveLayout.useTwoColumnQuestionLayout(
+          context,
+          constraints,
+        );
+
+        if (twoColumn) {
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AdaptiveLayout.maxWorkstationWidth,
               ),
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: uiWidth * 0.02,
-                  vertical: 18,
-                ),
-                child: Text(
-                  question.getQuestion(languageCode),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-              if (question.isYesNo)
-                YesNoAnswerBar(
-                  selectedValue: selectedValue,
-                  correctAnswer: question.correctAnswer,
-                  mode: AnswerMode.study,
-                  onSelected: onAnswerSelected,
-                )
-              else
-                AbcAnswerList(
-                  options: <String>[
-                    answers.isNotEmpty ? answers[0] : '',
-                    answers.length > 1 ? answers[1] : '',
-                    answers.length > 2 ? answers[2] : '',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: Row(
+                  key: const Key('question_two_column_layout'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 11,
+                      child: SingleChildScrollView(
+                        primary: false,
+                        padding: const EdgeInsets.only(right: 10, bottom: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ExamMediaViewer(
+                              key: ValueKey('media_${question.id}'),
+                              mediaFileName: question.mediaFileName,
+                              mediaType: question.mediaType,
+                              preloader: preloader,
+                            ),
+                            const SizedBox(height: 10),
+                            _QuestionMetaFooterRow(
+                              questionId: question.id,
+                              centered: false,
+                              onReportIssue: onReportIssue,
+                            ),
+                            const SizedBox(height: 8),
+                            KeyboardShortcutsStrip(
+                              isYesNo: question.isYesNo,
+                              showHintShortcut: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 10,
+                      child: SingleChildScrollView(
+                        primary: false,
+                        padding: const EdgeInsets.only(left: 6, bottom: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: colors.card,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: colors.border),
+                              ),
+                              child: Text(
+                                question.getQuestion(languageCode),
+                                textAlign: TextAlign.start,
+                                style: AppTypography.bodyLarge.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _buildAnswerOptions(answers),
+                            const SizedBox(height: 12),
+                            _buildAccessibilityAndAiSection(),
+                            _buildExplanationCard(),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
-                  selectedValue: selectedValue,
-                  correctAnswer: question.correctAnswer,
-                  mode: AnswerMode.study,
-                  onSelected: onAnswerSelected,
-                ),
-              const SizedBox(height: 12),
-              ValueListenableBuilder<bool>(
-                valueListenable: ttsService.isSpeakingListenable,
-                builder: (context, isSpeaking, _) {
-                  return QuestionAccessibilityBar(
-                    isSpeaking: isSpeaking,
-                    hasPjm: question.hasPjmVideo,
-                    isPjmOpen: isPjmOpen,
-                    onToggleTts: onToggleTts,
-                    onTogglePjm: onTogglePjm,
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              AskAiInstructorButton(
-                key: const Key('question_ask_ai_button'),
-                onPressed: onAskAiInstructor,
-              ),
-              ExamExplanationCard(
-                isVisible: selectedValue != null,
-                isCorrect: isSelectionCorrect,
-                points: question.points,
-                correctAnswerLabel: question.correctAnswer,
-                explanationPl: question.explanationPl,
-                languageCode: languageCode,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '${T.t('Pytanie:')} #${question.id}',
-                textAlign: TextAlign.center,
-                style: AppTypography.labelSmall.copyWith(
-                  color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  key: const Key('question_report_button'),
-                  onPressed: onReportIssue,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(44, 44),
-                    foregroundColor: colors.textSecondary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
+            ),
+          );
+        }
+
+        final double uiWidth = AdaptiveLayout.compactContentWidth(
+          constraints.maxWidth,
+        );
+        return Center(
+          child: SizedBox(
+            width: uiWidth,
+            child: SingleChildScrollView(
+              primary: false,
+              padding: EdgeInsets.fromLTRB(
+                uiWidth * 0.04,
+                12,
+                uiWidth * 0.04,
+                28,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ExamMediaViewer(
+                    key: ValueKey('media_${question.id}'),
+                    mediaFileName: question.mediaFileName,
+                    mediaType: question.mediaType,
+                    preloader: preloader,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: uiWidth * 0.02,
+                      vertical: 18,
+                    ),
+                    child: Text(
+                      question.getQuestion(languageCode),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w500,
+                        height: 1.45,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    T.tf(
-                      '🚩 Zgłoś uwagę do pytania #{id}',
-                      <String, Object?>{'id': question.id},
-                    ),
-                    textAlign: TextAlign.center,
-                    softWrap: true,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  _buildAnswerOptions(answers),
+                  const SizedBox(height: 12),
+                  _buildAccessibilityAndAiSection(),
+                  _buildExplanationCard(),
+                  const SizedBox(height: 16),
+                  _QuestionMetaFooterRow(
+                    questionId: question.id,
+                    centered: true,
+                    onReportIssue: onReportIssue,
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _QuestionMetaFooterRow extends StatelessWidget {
+  final int questionId;
+  final bool centered;
+  final VoidCallback onReportIssue;
+
+  const _QuestionMetaFooterRow({
+    required this.questionId,
+    required this.centered,
+    required this.onReportIssue,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final Text idLabel = Text(
+      '${T.t('Pytanie:')} #$questionId',
+      textAlign: centered ? TextAlign.center : TextAlign.start,
+      style: AppTypography.labelSmall.copyWith(
+        color: colors.textSecondary,
+      ),
+    );
+    final Widget reportButton = TextButton(
+      key: const Key('question_report_button'),
+      onPressed: onReportIssue,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        foregroundColor: colors.textSecondary,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 8,
         ),
       ),
+      child: Text(
+        T.tf(
+          '🚩 Zgłoś uwagę do pytania #{id}',
+          <String, Object?>{'id': questionId},
+        ),
+        textAlign: TextAlign.center,
+        softWrap: true,
+        style: AppTypography.labelMedium.copyWith(
+          color: colors.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    if (centered) {
+      return Column(
+        children: [
+          idLabel,
+          const SizedBox(height: 8),
+          Center(child: reportButton),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: idLabel),
+        const SizedBox(width: 8),
+        Flexible(child: reportButton),
+      ],
     );
   }
 }
@@ -1099,7 +1258,11 @@ class _QuestionBottomBar extends StatelessWidget {
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: BoxConstraints(
+              maxWidth: AdaptiveLayout.isTabletWindow(context)
+                  ? 840
+                  : AdaptiveLayout.maxCompactContentWidth,
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Row(

@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
 import 'package:nauka_jazdy/core/services/question_tts_service.dart';
+import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -24,6 +25,7 @@ import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart'
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/shared/widgets/question_accessibility_controls.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1104,9 +1106,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       );
     }
 
-    final double rawWidth = MediaQuery.of(context).size.width;
     final double rawHeight = MediaQuery.of(context).size.height;
-    final double uiWidth = rawWidth > 600 ? 600 : rawWidth;
 
     final String pytanie = dane[0];
     final String odpowiedz1 = dane[4];
@@ -1148,455 +1148,584 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             'total': totalQuestions,
           });
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        toolbarHeight: 54,
-        automaticallyImplyLeading: false,
-        backgroundColor: colors.background,
-        surfaceTintColor: Colors.transparent,
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                appBarTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleLarge.copyWith(
-                  color: colors.textPrimary,
-                ),
+    void handleSelectOption(int value) {
+      if (_hasConfirmedTrainingAnswer || _isExitingQuestion) return;
+      setState(() {
+        odpowiedz = value;
+      });
+    }
+
+    void handleKeyboardAdvance() {
+      if (_isExitingQuestion || odpowiedz == 0) return;
+      if (_isTrainingMode && !_hasConfirmedTrainingAnswer) {
+        _confirmTrainingAnswer();
+        return;
+      }
+      _calculateAndGoNext();
+    }
+
+    Widget buildMediaSection({EdgeInsetsGeometry margin = EdgeInsets.zero}) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_isExitingQuestion)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: SizedBox.shrink(),
+              ),
+            )
+          else
+            ExamMediaViewer(
+              mediaFileName: dane[2],
+              mediaType: _mediaType,
+              preloader: _effectivePreloader,
+              controllerBuilder: widget.videoControllerBuilder,
+              videoSurfaceBuilder: widget.videoSurfaceBuilder,
+              photoProviderBuilder: widget.photoProviderBuilder,
+              // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
+              // i buforuje w tle bez autostartu do Fazy 2.
+              autoPlay: !isYesNot && _mediaType == MediaType.video,
+              playTrigger: _playTrigger,
+              examMode: true,
+              onStartVideoRequested: isYesNot && _mediaType == MediaType.video
+                  ? _onStartVideoRequested
+                  : null,
+              onMediaStateChanged: _onMediaStateChanged,
+              onVideoFinished: () {
+                if (isYesNot &&
+                    (_phase == ExamTimerPhase.playingVideo ||
+                        _phase == ExamTimerPhase.bufferingWait)) {
+                  _enterBasicAnsweringPhase();
+                }
+              },
+              margin: margin,
+            ),
+          if (isYesNot &&
+              _mediaType == MediaType.video &&
+              _phase == ExamTimerPhase.reading &&
+              !_isExitingQuestion)
+            Padding(
+              padding: EdgeInsets.only(
+                left: margin.horizontal / 2,
+                right: margin.horizontal / 2,
+                top: 6,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _mediaLoadState == ExamMediaLoadState.ready
+                          ? T.tf(
+                              'Pierwsza klatka gotowa • odtwarzanie ruszy po {sec} s',
+                              {'sec': _countdown},
+                            )
+                          : T.t('Wideo buforuje się w tle...'),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton.icon(
+                    key: const Key('exam_start_video_button'),
+                    onPressed: _onStartVideoRequested,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: Text(T.t('Start wideo')),
+                  ),
+                ],
+              ),
+            )
+          else if (isYesNot &&
+              _mediaType != MediaType.video &&
+              _phase == ExamTimerPhase.reading &&
+              !_isExitingQuestion)
+            Padding(
+              padding: EdgeInsets.only(
+                left: margin.horizontal / 2,
+                right: margin.horizontal / 2,
+                top: 6,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      T.t(
+                        'Po fazie zapoznania rozpocznie się 15 s na odpowiedź',
+                      ),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    key: const Key('exam_skip_reading_button'),
+                    onPressed: _enterBasicAnsweringPhase,
+                    child: Text(T.t('Przejdź do odpowiedzi')),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: _isTrainingMode
-                    ? colors.warningSurface
-                    : colors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                _isTrainingMode
-                    ? T.t('Tryb Treningowy')
-                    : T.t('Tryb Państwowy'),
-                style: AppTypography.labelSmall.copyWith(
-                  color: _isTrainingMode ? colors.warning : colors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: T.t('Zakończ egzamin'),
-            onPressed: () {
-              showAlertDialog(context);
+        ],
+      );
+    }
+
+    Widget buildAccessibilitySection() {
+      return ValueListenableBuilder<bool>(
+        valueListenable: _ttsService.isSpeakingListenable,
+        builder: (context, isSpeaking, _) {
+          final bool hasPjm = _loadedQuestionModel?.hasPjmVideo ?? false;
+          return QuestionAccessibilityBar(
+            isSpeaking: isSpeaking,
+            hasPjm: hasPjm,
+            isPjmOpen: _isPjmPipOpen,
+            onToggleTts: () {
+              final bool canRevealExplanation =
+                  _isTrainingMode && _hasConfirmedTrainingAnswer;
+              _ttsService.toggleSpeakRaw(
+                utteranceKey:
+                    'exam_${widget.indexTestu}_${widget.akutlanyIndexPyt}_${canRevealExplanation ? 'exp' : 'q'}',
+                questionText: pytanie,
+                isYesNo: isYesNot,
+                answers: isYesNot
+                    ? const <String>[]
+                    : <String>[odpowiedz1, odpowiedz2, odpowiedz3],
+                language: _currentAppLanguage,
+                includeExplanation: canRevealExplanation,
+                correctAnswer: canRevealExplanation ? dane[1] : null,
+                explanationPl: canRevealExplanation
+                    ? (_loadedQuestionModel?.explanationPl ?? dane[8])
+                    : null,
+              );
             },
-            icon: const Icon(
-              Icons.cancel,
-              color: Color.fromARGB(160, 244, 67, 54),
-            ),
+            onTogglePjm: hasPjm
+                ? () {
+                    setState(() {
+                      _selectedPjmClipIndex = 0;
+                      _isPjmPipOpen = !_isPjmPipOpen;
+                    });
+                  }
+                : null,
+          );
+        },
+      );
+    }
+
+    Widget buildAnswersSection() {
+      if (isYesNot) {
+        return YesNoAnswerBar(
+          selectedValue: odpowiedz == 0 ? null : odpowiedz,
+          correctAnswer: _hasConfirmedTrainingAnswer ? dane[1] : null,
+          mode: _hasConfirmedTrainingAnswer
+              ? AnswerMode.study
+              : AnswerMode.exam,
+          enabled: !_hasConfirmedTrainingAnswer,
+          onSelected: handleSelectOption,
+        );
+      }
+      return AbcAnswerList(
+        options: [odpowiedz1, odpowiedz2, odpowiedz3],
+        selectedValue: odpowiedz == 0 ? null : odpowiedz,
+        correctAnswer: _hasConfirmedTrainingAnswer ? dane[1] : null,
+        mode:
+            _hasConfirmedTrainingAnswer ? AnswerMode.study : AnswerMode.exam,
+        enabled: !_hasConfirmedTrainingAnswer,
+        onSelected: handleSelectOption,
+      );
+    }
+
+    Widget buildTrainingFeedbackSection() {
+      if (evaluation == null) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 14),
+          _TrainingFeedbackCard(
+            isCorrect: evaluation.isCorrect,
+            pointsEarned: evaluation.pointsEarned,
+            correctAnswer: evaluation.correctAnswer,
+            runningTotalScore: widget.currentScore + evaluation.pointsEarned,
+            explanation: dane[8].trim(),
+          ),
+          const SizedBox(height: 10),
+          AskAiInstructorButton(
+            key: const Key('exam_training_ask_ai_button'),
+            onPressed: () async {
+              _ttsService.stop();
+              final bool allowed =
+                  await SubscriptionPaywallTriggers.guardFeatureTrial(
+                context,
+                ProTrialFeature.aiInstructor,
+              );
+              if (!allowed || !context.mounted) return;
+              showAiInstructorSheet(
+                context,
+                questionContext: _buildTrainingAiContext(
+                  questionText: pytanie,
+                  answer1: odpowiedz1,
+                  answer2: odpowiedz2,
+                  answer3: odpowiedz3,
+                  points: pkt,
+                ),
+              );
+            },
           ),
         ],
-      ),
-      body: Stack(
-        children: [
-          Center(
-            child: SizedBox(
-              width: uiWidth,
-              child: Column(
-                children: [
-              _ExamStatusPanel(
-                partLabel: statusPartLabel,
-                pointsValue: pkt,
-                timerCapsuleText: _timerCapsuleText(),
-                phaseLabel: _phaseLabelText(),
-                countdownSeconds: _countdown,
-                totalSeconds: _phaseTotalSeconds,
-                progress: barProgress,
-                color: barColor,
-                isPaused: paused,
-                isBuffering: bufferingPause,
-                isPlayingVideo: _phase == ExamTimerPhase.playingVideo,
-                isCritical: _isCriticalLastFiveSeconds,
-                pulseAnimation: _pulseController,
+      );
+    }
+
+    Widget buildPrimaryActionButton() {
+      return SizedBox(
+        width: double.infinity,
+        child: (_isTrainingMode && !_hasConfirmedTrainingAnswer)
+            ? FilledButton.icon(
+                key: const Key('exam_confirm_answer_button'),
+                onPressed: odpowiedz != 0 ? _confirmTrainingAnswer : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.warning,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                icon: const Icon(Icons.check_circle_outline_rounded),
+                label: Text(
+                  T.t('Zatwierdź odpowiedź'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              )
+            : FilledButton.icon(
+                key: const Key('exam_next_button'),
+                onPressed: odpowiedz != 0 ? _calculateAndGoNext : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                icon: const Icon(Icons.arrow_forward),
+                label: Text(
+                  T.t('Następne pytanie'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      SizedBox(height: rawHeight * 0.01),
-                      if (_isExitingQuestion)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: SizedBox.shrink(),
-                          ),
-                        )
-                      else
-                        ExamMediaViewer(
-                          mediaFileName: dane[2],
-                          mediaType: _mediaType,
-                          preloader: _effectivePreloader,
-                          controllerBuilder: widget.videoControllerBuilder,
-                          videoSurfaceBuilder: widget.videoSurfaceBuilder,
-                          photoProviderBuilder: widget.photoProviderBuilder,
-                          // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
-                          // i buforuje w tle bez autostartu do Fazy 2.
-                          autoPlay: !isYesNot && _mediaType == MediaType.video,
-                          playTrigger: _playTrigger,
-                          examMode: true,
-                          onStartVideoRequested:
-                              isYesNot && _mediaType == MediaType.video
-                                  ? _onStartVideoRequested
-                                  : null,
-                          onMediaStateChanged: _onMediaStateChanged,
-                          onVideoFinished: () {
-                            if (isYesNot &&
-                                (_phase == ExamTimerPhase.playingVideo ||
-                                    _phase == ExamTimerPhase.bufferingWait)) {
-                              _enterBasicAnsweringPhase();
-                            }
-                          },
-                          margin: EdgeInsets.symmetric(
-                            horizontal: uiWidth * 0.04,
-                            vertical: uiWidth * 0.015,
-                          ),
-                        ),
-                      if (isYesNot &&
-                          _mediaType == MediaType.video &&
-                          _phase == ExamTimerPhase.reading &&
-                          !_isExitingQuestion)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            uiWidth * 0.04,
-                            6,
-                            uiWidth * 0.04,
-                            0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _mediaLoadState == ExamMediaLoadState.ready
-                                      ? T.tf(
-                                          'Pierwsza klatka gotowa • odtwarzanie ruszy po {sec} s',
-                                          {'sec': _countdown},
-                                        )
-                                      : T.t('Wideo buforuje się w tle...'),
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              FilledButton.icon(
-                                key: const Key('exam_start_video_button'),
-                                onPressed: _onStartVideoRequested,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: colors.primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.play_arrow_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(T.t('Start wideo')),
-                              ),
-                            ],
-                          ),
-                        )
-                      else if (isYesNot &&
-                          _mediaType != MediaType.video &&
-                          _phase == ExamTimerPhase.reading &&
-                          !_isExitingQuestion)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            uiWidth * 0.04,
-                            6,
-                            uiWidth * 0.04,
-                            0,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  T.t(
-                                    'Po fazie zapoznania rozpocznie się 15 s na odpowiedź',
-                                  ),
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              TextButton(
-                                key: const Key('exam_skip_reading_button'),
-                                onPressed: _enterBasicAnsweringPhase,
-                                child: Text(T.t('Przejdź do odpowiedzi')),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _ttsService.isSpeakingListenable,
-                          builder: (context, isSpeaking, _) {
-                            final bool hasPjm =
-                                _loadedQuestionModel?.hasPjmVideo ?? false;
-                            return QuestionAccessibilityBar(
-                              isSpeaking: isSpeaking,
-                              hasPjm: hasPjm,
-                              isPjmOpen: _isPjmPipOpen,
-                              onToggleTts: () {
-                                final bool canRevealExplanation =
-                                    _isTrainingMode &&
-                                        _hasConfirmedTrainingAnswer;
-                                _ttsService.toggleSpeakRaw(
-                                  utteranceKey:
-                                      'exam_${widget.indexTestu}_${widget.akutlanyIndexPyt}_${canRevealExplanation ? 'exp' : 'q'}',
-                                  questionText: pytanie,
-                                  isYesNo: isYesNot,
-                                  answers: isYesNot
-                                      ? const <String>[]
-                                      : <String>[
-                                          odpowiedz1,
-                                          odpowiedz2,
-                                          odpowiedz3,
-                                        ],
-                                  language: _currentAppLanguage,
-                                  includeExplanation: canRevealExplanation,
-                                  correctAnswer:
-                                      canRevealExplanation ? dane[1] : null,
-                                  explanationPl: canRevealExplanation
-                                      ? (_loadedQuestionModel?.explanationPl ??
-                                          dane[8])
-                                      : null,
-                                );
-                              },
-                              onTogglePjm: hasPjm
-                                  ? () {
-                                      setState(() {
-                                        _selectedPjmClipIndex = 0;
-                                        _isPjmPipOpen = !_isPjmPipOpen;
-                                      });
-                                    }
-                                  : null,
-                            );
-                          },
-                        ),
-                      ),
-                      Container(
-                        margin: EdgeInsets.all(uiWidth * 0.05),
-                        child: Text(
-                          pytanie,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodyLarge.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: rawHeight * 0.015),
-                      Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
-                        child: isYesNot
-                            ? YesNoAnswerBar(
-                                selectedValue:
-                                    odpowiedz == 0 ? null : odpowiedz,
-                                correctAnswer: _hasConfirmedTrainingAnswer
-                                    ? dane[1]
-                                    : null,
-                                mode: _hasConfirmedTrainingAnswer
-                                    ? AnswerMode.study
-                                    : AnswerMode.exam,
-                                enabled: !_hasConfirmedTrainingAnswer,
-                                onSelected: (value) {
-                                  if (_hasConfirmedTrainingAnswer) return;
-                                  setState(() {
-                                    odpowiedz = value;
-                                  });
-                                },
-                              )
-                            : AbcAnswerList(
-                                options: [odpowiedz1, odpowiedz2, odpowiedz3],
-                                selectedValue:
-                                    odpowiedz == 0 ? null : odpowiedz,
-                                correctAnswer: _hasConfirmedTrainingAnswer
-                                    ? dane[1]
-                                    : null,
-                                mode: _hasConfirmedTrainingAnswer
-                                    ? AnswerMode.study
-                                    : AnswerMode.exam,
-                                enabled: !_hasConfirmedTrainingAnswer,
-                                onSelected: (value) {
-                                  if (_hasConfirmedTrainingAnswer) return;
-                                  setState(() {
-                                    odpowiedz = value;
-                                  });
-                                },
-                              ),
-                      ),
-                      if (evaluation != null) ...[
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            uiWidth * 0.04,
-                            14,
-                            uiWidth * 0.04,
-                            0,
-                          ),
-                          child: _TrainingFeedbackCard(
-                            isCorrect: evaluation.isCorrect,
-                            pointsEarned: evaluation.pointsEarned,
-                            correctAnswer: evaluation.correctAnswer,
-                            runningTotalScore:
-                                widget.currentScore + evaluation.pointsEarned,
-                            explanation: dane[8].trim(),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            uiWidth * 0.04,
-                            10,
-                            uiWidth * 0.04,
-                            0,
-                          ),
-                          child: AskAiInstructorButton(
-                            key: const Key('exam_training_ask_ai_button'),
-                            onPressed: () async {
-                              _ttsService.stop();
-                              final bool allowed =
-                                  await SubscriptionPaywallTriggers
-                                      .guardFeatureTrial(
-                                context,
-                                ProTrialFeature.aiInstructor,
-                              );
-                              if (!allowed || !context.mounted) return;
-                              showAiInstructorSheet(
-                                context,
-                                questionContext: _buildTrainingAiContext(
-                                  questionText: pytanie,
-                                  answer1: odpowiedz1,
-                                  answer2: odpowiedz2,
-                                  answer3: odpowiedz3,
-                                  points: pkt,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                      Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: (_isTrainingMode &&
-                                  !_hasConfirmedTrainingAnswer)
-                              ? FilledButton.icon(
-                                  key: const Key('exam_confirm_answer_button'),
-                                  onPressed: odpowiedz != 0
-                                      ? _confirmTrainingAnswer
-                                      : null,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: colors.warning,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 15,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                  ),
-                                  label: Text(
-                                    T.t('Zatwierdź odpowiedź'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                )
-                              : FilledButton.icon(
-                                  key: const Key('exam_next_button'),
-                                  onPressed: odpowiedz != 0
-                                      ? _calculateAndGoNext
-                                      : null,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: colors.primary,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 15,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.arrow_forward),
-                                  label: Text(
-                                    T.t('Następne pytanie'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        T.tf(
-                          'ID: #{id} • Zmiana odpowiedzi możliwa przed przejściem dalej',
-                          {'id': nrPytania},
-                        ),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+      );
+    }
+
+    Widget buildExamIdCaption({bool centered = true}) {
+      return Text(
+        T.tf(
+          'ID: #{id} • Zmiana odpowiedzi możliwa przed przejściem dalej',
+          {'id': nrPytania},
+        ),
+        textAlign: centered ? TextAlign.center : TextAlign.start,
+        style: AppTypography.labelSmall.copyWith(
+          color: colors.textSecondary,
+        ),
+      );
+    }
+
+    final Widget statusPanel = _ExamStatusPanel(
+      partLabel: statusPartLabel,
+      pointsValue: pkt,
+      timerCapsuleText: _timerCapsuleText(),
+      phaseLabel: _phaseLabelText(),
+      countdownSeconds: _countdown,
+      totalSeconds: _phaseTotalSeconds,
+      progress: barProgress,
+      color: barColor,
+      isPaused: paused,
+      isBuffering: bufferingPause,
+      isPlayingVideo: _phase == ExamTimerPhase.playingVideo,
+      isCritical: _isCriticalLastFiveSeconds,
+      pulseAnimation: _pulseController,
+    );
+
+    return QuestionKeyboardShortcuts(
+      isYesNo: isYesNot,
+      canSelectAnswer: !_hasConfirmedTrainingAnswer && !_isExitingQuestion,
+      onSelectOption: handleSelectOption,
+      onAdvanceOrSubmit: handleKeyboardAdvance,
+      onHintRequested: _isTrainingMode
+          ? () => showQuestionHintSheet(
+                context,
+                explanationPl:
+                    _loadedQuestionModel?.explanationPl ?? dane[8],
+                languageCode: _currentAppLanguage.code,
+                points: pkt,
+              )
+          : null,
+      child: Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          toolbarHeight: 54,
+          automaticallyImplyLeading: false,
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  appBarTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleLarge.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _isTrainingMode
+                      ? colors.warningSurface
+                      : colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  _isTrainingMode
+                      ? T.t('Tryb Treningowy')
+                      : T.t('Tryb Państwowy'),
+                  style: AppTypography.labelSmall.copyWith(
+                    color: _isTrainingMode ? colors.warning : colors.primary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-          if (_isPjmPipOpen && (_loadedQuestionModel?.hasPjmVideo ?? false))
-            Positioned.fill(
-              child: PjmPipOverlay(
-                clips: _loadedQuestionModel!.availablePjmClips,
-                selectedIndex: _selectedPjmClipIndex,
-                onSelectClip: (clipIdx) =>
-                    setState(() => _selectedPjmClipIndex = clipIdx),
-                onClose: () => setState(() => _isPjmPipOpen = false),
-                preloader: _effectivePreloader,
-                videoControllerBuilder: widget.videoControllerBuilder,
-                videoSurfaceBuilder: widget.videoSurfaceBuilder,
+          actions: [
+            IconButton(
+              tooltip: T.t('Zakończ egzamin'),
+              onPressed: () {
+                showAlertDialog(context);
+              },
+              icon: const Icon(
+                Icons.cancel,
+                color: Color.fromARGB(160, 244, 67, 54),
               ),
             ),
-        ],
+          ],
+        ),
+        body: Stack(
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final bool twoColumn = AdaptiveLayout.useTwoColumnQuestionLayout(
+                  context,
+                  constraints,
+                );
+
+                if (twoColumn) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AdaptiveLayout.maxWorkstationWidth,
+                      ),
+                      child: Column(
+                        children: [
+                          statusPanel,
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                4,
+                                20,
+                                12,
+                              ),
+                              child: Row(
+                                key: const Key('exam_two_column_layout'),
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    flex: 11,
+                                    child: SingleChildScrollView(
+                                      primary: false,
+                                      padding: const EdgeInsets.only(
+                                        right: 10,
+                                        bottom: 12,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          buildMediaSection(),
+                                          const SizedBox(height: 10),
+                                          buildExamIdCaption(centered: false),
+                                          const SizedBox(height: 8),
+                                          KeyboardShortcutsStrip(
+                                            isYesNo: isYesNot,
+                                            showHintShortcut: _isTrainingMode,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    flex: 10,
+                                    child: SingleChildScrollView(
+                                      primary: false,
+                                      padding: const EdgeInsets.only(
+                                        left: 6,
+                                        bottom: 16,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(16),
+                                            decoration: BoxDecoration(
+                                              color: colors.card,
+                                              borderRadius:
+                                                  BorderRadius.circular(18),
+                                              border: Border.all(
+                                                color: colors.border,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              pytanie,
+                                              textAlign: TextAlign.start,
+                                              style: AppTypography.bodyLarge
+                                                  .copyWith(
+                                                color: colors.textPrimary,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 14),
+                                          buildAnswersSection(),
+                                          const SizedBox(height: 12),
+                                          buildAccessibilitySection(),
+                                          buildTrainingFeedbackSection(),
+                                          const SizedBox(height: 18),
+                                          buildPrimaryActionButton(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                final double uiWidth = AdaptiveLayout.compactContentWidth(
+                  constraints.maxWidth,
+                );
+                return Center(
+                  child: SizedBox(
+                    width: uiWidth,
+                    child: Column(
+                      children: [
+                        statusPanel,
+                        Expanded(
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Column(
+                              children: [
+                                SizedBox(height: rawHeight * 0.01),
+                                buildMediaSection(
+                                  margin: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                    vertical: uiWidth * 0.015,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                  ),
+                                  child: buildAccessibilitySection(),
+                                ),
+                                Container(
+                                  margin: EdgeInsets.all(uiWidth * 0.05),
+                                  child: Text(
+                                    pytanie,
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.bodyLarge.copyWith(
+                                      color: colors.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: rawHeight * 0.015),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                  ),
+                                  child: buildAnswersSection(),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                  ),
+                                  child: buildTrainingFeedbackSection(),
+                                ),
+                                const SizedBox(height: 18),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                  ),
+                                  child: buildPrimaryActionButton(),
+                                ),
+                                const SizedBox(height: 10),
+                                buildExamIdCaption(centered: true),
+                                const SizedBox(height: 24),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (_isPjmPipOpen && (_loadedQuestionModel?.hasPjmVideo ?? false))
+              Positioned.fill(
+                child: PjmPipOverlay(
+                  clips: _loadedQuestionModel!.availablePjmClips,
+                  selectedIndex: _selectedPjmClipIndex,
+                  onSelectClip: (clipIdx) =>
+                      setState(() => _selectedPjmClipIndex = clipIdx),
+                  onClose: () => setState(() => _isPjmPipOpen = false),
+                  preloader: _effectivePreloader,
+                  videoControllerBuilder: widget.videoControllerBuilder,
+                  videoSurfaceBuilder: widget.videoSurfaceBuilder,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

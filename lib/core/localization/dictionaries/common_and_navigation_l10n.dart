@@ -792,4 +792,42 @@ const Map<String, List<String>> commonAndNavigationL10n = <String, List<String>>
     'Lernen starten',
     'Почати навчання',
   ],
+
+  // Szybkie skróty ekranu głównego (Quick Actions)
+  'Szybki Egzamin WORD': [
+    'Szybki Egzamin WORD',
+    'Quick WORD Exam',
+    'Schnelle WORD-Prüfung',
+    'Швидкий іспит WORD',
+  ],
+  'Nowa symulacja egzaminu WORD': [
+    'Nowa symulacja egzaminu WORD',
+    'New exam simulation',
+    'Neue Prüfungssimulation',
+    'Нова симуляція іспиту WORD',
+  ],
+  'Powtórka Błędów': [
+    'Powtórka Błędów',
+    'Mistake Review',
+    'Fehlerwiederholung',
+    'Повторення помилок',
+  ],
+  'Błędne pytania i powtórki SM-2': [
+    'Błędne pytania i powtórki SM-2',
+    'Wrong answers & SM-2 review',
+    'Falsche Antworten & SM-2',
+    'Помилкові питання та SM-2',
+  ],
+  'Znaki Drogowe': [
+    'Znaki Drogowe',
+    'Road Signs',
+    'Verkehrszeichen',
+    'Дорожні знаки',
+  ],
+  'Katalog znaków drogowych offline': [
+    'Katalog znaków drogowych offline',
+    'Offline road signs catalog',
+    'Offline-Verkehrszeichenkatalog',
+    'Офлайн-каталог дорожніх знаків',
+  ],
 };

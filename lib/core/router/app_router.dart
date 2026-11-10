@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -32,8 +34,81 @@ import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_signs_home_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_signs_list_screen.dart';
+import 'package:nauka_jazdy/core/services/spaced_repetition_service.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/kategorie.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
+
+int _parseSavedTabIndex(String? tab) {
+  return switch (tab) {
+    'mistakes' => 1,
+    'favorites' => 2,
+    'hints' => 3,
+    _ => 0,
+  };
+}
+
+({String title, List<QuestionModel> questions})? _buildMistakeOrSm2ReviewSession({
+  required String licenseCode,
+  required String mode,
+}) {
+  final questionRepo = QuestionRepository.instance;
+  final progressRepo = ProgressRepository.instance;
+  if (!questionRepo.isInitialized || !progressRepo.isInitialized) {
+    return null;
+  }
+
+  final licenseQuestions = questionRepo.getAllQuestionsForLicense(licenseCode);
+  if (mode != 'sm2') {
+    final progressMap = progressRepo.getProgressMapForLicense(licenseCode);
+    final List<({QuestionModel question, QuestionProgress progress})> mistakes =
+        <({QuestionModel question, QuestionProgress progress})>[];
+    for (final question in licenseQuestions) {
+      final progress = progressMap[question.id];
+      if (progress != null &&
+          (progress.status == QuestionStatus.wrong ||
+              progress.mistakeCount > 0)) {
+        mistakes.add((question: question, progress: progress));
+      }
+    }
+    mistakes.sort((a, b) {
+      final int wrongCompare =
+          (b.progress.status == QuestionStatus.wrong ? 1 : 0)
+              .compareTo(a.progress.status == QuestionStatus.wrong ? 1 : 0);
+      if (wrongCompare != 0) return wrongCompare;
+      final int mistakeCompare =
+          b.progress.mistakeCount.compareTo(a.progress.mistakeCount);
+      if (mistakeCompare != 0) return mistakeCompare;
+      final DateTime aTime =
+          a.progress.lastAnsweredAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime bTime =
+          b.progress.lastAnsweredAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bTime.compareTo(aTime);
+    });
+
+    if (mistakes.isNotEmpty) {
+      return (
+        title: T.t('Moje Błędy'),
+        questions: mistakes.map((e) => e.question).toList(growable: false),
+      );
+    }
+  }
+
+  final dueQuestions = SpacedRepetitionService.buildDueReviewQueue(
+    licenseCode: licenseCode,
+    licenseQuestions: licenseQuestions,
+    progressRepo: progressRepo,
+  );
+  if (dueQuestions.isNotEmpty) {
+    return (
+      title: T.t('Smart SM-2 na dziś'),
+      questions: dueQuestions,
+    );
+  }
+
+  return null;
+}
 
 /// Klucz głównego nawigatora (dla tras pełnoekranowych ukrywających dolny pasek nawigacji).
 final GlobalKey<NavigatorState> rootNavigatorKey =
@@ -278,10 +353,64 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                   GoRoute(
                     path: 'saved',
                     parentNavigatorKey: rootNavigatorKey,
-                    pageBuilder: (context, state) => _buildAdaptivePage(
-                      state: state,
-                      child: const ZapisanePyt(),
-                    ),
+                    pageBuilder: (context, state) {
+                      final int tabIndex = _parseSavedTabIndex(
+                        state.uri.queryParameters['tab'],
+                      );
+                      return _buildAdaptivePage(
+                        state: state,
+                        child: ZapisanePyt(
+                          key: ValueKey('saved_tab_$tabIndex'),
+                          initialTabIndex: tabIndex,
+                        ),
+                      );
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'review-session',
+                        parentNavigatorKey: rootNavigatorKey,
+                        redirect: (context, state) {
+                          final licenseCode =
+                              ref.read(appSettingsProvider).licenseCategory.code;
+                          final mode =
+                              state.uri.queryParameters['mode'] ?? 'mistakes';
+                          final session = _buildMistakeOrSm2ReviewSession(
+                            licenseCode: licenseCode,
+                            mode: mode,
+                          );
+                          if (session == null) {
+                            final fallbackTab =
+                                state.uri.queryParameters['tab'] ?? 'mistakes';
+                            return '/learn/saved?tab=$fallbackTab';
+                          }
+                          return null;
+                        },
+                        pageBuilder: (context, state) {
+                          final licenseCode =
+                              ref.read(appSettingsProvider).licenseCategory.code;
+                          final mode =
+                              state.uri.queryParameters['mode'] ?? 'mistakes';
+                          final session = _buildMistakeOrSm2ReviewSession(
+                            licenseCode: licenseCode,
+                            mode: mode,
+                          );
+                          if (session == null) {
+                            return _buildAdaptivePage(
+                              state: state,
+                              child: const ZapisanePyt(initialTabIndex: 1),
+                            );
+                          }
+                          return _buildAdaptivePage(
+                            state: state,
+                            child: ReviewQuestionSessionScreen(
+                              sessionTitle: session.title,
+                              questions: session.questions,
+                              licenseCode: licenseCode,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'traps',
@@ -435,10 +564,12 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                         final randomSheet = generator.generateExamSync(
                           category: licenseCategory,
                         );
+                        final String launchNonce =
+                            state.uri.queryParameters['launch'] ?? '';
                         return _buildAdaptivePage(
                           state: state,
                           child: TestQuestion(
-                            key: ValueKey('exam_random_$queryPos'),
+                            key: ValueKey('exam_random_${queryPos}_$launchNonce'),
                             kategoriaPrawaJazdy: licenseIndex,
                             index: randomSheet.rowIndices,
                             akutlanyIndexPyt: queryPos,
@@ -859,42 +990,103 @@ class _AppShellScaffold extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final Color navSurface = isDark ? const Color(0xFF161A20) : Colors.white;
 
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => _onSelectBranch(ref, index),
-        backgroundColor: isDark ? const Color(0xFF161A20) : Colors.white,
-        elevation: 8,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.house),
-            selectedIcon: const Icon(CupertinoIcons.house_fill),
-            label: T.t('Start'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool useRail =
+            AdaptiveLayout.useNavigationRail(context, constraints);
+
+        if (useRail) {
+          return Scaffold(
+            body: Row(
+              children: [
+                SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    key: const Key('app_navigation_rail'),
+                    selectedIndex: navigationShell.currentIndex,
+                    onDestinationSelected: (index) => _onSelectBranch(ref, index),
+                    labelType: NavigationRailLabelType.all,
+                    backgroundColor: navSurface,
+                    destinations: [
+                      NavigationRailDestination(
+                        icon: const Icon(CupertinoIcons.house),
+                        selectedIcon: const Icon(CupertinoIcons.house_fill),
+                        label: Text(T.t('Start')),
+                      ),
+                      NavigationRailDestination(
+                        icon: const Icon(CupertinoIcons.book),
+                        selectedIcon: const Icon(CupertinoIcons.book_fill),
+                        label: Text(T.t('Nauka')),
+                      ),
+                      NavigationRailDestination(
+                        icon: const Icon(CupertinoIcons.doc_checkmark),
+                        selectedIcon:
+                            const Icon(CupertinoIcons.doc_checkmark_fill),
+                        label: Text(T.t('Testy')),
+                      ),
+                      NavigationRailDestination(
+                        icon: const Icon(CupertinoIcons.compass),
+                        selectedIcon: const Icon(CupertinoIcons.compass_fill),
+                        label: Text(T.t('Wiedza')),
+                      ),
+                      NavigationRailDestination(
+                        icon: const Icon(CupertinoIcons.person),
+                        selectedIcon: const Icon(CupertinoIcons.person_fill),
+                        label: Text(T.t('Profil')),
+                      ),
+                    ],
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+                Expanded(child: navigationShell),
+              ],
+            ),
+          );
+        }
+
+        return Scaffold(
+          body: navigationShell,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            onDestinationSelected: (index) => _onSelectBranch(ref, index),
+            backgroundColor: navSurface,
+            elevation: 8,
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(CupertinoIcons.house),
+                selectedIcon: const Icon(CupertinoIcons.house_fill),
+                label: T.t('Start'),
+              ),
+              NavigationDestination(
+                icon: const Icon(CupertinoIcons.book),
+                selectedIcon: const Icon(CupertinoIcons.book_fill),
+                label: T.t('Nauka'),
+              ),
+              NavigationDestination(
+                icon: const Icon(CupertinoIcons.doc_checkmark),
+                selectedIcon: const Icon(CupertinoIcons.doc_checkmark_fill),
+                label: T.t('Testy'),
+              ),
+              NavigationDestination(
+                icon: const Icon(CupertinoIcons.compass),
+                selectedIcon: const Icon(CupertinoIcons.compass_fill),
+                label: T.t('Wiedza'),
+              ),
+              NavigationDestination(
+                icon: const Icon(CupertinoIcons.person),
+                selectedIcon: const Icon(CupertinoIcons.person_fill),
+                label: T.t('Profil'),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.book),
-            selectedIcon: const Icon(CupertinoIcons.book_fill),
-            label: T.t('Nauka'),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.doc_checkmark),
-            selectedIcon: const Icon(CupertinoIcons.doc_checkmark_fill),
-            label: T.t('Testy'),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.compass),
-            selectedIcon: const Icon(CupertinoIcons.compass_fill),
-            label: T.t('Wiedza'),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.person),
-            selectedIcon: const Icon(CupertinoIcons.person_fill),
-            label: T.t('Profil'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

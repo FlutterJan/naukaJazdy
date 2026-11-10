@@ -115,4 +115,28 @@ const Map<String, List<String>> accessibilityL10n = <String, List<String>>{
     '{count} Fragen, nicht abgeschlossen',
     '{count} питань, не завершено',
   ],
+  'Skróty:': [
+    'Skróty:',
+    'Shortcuts:',
+    'Tastenkürzel:',
+    'Клавіші:',
+  ],
+  'Tak / Nie': [
+    'Tak / Nie',
+    'Yes / No',
+    'Ja / Nein',
+    'Так / Ні',
+  ],
+  'Odpowiedzi A/B/C': [
+    'Odpowiedzi A/B/C',
+    'Answers A/B/C',
+    'Antworten A/B/C',
+    'Відповіді A/B/C',
+  ],
+  'Spacja': [
+    'Spacja',
+    'Space',
+    'Leertaste',
+    'Пробіл',
+  ],
 };

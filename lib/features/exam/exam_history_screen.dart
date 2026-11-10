@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -59,8 +60,8 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
   }
 
   Future<void> _loadHistory() async {
-    final prefs = ref.read(sharedPreferencesProvider) ??
-        await SharedPreferences.getInstance();
+    final prefs =
+        ref.read(sharedPreferencesProvider) ?? await SharedPreferences.getInstance();
     await ExamHistoryRepository.instance.ensureInitialized(prefs: prefs);
     if (!mounted) return;
     setState(() {
@@ -71,20 +72,23 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
   Future<void> _confirmClearHistory() async {
     final colors = context.appColors;
     final String scopeLabel = _selectedCategoryCode == null
-        ? 'wszystkich kategorii'
-        : 'kategorii $_selectedCategoryCode';
+        ? T.t('wszystkich kategorii')
+        : T.tf('kategorii {code}', {'code': _selectedCategoryCode!});
 
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Wyczyścić historię egzaminów?'),
+        title: Text(T.t('Wyczyścić historię egzaminów?')),
         content: Text(
-          'Usuniesz zapisane podejścia oraz wykres postępów dla $scopeLabel.',
+          T.tf(
+            'Usuniesz zapisane podejścia oraz wykres postępów dla {scope}.',
+            {'scope': scopeLabel},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Anuluj'),
+            child: Text(T.t('Anuluj')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -92,15 +96,15 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Wyczyść'),
+            child: Text(T.t('Wyczyść')),
           ),
         ],
       ),
     );
 
     if (confirmed != true || !mounted) return;
-    final prefs = ref.read(sharedPreferencesProvider) ??
-        await SharedPreferences.getInstance();
+    final prefs =
+        ref.read(sharedPreferencesProvider) ?? await SharedPreferences.getInstance();
     await ExamHistoryRepository.instance.clearHistory(
       licenseCategory: _selectedCategoryCode,
       prefs: prefs,
@@ -115,26 +119,43 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
     if (_isStartingRandomExam) return;
     HapticService.mediumImpact();
 
-    setState(() {
-      _isStartingRandomExam = true;
-    });
+    final LicenseCategory targetCategory = _selectedCategoryCode != null
+        ? LicenseCategory.fromCode(_selectedCategoryCode!)
+        : ref.read(appSettingsProvider).licenseCategory;
+    final ExamSimulationMode mode = ref.read(examSimulationModeProvider);
+
+    final sheet = await WordExamOfflineGuard.guardAndGenerateWordSheet(
+      context,
+      ref: ref,
+      category: targetCategory,
+      guardDailyQuota: false,
+      beforeGeneration: () {
+        if (mounted) {
+          setState(() {
+            _isStartingRandomExam = true;
+          });
+        }
+      },
+    );
+    if (!mounted || sheet == null) {
+      if (mounted) {
+        setState(() {
+          _isStartingRandomExam = false;
+        });
+      }
+      return;
+    }
 
     try {
-      final LicenseCategory targetCategory = _selectedCategoryCode != null
-          ? LicenseCategory.fromCode(_selectedCategoryCode!)
-          : ref.read(appSettingsProvider).licenseCategory;
-      final ExamSimulationMode mode = ref.read(examSimulationModeProvider);
-
-      final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
-            category: targetCategory,
-          );
-      if (!mounted) return;
 
       if (sheet.rowIndices.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Brak dostępnych pytań dla kategorii ${targetCategory.code}.',
+              T.tf(
+                'Brak dostępnych pytań dla kategorii {code}.',
+                {'code': targetCategory.code},
+              ),
             ),
           ),
         );
@@ -256,18 +277,19 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           key: const Key('exam_history_back_button'),
+          tooltip: T.t('Wstecz'),
           icon: const Icon(Icons.arrow_back_ios),
           onPressed: _handleBack,
         ),
         title: Text(
-          'Historia egzaminów WORD',
+          T.t('Historia egzaminów WORD'),
           style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
         ),
         actions: [
           if (attemptsNewestFirst.isNotEmpty)
             IconButton(
               key: const Key('exam_history_clear_button'),
-              tooltip: 'Wyczyść historię',
+              tooltip: T.t('Wyczyść historię'),
               onPressed: _confirmClearHistory,
               icon: Icon(
                 CupertinoIcons.trash,
@@ -305,8 +327,10 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
                         sliver: SliverToBoxAdapter(
                           child: _EmptyHistoryCard(
                             categoryLabel: _selectedCategoryCode == null
-                                ? 'wszystkich kategorii'
-                                : 'kategorii $_selectedCategoryCode',
+                                ? T.t('wszystkich kategorii')
+                                : T.tf('kategorii {code}', {
+                                    'code': _selectedCategoryCode!,
+                                  }),
                             isStarting: _isStartingRandomExam,
                             onStartExam: _startRandomWordExam,
                           ),
@@ -344,7 +368,10 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Wszystkie podejścia (${attemptsNewestFirst.length})',
+                                  T.tf(
+                                    'Wszystkie podejścia ({count})',
+                                    {'count': attemptsNewestFirst.length},
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTypography.titleMedium.copyWith(
@@ -355,7 +382,10 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Próg: ${WordExamGenerator.passingScore}/${WordExamGenerator.maxPoints} pkt',
+                                T.tf('Próg: {pass}/{max} pkt', {
+                                  'pass': WordExamGenerator.passingScore,
+                                  'max': WordExamGenerator.maxPoints,
+                                }),
                                 style: AppTypography.labelMedium.copyWith(
                                   color: colors.success,
                                   fontWeight: FontWeight.w700,
@@ -375,7 +405,8 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
                             final attempt = attemptsNewestFirst[index];
                             return _ExamAttemptCard(
                               attempt: attempt,
-                              attemptNumber: attemptsNewestFirst.length - index,
+                              attemptNumber:
+                                  attemptsNewestFirst.length - index,
                               onPracticeMistakes:
                                   attempt.wrongQuestionIds.isNotEmpty
                                       ? () => _practiceWrongQuestions(attempt)
@@ -408,13 +439,13 @@ class _CategoryFilterStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final List<({String? code, String label})> items = [
-      (code: null, label: 'Wszystkie'),
+      (code: null, label: T.t('Wszystkie')),
       for (final cat in LicenseCategory.values)
         (
           code: cat.code,
           label: cat.code == activeCode
-              ? 'Kat. ${cat.code} •'
-              : 'Kat. ${cat.code}',
+              ? '${T.tf('Kat. {code}', {'code': cat.code})} •'
+              : T.tf('Kat. {code}', {'code': cat.code}),
         ),
     ];
 
@@ -471,8 +502,7 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
       for (int i = 0; i < count; i++)
         FlSpot(
           (i + 1).toDouble(),
-          attemptsChronological[i]
-              .score
+          attemptsChronological[i].score
               .clamp(0, WordExamGenerator.maxPoints)
               .toDouble(),
         ),
@@ -480,7 +510,9 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
 
     final double minX = count <= 1 ? 0.5 : 1.0;
     final double maxX = count <= 1 ? 1.5 : count.toDouble();
-    final double bottomInterval = count <= 6 ? 1.0 : (count <= 12 ? 2.0 : 4.0);
+    final double bottomInterval = count <= 6
+        ? 1.0
+        : (count <= 12 ? 2.0 : 4.0);
 
     return AppCard(
       key: const Key('exam_history_chart_card'),
@@ -495,7 +527,7 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Postęp wyników egzaminów',
+                      T.t('Postęp wyników egzaminów'),
                       style: AppTypography.titleMedium.copyWith(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w800,
@@ -503,7 +535,10 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Ostatnie $count z max $chartWindowSize podejść',
+                      T.tf('Ostatnie {count} z max {window} podejść', {
+                        'count': count,
+                        'window': chartWindowSize,
+                      }),
                       style: AppTypography.bodySmall.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -559,8 +594,10 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
                           color: AppColors.success,
                           fontWeight: FontWeight.w800,
                         ),
-                        labelResolver: (_) =>
-                            'Próg ${WordExamGenerator.passingScore} pkt',
+                        labelResolver: (_) => T.tf(
+                          'Próg {pass} pkt',
+                          {'pass': WordExamGenerator.passingScore},
+                        ),
                       ),
                     ),
                   ],
@@ -651,14 +688,15 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
                         return LineTooltipItem(
                           '${attempt.score} / ${attempt.maxPoints} pkt\n',
                           AppTypography.labelMedium.copyWith(
-                            color:
-                                attempt.passed ? colors.success : colors.error,
+                            color: attempt.passed
+                                ? colors.success
+                                : colors.error,
                             fontWeight: FontWeight.w800,
                           ),
                           children: [
                             TextSpan(
                               text:
-                                  '${_formatShortDate(attempt.date)} • ${attempt.passed ? 'Zdany' : 'Niezdany'}',
+                                  '${_formatShortDate(attempt.date)} • ${attempt.passed ? T.t('Zdany') : T.t('Niezdany')}',
                               style: AppTypography.labelSmall.copyWith(
                                 color: colors.textSecondary,
                                 fontWeight: FontWeight.w600,
@@ -709,23 +747,25 @@ class _ExamScoreTrendChartCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Wrap(
+          Wrap(
             spacing: 14,
             runSpacing: 6,
             children: [
               _ChartLegendItem(
                 color: AppColors.success,
-                label:
-                    'Próg zdawalności WORD: ${WordExamGenerator.passingScore} pkt',
+                label: T.tf(
+                  'Próg zdawalności WORD: {pass} pkt',
+                  {'pass': WordExamGenerator.passingScore},
+                ),
                 isDashed: true,
               ),
               _ChartLegendItem(
                 color: AppColors.success,
-                label: 'Zdany (≥ 68 pkt)',
+                label: T.t('Zdany (≥ 68 pkt)'),
               ),
               _ChartLegendItem(
                 color: AppColors.error,
-                label: 'Niezdany (< 68 pkt)',
+                label: T.t('Niezdany (< 68 pkt)'),
               ),
             ],
           ),
@@ -879,22 +919,25 @@ class _KeyMetricsGrid extends StatelessWidget {
     final List<Widget> cards = [
       _MetricTile(
         valueKey: const Key('exam_history_avg5_value'),
-        title: 'Średnia (ost. 5)',
+        title: T.t('Średnia (ost. 5)'),
         value: _formatAverage(metrics.averageLast5Score),
         subtitle: metrics.averageLast5Count > 0
-            ? 'Ostatnie ${metrics.averageLast5Count} egz.'
-            : 'Brak danych',
+            ? T.tf('Ostatnie {count} egz.', {'count': metrics.averageLast5Count})
+            : T.t('Brak danych'),
         icon: CupertinoIcons.graph_circle_fill,
-        accentColor:
-            (metrics.averageLast5Score ?? 0) >= WordExamGenerator.passingScore
-                ? colors.success
-                : colors.primary,
+        accentColor: (metrics.averageLast5Score ?? 0) >=
+                WordExamGenerator.passingScore
+            ? colors.success
+            : colors.primary,
       ),
       _MetricTile(
         valueKey: const Key('exam_history_pass_rate_value'),
-        title: 'Zdawalność (Pass Rate %)',
+        title: T.t('Zdawalność (Pass Rate %)'),
         value: _formatPassRate(metrics.passRatePercent),
-        subtitle: 'Zdanych: ${metrics.passedCount} / ${metrics.totalAttempts}',
+        subtitle: T.tf('Zdanych: {passed} / {total}', {
+          'passed': metrics.passedCount,
+          'total': metrics.totalAttempts,
+        }),
         icon: CupertinoIcons.checkmark_seal_fill,
         accentColor: (metrics.passRatePercent ?? 0) >= 50
             ? colors.success
@@ -902,21 +945,29 @@ class _KeyMetricsGrid extends StatelessWidget {
       ),
       _MetricTile(
         valueKey: const Key('exam_history_best_score_value'),
-        title: 'Najlepszy wynik',
-        value: best != null ? '${best.score} / ${best.maxPoints} pkt' : '—',
+        title: T.t('Najlepszy wynik'),
+        value: best != null
+            ? T.tf('{score} / {max} pkt', {
+                'score': best.score,
+                'max': best.maxPoints,
+              })
+            : '—',
         subtitle: best != null
-            ? 'Kat. ${best.licenseCategory} • ${_formatShortDate(best.date)}'
-            : 'Brak prób',
+            ? '${T.tf('Kat. {code}', {'code': best.licenseCategory})} • ${_formatShortDate(best.date)}'
+            : T.t('Brak prób'),
         icon: CupertinoIcons.rosette,
         accentColor: colors.proGold,
       ),
       _MetricTile(
         valueKey: const Key('exam_history_fastest_time_value'),
-        title: 'Najszybszy czas',
+        title: T.t('Najszybszy czas'),
         value: fastest != null ? formatExamDuration(fastest.duration) : '—',
         subtitle: fastest != null
-            ? 'Wynik: ${fastest.score}/${fastest.maxPoints} pkt'
-            : 'Brak prób',
+            ? T.tf('Wynik: {score}/{max} pkt', {
+                'score': fastest.score,
+                'max': fastest.maxPoints,
+              })
+            : T.t('Brak prób'),
         icon: CupertinoIcons.bolt_fill,
         accentColor: colors.secondary,
       ),
@@ -1056,12 +1107,12 @@ class _ExamAttemptCard extends StatelessWidget {
 
   String _attemptTitle() {
     if (attempt.testIndex == null) {
-      return 'Egzamin WORD #$attemptNumber';
+      return T.tf('Egzamin WORD #{num}', {'num': attemptNumber});
     }
     if (attempt.testIndex! < 0) {
-      return 'Losowy arkusz WORD';
+      return T.t('Losowy arkusz WORD');
     }
-    return 'Zestaw treningowy #${attempt.testIndex! + 1}';
+    return T.tf('Zestaw treningowy #{num}', {'num': attempt.testIndex! + 1});
   }
 
   @override
@@ -1091,7 +1142,7 @@ class _ExamAttemptCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  attempt.passed ? 'Zdany' : 'Niezdany',
+                  attempt.passed ? T.t('Zdany') : T.t('Niezdany'),
                   style: AppTypography.labelSmall.copyWith(
                     color: statusColor,
                     fontWeight: FontWeight.w800,
@@ -1109,7 +1160,7 @@ class _ExamAttemptCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Kat. ${attempt.licenseCategory}',
+                  T.tf('Kat. {code}', {'code': attempt.licenseCategory}),
                   style: AppTypography.labelSmall.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w700,
@@ -1118,7 +1169,10 @@ class _ExamAttemptCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${attempt.score} / ${attempt.maxPoints} pkt',
+                T.tf('{score} / {max} pkt', {
+                  'score': attempt.score,
+                  'max': attempt.maxPoints,
+                }),
                 style: AppTypography.titleSmall.copyWith(
                   color: statusColor,
                   fontWeight: FontWeight.w800,
@@ -1145,7 +1199,11 @@ class _ExamAttemptCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${_formatFullDateTime(attempt.date)} • Czas: ${formatExamDuration(attempt.duration)} • $percent%',
+                      T.tf('{date} • Czas: {duration} • {percent}%', {
+                        'date': _formatFullDateTime(attempt.date),
+                        'duration': formatExamDuration(attempt.duration),
+                        'percent': percent,
+                      }),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySmall.copyWith(
@@ -1171,7 +1229,9 @@ class _ExamAttemptCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Powtórz (${attempt.wrongQuestionIds.length})',
+                    T.tf('Powtórz ({count})', {
+                      'count': attempt.wrongQuestionIds.length,
+                    }),
                     style: AppTypography.labelSmall.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.w700,
@@ -1222,7 +1282,7 @@ class _EmptyHistoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Brak zapisanych egzaminów',
+            T.t('Brak zapisanych egzaminów'),
             textAlign: TextAlign.center,
             style: AppTypography.titleLarge.copyWith(
               color: colors.textPrimary,
@@ -1231,7 +1291,10 @@ class _EmptyHistoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Ukończ symulację egzaminu WORD lub zestaw treningowy dla $categoryLabel, aby śledzić wykres wyników, średnią oraz czas rozwiązywania.',
+            T.tf(
+              'Ukończ symulację egzaminu WORD lub zestaw treningowy dla {scope}, aby śledzić wykres wyników, średnią oraz czas rozwiązywania.',
+              {'scope': categoryLabel},
+            ),
             textAlign: TextAlign.center,
             style: AppTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
@@ -1255,8 +1318,8 @@ class _EmptyHistoryCard extends StatelessWidget {
                   : const Icon(CupertinoIcons.play_arrow_solid, size: 18),
               label: Text(
                 isStarting
-                    ? 'Losowanie arkusza WORD...'
-                    : 'Rozpocznij losowy egzamin WORD',
+                    ? T.t('Losowanie arkusza WORD...')
+                    : T.t('Rozpocznij losowy egzamin WORD'),
               ),
             ),
           ),
