@@ -7,6 +7,7 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/paywall/presentation/paywall_screen.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
 import 'package:nauka_jazdy/gratulacje.dart';
@@ -101,11 +102,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
 /// Tworzy instancję [GoRouter] z `StatefulShellRoute.indexedStack` (5 zakładek)
 /// oraz trasami pełnoekranowymi na `rootNavigatorKey`.
-GoRouter createAppRouter(Ref ref, {String initialLocation = '/dashboard'}) {
+GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
+  final onboardingNotifier = ValueNotifier<bool>(
+    ref.read(appSettingsProvider).onboardingCompleted,
+  );
+  ref.listen<bool>(
+    appSettingsProvider.select((state) => state.onboardingCompleted),
+    (_, next) => onboardingNotifier.value = next,
+  );
+  ref.onDispose(onboardingNotifier.dispose);
+
+  final String resolvedInitial = initialLocation ??
+      (onboardingNotifier.value ? '/dashboard' : '/onboarding');
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: initialLocation,
+    initialLocation: resolvedInitial,
+    refreshListenable: onboardingNotifier,
+    redirect: (context, state) {
+      final bool completed = onboardingNotifier.value;
+      final bool isOnOnboarding = state.matchedLocation == '/onboarding';
+      if (!completed && !isOnOnboarding) {
+        return '/onboarding';
+      }
+      if (completed && isOnOnboarding) {
+        return '/dashboard';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/onboarding',
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OnboardingScreen(),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShellScaffold(navigationShell: navigationShell);

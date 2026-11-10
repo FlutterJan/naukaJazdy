@@ -150,7 +150,8 @@ void main() {
     testWidgets('MyApp wires AppTheme and switches cleanly to OLED Dark Mode',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'themeModeIndex': ThemeMode.light.index,
+        'onboarding_completed': true,
+        'app_theme_mode': 'light',
       });
       late SharedPreferences prefs;
       await tester.runAsync(() async {

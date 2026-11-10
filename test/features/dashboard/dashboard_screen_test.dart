@@ -142,6 +142,7 @@ void main() {
       Map<String, Object> initialPrefs = const <String, Object>{},
     }) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
+        'onboarding_completed': true,
         'kategoriaIndex': LicenseCategory.b.legacyIndex,
         'jezykIndex': AppLanguage.pl.legacyIndex,
         ...initialPrefs,

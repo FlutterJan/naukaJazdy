@@ -8,7 +8,9 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 class ZapisanePyt extends StatefulWidget {
@@ -23,6 +25,7 @@ class _ZapisanePytState extends State<ZapisanePyt> {
   bool zmiana = false;
   int odpowiedz = 0;
   bool _hasMadeMistake = false;
+  int _questionPoints = 2;
   List<String> dane = List.filled(10, "");
 
   bool isFavorite = false;
@@ -93,8 +96,10 @@ class _ZapisanePytState extends State<ZapisanePyt> {
         question.explanationPl,
         question.lp.toString(),
       ];
+      _questionPoints = question.points;
     } else {
       dane = List.filled(10, '');
+      _questionPoints = 2;
     }
 
     odpowiedz = 0;
@@ -225,15 +230,33 @@ class _ZapisanePytState extends State<ZapisanePyt> {
           },
         ),
         actions: [
+          IconButton(
+            key: const Key('hint_toolbar_button'),
+            tooltip: 'Podpowiedź',
+            style: IconButton.styleFrom(
+              backgroundColor: colors.warningSurface,
+              foregroundColor: colors.warning,
+            ),
+            onPressed: () => showQuestionHintSheet(
+              context,
+              explanationPl: dane.length > 8 ? dane[8] : '',
+              languageCode: _currentLangCode,
+              points: _questionPoints,
+            ),
+            icon: const Icon(Icons.lightbulb_rounded, size: 22),
+          ),
+          const SizedBox(width: 6),
           Container(
             margin: EdgeInsets.only(right: width * 0.05),
             child: IconButton(
               style: ButtonStyle(
                 backgroundColor: WidgetStateProperty.all<Color>(
-                    const Color.fromARGB(60, 233, 9, 9)),
+                  isFavorite ? colors.errorSurface : colors.surfaceElevated,
+                ),
                 shape: WidgetStateProperty.all<RoundedRectangleBorder>(
                   RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(50.0),
+                    side: BorderSide(color: colors.border),
                   ),
                 ),
               ),
@@ -266,14 +289,14 @@ class _ZapisanePytState extends State<ZapisanePyt> {
                 }
               },
               icon: Icon(
-                Icons.favorite,
-                color: isFavorite ? Colors.red : Colors.white,
+                isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: isFavorite ? colors.error : colors.textSecondary,
               ),
             ),
           )
         ],
         backgroundColor: colors.background,
-        toolbarHeight: height * 0.05,
+        toolbarHeight: 56,
       ),
       backgroundColor: colors.background,
       body: Center(
@@ -311,42 +334,64 @@ class _ZapisanePytState extends State<ZapisanePyt> {
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: width * 0.04),
-                  child: isYesNot
-                      ? YesNoAnswerBar(
-                          selectedValue: odpowiedz == 0 ? null : odpowiedz,
-                          correctAnswer: odpowiedzString,
-                          mode: AnswerMode.study,
-                          onSelected: (value) {
-                            final bool isCorrect =
-                                _isSelectionCorrect(value, odpowiedzString, true);
-                            setState(() {
-                              if (odpowiedz == 0 && !isCorrect) {
-                                _hasMadeMistake = true;
-                              }
-                              odpowiedz = value;
-                            });
-                          },
-                        )
-                      : AbcAnswerList(
-                          options: [odpowiedz1, odpowiedz2, odpowiedz3],
-                          selectedValue: odpowiedz == 0 ? null : odpowiedz,
-                          correctAnswer: odpowiedzString,
-                          mode: AnswerMode.study,
-                          onSelected: (value) {
-                            final bool isCorrect =
-                                _isSelectionCorrect(value, odpowiedzString, false);
-                            setState(() {
-                              if (odpowiedz == 0 && !isCorrect) {
-                                _hasMadeMistake = true;
-                              }
-                              odpowiedz = value;
-                            });
-                          },
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      isYesNot
+                          ? YesNoAnswerBar(
+                              selectedValue: odpowiedz == 0 ? null : odpowiedz,
+                              correctAnswer: odpowiedzString,
+                              mode: AnswerMode.study,
+                              onSelected: (value) {
+                                final bool isCorrect = _isSelectionCorrect(
+                                  value,
+                                  odpowiedzString,
+                                  true,
+                                );
+                                setState(() {
+                                  if (odpowiedz == 0 && !isCorrect) {
+                                    _hasMadeMistake = true;
+                                  }
+                                  odpowiedz = value;
+                                });
+                              },
+                            )
+                          : AbcAnswerList(
+                              options: [odpowiedz1, odpowiedz2, odpowiedz3],
+                              selectedValue: odpowiedz == 0 ? null : odpowiedz,
+                              correctAnswer: odpowiedzString,
+                              mode: AnswerMode.study,
+                              onSelected: (value) {
+                                final bool isCorrect = _isSelectionCorrect(
+                                  value,
+                                  odpowiedzString,
+                                  false,
+                                );
+                                setState(() {
+                                  if (odpowiedz == 0 && !isCorrect) {
+                                    _hasMadeMistake = true;
+                                  }
+                                  odpowiedz = value;
+                                });
+                              },
+                            ),
+                      ExamExplanationCard(
+                        isVisible: odpowiedz != 0,
+                        isCorrect: odpowiedz != 0 &&
+                            _isSelectionCorrect(
+                              odpowiedz,
+                              odpowiedzString,
+                              isYesNot,
+                            ),
+                        points: _questionPoints,
+                        correctAnswerLabel: odpowiedzString,
+                        explanationPl: dane.length > 8 ? dane[8] : '',
+                        languageCode: _currentLangCode,
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(
-                  height: isYesNot ? height * 0.08 : height * 0.02,
-                ),
+                const SizedBox(height: 24),
           Container(
             height: width * 0.2,
             width: width * 0.2,
@@ -402,71 +447,15 @@ class _ZapisanePytState extends State<ZapisanePyt> {
               iconSize: width * 0.08,
             ),
           ),
-          SizedBox(
-            height: height * 0.0075,
+          const SizedBox(height: 12),
+          Text(
+            '${T.t('Pytanie:')} #$nrPytania',
+            textAlign: TextAlign.center,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                margin:
-                    EdgeInsets.only(top: width * 0.015, left: width * 0.055),
-                child: Text(
-                  "${T.t('Pytanie:')}\n#$nrPytania", // <--- TŁUMACZENIE
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontStyle: FontStyle.italic,
-                    fontFamily: "Inter",
-                    fontWeight: FontWeight.w200,
-                    color: const Color.fromARGB(150, 30, 30, 30),
-                    fontSize: width * 0.025,
-                  ),
-                ),
-              ),
-              Container(
-                  margin:
-                      EdgeInsets.only(top: width * 0.015, right: width * 0.055),
-                  child: IconButton(
-                      style: ButtonStyle(
-                        overlayColor: WidgetStateProperty.all<Color?>(
-                            const Color.fromARGB(100, 255, 208, 0)),
-                        backgroundColor: WidgetStateProperty.all<Color>(
-                            const Color.fromARGB(75, 255, 213, 98)),
-                        shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                          RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(50.0),
-                          ),
-                        ),
-                      ),
-                      onPressed: () {
-                        // Tymczasowy fallback zwracający tekst z dane[8] po usunięciu paczki translator
-                        final String hintText = dane.length > 8 ? dane[8] : '';
-
-                        showModalBottomSheet(
-                            backgroundColor: Colors.transparent,
-                            isScrollControlled: true,
-                            context: context,
-                            builder: (ctx) => Container(
-                                decoration: const BoxDecoration(
-                                    color: Color.fromARGB(255, 240, 240, 240),
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: Radius.circular(30),
-                                      topRight: Radius.circular(30),
-                                    )),
-                                height: width * 0.8,
-                                child: Container(
-                                    margin: EdgeInsets.all(width * 0.1),
-                                    child: SingleChildScrollView(
-                                      child: Text(hintText),
-                                    ))));
-                      },
-                      icon: const Icon(
-                        Icons.lightbulb,
-                        color: Color.fromARGB(238, 255, 199, 44),
-                      ))),
-            ],
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
         ],
       ),
           ),

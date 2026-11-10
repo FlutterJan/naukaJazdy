@@ -66,6 +66,31 @@ enum AppLanguage {
   }
 }
 
+/// Dzienny cel nauki w stylu aplikacji edukacyjnych (czas / liczba pytań).
+enum DailyStudyGoal {
+  casual(minutes: 5, questions: 20, label: 'Luźny'),
+  regular(minutes: 15, questions: 50, label: 'Rekomendowany'),
+  intense(minutes: 25, questions: 80, label: 'Intensywny'),
+  express(minutes: 40, questions: 120, label: 'Ekspresowy');
+
+  final int minutes;
+  final int questions;
+  final String label;
+
+  const DailyStudyGoal({
+    required this.minutes,
+    required this.questions,
+    required this.label,
+  });
+
+  static DailyStudyGoal fromMinutes(int? minutes) {
+    for (final goal in values) {
+      if (goal.minutes == minutes) return goal;
+    }
+    return DailyStudyGoal.regular;
+  }
+}
+
 /// Niezmienny stan globalnych ustawień aplikacji.
 @immutable
 class AppSettingsState {
@@ -75,6 +100,8 @@ class AppSettingsState {
   final bool hapticsEnabled;
   final bool soundEnabled;
   final DateTime? examDate;
+  final DailyStudyGoal dailyGoal;
+  final bool onboardingCompleted;
   final bool isLoaded;
 
   const AppSettingsState({
@@ -84,6 +111,8 @@ class AppSettingsState {
     this.hapticsEnabled = true,
     this.soundEnabled = true,
     this.examDate,
+    this.dailyGoal = DailyStudyGoal.regular,
+    this.onboardingCompleted = false,
     this.isLoaded = false,
   });
 
@@ -95,6 +124,8 @@ class AppSettingsState {
     bool? soundEnabled,
     DateTime? examDate,
     bool clearExamDate = false,
+    DailyStudyGoal? dailyGoal,
+    bool? onboardingCompleted,
     bool? isLoaded,
   }) {
     return AppSettingsState(
@@ -104,6 +135,8 @@ class AppSettingsState {
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       examDate: clearExamDate ? null : (examDate ?? this.examDate),
+      dailyGoal: dailyGoal ?? this.dailyGoal,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       isLoaded: isLoaded ?? this.isLoaded,
     );
   }
@@ -118,6 +151,8 @@ class AppSettingsState {
         other.hapticsEnabled == hapticsEnabled &&
         other.soundEnabled == soundEnabled &&
         other.examDate == examDate &&
+        other.dailyGoal == dailyGoal &&
+        other.onboardingCompleted == onboardingCompleted &&
         other.isLoaded == isLoaded;
   }
 
@@ -129,6 +164,8 @@ class AppSettingsState {
         hapticsEnabled,
         soundEnabled,
         examDate,
+        dailyGoal,
+        onboardingCompleted,
         isLoaded,
       );
 }
@@ -152,6 +189,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
   static const String keyHapticsEnabled = 'app_haptics_enabled';
   static const String keySoundEnabled = 'app_sound_enabled';
   static const String keyExamDate = 'app_exam_date';
+  static const String keyDailyGoalMinutes = 'app_daily_goal_minutes';
+  static const String keyOnboardingCompleted = 'onboarding_completed';
 
   SharedPreferences? _prefs;
   bool _hasStartedAsyncLoad = false;
@@ -199,6 +238,11 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     final String? rawDate = prefs.getString(keyExamDate);
     final DateTime? examDate =
         rawDate != null ? DateTime.tryParse(rawDate) : null;
+    final DailyStudyGoal dailyGoal = DailyStudyGoal.fromMinutes(
+      prefs.getInt(keyDailyGoalMinutes),
+    );
+    final bool onboardingCompleted =
+        prefs.getBool(keyOnboardingCompleted) ?? false;
 
     return AppSettingsState(
       licenseCategory: licenseCategory,
@@ -207,6 +251,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       hapticsEnabled: hapticsEnabled,
       soundEnabled: soundEnabled,
       examDate: examDate,
+      dailyGoal: dailyGoal,
+      onboardingCompleted: onboardingCompleted,
       isLoaded: true,
     );
   }
@@ -292,5 +338,22 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       await prefs.setString(keyExamDate, examDate.toIso8601String());
     }
   }
+
+  /// Ustawia dzienny cel nauki (czas i liczba pytań).
+  Future<void> setDailyGoal(DailyStudyGoal goal) async {
+    state = state.copyWith(dailyGoal: goal, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setInt(keyDailyGoalMinutes, goal.minutes);
+  }
+
+  /// Zapisuje flagę ukończenia ekranu powitalnego (`onboarding_completed`).
+  Future<void> setOnboardingCompleted(bool completed) async {
+    state = state.copyWith(onboardingCompleted: completed, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyOnboardingCompleted, completed);
+  }
+
+  /// Oznacza onboarding jako ukończony i trwale zapisuje `onboarding_completed = true`.
+  Future<void> completeOnboarding() => setOnboardingCompleted(true);
 }
 

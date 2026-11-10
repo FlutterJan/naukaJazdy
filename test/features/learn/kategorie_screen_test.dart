@@ -153,7 +153,13 @@ void main() {
         'Pierwsza pomoc',
       );
       await tester.pumpAndSettle();
-      expect(find.text('Pierwsza pomoc'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('category_card_20')),
+          matching: find.text('Pierwsza pomoc'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Znaki ostrzegawcze'), findsNothing);
 
       // Puste wyniki wyszukiwania i przycisk resetu filtrów.

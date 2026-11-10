@@ -1,0 +1,442 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+
+/// Elegancka, animowana karta wyjaśnienia merytorycznego rozwijana bezpośrednio
+/// pod przyciskami odpowiedzi w Trybie Nauki (`AnimatedSize` + `AnimatedOpacity`).
+class ExamExplanationCard extends StatefulWidget {
+  final bool isVisible;
+  final bool isCorrect;
+  final int points;
+  final String correctAnswerLabel;
+  final String explanationPl;
+  final String languageCode;
+
+  const ExamExplanationCard({
+    super.key,
+    required this.isVisible,
+    required this.isCorrect,
+    required this.points,
+    required this.correctAnswerLabel,
+    required this.explanationPl,
+    required this.languageCode,
+  });
+
+  @override
+  State<ExamExplanationCard> createState() => _ExamExplanationCardState();
+}
+
+class _ExamExplanationCardState extends State<ExamExplanationCard> {
+  String? _translatedText;
+  bool _isTranslating = false;
+  int _requestGeneration = 0;
+
+  bool get _needsTranslation =>
+      widget.languageCode.trim().toLowerCase() != 'pl' &&
+      widget.explanationPl.trim().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTranslation();
+  }
+
+  @override
+  void didUpdateWidget(covariant ExamExplanationCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.explanationPl != widget.explanationPl ||
+        oldWidget.languageCode != widget.languageCode) {
+      _syncTranslation();
+    }
+  }
+
+  Future<void> _syncTranslation() async {
+    final int gen = ++_requestGeneration;
+    if (!_needsTranslation) {
+      if (_translatedText != null || _isTranslating) {
+        setState(() {
+          _translatedText = null;
+          _isTranslating = false;
+        });
+      }
+      return;
+    }
+
+    final cached = ExplanationTranslatorService.getCached(
+      widget.explanationPl,
+      widget.languageCode,
+    );
+    if (cached != null) {
+      if (mounted) {
+        setState(() {
+          _translatedText = cached;
+          _isTranslating = false;
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _translatedText = null;
+      _isTranslating = true;
+    });
+
+    final result = await ExplanationTranslatorService.translate(
+      widget.explanationPl,
+      widget.languageCode,
+    );
+    if (!mounted || gen != _requestGeneration) return;
+    setState(() {
+      _translatedText = result;
+      _isTranslating = false;
+    });
+  }
+
+  String _headerText() {
+    final String lang = widget.languageCode.trim().toLowerCase();
+    final int pts = widget.points;
+    if (widget.isCorrect) {
+      return switch (lang) {
+        'en' => '✓ Correct! (+$pts pts)',
+        'de' => '✓ Richtig! (+$pts Pkt)',
+        'uk' => '✓ Правильно! (+$pts б.)',
+        _ => '✓ Dobrze! (+$pts pkt)',
+      };
+    }
+
+    final String formattedCorrect = _localizedCorrectLabel(
+      widget.correctAnswerLabel,
+    );
+    return switch (lang) {
+      'en' => '✗ Wrong answer (Correct: $formattedCorrect)',
+      'de' => '✗ Falsche Antwort (Richtig: $formattedCorrect)',
+      'uk' => '✗ Неправильна відповідь (Правильна: $formattedCorrect)',
+      _ => '✗ Błędna odpowiedź (Poprawna: $formattedCorrect)',
+    };
+  }
+
+  static String _localizedCorrectLabel(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed == 'Tak' || trimmed == 'Nie') {
+      return T.t(trimmed);
+    }
+    return trimmed;
+  }
+
+  String _sectionTitle() {
+    return switch (widget.languageCode.trim().toLowerCase()) {
+      'en' => 'Explanation',
+      'de' => 'Erklärung',
+      'uk' => 'Пояснення',
+      _ => 'Wyjaśnienie',
+    };
+  }
+
+  String _emptyExplanationText() {
+    return switch (widget.languageCode.trim().toLowerCase()) {
+      'en' => 'No additional explanation is available for this question.',
+      'de' => 'Für diese Frage liegt keine zusätzliche Erklärung vor.',
+      'uk' => 'Для цього питання немає додаткового пояснення.',
+      _ => 'Brak dodatkowego wyjaśnienia dla tego pytania.',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final Color statusColor = widget.isCorrect ? colors.success : colors.error;
+    final Color statusBg =
+        widget.isCorrect ? colors.successSurface : colors.errorSurface;
+    final String bodyText = widget.explanationPl.trim().isEmpty
+        ? _emptyExplanationText()
+        : (_translatedText ?? widget.explanationPl);
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        opacity: widget.isVisible ? 1.0 : 0.0,
+        child: widget.isVisible
+            ? Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: AppCard(
+                  key: const Key('exam_explanation_card'),
+                  borderRadius: 18,
+                  padding: const EdgeInsets.all(16),
+                  backgroundColor: statusBg,
+                  borderColor: statusColor.withValues(alpha: 0.45),
+                  borderWidth: 1.5,
+                  showShadow: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            widget.isCorrect
+                                ? CupertinoIcons.checkmark_circle_fill
+                                : CupertinoIcons.xmark_circle_fill,
+                            size: 20,
+                            color: statusColor,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _headerText(),
+                              style: AppTypography.titleSmall.copyWith(
+                                color: statusColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${widget.points} pkt',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: statusColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(
+                            CupertinoIcons.lightbulb_fill,
+                            size: 14,
+                            color: colors.warning,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _sectionTitle(),
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (_isTranslating) ...[
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        bodyText,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: colors.textPrimary,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : const SizedBox(width: double.infinity, height: 0),
+      ),
+    );
+  }
+}
+
+/// Wyświetla nowoczesny dolny arkusz podpowiedzi wywoływany przyciskiem żarówki
+/// z paska narzędzi przed (lub w trakcie) udzielania odpowiedzi.
+Future<void> showQuestionHintSheet(
+  BuildContext context, {
+  required String explanationPl,
+  required String languageCode,
+  required int points,
+}) {
+  HapticService.lightImpact();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _HintBottomSheetBody(
+      explanationPl: explanationPl,
+      languageCode: languageCode,
+      points: points,
+    ),
+  );
+}
+
+class _HintBottomSheetBody extends StatefulWidget {
+  final String explanationPl;
+  final String languageCode;
+  final int points;
+
+  const _HintBottomSheetBody({
+    required this.explanationPl,
+    required this.languageCode,
+    required this.points,
+  });
+
+  @override
+  State<_HintBottomSheetBody> createState() => _HintBottomSheetBodyState();
+}
+
+class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
+  String? _translated;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTranslation();
+  }
+
+  Future<void> _loadTranslation() async {
+    if (widget.languageCode.trim().toLowerCase() == 'pl' ||
+        widget.explanationPl.trim().isEmpty) {
+      return;
+    }
+    final cached = ExplanationTranslatorService.getCached(
+      widget.explanationPl,
+      widget.languageCode,
+    );
+    if (cached != null) {
+      setState(() => _translated = cached);
+      return;
+    }
+    setState(() => _loading = true);
+    final res = await ExplanationTranslatorService.translate(
+      widget.explanationPl,
+      widget.languageCode,
+    );
+    if (!mounted) return;
+    setState(() {
+      _translated = res;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final String text = widget.explanationPl.trim().isEmpty
+        ? 'Brak dodatkowej podpowiedzi dla tego pytania.'
+        : (_translated ?? widget.explanationPl);
+
+    return SafeArea(
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: colors.warningSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        CupertinoIcons.lightbulb_fill,
+                        color: colors.warning,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Podpowiedź',
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Text(
+                        '${widget.points} pkt',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (_loading)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: LinearProgressIndicator(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      text,
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: colors.textPrimary,
+                        height: 1.55,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(T.t('Zamknij')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

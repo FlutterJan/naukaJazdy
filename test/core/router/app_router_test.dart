@@ -28,6 +28,7 @@ void main() {
   setUp(() {
     T.aktualnyJezyk = 0;
     SharedPreferences.setMockInitialValues(<String, Object>{
+      'onboarding_completed': true,
       'kategoriaIndex': 1,
       'jezykIndex': 0,
     });

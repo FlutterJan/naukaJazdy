@@ -610,20 +610,17 @@ class _FilterBar extends StatelessWidget {
       (_CategoryFilter.mastered, 'Opanowane (100%)'),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (int i = 0; i < filters.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(filters[i].$2),
-              selected: selected == filters[i].$1,
-              onSelected: (_) => onSelected(filters[i].$1),
-            ),
-          ],
-        ],
-      ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final filter in filters)
+          ChoiceChip(
+            label: Text(filter.$2),
+            selected: selected == filter.$1,
+            onSelected: (_) => onSelected(filter.$1),
+          ),
+      ],
     );
   }
 }
