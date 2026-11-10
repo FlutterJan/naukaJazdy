@@ -11,6 +11,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
 import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
@@ -290,6 +291,13 @@ class _KategorieState extends ConsumerState<Kategorie> {
   }
 
   Future<void> _openCategory(_CategoryProgressItem item) async {
+    final bool allowed = await SubscriptionPaywallTriggers.guardCategoryEntry(
+      context,
+      item.index,
+      ref: ref,
+    );
+    if (!allowed || !mounted) return;
+
     final LicenseCategory currentLicense =
         ref.read(appSettingsProvider).licenseCategory;
     final questions = QuestionRepository.instance
@@ -410,6 +418,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
       _refreshItems();
     });
 
+    final subscription = ref.watch(subscriptionProvider);
     final colors = context.appColors;
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isTablet = screenWidth > 600;
@@ -558,14 +567,22 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                     padding: const EdgeInsets.only(bottom: 14),
                                     child: _KategorieExamTrapsBanner(
                                       licenseCode: settings.licenseCategory.code,
-                                      onTap: () {
+                                      onTap: () async {
                                         HapticService.lightImpact();
+                                        final bool allowed =
+                                            await SubscriptionPaywallTriggers
+                                                .guardFeatureTrial(
+                                          context,
+                                          ProTrialFeature.topTraps,
+                                          ref: ref,
+                                        );
+                                        if (!allowed || !context.mounted) return;
                                         final goRouter =
                                             GoRouter.maybeOf(context);
                                         if (goRouter != null) {
-                                          goRouter.push('/learn/traps');
+                                          await goRouter.push('/learn/traps');
                                         } else {
-                                          Navigator.of(context).push(
+                                          await Navigator.of(context).push(
                                             MaterialPageRoute<void>(
                                               builder: (_) =>
                                                   const ExamTrapsScreen(),
@@ -586,6 +603,12 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                       item: item,
                                       questionCountLabel:
                                           _formatQuestionCount(item.totalCount),
+                                      isLockedPro: subscription
+                                          .isCategoryLocked(item.index),
+                                      remainingPreviewQuestions: subscription
+                                          .remainingPreviewQuestionsForCategory(
+                                        item.index,
+                                      ),
                                       onTap: () => _openCategory(item),
                                       onLongPress: () =>
                                           _confirmAndResetCategory(item),
@@ -614,6 +637,14 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                                 _formatQuestionCount(
                                               leftItem.totalCount,
                                             ),
+                                            isLockedPro:
+                                                subscription.isCategoryLocked(
+                                              leftItem.index,
+                                            ),
+                                            remainingPreviewQuestions: subscription
+                                                .remainingPreviewQuestionsForCategory(
+                                              leftItem.index,
+                                            ),
                                             onTap: () =>
                                                 _openCategory(leftItem),
                                             onLongPress: () =>
@@ -630,6 +661,15 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                                   questionCountLabel:
                                                       _formatQuestionCount(
                                                     rightItem.totalCount,
+                                                  ),
+                                                  isLockedPro: subscription
+                                                      .isCategoryLocked(
+                                                    rightItem.index,
+                                                  ),
+                                                  remainingPreviewQuestions:
+                                                      subscription
+                                                          .remainingPreviewQuestionsForCategory(
+                                                    rightItem.index,
                                                   ),
                                                   onTap: () =>
                                                       _openCategory(rightItem),
@@ -698,12 +738,17 @@ class _FilterBar extends StatelessWidget {
 class _ThematicCategoryCard extends StatelessWidget {
   final _CategoryProgressItem item;
   final String questionCountLabel;
+  final bool isLockedPro;
+  final int remainingPreviewQuestions;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
   const _ThematicCategoryCard({
     required this.item,
     required this.questionCountLabel,
+    this.isLockedPro = false,
+    this.remainingPreviewQuestions =
+        SubscriptionLimits.freeLockedCategoryPreviewQuestions,
     required this.onTap,
     required this.onLongPress,
   });
@@ -766,6 +811,27 @@ class _ThematicCategoryCard extends StatelessWidget {
                             color: colors.textSecondary,
                           ),
                         ),
+                        if (isLockedPro)
+                          Container(
+                            key: Key('category_pro_preview_${item.index}'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.proPurple.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              T.tf('Darmowe: {left}/5 pytań', <String, Object?>{
+                                'left': remainingPreviewQuestions.clamp(0, 5),
+                              }),
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.proPurple,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         if (item.answeredCount > 0)
                           Text(
                             T.tf(
@@ -785,11 +851,42 @@ class _ThematicCategoryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                CupertinoIcons.chevron_forward,
-                size: 16,
-                color: colors.textSecondary,
-              ),
+              if (isLockedPro)
+                Container(
+                  key: Key('category_pro_lock_${item.index}'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.proGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        CupertinoIcons.lock_fill,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        T.t('PRO'),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Icon(
+                  CupertinoIcons.chevron_forward,
+                  size: 16,
+                  color: colors.textSecondary,
+                ),
             ],
           ),
           const SizedBox(height: 14),

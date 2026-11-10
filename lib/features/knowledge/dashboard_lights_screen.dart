@@ -135,7 +135,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                         ),
                       ),
                       child: Text(
-                        item.group.badgeText,
+                        T.t(item.group.badgeText),
                         style: AppTypography.labelMedium.copyWith(
                           color: item.iconColor,
                           fontWeight: FontWeight.w800,
@@ -145,7 +145,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    item.name,
+                    T.t(item.name),
                     textAlign: TextAlign.center,
                     style: AppTypography.headlineSmall.copyWith(
                       color: colors.textPrimary,
@@ -155,8 +155,8 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                   const SizedBox(height: 18),
                   _SheetInfoBox(
                     icon: Icons.info_outline_rounded,
-                    title: 'Co oznacza?',
-                    body: item.meaning,
+                    title: T.t('Co oznacza?'),
+                    body: T.t(item.meaning),
                     accent: colors.primary,
                     background: colors.surfaceElevated,
                   ),
@@ -165,16 +165,16 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                     icon: item.group == DashboardLightGroup.red
                         ? Icons.pan_tool_rounded
                         : Icons.directions_car_rounded,
-                    title: 'Co należy zrobić podczas jazdy?',
-                    body: item.whatToDo,
+                    title: T.t('Co należy zrobić podczas jazdy?'),
+                    body: T.t(item.whatToDo),
                     accent: item.iconColor,
                     background: item.iconColor.withValues(alpha: 0.10),
                   ),
                   const SizedBox(height: 12),
                   _SheetInfoBox(
                     icon: Icons.school_rounded,
-                    title: 'Wskazówka na egzamin WORD',
-                    body: item.wordExamTip,
+                    title: T.t('Wskazówka na egzamin WORD'),
+                    body: T.t(item.wordExamTip),
                     accent: colors.warning,
                     background: colors.warningSurface,
                   ),
@@ -234,23 +234,23 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
             ),
           ),
         ),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Kontrolki na Desce Rozdzielczej',
+              T.t('Kontrolki na Desce Rozdzielczej'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              'Kolory, znaczenie i reakcja kierowcy',
-              style: TextStyle(
+              T.t('Kolory, znaczenie i reakcja kierowcy'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -277,7 +277,9 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
-                    hintText: 'Szukaj kontrolki (np. olej, ABS, Check Engine)...',
+                    hintText: T.t(
+                      'Szukaj kontrolki (np. olej, ABS, Check Engine)...',
+                    ),
                     hintStyle: AppTypography.bodyMedium.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -333,7 +335,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                     children: [
                       _GroupFilterChip(
                         chipKey: const Key('lights_group_all'),
-                        label: 'Wszystkie (${wordDashboardLights.length})',
+                        label: '${T.t('Wszystkie')} (${wordDashboardLights.length})',
                         selected: _groupFilter == null,
                         accent: colors.primary,
                         onTap: () {
@@ -344,7 +346,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                       const SizedBox(width: 8),
                       _GroupFilterChip(
                         chipKey: const Key('lights_group_red'),
-                        label: 'Czerwone (6)',
+                        label: T.t('Czerwone (6)'),
                         selected: _groupFilter == DashboardLightGroup.red,
                         accent: DashboardLightGroup.red.color,
                         onTap: () {
@@ -355,7 +357,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                       const SizedBox(width: 8),
                       _GroupFilterChip(
                         chipKey: const Key('lights_group_yellowAmber'),
-                        label: 'Żółte / Pomar. (7)',
+                        label: T.t('Żółte / Pomar. (7)'),
                         selected:
                             _groupFilter == DashboardLightGroup.yellowAmber,
                         accent: DashboardLightGroup.yellowAmber.color,
@@ -368,7 +370,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                       const SizedBox(width: 8),
                       _GroupFilterChip(
                         chipKey: const Key('lights_group_greenBlue'),
-                        label: 'Zielone i Nieb. (5)',
+                        label: T.t('Zielone i Nieb. (5)'),
                         selected: _groupFilter == DashboardLightGroup.greenBlue,
                         accent: DashboardLightGroup.greenBlue.color,
                         onTap: () {
@@ -385,7 +387,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                 child: filtered.isEmpty
                     ? Center(
                         child: Text(
-                          'Brak kontrolek pasujących do wyszukiwania.',
+                          T.t('Brak kontrolek pasujących do wyszukiwania.'),
                           style: AppTypography.bodyMedium.copyWith(
                             color: colors.textSecondary,
                           ),
@@ -461,7 +463,7 @@ class _ColorCodeOverviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Zasada kolorów w aucie WORD:',
+                  T.t('Zasada kolorów w aucie WORD:'),
                   style: AppTypography.labelLarge.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w800,
@@ -469,7 +471,9 @@ class _ColorCodeOverviewCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Czerwona = STOP (zakaz jazdy) • Żółta = awaria / uwaga • Zielona / Niebieska = światła aktywne.',
+                  T.t(
+                    'Czerwona = STOP (zakaz jazdy) • Żółta = awaria / uwaga • Zielona / Niebieska = światła aktywne.',
+                  ),
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textSecondary,
                     height: 1.35,
@@ -550,14 +554,14 @@ class _GroupSectionHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  group.title,
+                  T.t(group.title),
                   style: AppTypography.titleSmall.copyWith(
                     color: group.color,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
-                  group.subtitle,
+                  T.t(group.subtitle),
                   style: AppTypography.labelSmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w500,
@@ -598,7 +602,7 @@ class _DashboardLightTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.name,
+                  T.t(item.name),
                   style: AppTypography.titleSmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
@@ -606,7 +610,7 @@ class _DashboardLightTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  item.shortMeaning,
+                  T.t(item.shortMeaning),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(

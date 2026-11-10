@@ -157,23 +157,23 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
             ),
           ),
         ),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Egzamin Praktyczny WORD',
+              T.t('Egzamin Praktyczny WORD'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              'Plac manewrowy • Komora silnika • Łuk i Górka',
-              style: TextStyle(
+              T.t('Plac manewrowy • Komora silnika • Łuk i Górka'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -185,7 +185,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: IconButton(
-              tooltip: 'Dziennik Moich Jazd',
+              tooltip: T.t('Dziennik Moich Jazd'),
               onPressed: () {
                 HapticService.lightImpact();
                 final router = GoRouter.maybeOf(context);
@@ -237,7 +237,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
                                 HapticService.selectionClick();
                                 setState(() => _activeSection = sec);
                               },
-                              label: Text(sec.labelPl),
+                              label: Text(T.t(sec.labelPl)),
                               showCheckmark: false,
                               selectedColor: colors.primary,
                               backgroundColor: colors.card,
@@ -309,7 +309,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
 
           // 2. Wybór modelu samochodu egzaminacyjnego WORD (5 modeli)
           Text(
-            'Wybierz samochód egzaminacyjny:',
+            T.t('Wybierz samochód egzaminacyjny:'),
             style: AppTypography.labelLarge.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -352,7 +352,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            _selectedCar.engineSubtitle,
+            T.t(_selectedCar.engineSubtitle),
             style: AppTypography.bodySmall.copyWith(
               color: colors.textSecondary,
             ),
@@ -409,7 +409,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
                       ),
                     ),
                   ),
-                  label: Text(spec.id.shortTitle),
+                  label: Text(T.t(spec.id.shortTitle)),
                   showCheckmark: false,
                   selectedColor: spec.id.accentColor.withValues(alpha: 0.16),
                   backgroundColor: colors.card,
@@ -467,7 +467,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Kolejność przygotowania: Fotel → Lusterka → Pasy → Drzwi',
+                        T.t('Kolejność przygotowania: Fotel → Lusterka → Pasy → Drzwi'),
                         style: AppTypography.titleSmall.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w800,
@@ -499,7 +499,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Zaznacz każdy punkt podczas ćwiczeń w „L” lub na placu przed ruszeniem na łuk.',
+                  T.t('Zaznacz każdy punkt podczas ćwiczeń w „L” lub na placu przed ruszeniem na łuk.'),
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -532,7 +532,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
                 setState(() => _checkedPrepSteps.clear());
               },
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Wyczyść checklistę'),
+              label: Text(T.t('Wyczyść checklistę')),
             ),
         ],
       ),
@@ -623,14 +623,14 @@ class _WordDrawSimulatorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Symulator Losowania na Placu WORD',
+                      T.t('Symulator Losowania na Placu WORD'),
                       style: AppTypography.titleSmall.copyWith(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
-                      'Komputer egzaminatora losuje 1 element pod maską + 1 światło',
+                      T.t('Komputer egzaminatora losuje 1 element pod maską + 1 światło'),
                       style: AppTypography.labelSmall.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -649,8 +649,10 @@ class _WordDrawSimulatorCard extends StatelessWidget {
               icon: const Icon(Icons.shuffle_rounded, size: 19),
               label: Text(
                 currentDraw == null
-                    ? 'Wylosuj zestaw WORD (${selectedCar.displayName})'
-                    : 'Losuj kolejny zestaw WORD',
+                    ? T.tf('Wylosuj zestaw WORD ({car})', {
+                        'car': selectedCar.displayName,
+                      })
+                    : T.t('Losuj kolejny zestaw WORD'),
               ),
             ),
           ),
@@ -671,14 +673,16 @@ class _WordDrawSimulatorCard extends StatelessWidget {
                     children: [
                       _DrawResultTag(
                         label:
-                            '1. Maska: ${currentDraw!.engineElement.id.title}',
+                            T.tf('1. Maska: {title}', {
+                              'title': T.t(currentDraw!.engineElement.id.title),
+                            }),
                         color: currentDraw!.engineElement.id.accentColor,
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    currentDraw!.engineElement.locationHint,
+                    T.t(currentDraw!.engineElement.locationHint),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textPrimary,
                       fontWeight: FontWeight.w500,
@@ -686,7 +690,7 @@ class _WordDrawSimulatorCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    currentDraw!.engineElement.whatToSayToExaminer,
+                    T.t(currentDraw!.engineElement.whatToSayToExaminer),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textSecondary,
                       fontStyle: FontStyle.italic,
@@ -696,14 +700,18 @@ class _WordDrawSimulatorCard extends StatelessWidget {
                   Row(
                     children: [
                       _DrawResultTag(
-                        label: '2. Światła: ${currentDraw!.lightElement.name}',
+                        label: T.tf('2. Światła: {name}', {
+                          'name': T.t(currentDraw!.lightElement.name),
+                        }),
                         color: colors.warning,
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Jak włączyć: ${currentDraw!.lightElement.howToTurnOn}',
+                    T.tf('Jak włączyć: {text}', {
+                      'text': T.t(currentDraw!.lightElement.howToTurnOn),
+                    }),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
@@ -711,14 +719,18 @@ class _WordDrawSimulatorCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Gdzie sprawdzić: ${currentDraw!.lightElement.whereToVerify}',
+                    T.tf('Gdzie sprawdzić: {text}', {
+                      'text': T.t(currentDraw!.lightElement.whereToVerify),
+                    }),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Wskazówka: ${currentDraw!.lightElement.examTip}',
+                    T.tf('Wskazówka: {text}', {
+                      'text': T.t(currentDraw!.lightElement.examTip),
+                    }),
                     style: AppTypography.labelSmall.copyWith(
                       color: colors.warning,
                       fontWeight: FontWeight.w700,
@@ -805,7 +817,7 @@ class _HotspotInspectionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      spec.id.title,
+                      T.t(spec.id.title),
                       style: AppTypography.titleSmall.copyWith(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w800,
@@ -825,7 +837,7 @@ class _HotspotInspectionCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            spec.locationHint,
+            T.t(spec.locationHint),
             style: AppTypography.bodySmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -848,7 +860,7 @@ class _HotspotInspectionCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    spec.whatToSayToExaminer,
+                    T.t(spec.whatToSayToExaminer),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textPrimary,
                       fontStyle: FontStyle.italic,
@@ -864,7 +876,7 @@ class _HotspotInspectionCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '${i + 1}. ${spec.checkSteps[i]}',
+                '${i + 1}. ${T.t(spec.checkSteps[i])}',
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textSecondary,
                   height: 1.4,
@@ -924,7 +936,7 @@ class _PrepStepCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  step.title,
+                  T.t(step.title),
                   style: AppTypography.titleSmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w800,
@@ -932,7 +944,7 @@ class _PrepStepCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  step.actionSummary,
+                  T.t(step.actionSummary),
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textPrimary,
                     height: 1.4,
@@ -940,7 +952,9 @@ class _PrepStepCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Uwaga WORD: ${step.wordTrapWarning}',
+                  T.tf('Uwaga WORD: {text}', {
+                    'text': T.t(step.wordTrapWarning),
+                  }),
                   style: AppTypography.labelSmall.copyWith(
                     color: colors.warning,
                     fontWeight: FontWeight.w700,
@@ -977,7 +991,7 @@ class _ManeuverGuideCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              spec.badge,
+              T.t(spec.badge),
               style: AppTypography.labelSmall.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.w800,
@@ -986,7 +1000,7 @@ class _ManeuverGuideCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            spec.title,
+            T.t(spec.title),
             style: AppTypography.titleMedium.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w800,
@@ -997,7 +1011,7 @@ class _ManeuverGuideCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                '${i + 1}. ${spec.stepByStep[i]}',
+                '${i + 1}. ${T.t(spec.stepByStep[i])}',
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textPrimary,
                   height: 1.42,
@@ -1013,7 +1027,7 @@ class _ManeuverGuideCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              spec.criticalFailConditions,
+              T.t(spec.criticalFailConditions),
               style: AppTypography.labelSmall.copyWith(
                 color: colors.error,
                 fontWeight: FontWeight.w700,
@@ -1029,7 +1043,7 @@ class _ManeuverGuideCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              spec.secondAttemptRule,
+              T.t(spec.secondAttemptRule),
               style: AppTypography.labelSmall.copyWith(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
@@ -1144,8 +1158,8 @@ class _ManeuverDiagramPainter extends CustomPainter {
       tp.paint(canvas, pos);
     }
 
-    label('ŁUK („Koperta”)', Offset(w * 0.06, h * 0.12));
-    label('GÓRKA (cofnięcie < 20 cm)', Offset(w * 0.62, h * 0.12));
+    label(T.t('ŁUK („Koperta”)'), Offset(w * 0.06, h * 0.12));
+    label(T.t('GÓRKA (cofnięcie < 20 cm)'), Offset(w * 0.62, h * 0.12));
   }
 
   @override

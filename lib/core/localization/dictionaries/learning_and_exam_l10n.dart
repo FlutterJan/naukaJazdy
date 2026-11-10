@@ -1181,12 +1181,8 @@ const Map<String, List<String>> learningAndExamL10n = <String, List<String>>{
     '{score} / {max} Pkt',
     '{score} / {max} б.',
   ],
-  '{count} pytań': [
-    '{count} pytań',
-    '{count} questions',
-    '{count} Fragen',
-    '{count} питань',
-  ],
+  'Historia': ['Historia', 'History', 'Verlauf', 'Історія'],
+  'Losowanie...': ['Losowanie...', 'Drawing...', 'Auslosung...', 'Підбір...'],
 
   // Symulator Egzaminu (ExamQuestionScreen)
   'Tryb Treningowy • Odpowiedź zatwierdzona': [

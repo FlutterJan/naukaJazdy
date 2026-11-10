@@ -11,12 +11,9 @@ import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
-import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
-import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
 import 'package:nauka_jazdy/features/paywall/presentation/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
-import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
@@ -350,7 +347,11 @@ void main() {
       await tester.tap(find.text('Nauka Jazdy PRO'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallScreen), findsOneWidget);
-      expect(find.text('7,99 PLN / miesiąc'), findsOneWidget);
+      expect(
+        find.text('Zdaj teorię w WORD za pierwszym razem'),
+        findsOneWidget,
+      );
+      expect(find.text('19,99 PLN / 3 mies.'), findsOneWidget);
       expect(navBar, findsNothing);
 
       await tester.tap(find.byIcon(CupertinoIcons.xmark));

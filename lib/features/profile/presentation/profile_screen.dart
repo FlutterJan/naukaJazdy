@@ -3,9 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
+import 'package:nauka_jazdy/features/profile/widgets/offline_media_panel.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Zakładka Profil: Statystyki, Ustawienia aplikacji, Data egzaminu oraz Subskrypcja PRO.
 class ProfileScreen extends ConsumerWidget {
@@ -14,9 +26,23 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    final subscription = ref.watch(subscriptionProvider);
     T.syncFromLanguage(settings.language);
     ref.watch(progressRevisionProvider);
+    ref.watch(examHistoryRevisionProvider);
+    ref.watch(gamificationRevisionProvider);
+    final providedPrefs = ref.watch(sharedPreferencesProvider);
+    if (providedPrefs != null) {
+      ExamHistoryRepository.instance.syncFromPrefs(providedPrefs);
+      GamificationService.instance.syncFromPrefs(providedPrefs);
+    }
     final notifier = ref.read(appSettingsProvider.notifier);
+    final GamificationSnapshot gamification =
+        ref.read(gamificationServiceProvider).buildSnapshot(
+              licenseCategory: settings.licenseCategory,
+              dailyGoal: settings.dailyGoal,
+              prefs: providedPrefs,
+            );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final rawWidth = MediaQuery.of(context).size.width;
@@ -83,7 +109,14 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(
-                    T.t('Analiza AI, brak reklam i tryb offline – 7,99 PLN'),
+                    subscription.isProUser
+                        ? T.tf('Aktywny plan: {plan}', <String, Object?>{
+                            'plan': T.t(
+                              (subscription.activePlan ?? PaywallPlan.quarterly)
+                                  .titleKey,
+                            ),
+                          })
+                        : T.t('Analiza AI, brak reklam i tryb offline – 7,99 PLN'),
                     style: const TextStyle(fontFamily: 'Inter'),
                   ),
                   trailing: const Icon(CupertinoIcons.chevron_forward),
@@ -138,6 +171,33 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       const Divider(height: 1),
                       ListTile(
+                        key: const Key('profile_statistics_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          CupertinoIcons.gauge,
+                          color: colorScheme.primary,
+                        ),
+                        title: Text(
+                          T.t('Szczegółowe statystyki i gotowość WORD'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          T.t(
+                            'Prawdopodobieństwo zdania (0–99%), wykresy działów i słabe strony',
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => context.push('/profile/statistics'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         key: const Key('profile_exam_history_tile'),
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
@@ -165,6 +225,53 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Passa dni nauki + kalendarz Pn-Nd + Dzienny cel
+              AppCard(
+                key: const Key('profile_streak_card'),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WeeklyStreakCalendar(snapshot: gamification),
+                    const SizedBox(height: 14),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    Text(
+                      T.t('Dzienny cel nauki'),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final goal in DailyStudyGoal.values)
+                          ChoiceChip(
+                            label: Text(
+                              '${T.t(goal.label)} (${goal.questions})',
+                            ),
+                            selected: settings.dailyGoal == goal,
+                            onSelected: (_) {
+                              notifier.setDailyGoal(goal);
+                              ref
+                                  .read(gamificationRevisionProvider.notifier)
+                                  .bump();
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 12 Odznak Osiągnięć
+              AchievementsShowcaseCard(snapshot: gamification),
               const SizedBox(height: 16),
 
               // Kategoria i język
@@ -332,8 +439,251 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Zarządzanie pamięcią offline (zdjęcia i filmy .mp4)
+              OfflineMediaPanel(
+                selectedCategory: settings.licenseCategory,
+              ),
+              const SizedBox(height: 16),
+
+              // Sekcja prawna i zarządzanie danymi (App Store Compliance)
+              _LegalAndDataCard(
+                onOpenPrivacy: () => _showInfoSheet(
+                  context,
+                  title: T.t('Polityka Prywatności'),
+                  body: T.t(
+                    'Informacje o lokalnym przechowywaniu postępów nauki, braku sprzedaży danych osobowych i opcjonalnym przetwarzaniu zapytań AI.',
+                  ),
+                ),
+                onOpenTerms: () => _showInfoSheet(
+                  context,
+                  title: T.t('Warunki subskrypcji i EULA'),
+                  body: T.t(
+                    'Regulamin korzystania z subskrypcji i usług Nauka Jazdy PRO zgodny z Apple Standard EULA oraz wytycznymi App Store 3.1.2.',
+                  ),
+                ),
+                onClearAllLocalData: () => _confirmAndClearAllLocalData(
+                  context,
+                  ref,
+                  providedPrefs: providedPrefs,
+                ),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showInfoSheet(
+    BuildContext context, {
+    required String title,
+    required String body,
+  }) {
+    HapticService.selectionClick();
+    final colors = context.appColors;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: AppTypography.titleLarge.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                body,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text(T.t('Zamknij')),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmAndClearAllLocalData(
+    BuildContext context,
+    WidgetRef ref, {
+    SharedPreferences? providedPrefs,
+  }) async {
+    HapticService.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(T.t('Wyczyść wszystkie postępy i dane lokalne')),
+        content: Text(
+          T.t(
+            'Czy na pewno chcesz trwale usunąć historię egzaminów, postępy nauki, ulubione pytania, dziennik jazd oraz pliki offline?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(T.t('Anuluj')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(T.t('Wyczyść')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final prefs = providedPrefs ?? await SharedPreferences.getInstance();
+    await ProgressRepository.instance.clearAllProgress(prefs: prefs);
+    await ExamHistoryRepository.instance.clearHistory(prefs: prefs);
+    await prefs.remove(DrivingLessonsRepository.storageKey);
+    DrivingLessonsRepository.instance.resetCache();
+    await prefs.remove(GamificationService.storageKey);
+    await prefs.remove(GamificationService.signQuizBestScoreKey);
+    GamificationService.instance.resetCache();
+    await OfflineMediaManager.instance.clearAllCache();
+
+    if (!context.mounted) return;
+    ref.read(progressRevisionProvider.notifier).bump();
+    ref.read(examHistoryRevisionProvider.notifier).bump();
+    ref.read(gamificationRevisionProvider.notifier).bump();
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(T.t('Wyczyszczono wszystkie postępy i dane lokalne.')),
+      ),
+    );
+  }
+}
+
+class _LegalAndDataCard extends StatelessWidget {
+  final VoidCallback onOpenPrivacy;
+  final VoidCallback onOpenTerms;
+  final VoidCallback onClearAllLocalData;
+
+  const _LegalAndDataCard({
+    required this.onOpenPrivacy,
+    required this.onOpenTerms,
+    required this.onClearAllLocalData,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      key: const Key('profile_legal_section_card'),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  CupertinoIcons.shield_lefthalf_fill,
+                  size: 20,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    T.t('Informacje prawne i dane'),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              T.t('Źródło pytań egzaminacyjnych'),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              T.t(
+                'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('profile_privacy_policy_tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(CupertinoIcons.doc_text),
+              title: Text(T.t('Polityka Prywatności')),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
+              onTap: onOpenPrivacy,
+            ),
+            ListTile(
+              key: const Key('profile_terms_eula_tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(CupertinoIcons.doc_checkmark),
+              title: Text(T.t('Warunki subskrypcji i EULA')),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
+              onTap: onOpenTerms,
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('profile_clear_all_data_button'),
+                onPressed: onClearAllLocalData,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colorScheme.error,
+                  minimumSize: const Size(double.infinity, 46),
+                  side: BorderSide(
+                    color: colorScheme.error.withValues(alpha: 0.45),
+                  ),
+                ),
+                icon: const Icon(CupertinoIcons.trash_fill, size: 18),
+                label: Text(T.t('Wyczyść wszystkie postępy i dane lokalne')),
+              ),
+            ),
+          ],
         ),
       ),
     );

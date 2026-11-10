@@ -12,9 +12,12 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/listyTestow.dart';
 import 'package:nauka_jazdy/progresBar.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -172,6 +175,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ProgressRepository.instance.ensureInitialized(),
       ]);
       final prefs = await prefsFuture;
+      await Future.wait([
+        ExamHistoryRepository.instance.ensureInitialized(prefs: prefs),
+        GamificationService.instance.ensureInitialized(prefs: prefs),
+      ]);
       if (!mounted) return;
       setState(() {
         _prefs = prefs;
@@ -404,6 +411,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _startRandomWordExam(LicenseCategory license) async {
     HapticService.lightImpact();
+    final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
+      context,
+      ref: ref,
+    );
+    if (!allowed || !mounted) return;
+
     final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
           category: license,
           random: _random,
@@ -434,8 +447,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         currentScore: 0,
         examMode: ref.read(examSimulationModeProvider),
         examStartedAt: DateTime.now(),
-        examMode: ref.read(examSimulationModeProvider),
-        examStartedAt: DateTime.now(),
       ),
     );
   }
@@ -443,15 +454,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
+    final subscription = ref.watch(subscriptionProvider);
     ref.watch(progressRevisionProvider);
+    ref.watch(examHistoryRevisionProvider);
+    ref.watch(gamificationRevisionProvider);
     final sharedPrefs = ref.watch(sharedPreferencesProvider);
     if (sharedPrefs != null && _prefs == null) {
       _prefs = sharedPrefs;
+    }
+    if (_prefs != null) {
+      ExamHistoryRepository.instance.syncFromPrefs(_prefs!);
+      GamificationService.instance.syncFromPrefs(_prefs!);
     }
 
     T.syncFromLanguage(settings.language);
     final colors = context.appColors;
     final stats = _computeSnapshot(settings);
+    final GamificationSnapshot gamification =
+        ref.read(gamificationServiceProvider).buildSnapshot(
+              licenseCategory: settings.licenseCategory,
+              dailyGoal: settings.dailyGoal,
+              prefs: _prefs,
+            );
 
     final double learnRatio = stats.totalQuestions <= 0
         ? 0.0
@@ -471,7 +495,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 children: [
                   _DashboardTopBar(
                     licenseCategory: settings.licenseCategory,
-                    streakDays: stats.studyStreakDays,
+                    streakDays: gamification.currentStreakDays,
+                    isProUser: subscription.isProUser,
                     onLicenseTap: _openQuickSettingsSheet,
                     onProTap: () {
                       HapticService.lightImpact();
@@ -482,8 +507,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   _HeroReadinessCard(
                     stats: stats,
                     examDate: settings.examDate,
+                    onOpenStats: () {
+                      HapticService.lightImpact();
+                      context.push('/profile/statistics');
+                    },
                     onContinueTap: () =>
                         _resumeLastCategory(stats, settings.licenseCategory),
+                  ),
+                  const SizedBox(height: 14),
+                  DailyGoalAndStreakCard(
+                    snapshot: gamification,
+                    currentGoal: settings.dailyGoal,
+                    onSelectGoal: (goal) {
+                      ref.read(appSettingsProvider.notifier).setDailyGoal(goal);
+                      ref.read(gamificationRevisionProvider.notifier).bump();
+                    },
+                    onOpenAchievements: () {
+                      HapticService.lightImpact();
+                      showAllAchievementsSheet(
+                        context,
+                        snapshot: gamification,
+                      );
+                    },
                   ),
                   const SizedBox(height: 14),
                   IntrinsicHeight(
@@ -594,9 +639,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(height: 12),
                   _ExamTrapsEntryCard(
                     licenseCode: settings.licenseCategory.code,
-                    onTap: () {
+                    onTap: () async {
                       HapticService.lightImpact();
-                      context.push('/learn/traps');
+                      final bool allowed =
+                          await SubscriptionPaywallTriggers.guardFeatureTrial(
+                        context,
+                        ProTrialFeature.topTraps,
+                        ref: ref,
+                      );
+                      if (!allowed || !context.mounted) return;
+                      await context.push('/learn/traps');
                     },
                   ),
                   const SizedBox(height: 12),
@@ -627,12 +679,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 class _DashboardTopBar extends StatelessWidget {
   final LicenseCategory licenseCategory;
   final int streakDays;
+  final bool isProUser;
   final VoidCallback onLicenseTap;
   final VoidCallback onProTap;
 
   const _DashboardTopBar({
     required this.licenseCategory,
     required this.streakDays,
+    this.isProUser = false,
     required this.onLicenseTap,
     required this.onProTap,
   });
@@ -752,8 +806,10 @@ class _DashboardTopBar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          CupertinoIcons.rosette,
+                        Icon(
+                          isProUser
+                              ? CupertinoIcons.checkmark_seal_fill
+                              : CupertinoIcons.rosette,
                           size: 14,
                           color: Colors.white,
                         ),
@@ -781,11 +837,13 @@ class _DashboardTopBar extends StatelessWidget {
 class _HeroReadinessCard extends StatelessWidget {
   final _DashboardSnapshot stats;
   final DateTime? examDate;
+  final VoidCallback onOpenStats;
   final VoidCallback onContinueTap;
 
   const _HeroReadinessCard({
     required this.stats,
     required this.examDate,
+    required this.onOpenStats,
     required this.onContinueTap,
   });
 
@@ -867,21 +925,26 @@ class _HeroReadinessCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              CircularPercentIndicator(
-                radius: 41,
-                lineWidth: 8,
-                percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
-                animation: true,
-                animationDuration: 550,
-                circularStrokeCap: CircularStrokeCap.round,
-                backgroundColor: colors.border,
-                progressColor: gaugeColor,
-                center: Text(
-                  '${stats.passChancePercent}%',
-                  style: AppTypography.titleLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              InkWell(
+                key: const Key('dashboard_open_statistics_gauge'),
+                onTap: onOpenStats,
+                borderRadius: BorderRadius.circular(999),
+                child: CircularPercentIndicator(
+                  radius: 41,
+                  lineWidth: 8,
+                  percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
+                  animation: true,
+                  animationDuration: 550,
+                  circularStrokeCap: CircularStrokeCap.round,
+                  backgroundColor: colors.border,
+                  progressColor: gaugeColor,
+                  center: Text(
+                    '${stats.passChancePercent}%',
+                    style: AppTypography.titleLarge.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

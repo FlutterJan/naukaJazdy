@@ -10,13 +10,9 @@ import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
-import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
-import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
-import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
-import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
 import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
 import 'package:nauka_jazdy/features/learning/flashcards_screen.dart';
@@ -24,11 +20,11 @@ import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
-import 'package:nauka_jazdy/features/paywall/presentation/paywall_screen.dart';
+import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
-import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
+import 'package:nauka_jazdy/features/profile/statistics_screen.dart';
 import 'package:nauka_jazdy/features/saved/review_center_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
@@ -83,8 +79,6 @@ class TestSimulationRouteArgs {
   final ExamFormat? examFormat;
   final int? suddenDeathInitialBest;
   final DateTime? examStartedAt;
-  final ExamSimulationMode examMode;
-  final DateTime? examStartedAt;
 
   const TestSimulationRouteArgs({
     required this.kategoriaPrawaJazdy,
@@ -95,8 +89,6 @@ class TestSimulationRouteArgs {
     this.examMode = ExamSimulationMode.officialWord,
     this.examFormat,
     this.suddenDeathInitialBest,
-    this.examStartedAt,
-    this.examMode = ExamSimulationMode.officialWord,
     this.examStartedAt,
   });
 }
@@ -112,23 +104,11 @@ class TestResultsRouteArgs {
   final ExamFormat examFormat;
   final int? suddenDeathBestStreak;
   final bool isNewRecord;
-  final Duration? elapsedDuration;
-  final int? kategoriaPrawaJazdy;
-  final ExamSimulationMode? examMode;
-  final ExamFormat examFormat;
-  final int? suddenDeathBestStreak;
-  final bool isNewRecord;
 
   const TestResultsRouteArgs({
     required this.score,
     required this.totalQuestions,
     required this.results,
-    this.elapsedDuration,
-    this.kategoriaPrawaJazdy,
-    this.examMode,
-    this.examFormat = ExamFormat.fullWord,
-    this.suddenDeathBestStreak,
-    this.isNewRecord = false,
     this.elapsedDuration,
     this.kategoriaPrawaJazdy,
     this.examMode,
@@ -398,8 +378,6 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             suddenDeathInitialBest:
                                 extra.suddenDeathInitialBest,
                             examStartedAt: extra.examStartedAt,
-                            examMode: extra.examMode,
-                            examStartedAt: extra.examStartedAt,
                           ),
                         );
                       }
@@ -467,8 +445,6 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             examMode: selectedExamMode,
                             examFormat: ExamFormat.fullWord,
                             examStartedAt: DateTime.now(),
-                            examMode: selectedExamMode,
-                            examStartedAt: DateTime.now(),
                           ),
                         );
                       }
@@ -493,8 +469,6 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                           currentScore: 0,
                           examMode: selectedExamMode,
                           examStartedAt: DateTime.now(),
-                          examMode: selectedExamMode,
-                          examStartedAt: DateTime.now(),
                         ),
                       );
                     },
@@ -511,12 +485,6 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             score: extra.score,
                             totalQuestions: extra.totalQuestions,
                             results: extra.results,
-                            elapsedDuration: extra.elapsedDuration,
-                            kategoriaPrawaJazdy: extra.kategoriaPrawaJazdy,
-                            examMode: extra.examMode,
-                            examFormat: extra.examFormat,
-                            suddenDeathBestStreak: extra.suddenDeathBestStreak,
-                            isNewRecord: extra.isNewRecord,
                             elapsedDuration: extra.elapsedDuration,
                             kategoriaPrawaJazdy: extra.kategoriaPrawaJazdy,
                             examMode: extra.examMode,
@@ -795,6 +763,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                   state: state,
                   child: const ProfileScreen(),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'statistics',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const StatisticsScreen(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -805,10 +783,26 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
       GoRoute(
         path: '/paywall',
         parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => _buildAdaptivePage(
-          state: state,
-          child: const PaywallScreen(),
-        ),
+        pageBuilder: (context, state) {
+          final String? planParam = state.uri.queryParameters['plan'];
+          final String? reasonParam = state.uri.queryParameters['reason'];
+          PaywallPlan initialPlan = PaywallPlan.quarterly;
+          if (planParam != null) {
+            for (final plan in PaywallPlan.values) {
+              if (plan.name == planParam) {
+                initialPlan = plan;
+                break;
+              }
+            }
+          }
+          return _buildAdaptivePage(
+            state: state,
+            child: PaywallScreen(
+              initialPlan: initialPlan,
+              triggerReason: reasonParam,
+            ),
+          );
+        },
       ),
     ],
   );

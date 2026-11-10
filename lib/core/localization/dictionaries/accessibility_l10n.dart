@@ -1,0 +1,118 @@
+/// Słownik lokalizacyjny: etykiety dostępności (Semantics VoiceOver / TalkBack)
+/// oraz podpowiedzi tooltipów dla przycisków ikonicznych w 4 językach (PL, EN, DE, UK).
+const Map<String, List<String>> accessibilityL10n = <String, List<String>>{
+  'Wstecz': ['Wstecz', 'Back', 'Zurück', 'Назад'],
+  'Wyczyść wyszukiwanie': [
+    'Wyczyść wyszukiwanie',
+    'Clear search',
+    'Suche leeren',
+    'Очистити пошук',
+  ],
+  'Poprzedni': ['Poprzedni', 'Previous', 'Vorherige', 'Попередній'],
+  'Następny': ['Następny', 'Next', 'Nächste', 'Наступний'],
+  'Ustawienia': ['Ustawienia', 'Settings', 'Einstellungen', 'Налаштування'],
+  'Odtwórz wideo': [
+    'Odtwórz wideo',
+    'Play video',
+    'Video abspielen',
+    'Відтворити відео',
+  ],
+  'Usuń datę egzaminu': [
+    'Usuń datę egzaminu',
+    'Clear exam date',
+    'Prüfungsdatum löschen',
+    'Видалити дату іспиту',
+  ],
+  'Zmniejsz cel godzin': [
+    'Zmniejsz cel godzin',
+    'Decrease hour target',
+    'Stundenziel verringern',
+    'Зменшити ціль годин',
+  ],
+  'Zwiększ cel godzin': [
+    'Zwiększ cel godzin',
+    'Increase hour target',
+    'Stundenziel erhöhen',
+    'Збільшити ціль годин',
+  ],
+  'Usuń jazdę': ['Usuń jazdę', 'Delete lesson', 'Fahrstunde löschen', 'Видалити заняття'],
+  'Ocena {star} z 5': [
+    'Ocena {star} z 5',
+    'Rating {star} of 5',
+    'Bewertung {star} von 5',
+    'Оцінка {star} з 5',
+  ],
+  'Cofnij kolejność': [
+    'Cofnij kolejność',
+    'Undo order',
+    'Reihenfolge rückgängig',
+    'Скасувати порядок',
+  ],
+  'Resetuj kolejność': [
+    'Resetuj kolejność',
+    'Reset order',
+    'Reihenfolge zurücksetzen',
+    'Скинути порядок',
+  ],
+  'Wybrano': ['Wybrano', 'Selected', 'Ausgewählt', 'Обрано'],
+  'Wybrano, poprawna odpowiedź': [
+    'Wybrano, poprawna odpowiedź',
+    'Selected, correct answer',
+    'Ausgewählt, richtige Antwort',
+    'Обрано, правильна відповідь',
+  ],
+  'Wybrano, błędna odpowiedź': [
+    'Wybrano, błędna odpowiedź',
+    'Selected, wrong answer',
+    'Ausgewählt, falsche Antwort',
+    'Обрано, неправильна відповідь',
+  ],
+  'Poprawna odpowiedź': [
+    'Poprawna odpowiedź',
+    'Correct answer',
+    'Richtige Antwort',
+    'Правильна відповідь',
+  ],
+  'Otwórz szczegółowe statystyki': [
+    'Otwórz szczegółowe statystyki',
+    'Open detailed statistics',
+    'Detaillierte Statistiken öffnen',
+    'Відкрити детальну статистику',
+  ],
+  'Wynik egzaminu': [
+    'Wynik egzaminu',
+    'Exam score',
+    'Prüfungsergebnis',
+    'Результат іспиту',
+  ],
+  'Bezbłędna seria': [
+    'Bezbłędna seria',
+    'Flawless streak',
+    'Fehlerfreie Serie',
+    'Безпомилкова серія',
+  ],
+  'Ładowanie statystyk': [
+    'Ładowanie statystyk',
+    'Loading statistics',
+    'Statistiken werden geladen',
+    'Завантаження статистики',
+  ],
+  '{score} / {max} pkt ({percent}%)': [
+    '{score} / {max} pkt ({percent}%)',
+    '{score} / {max} pts ({percent}%)',
+    '{score} / {max} Pkt ({percent}%)',
+    '{score} / {max} б. ({percent}%)',
+  ],
+  '{percent}%, {score} / {max} pkt, {status}': [
+    '{percent}%, {score} / {max} pkt, {status}',
+    '{percent}%, {score} / {max} pts, {status}',
+    '{percent}%, {score} / {max} Pkt, {status}',
+    '{percent}%, {score} / {max} б., {status}',
+  ],
+  '{count} pytań, nieukończony': [
+    '{count} pytań, nieukończony',
+    '{count} questions, not finished',
+    '{count} Fragen, nicht abgeschlossen',
+    '{count} питань, не завершено',
+  ],
+};

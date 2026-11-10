@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -56,6 +60,8 @@ class ExamMediaViewer extends StatefulWidget {
   final double borderRadius;
   final EdgeInsetsGeometry margin;
   final MediaPreloaderService? preloader;
+  @visibleForTesting
+  final OfflineMediaManager? offlineMediaManager;
 
   const ExamMediaViewer({
     super.key,
@@ -75,6 +81,7 @@ class ExamMediaViewer extends StatefulWidget {
     this.borderRadius = 20.0,
     this.margin = EdgeInsets.zero,
     this.preloader,
+    this.offlineMediaManager,
   });
 
   /// Buduje pełny adres `.mp4` na podstawie nazwy pliku z bazy CSV.
@@ -115,12 +122,16 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
   int _retryAttempt = 0;
   int _initGeneration = 0;
   ExamMediaLoadState? _lastEmittedLoadState;
+  File? _localMediaFile;
 
   VideoPlayerController? get _activeController =>
       widget.controller ?? _ownedController;
 
   MediaPreloaderService get _effectivePreloader =>
       widget.preloader ?? MediaPreloaderService.instance;
+
+  OfflineMediaManager get _effectiveOfflineManager =>
+      widget.offlineMediaManager ?? OfflineMediaManager.instance;
 
   bool get _hasMediaFile => widget.mediaFileName.trim().isNotEmpty;
 
@@ -166,13 +177,27 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     _hasVideoError = false;
     _notifiedInitialized = false;
     _isFinished = false;
+    _localMediaFile = null;
 
     if (widget.mediaType != MediaType.video || !_hasMediaFile) {
       _disposeOwnedController();
       if (widget.mediaType == MediaType.none || !_hasMediaFile) {
         _emitMediaLoadState(ExamMediaLoadState.ready, postFrame: true);
       } else {
-        _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: true);
+        _localMediaFile = _effectiveOfflineManager.getCachedMediaFileSync(
+          widget.mediaFileName,
+          MediaType.image,
+        );
+        if (_localMediaFile != null) {
+          _emitMediaLoadState(ExamMediaLoadState.ready, postFrame: true);
+        } else {
+          _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: true);
+          if (_effectiveOfflineManager.hasStartedInitialization &&
+              !_effectiveOfflineManager.isInitialized) {
+            final int generation = ++_initGeneration;
+            unawaited(_resolveLocalPhotoAsync(generation));
+          }
+        }
       }
       return;
     }
@@ -187,6 +212,19 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     }
 
     _initializeOwnedVideo();
+  }
+
+  Future<void> _resolveLocalPhotoAsync(int generation) async {
+    final file = await _effectiveOfflineManager.getCachedMediaFile(
+      widget.mediaFileName,
+      MediaType.image,
+    );
+    if (!mounted || generation != _initGeneration || file == null) {
+      return;
+    }
+    setState(() {
+      _localMediaFile = file;
+    });
   }
 
   void _emitMediaLoadState(
@@ -277,9 +315,26 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
         ExamMediaViewer.resolveVideoUrl(widget.mediaFileName);
     final uri = Uri.parse(resolvedUrl);
 
-    final VideoPlayerController? preloaded = widget.controllerBuilder == null
-        ? _effectivePreloader.consumePreloadedController(resolvedUrl)
-        : null;
+    // Najpierw sprawdzamy lokalny cache offline (0 ms ładowania z dysku).
+    File? localVideo = _effectiveOfflineManager.getCachedMediaFileSync(
+      widget.mediaFileName,
+      MediaType.video,
+    );
+    if (localVideo == null &&
+        _effectiveOfflineManager.hasStartedInitialization &&
+        !_effectiveOfflineManager.isInitialized) {
+      localVideo = await _effectiveOfflineManager.getCachedMediaFile(
+        widget.mediaFileName,
+        MediaType.video,
+      );
+      if (!mounted || generation != _initGeneration) return;
+    }
+    _localMediaFile = localVideo;
+
+    final VideoPlayerController? preloaded =
+        localVideo == null && widget.controllerBuilder == null
+            ? _effectivePreloader.consumePreloadedController(resolvedUrl)
+            : null;
     if (preloaded != null) {
       _ownedController = preloaded;
       _attachControllerListener(preloaded);
@@ -308,10 +363,18 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     }
 
     VideoPlayerController created;
+    final Uri effectiveUri =
+        localVideo != null ? Uri.file(localVideo.path) : uri;
+    final String registryKey =
+        localVideo != null ? effectiveUri.toString() : resolvedUrl;
     try {
-      created = widget.controllerBuilder != null
-          ? widget.controllerBuilder!(uri)
-          : VideoPlayerController.networkUrl(uri);
+      if (widget.controllerBuilder != null) {
+        created = widget.controllerBuilder!(effectiveUri);
+      } else if (localVideo != null) {
+        created = VideoPlayerController.file(localVideo);
+      } else {
+        created = VideoPlayerController.networkUrl(uri);
+      }
     } catch (_) {
       if (!mounted || generation != _initGeneration) return;
       setState(() {
@@ -322,7 +385,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     }
 
     _ownedController = created;
-    _effectivePreloader.registerActiveController(created, resolvedUrl);
+    _effectivePreloader.registerActiveController(created, registryKey);
     _attachControllerListener(created);
 
     try {
@@ -459,6 +522,10 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     await CachedNetworkImage.evictFromCache(url);
     if (!mounted) return;
     setState(() {
+      _localMediaFile = _effectiveOfflineManager.getCachedMediaFileSync(
+        widget.mediaFileName,
+        MediaType.image,
+      );
       _retryAttempt++;
     });
   }
@@ -498,6 +565,13 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
   void _openFullscreen() {
     HapticService.lightImpact();
     final controller = _activeController;
+    final File? localPhoto = widget.mediaType == MediaType.image
+        ? (_localMediaFile ??
+            _effectiveOfflineManager.getCachedMediaFileSync(
+              widget.mediaFileName,
+              MediaType.image,
+            ))
+        : null;
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -507,6 +581,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
         return _FullscreenMediaDialog(
           mediaType: widget.mediaType,
           mediaFileName: widget.mediaFileName,
+          localPhotoFile: localPhoto,
           videoController: controller,
           videoSurfaceBuilder: widget.videoSurfaceBuilder,
           photoProviderBuilder: widget.photoProviderBuilder,
@@ -566,11 +641,24 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     }
 
     if (widget.mediaType == MediaType.image) {
-      final imageUrl = ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
-      final Widget imageWidget = widget.photoProviderBuilder != null
+      final File? localPhoto = _localMediaFile ??
+          _effectiveOfflineManager.getCachedMediaFileSync(
+            widget.mediaFileName,
+            MediaType.image,
+          );
+      final bool isLocalPhoto = localPhoto != null;
+      final String imageUrl =
+          ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
+      final String effectivePhotoKey =
+          isLocalPhoto ? Uri.file(localPhoto.path).toString() : imageUrl;
+      final ImageProvider? resolvedProvider = widget.photoProviderBuilder != null
+          ? widget.photoProviderBuilder!(effectivePhotoKey)
+          : (isLocalPhoto ? FileImage(localPhoto) : null);
+
+      final Widget imageWidget = resolvedProvider != null
           ? Image(
-              key: ValueKey('photo_${imageUrl}_$_retryAttempt'),
-              image: widget.photoProviderBuilder!(imageUrl),
+              key: ValueKey('photo_${effectivePhotoKey}_$_retryAttempt'),
+              image: resolvedProvider,
               fit: BoxFit.contain,
               frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
                 final bool loaded = wasSynchronouslyLoaded || frame != null;
@@ -658,6 +746,12 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
               color: const Color(0xFF0B0F19),
               child: imageWidget,
             ),
+            if (isLocalPhoto)
+              const Positioned(
+                left: 10,
+                top: 10,
+                child: _OfflineCacheBadge(),
+              ),
             Positioned(
               right: 10,
               bottom: 10,
@@ -723,6 +817,12 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
                 widget.videoSurfaceBuilder != null
                     ? widget.videoSurfaceBuilder!(controller)
                     : VideoPlayer(controller),
+                if (_localMediaFile != null)
+                  const Positioned(
+                    left: 10,
+                    top: 10,
+                    child: _OfflineCacheBadge(),
+                  ),
                 Positioned.fill(
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
@@ -1097,6 +1197,7 @@ class _MediaOfflineError extends StatelessWidget {
 class _FullscreenMediaDialog extends StatefulWidget {
   final MediaType mediaType;
   final String mediaFileName;
+  final File? localPhotoFile;
   final VideoPlayerController? videoController;
   final ExamVideoSurfaceBuilder? videoSurfaceBuilder;
   final ExamPhotoProviderBuilder? photoProviderBuilder;
@@ -1108,6 +1209,7 @@ class _FullscreenMediaDialog extends StatefulWidget {
   const _FullscreenMediaDialog({
     required this.mediaType,
     required this.mediaFileName,
+    this.localPhotoFile,
     this.videoController,
     this.videoSurfaceBuilder,
     this.photoProviderBuilder,
@@ -1186,23 +1288,36 @@ class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
                   : InteractiveViewer(
                       minScale: 1.0,
                       maxScale: 4.0,
-                      child: widget.photoProviderBuilder != null
-                          ? Image(
-                              image: widget.photoProviderBuilder!(
-                                ExamMediaViewer.resolvePhotoUrl(
+                      child: Builder(
+                        builder: (context) {
+                          final localPhoto = widget.localPhotoFile;
+                          final String photoKey = localPhoto != null
+                              ? Uri.file(localPhoto.path).toString()
+                              : ExamMediaViewer.resolvePhotoUrl(
                                   widget.mediaFileName,
-                                ),
-                              ),
+                                );
+                          final ImageProvider? provider =
+                              widget.photoProviderBuilder != null
+                                  ? widget.photoProviderBuilder!(photoKey)
+                                  : (localPhoto != null
+                                      ? FileImage(localPhoto)
+                                      : null);
+                          if (provider != null) {
+                            return Image(
+                              image: provider,
                               fit: BoxFit.contain,
-                            )
-                          : CachedNetworkImage(
-                              imageUrl: ExamMediaViewer.resolvePhotoUrl(
-                                widget.mediaFileName,
-                              ),
-                              fit: BoxFit.contain,
-                              placeholder: (_, __) =>
-                                  const _MediaShimmerSkeleton(),
+                            );
+                          }
+                          return CachedNetworkImage(
+                            imageUrl: ExamMediaViewer.resolvePhotoUrl(
+                              widget.mediaFileName,
                             ),
+                            fit: BoxFit.contain,
+                            placeholder: (_, __) =>
+                                const _MediaShimmerSkeleton(),
+                          );
+                        },
+                      ),
                     ),
             ),
             Positioned(
@@ -1212,6 +1327,45 @@ class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
                 icon: CupertinoIcons.xmark,
                 tooltip: T.t('Zamknij'),
                 onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OfflineCacheBadge extends StatelessWidget {
+  const _OfflineCacheBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        key: const Key('media_offline_cache_badge'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.68),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: AppColors.success.withValues(alpha: 0.6),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.offline_pin_rounded,
+              size: 13,
+              color: AppColors.success,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              T.t('Offline (0 ms)'),
+              style: AppTypography.labelSmall.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],

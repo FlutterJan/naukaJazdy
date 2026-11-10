@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:video_player/video_player.dart';
 
@@ -50,7 +51,8 @@ class MediaPreloaderService {
   MediaPreloaderService._internal()
       : _videoControllerFactory = _defaultVideoControllerFactory,
         _imagePrecacher = _defaultImagePrecacher,
-        _videoBufferPrefetcher = _defaultVideoBufferPrefetcher;
+        _videoBufferPrefetcher = _defaultVideoBufferPrefetcher,
+        _offlineMediaManager = OfflineMediaManager.instance;
 
   /// Konstruktor testowy umożliwiający wstrzyknięcie fałszywych fabryk wideo/zdjęć/HTTP.
   @visibleForTesting
@@ -58,15 +60,18 @@ class MediaPreloaderService {
     PreloaderVideoControllerFactory? videoControllerFactory,
     PreloaderImagePrecacher? imagePrecacher,
     PreloaderVideoBufferPrefetcher? videoBufferPrefetcher,
+    OfflineMediaManager? offlineMediaManager,
   })  : _videoControllerFactory =
             videoControllerFactory ?? _defaultVideoControllerFactory,
         _imagePrecacher = imagePrecacher ?? _defaultImagePrecacher,
         _videoBufferPrefetcher =
-            videoBufferPrefetcher ?? _defaultVideoBufferPrefetcher;
+            videoBufferPrefetcher ?? _defaultVideoBufferPrefetcher,
+        _offlineMediaManager = offlineMediaManager;
 
   final PreloaderVideoControllerFactory _videoControllerFactory;
   final PreloaderImagePrecacher _imagePrecacher;
   final PreloaderVideoBufferPrefetcher _videoBufferPrefetcher;
+  final OfflineMediaManager? _offlineMediaManager;
 
   final LinkedHashMap<String, _PreloadedVideoEntry> _preloadedVideos =
       LinkedHashMap<String, _PreloadedVideoEntry>();
@@ -160,6 +165,15 @@ class MediaPreloaderService {
   }) async {
     final String mediaName = question.mediaFileName.trim();
     if (mediaName.isEmpty || question.mediaType == MediaType.none) {
+      return;
+    }
+
+    final localCached = _offlineMediaManager?.getCachedMediaFileSync(
+      mediaName,
+      question.mediaType,
+    );
+    if (localCached != null) {
+      // Plik znajduje się już w pamięci offline — nie wykonujemy zbędnego prefetchu sieciowego.
       return;
     }
 

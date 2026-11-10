@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Wektorowy generator polskich tarcz znaków drogowych z obsługą
 /// `CachedNetworkImage` oraz automatycznym fallbackiem do rysowania wektorowego.
@@ -223,13 +224,13 @@ class _VectorRoadSignShield extends StatelessWidget {
       return _centerText('500 m', size * 0.19, _SignColors.dark);
     }
     if (upper == 'T-2' || upper == 'T-20') {
-      return _centerText('↑ 2 km ↑', size * 0.15, _SignColors.dark);
+      return _centerText(T.t('↑ 2 km ↑'), size * 0.15, _SignColors.dark);
     }
     if (upper == 'T-3' || upper == 'T-3A') {
       return _centerText('KONIEC', size * 0.16, _SignColors.dark);
     }
     if (upper == 'T-4') {
-      return _centerText('3 zakręty', size * 0.14, _SignColors.dark);
+      return _centerText(T.t('3 zakręty'), size * 0.14, _SignColors.dark);
     }
     if (upper == 'T-9') {
       return _centerText('10%', size * 0.20, _SignColors.dark);

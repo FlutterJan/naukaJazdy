@@ -136,23 +136,23 @@ class _HighwayCodeCheatsheetScreenState
             ),
           ),
         ),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Ściąga WORD: Liczby i Przepisy',
+              T.t('Ściąga WORD: Liczby i Przepisy'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              'Prędkości • Odstępy • Wymiary • Mandaty 2026',
-              style: TextStyle(
+              T.t('Prędkości • Odstępy • Wymiary • Mandaty 2026'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -193,7 +193,7 @@ class _HighwayCodeCheatsheetScreenState
                                 HapticService.selectionClick();
                                 setState(() => _sectionFilter = f);
                               },
-                              label: Text(f.labelPl),
+                              label: Text(T.t(f.labelPl)),
                               showCheckmark: false,
                               selectedColor: colors.primary,
                               backgroundColor: colors.card,
@@ -349,8 +349,8 @@ class _SpeedLimitsSection extends StatelessWidget {
           _SectionHeaderRow(
             icon: Icons.speed_rounded,
             accent: colors.primary,
-            title: 'Limity prędkości w Polsce',
-            subtitle: 'Wybierz typ pojazdu (Art. 20 PoRD)',
+            title: T.t('Limity prędkości w Polsce'),
+            subtitle: T.t('Wybierz typ pojazdu (Art. 20 PoRD)'),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -369,7 +369,7 @@ class _SpeedLimitsSection extends StatelessWidget {
                         ? Colors.white
                         : colors.primary,
                   ),
-                  label: Text(profile.labelPl),
+                  label: Text(T.t(profile.labelPl)),
                   showCheckmark: false,
                   selectedColor: colors.primary,
                   backgroundColor: colors.surfaceElevated,
@@ -398,7 +398,7 @@ class _SpeedLimitsSection extends StatelessWidget {
               ),
             ),
             child: Text(
-              selectedProfile.legalNotePl,
+              T.t(selectedProfile.legalNotePl),
               style: AppTypography.bodySmall.copyWith(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.w500,
@@ -441,7 +441,7 @@ class _SpeedLimitRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                entry.roadTypePl,
+                T.t(entry.roadTypePl),
                 style: AppTypography.bodyMedium.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -449,7 +449,7 @@ class _SpeedLimitRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                entry.roadSubtitlePl,
+                T.t(entry.roadSubtitlePl),
                 style: AppTypography.labelSmall.copyWith(
                   color: entry.isWarningTrap
                       ? colors.warning
@@ -509,8 +509,9 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
           _SectionHeaderRow(
             icon: Icons.social_distance_rounded,
             accent: colors.secondary,
-            title: 'Kalkulator bezpiecznego odstępu',
-            subtitle: 'Zasada połowy prędkości na A i S oraz odstępy w tunelach',
+            title: T.t('Kalkulator bezpiecznego odstępu'),
+            subtitle:
+                T.t('Zasada połowy prędkości na A i S oraz odstępy w tunelach'),
           ),
           const SizedBox(height: 14),
           Container(
@@ -524,45 +525,51 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Twoja prędkość',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.textSecondary,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            T.t('Twoja prędkość'),
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '$speedKmh km/h',
-                          key: const Key('distance_speed_value'),
-                          style: AppTypography.headlineSmall.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w800,
+                          Text(
+                            '$speedKmh km/h',
+                            key: const Key('distance_speed_value'),
+                            style: AppTypography.headlineSmall.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const Spacer(),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'Minimalny odstęp (A / S)',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.textSecondary,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            T.t('Minimalny odstęp (A / S)'),
+                            textAlign: TextAlign.end,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
-                        ),
-                        Text(
-                          formattedMeters,
-                          key: const Key('distance_result_meters'),
-                          style: AppTypography.headlineSmall.copyWith(
-                            color: colors.secondary,
-                            fontWeight: FontWeight.w800,
+                          Text(
+                            formattedMeters,
+                            key: const Key('distance_result_meters'),
+                            style: AppTypography.headlineSmall.copyWith(
+                              color: colors.secondary,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -603,8 +610,10 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Przejeżdżasz ${mPerSec.toStringAsFixed(1)} m w każdą sekundę — '
-                  'połowa prędkości w metrach daje równe 1,8 s zapasu (wyjątek: manewr wyprzedzania).',
+                  T.tf(
+                    'Przejeżdżasz {mps} m w każdą sekundę — połowa prędkości w metrach daje równe 1,8 s zapasu (wyjątek: manewr wyprzedzania).',
+                    {'mps': mPerSec.toStringAsFixed(1)},
+                  ),
                   textAlign: TextAlign.center,
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textSecondary,
@@ -616,7 +625,7 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Odstępy w tunelach (> 500 m poza obszarem zabudowanym):',
+            T.t('Odstępy w tunelach (> 500 m poza obszarem zabudowanym):'),
             style: AppTypography.labelLarge.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -627,16 +636,16 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _TunnelRuleTile(
-                  distanceLabel: 'min. 50 m',
-                  vehicleRule: 'Pojazd <= 3,5 t DMC lub autobus',
+                  distanceLabel: T.t('min. 50 m'),
+                  vehicleRule: T.t('Pojazd <= 3,5 t DMC lub autobus'),
                   accent: colors.primary,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _TunnelRuleTile(
-                  distanceLabel: 'min. 80 m',
-                  vehicleRule: 'Zespół pojazdów lub > 3,5 t DMC',
+                  distanceLabel: T.t('min. 80 m'),
+                  vehicleRule: T.t('Zespół pojazdów lub > 3,5 t DMC'),
                   accent: colors.warning,
                 ),
               ),
@@ -650,7 +659,9 @@ class _FollowingDistanceCalculatorSection extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              'Przy zatrzymaniu w każdym tunelu (korek/awaria): zachowaj min. 5 m od poprzedzającego pojazdu (Art. 47a).',
+              T.t(
+                'Przy zatrzymaniu w każdym tunelu (korek/awaria): zachowaj min. 5 m od poprzedzającego pojazdu (Art. 47a).',
+              ),
               style: AppTypography.labelSmall.copyWith(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
@@ -722,8 +733,8 @@ class _DimensionsAndDatesSection extends StatelessWidget {
           _SectionHeaderRow(
             icon: Icons.straighten_rounded,
             accent: colors.warning,
-            title: 'Ważne wymiary, masy i terminy',
-            subtitle: 'Najczęściej losowane wartości liczbowe na WORD',
+            title: T.t('Ważne wymiary, masy i terminy'),
+            subtitle: T.t('Najczęściej losowane wartości liczbowe na WORD'),
           ),
           const SizedBox(height: 12),
           for (int i = 0; i < wordKeyDimensionsAndDates.length; i++) ...[
@@ -759,7 +770,7 @@ class _MetricFactRow extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: Text(
-            fact.valueHighlight,
+            T.t(fact.valueHighlight),
             textAlign: TextAlign.center,
             style: AppTypography.titleSmall.copyWith(
               color: accent,
@@ -773,7 +784,7 @@ class _MetricFactRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                fact.categoryLabel.toUpperCase(),
+                T.t(fact.categoryLabel).toUpperCase(),
                 style: AppTypography.labelSmall.copyWith(
                   color: colors.textSecondary,
                   fontWeight: FontWeight.w700,
@@ -782,7 +793,7 @@ class _MetricFactRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                fact.title,
+                T.t(fact.title),
                 style: AppTypography.bodyMedium.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -790,7 +801,7 @@ class _MetricFactRow extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                fact.description,
+                T.t(fact.description),
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textSecondary,
                   height: 1.4,
@@ -833,8 +844,8 @@ class _Tariff2026Section extends StatelessWidget {
           _SectionHeaderRow(
             icon: Icons.gavel_rounded,
             accent: colors.error,
-            title: 'Taryfikator Mandatów i Punktów 2026',
-            subtitle: 'Stawki podstawowe, recydywa (2x) i punkty karne',
+            title: T.t('Taryfikator Mandatów i Punktów 2026'),
+            subtitle: T.t('Stawki podstawowe, recydywa (2x) i punkty karne'),
           ),
           const SizedBox(height: 12),
           Container(
@@ -850,7 +861,7 @@ class _Tariff2026Section extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Limity punktów karnych i recydywa 2026:',
+                  T.t('Limity punktów karnych i recydywa 2026:'),
                   style: AppTypography.labelMedium.copyWith(
                     color: colors.error,
                     fontWeight: FontWeight.w800,
@@ -858,9 +869,11 @@ class _Tariff2026Section extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '• Limit: 24 pkt (20 pkt w 1. roku od uzyskania prawa jazdy). Kasowanie po 12 mies. od opłacenia mandatu.\n'
-                  '• Recydywa (2x mandat): powtórzenie wykroczenia w ciągu 2 lat podwaja stawkę.\n'
-                  '• *Utrata prawa jazdy na 3 mies. za > +50 km/h w obszarze zabudowanym ORAZ na drogach jednojezdniowych dwukierunkowych poza nim.',
+                  T.t(
+                    '• Limit: 24 pkt (20 pkt w 1. roku od uzyskania prawa jazdy). Kasowanie po 12 mies. od opłacenia mandatu.\n'
+                    '• Recydywa (2x mandat): powtórzenie wykroczenia w ciągu 2 lat podwaja stawkę.\n'
+                    '• *Utrata prawa jazdy na 3 mies. za > +50 km/h w obszarze zabudowanym ORAZ na drogach jednojezdniowych dwukierunkowych poza nim.',
+                  ),
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textPrimary,
                     height: 1.4,
@@ -879,7 +892,7 @@ class _Tariff2026Section extends StatelessWidget {
                   key: Key('tariff_filter_${f.name}'),
                   selected: filter == f,
                   onSelected: (_) => onFilterChanged(f),
-                  label: Text(f.labelPl),
+                  label: Text(T.t(f.labelPl)),
                   showCheckmark: false,
                   selectedColor: colors.error,
                   backgroundColor: colors.surfaceElevated,
@@ -921,7 +934,7 @@ class _FineEntryRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                entry.offense,
+                T.t(entry.offense),
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -931,7 +944,10 @@ class _FineEntryRow extends StatelessWidget {
               if (entry.recidivismPln != '—') ...[
                 const SizedBox(height: 2),
                 Text(
-                  'Recydywa (w 2 lata): ${entry.recidivismPln}',
+                  T.tf(
+                    'Recydywa (w 2 lata): {fine}',
+                    {'fine': T.t(entry.recidivismPln)},
+                  ),
                   style: AppTypography.labelSmall.copyWith(
                     color: colors.error,
                     fontWeight: FontWeight.w700,
@@ -946,7 +962,7 @@ class _FineEntryRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              entry.finePln,
+              T.t(entry.finePln),
               style: AppTypography.titleSmall.copyWith(
                 color: high ? colors.error : colors.textPrimary,
                 fontWeight: FontWeight.w800,
@@ -960,7 +976,7 @@ class _FineEntryRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                entry.penaltyPoints,
+                T.t(entry.penaltyPoints),
                 style: AppTypography.labelSmall.copyWith(
                   color: high ? colors.error : colors.textSecondary,
                   fontWeight: FontWeight.w800,

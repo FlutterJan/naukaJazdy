@@ -4,19 +4,24 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/services/question_tts_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
+import 'package:nauka_jazdy/shared/widgets/question_accessibility_controls.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Wsteczny alias zachowujący pełną kompatybilność z istniejącym kodem i testami.
@@ -39,6 +44,14 @@ class QuestionScreen extends StatefulWidget {
   final List<int>? questionIds;
   @visibleForTesting
   final MediaPreloaderService? preloader;
+  @visibleForTesting
+  final QuestionTtsService? ttsService;
+  @visibleForTesting
+  final ExamVideoControllerBuilder? videoControllerBuilder;
+  @visibleForTesting
+  final ExamVideoSurfaceBuilder? videoSurfaceBuilder;
+  @visibleForTesting
+  final AiInstructorService? aiInstructorService;
 
   const QuestionScreen({
     super.key,
@@ -48,6 +61,10 @@ class QuestionScreen extends StatefulWidget {
     required this.indexKategorii,
     this.questionIds,
     this.preloader,
+    this.ttsService,
+    this.videoControllerBuilder,
+    this.videoSurfaceBuilder,
+    this.aiInstructorService,
   });
 
   @override
@@ -69,19 +86,22 @@ class _QuestionScreenState extends State<QuestionScreen> {
   final Map<int, bool> _favoriteOverrides = <int, bool>{};
 
   bool _completedCategory = false;
+  bool _isPjmPipOpen = false;
+  int _selectedPjmClipIndex = 0;
 
   String get _licenseCode =>
       UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
 
-  String get _currentLangCode => switch (T.aktualnyJezyk) {
-        1 => 'en',
-        2 => 'de',
-        3 => 'uk',
-        _ => 'pl',
-      };
+  AppLanguage get _currentAppLanguage => AppLanguage.values[
+      T.aktualnyJezyk.clamp(0, AppLanguage.values.length - 1)];
+
+  String get _currentLangCode => _currentAppLanguage.code;
 
   MediaPreloaderService get _effectivePreloader =>
       widget.preloader ?? MediaPreloaderService.instance;
+
+  QuestionTtsService get _ttsService =>
+      widget.ttsService ?? QuestionTtsService.instance;
 
   @override
   void initState() {
@@ -96,6 +116,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   @override
   void dispose() {
+    _ttsService.stop();
     if (!_completedCategory && _questions.isNotEmpty) {
       _saveProgressIndex(_currentIndex);
     }
@@ -204,6 +225,19 @@ class _QuestionScreenState extends State<QuestionScreen> {
         (normalized == 'C' && selectedValue == 3);
   }
 
+  String? _selectedAnswerLabel(QuestionModel question, int? selectedValue) {
+    if (selectedValue == null) return null;
+    if (question.isYesNo) {
+      return selectedValue == 2 ? 'Tak' : 'Nie';
+    }
+    return switch (selectedValue) {
+      1 => 'A',
+      2 => 'B',
+      3 => 'C',
+      _ => null,
+    };
+  }
+
   bool _isQuestionFavorite(QuestionModel question) {
     return _favoriteOverrides[question.id] ??
         ProgressRepository.instance.isQuestionFavorite(
@@ -258,6 +292,10 @@ class _QuestionScreenState extends State<QuestionScreen> {
         questionId: question.id,
         isCorrect: recordedCorrect,
       );
+      await SubscriptionService.instance.recordLockedCategoryQuestionAnswered(
+        categoryIndex: widget.indexKategorii,
+        questionId: question.id,
+      );
       await _saveProgressIndex(_currentIndex);
       _notifyProgressChanged();
     }
@@ -265,9 +303,31 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   void _handlePageChanged(int newIndex) {
     if (newIndex == _currentIndex) return;
+    if (newIndex > _currentIndex &&
+        !SubscriptionService.instance.state
+            .canOpenCategory(widget.indexKategorii)) {
+      final int revertIndex = _currentIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _pageController?.jumpToPage(revertIndex);
+        SubscriptionPaywallTriggers.guardLockedCategoryAdvance(
+          context,
+          widget.indexKategorii,
+        );
+      });
+      return;
+    }
     HapticService.selectionClick();
+    _ttsService.stop();
+    final bool nextHasPjm = newIndex >= 0 &&
+        newIndex < _questions.length &&
+        _questions[newIndex].hasPjmVideo;
     setState(() {
       _currentIndex = newIndex;
+      _selectedPjmClipIndex = 0;
+      if (!nextHasPjm) {
+        _isPjmPipOpen = false;
+      }
     });
     _saveProgressIndex(newIndex);
     _schedulePreloadNext(newIndex);
@@ -288,6 +348,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   Future<void> _goToNext() async {
     if (_questions.isEmpty) return;
     HapticService.lightImpact();
+    _ttsService.stop();
 
     if (_currentIndex >= _questions.length - 1) {
       _completedCategory = true;
@@ -340,6 +401,13 @@ class _QuestionScreenState extends State<QuestionScreen> {
     }
 
     final int target = _currentIndex + 1;
+    final bool canAdvance =
+        await SubscriptionPaywallTriggers.guardLockedCategoryAdvance(
+      context,
+      widget.indexKategorii,
+    );
+    if (!canAdvance || !mounted) return;
+
     await _saveProgressIndex(target);
     _pageController?.animateToPage(
       target,
@@ -352,8 +420,14 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (targetIndex < 0 || targetIndex >= _questions.length) return;
     if (targetIndex == _currentIndex) return;
     HapticService.selectionClick();
+    _ttsService.stop();
+    final bool nextHasPjm = _questions[targetIndex].hasPjmVideo;
     setState(() {
       _currentIndex = targetIndex;
+      _selectedPjmClipIndex = 0;
+      if (!nextHasPjm) {
+        _isPjmPipOpen = false;
+      }
     });
     _pageController?.jumpToPage(targetIndex);
     _saveProgressIndex(targetIndex);
@@ -361,6 +435,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   Future<void> _handleBackPressed() async {
     HapticService.lightImpact();
+    _ttsService.stop();
     if (!_completedCategory && _questions.isNotEmpty) {
       await _saveProgressIndex(_currentIndex);
     }
@@ -590,29 +665,82 @@ class _QuestionScreenState extends State<QuestionScreen> {
           ),
         ),
       ),
-      body: PageView.builder(
-        key: const Key('question_page_view'),
-        controller: _pageController,
-        itemCount: total,
-        onPageChanged: _handlePageChanged,
-        itemBuilder: (context, pageIndex) {
-          final QuestionModel question = _questions[pageIndex];
-          final int? selectedValue = _sessionSelections[question.id];
-          return _QuestionPageBody(
-            question: question,
-            languageCode: _currentLangCode,
-            selectedValue: selectedValue,
-            isSelectionCorrect: selectedValue != null &&
-                _isSelectionCorrect(
-                  selectedValue,
-                  question.correctAnswer,
-                  question.isYesNo,
-                ),
-            preloader: _effectivePreloader,
-            onAnswerSelected: (choice) =>
-                _handleAnswerSelection(question, choice),
-          );
-        },
+      body: Stack(
+        children: [
+          PageView.builder(
+            key: const Key('question_page_view'),
+            controller: _pageController,
+            itemCount: total,
+            onPageChanged: _handlePageChanged,
+            itemBuilder: (context, pageIndex) {
+              final QuestionModel question = _questions[pageIndex];
+              final int? selectedValue = _sessionSelections[question.id];
+              return _QuestionPageBody(
+                question: question,
+                languageCode: _currentLangCode,
+                selectedValue: selectedValue,
+                isSelectionCorrect: selectedValue != null &&
+                    _isSelectionCorrect(
+                      selectedValue,
+                      question.correctAnswer,
+                      question.isYesNo,
+                    ),
+                preloader: _effectivePreloader,
+                ttsService: _ttsService,
+                isPjmOpen: _isPjmPipOpen && pageIndex == safeIndex,
+                onToggleTts: () {
+                  _ttsService.toggleSpeakModel(
+                    question: question,
+                    language: _currentAppLanguage,
+                    includeExplanation: selectedValue != null,
+                  );
+                },
+                onTogglePjm: question.hasPjmVideo
+                    ? () {
+                        setState(() {
+                          _selectedPjmClipIndex = 0;
+                          _isPjmPipOpen = !_isPjmPipOpen;
+                        });
+                      }
+                    : null,
+                onAskAiInstructor: () async {
+                  _ttsService.stop();
+                  final bool allowed =
+                      await SubscriptionPaywallTriggers.guardFeatureTrial(
+                    context,
+                    ProTrialFeature.aiInstructor,
+                  );
+                  if (!allowed || !context.mounted) return;
+                  showAiInstructorSheet(
+                    context,
+                    questionContext: AiQuestionContext.fromQuestionModel(
+                      question,
+                      languageCode: _currentLangCode,
+                      userAnswer: _selectedAnswerLabel(question, selectedValue),
+                      licenseCode: _licenseCode,
+                    ),
+                    service: widget.aiInstructorService,
+                  );
+                },
+                onAnswerSelected: (choice) =>
+                    _handleAnswerSelection(question, choice),
+              );
+            },
+          ),
+          if (_isPjmPipOpen && currentQuestion.hasPjmVideo)
+            Positioned.fill(
+              child: PjmPipOverlay(
+                clips: currentQuestion.availablePjmClips,
+                selectedIndex: _selectedPjmClipIndex,
+                onSelectClip: (clipIdx) =>
+                    setState(() => _selectedPjmClipIndex = clipIdx),
+                onClose: () => setState(() => _isPjmPipOpen = false),
+                preloader: _effectivePreloader,
+                videoControllerBuilder: widget.videoControllerBuilder,
+                videoSurfaceBuilder: widget.videoSurfaceBuilder,
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: _QuestionBottomBar(
         canGoPrevious: safeIndex > 0,
@@ -766,6 +894,11 @@ class _QuestionPageBody extends StatelessWidget {
   final int? selectedValue;
   final bool isSelectionCorrect;
   final MediaPreloaderService preloader;
+  final QuestionTtsService ttsService;
+  final bool isPjmOpen;
+  final VoidCallback onToggleTts;
+  final VoidCallback? onTogglePjm;
+  final VoidCallback onAskAiInstructor;
   final ValueChanged<int> onAnswerSelected;
 
   const _QuestionPageBody({
@@ -774,6 +907,11 @@ class _QuestionPageBody extends StatelessWidget {
     required this.selectedValue,
     required this.isSelectionCorrect,
     required this.preloader,
+    required this.ttsService,
+    required this.isPjmOpen,
+    required this.onToggleTts,
+    this.onTogglePjm,
+    required this.onAskAiInstructor,
     required this.onAnswerSelected,
   });
 
@@ -837,6 +975,24 @@ class _QuestionPageBody extends StatelessWidget {
                   mode: AnswerMode.study,
                   onSelected: onAnswerSelected,
                 ),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<bool>(
+                valueListenable: ttsService.isSpeakingListenable,
+                builder: (context, isSpeaking, _) {
+                  return QuestionAccessibilityBar(
+                    isSpeaking: isSpeaking,
+                    hasPjm: question.hasPjmVideo,
+                    isPjmOpen: isPjmOpen,
+                    onToggleTts: onToggleTts,
+                    onTogglePjm: onTogglePjm,
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              AskAiInstructorButton(
+                key: const Key('question_ask_ai_button'),
+                onPressed: onAskAiInstructor,
+              ),
               ExamExplanationCard(
                 isVisible: selectedValue != null,
                 isCorrect: isSelectionCorrect,

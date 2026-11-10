@@ -116,7 +116,10 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
       if (resolvedSign == null) {
         setState(() {
           _isLoadingSign = false;
-          _signLoadError = 'Nie znaleziono znaku o kodzie „$targetCode”.';
+          _signLoadError = T.tf(
+            'Nie znaleziono znaku o kodzie „{code}”.',
+            {'code': targetCode},
+          );
         });
         return;
       }
@@ -276,7 +279,10 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
     if (_isLoadingSign) {
       return Scaffold(
         backgroundColor: colors.background,
-        appBar: _buildAppBar(colors, title: widget.signCode ?? 'Szczegóły znaku'),
+        appBar: _buildAppBar(
+          colors,
+          title: widget.signCode ?? T.t('Szczegóły znaku'),
+        ),
         body: Center(
           child: CircularProgressIndicator(color: colors.primary),
         ),
@@ -287,7 +293,10 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
     if (sign == null || _signLoadError != null) {
       return Scaffold(
         backgroundColor: colors.background,
-        appBar: _buildAppBar(colors, title: widget.signCode ?? 'Znak drogowy'),
+        appBar: _buildAppBar(
+          colors,
+          title: widget.signCode ?? T.t('Znak drogowy'),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -301,7 +310,7 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  _signLoadError ?? 'Nie udało się wczytać znaku.',
+                  _signLoadError ?? T.t('Nie udało się wczytać znaku.'),
                   textAlign: TextAlign.center,
                   style: AppTypography.bodyLarge.copyWith(
                     color: colors.textPrimary,
@@ -403,7 +412,10 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Brak pytań w bazie wymieniających wprost kod ${sign.code}.',
+                            T.tf(
+                              'Brak pytań w bazie wymieniających wprost kod {code}.',
+                              {'code': sign.code},
+                            ),
                             textAlign: TextAlign.center,
                             style: AppTypography.bodyMedium.copyWith(
                               color: colors.textPrimary,
@@ -412,7 +424,9 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Znak może występować w pytaniach na zdjęciach lub filmach pod swoją nazwą opisową.',
+                            T.t(
+                              'Znak może występować w pytaniach na zdjęciach lub filmach pod swoją nazwą opisową.',
+                            ),
                             textAlign: TextAlign.center,
                             style: AppTypography.bodySmall.copyWith(
                               color: colors.textSecondary,
@@ -422,7 +436,7 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                           OutlinedButton.icon(
                             onPressed: () => _openKeywordSearch(sign),
                             icon: const Icon(Icons.search_rounded, size: 18),
-                            label: const Text('Szukaj po nazwie w bazie pytań'),
+                            label: Text(T.t('Szukaj po nazwie w bazie pytań')),
                           ),
                         ],
                       ),
@@ -687,7 +701,7 @@ class _WordInsightCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Co dokładnie oznacza na egzaminie WORD?',
+                  T.t('Co dokładnie oznacza na egzaminie WORD?'),
                   style: AppTypography.titleSmall.copyWith(
                     color: titleColor,
                     fontWeight: FontWeight.w700,
@@ -731,7 +745,7 @@ class _WordInsightCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Pułapka egzaminacyjna WORD',
+                        T.t('Pułapka egzaminacyjna WORD'),
                         style: AppTypography.labelMedium.copyWith(
                           color: colors.error,
                           fontWeight: FontWeight.w700,
@@ -741,7 +755,7 @@ class _WordInsightCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    insight.trapHighlight!,
+                    T.t(insight.trapHighlight!),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textPrimary,
                       height: 1.45,
@@ -755,7 +769,7 @@ class _WordInsightCard extends StatelessWidget {
           if (contrastSigns.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text(
-              'Porównaj i nie pomyl na egzaminie:',
+              T.t('Porównaj i nie pomyl na egzaminie:'),
               style: AppTypography.labelMedium.copyWith(
                 color: titleColor,
                 fontWeight: FontWeight.w700,
@@ -865,8 +879,11 @@ class _RelatedQuestionsHeader extends StatelessWidget {
         Expanded(
           child: Text(
             isLoading
-                ? 'Powiązane pytania egzaminacyjne (...)'
-                : 'Powiązane pytania egzaminacyjne ($count)',
+                ? T.t('Powiązane pytania egzaminacyjne (...)')
+                : T.tf(
+                    'Powiązane pytania egzaminacyjne ({count})',
+                    {'count': count},
+                  ),
             style: AppTypography.titleMedium.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -878,7 +895,7 @@ class _RelatedQuestionsHeader extends StatelessWidget {
             key: const Key('sign_practice_related_button'),
             onPressed: onPracticeTap,
             icon: const Icon(Icons.play_arrow_rounded, size: 18),
-            label: Text('Przećwicz ($count)'),
+            label: Text(T.tf('Przećwicz ({count})', {'count': count})),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               textStyle: AppTypography.labelMedium.copyWith(
@@ -936,7 +953,7 @@ class _RelatedQuestionCard extends StatelessWidget {
                       borderColor: colors.border,
                     ),
                     _DetailPill(
-                      label: '${q.points} pkt',
+                      label: T.tf('{points} pkt', {'points': q.points}),
                       fg: ptsColors.fg,
                       bg: ptsColors.bg,
                     ),
@@ -948,7 +965,9 @@ class _RelatedQuestionCard extends StatelessWidget {
                     if (!match.matchesPreferredLicense &&
                         q.licenseCategories.isNotEmpty)
                       _DetailPill(
-                        label: 'Kat. ${q.licenseCategories.take(3).join('/')}',
+                        label: T.tf('Kat. {code}', {
+                          'code': q.licenseCategories.take(3).join('/'),
+                        }),
                         fg: colors.textSecondary,
                         bg: colors.surfaceElevated,
                       ),

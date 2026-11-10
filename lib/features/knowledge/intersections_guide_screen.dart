@@ -237,23 +237,23 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
             ),
           ),
         ),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Skrzyżowania i Pierwszeństwo',
+              T.t('Skrzyżowania i Pierwszeństwo'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              '8 interaktywnych wykładów WORD',
-              style: TextStyle(
+              T.t('8 interaktywnych wykładów WORD'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -332,7 +332,7 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                                           : colors.success,
                                     )
                                   : null,
-                              label: Text('${item.index}. ${item.badgeLabel}'),
+                              label: Text('${item.index}. ${T.t(item.badgeLabel)}'),
                               showCheckmark: false,
                               selectedColor: colors.primary,
                               backgroundColor: colors.card,
@@ -376,51 +376,64 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        colors.primary.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'Karta ${lesson.index} z ${_lessons.length} • ${lesson.badgeLabel}',
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: colors.primary,
-                                      fontWeight: FontWeight.w800,
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.primary
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      T.tf('Karta {current} z {total} • {badge}',
+                                          {
+                                            'current': lesson.index,
+                                            'total': _lessons.length,
+                                            'badge': T.t(lesson.badgeLabel),
+                                          }),
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: colors.primary,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const Spacer(),
-                                TextButton.icon(
-                                  onPressed: () {
-                                    setState(() {
-                                      _showHintRule = !_showHintRule;
-                                    });
-                                  },
-                                  icon: Icon(
-                                    _showHintRule
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.lightbulb_outline_rounded,
-                                    size: 16,
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      setState(() {
+                                        _showHintRule = !_showHintRule;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _showHintRule
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.lightbulb_outline_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      _showHintRule
+                                          ? T.t('Ukryj zasadę')
+                                          : T.t('Zasada'),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                    ),
                                   ),
-                                  label: Text(
-                                    _showHintRule ? 'Ukryj zasadę' : 'Zasada',
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              lesson.title,
+                              T.t(lesson.title),
                               style: AppTypography.titleLarge.copyWith(
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w800,
@@ -428,7 +441,7 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              lesson.subtitle,
+                              T.t(lesson.subtitle),
                               style: AppTypography.bodySmall.copyWith(
                                 color: colors.textSecondary,
                                 height: 1.35,
@@ -447,7 +460,7 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  lesson.keyRuleSummary,
+                                  T.t(lesson.keyRuleSummary),
                                   style: AppTypography.bodySmall.copyWith(
                                     color: colors.textPrimary,
                                     height: 1.45,
@@ -490,7 +503,9 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Który pojazd przejedzie jako pierwszy? Kliknij właściwą kolejność (1 -> 2 -> 3)',
+                              T.t(
+                                'Który pojazd przejedzie jako pierwszy? Kliknij właściwą kolejność (1 -> 2 -> 3)',
+                              ),
                               style: AppTypography.titleSmall.copyWith(
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w700,
@@ -559,7 +574,7 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                             ? () => _selectCard(_currentIndex - 1)
                             : null,
                         icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Poprzednia'),
+                        label: Text(T.t('Poprzednia')),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -572,8 +587,11 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
                         icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                         label: Text(
                           _currentIndex + 1 < _lessons.length
-                              ? 'Następna (${_currentIndex + 2}/${_lessons.length})'
-                              : 'Ostatnia karta',
+                              ? T.tf('Następna ({next}/{total})', {
+                                  'next': _currentIndex + 2,
+                                  'total': _lessons.length,
+                                })
+                              : T.t('Ostatnia karta'),
                         ),
                       ),
                     ),
@@ -643,7 +661,7 @@ class _OrderSequenceBar extends StatelessWidget {
           if (onUndo != null) ...[
             const SizedBox(width: 4),
             IconButton(
-              tooltip: 'Cofnij ostatni wybór',
+              tooltip: T.t('Cofnij ostatni wybór'),
               visualDensity: VisualDensity.compact,
               onPressed: onUndo,
               icon: Icon(
@@ -655,7 +673,7 @@ class _OrderSequenceBar extends StatelessWidget {
           ] else if (onReset != null) ...[
             const SizedBox(width: 4),
             IconButton(
-              tooltip: 'Wyczyść kolejność',
+              tooltip: T.t('Wyczyść kolejność'),
               visualDensity: VisualDensity.compact,
               onPressed: onReset,
               icon: Icon(
@@ -760,7 +778,7 @@ class _VehiclePickButton extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  vehicle.shortLabel,
+                  T.t(vehicle.shortLabel),
                   style: AppTypography.bodyMedium.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w600,
@@ -841,8 +859,13 @@ class _OrderFeedbackBox extends StatelessWidget {
               Expanded(
                 child: Text(
                   isCorrect
-                      ? 'Dobrze! Właściwa kolejność: ${lesson.correctOrder.join(' → ')}'
-                      : 'Twoja kolejność: ${selectedOrder.join(' → ')}. Poprawna: ${lesson.correctOrder.join(' → ')}',
+                      ? T.tf('Dobrze! Właściwa kolejność: {order}', {
+                          'order': lesson.correctOrder.join(' → '),
+                        })
+                      : T.tf('Twoja kolejność: {selected}. Poprawna: {correct}', {
+                          'selected': selectedOrder.join(' → '),
+                          'correct': lesson.correctOrder.join(' → '),
+                        }),
                   style: AppTypography.titleSmall.copyWith(
                     color: accent,
                     fontWeight: FontWeight.w800,
@@ -853,7 +876,7 @@ class _OrderFeedbackBox extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            lesson.keyRuleSummary,
+            T.t(lesson.keyRuleSummary),
             style: AppTypography.bodySmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -862,7 +885,7 @@ class _OrderFeedbackBox extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            lesson.detailedExplanation,
+            T.t(lesson.detailedExplanation),
             style: AppTypography.bodySmall.copyWith(
               color: colors.textPrimary,
               height: 1.48,
@@ -876,7 +899,7 @@ class _OrderFeedbackBox extends StatelessWidget {
                 key: const Key('intersection_retry_button'),
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 17),
-                label: const Text('Spróbuj ponownie'),
+                label: Text(T.t('Spróbuj ponownie')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: accent,
                   side: BorderSide(color: accent.withValues(alpha: 0.5)),

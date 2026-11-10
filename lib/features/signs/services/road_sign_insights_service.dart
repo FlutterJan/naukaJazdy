@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Metadane jednej z 10 oficjalnych kategorii polskich znaków drogowych.
 @immutable
@@ -255,11 +256,11 @@ class RelatedQuestionMatch {
 
   String get matchLocationLabel {
     if (matchedInQuestion && matchedInExplanation) {
-      return 'W treści i wyjaśnieniu';
+      return T.t('W treści i wyjaśnieniu');
     }
-    if (matchedInQuestion) return 'W treści pytania';
-    if (matchedInExplanation) return 'W wyjaśnieniu WORD';
-    return 'W odpowiedziach';
+    if (matchedInQuestion) return T.t('W treści pytania');
+    if (matchedInExplanation) return T.t('W wyjaśnieniu WORD');
+    return T.t('W odpowiedziach');
   }
 }
 

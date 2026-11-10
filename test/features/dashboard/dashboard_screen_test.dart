@@ -209,20 +209,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(prefs.getInt('jezykIndex'), AppLanguage.en.legacyIndex);
 
-      // Zamknięcie modalu i weryfikacja natychmiastowego odświeżenia Top Baru
+      // Zamknięcie modalu i weryfikacja natychmiastowego odświeżenia Top Baru (ENG -> Cat. C)
       Navigator.of(tester.element(find.byType(DashboardScreen))).pop();
       await tester.pumpAndSettle();
-      expect(find.text('Kat. C'), findsOneWidget);
+      expect(find.text('Cat. C'), findsOneWidget);
 
       // Wróć do Kat. B i PL dla porządku
-      await tester.tap(find.text('Kat. C'));
+      await tester.tap(find.text('Cat. C'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Kat. B'));
+      await tester.tap(find.text('Cat. B'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('PL'));
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byType(DashboardScreen))).pop();
       await tester.pumpAndSettle();
+      expect(find.text('Kat. B'), findsOneWidget);
     });
 
     testWidgets(

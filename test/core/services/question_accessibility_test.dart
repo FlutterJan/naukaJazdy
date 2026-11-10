@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
@@ -146,17 +144,17 @@ void main() {
       final backend = _FakeTtsBackend();
       final service = QuestionTtsService.withBackend(backend);
 
-      final model = QuestionModel(
+      const model = QuestionModel(
         lp: 1,
         id: 290,
-        questionText: const <String, String>{'pl': 'Pytanie testowe?'},
-        answers: const <String, List<String>>{
+        questionText: <String, String>{'pl': 'Pytanie testowe?'},
+        answers: <String, List<String>>{
           'pl': ['Opcja 1', 'Opcja 2', 'Opcja 3'],
         },
         correctAnswer: 'B',
         mediaFileName: '',
         mediaType: MediaType.none,
-        licenseCategories: const ['B'],
+        licenseCategories: ['B'],
         points: 2,
         thematicCategory: 'Prędkość i hamowanie',
         explanationPl: 'Wyjaśnienie B.',

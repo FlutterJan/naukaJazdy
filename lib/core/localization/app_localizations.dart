@@ -1,7 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/accessibility_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/ai_instructor_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/common_and_navigation_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/gamification_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/knowledge_and_practical_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/learning_and_exam_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/offline_media_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/paywall_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/share_and_legal_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/statistics_l10n.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 
 /// Główny system tłumaczeń aplikacji wspierający języki PL, EN, DE oraz UK.
@@ -21,6 +28,13 @@ class T {
     ...commonAndNavigationL10n,
     ...learningAndExamL10n,
     ...knowledgeAndPracticalL10n,
+    ...aiInstructorL10n,
+    ...statisticsL10n,
+    ...gamificationL10n,
+    ...offlineMediaL10n,
+    ...paywallL10n,
+    ...shareAndLegalL10n,
+    ...accessibilityL10n,
   };
 
   /// Niemodyfikowalny słownik wszystkich zarejestrowanych fraz.

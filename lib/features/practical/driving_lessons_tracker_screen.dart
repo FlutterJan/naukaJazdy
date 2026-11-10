@@ -131,7 +131,7 @@ class _DrivingLessonsTrackerScreenState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Docelowa liczba godzin kursu',
+                      T.t('Docelowa liczba godzin kursu'),
                       textAlign: TextAlign.center,
                       style: AppTypography.titleLarge.copyWith(
                         color: colors.textPrimary,
@@ -140,7 +140,7 @@ class _DrivingLessonsTrackerScreenState
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Wybierz próg godzin odpowiedni dla Twojej kategorii (np. 20 h dla kat. A, 30 h dla kat. B)',
+                      T.t('Wybierz próg godzin odpowiedni dla Twojej kategorii (np. 20 h dla kat. A, 30 h dla kat. B)'),
                       textAlign: TextAlign.center,
                       style: AppTypography.bodySmall.copyWith(
                         color: colors.textSecondary,
@@ -152,11 +152,11 @@ class _DrivingLessonsTrackerScreenState
                       runSpacing: 8,
                       alignment: WrapAlignment.center,
                       children: [
-                        for (final preset in const <(double, String)>[
-                          (20.0, '20 h (Kat. A/T)'),
-                          (30.0, '30 h (Kat. B/C)'),
-                          (40.0, '40 h'),
-                          (60.0, '60 h (Kat. D)'),
+                        for (final preset in <(double, String)>[
+                          (20.0, T.t('20 h (Kat. A/T)')),
+                          (30.0, T.t('30 h (Kat. B/C)')),
+                          (40.0, T.tf('{hours} h', {'hours': '40'})),
+                          (60.0, T.t('60 h (Kat. D)')),
                         ])
                           ChoiceChip(
                             key: Key('target_preset_${preset.$1.round()}'),
@@ -182,7 +182,9 @@ class _DrivingLessonsTrackerScreenState
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: Text(
-                            '${formatDrivingHours(draftTarget)} h',
+                            T.tf('{hours} h', {
+                              'hours': formatDrivingHours(draftTarget),
+                            }),
                             style: AppTypography.headlineSmall.copyWith(
                               color: colors.primary,
                               fontWeight: FontWeight.w800,
@@ -203,7 +205,7 @@ class _DrivingLessonsTrackerScreenState
                         child: FilledButton(
                           key: const Key('target_save_button'),
                           onPressed: () => Navigator.of(ctx).pop(draftTarget),
-                          child: const Text('Zapisz cel'),
+                          child: Text(T.t('Zapisz cel')),
                         ),
                       ),
                     ],
@@ -271,8 +273,10 @@ class _DrivingLessonsTrackerScreenState
       };
     }).toList(growable: false);
 
-    final String progressHeader =
-        '${formatDrivingHours(summary.totalHours)} / ${formatDrivingHours(summary.targetHours)} h wyjeżdżonych';
+    final String progressHeader = T.tf('{done} / {target} h wyjeżdżonych', {
+      'done': formatDrivingHours(summary.totalHours),
+      'target': formatDrivingHours(summary.targetHours),
+    });
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -307,7 +311,10 @@ class _DrivingLessonsTrackerScreenState
           ),
         ),
         title: Text(
-          'Dziennik Moich Jazd (${formatDrivingHours(summary.totalHours)} / ${formatDrivingHours(summary.targetHours)} h)',
+          T.tf('Dziennik Moich Jazd ({done} / {target} h)', {
+            'done': formatDrivingHours(summary.totalHours),
+            'target': formatDrivingHours(summary.targetHours),
+          }),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.titleMedium.copyWith(
@@ -320,7 +327,7 @@ class _DrivingLessonsTrackerScreenState
         key: const Key('lessons_add_button'),
         onPressed: () => _showLessonEditor(),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Dodaj jazdę'),
+        label: Text(T.t('Dodaj jazdę')),
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: colors.primary))
@@ -371,8 +378,9 @@ class _DrivingLessonsTrackerScreenState
                                   setState(() => _typeFilter =
                                       _LessonTypeFilter.values[i]);
                                 },
-                                label:
-                                    Text(_LessonTypeFilter.values[i].labelPl),
+                                label: Text(
+                                  T.t(_LessonTypeFilter.values[i].labelPl),
+                                ),
                                 showCheckmark: false,
                               ),
                             ],
@@ -393,7 +401,7 @@ class _DrivingLessonsTrackerScreenState
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'Brak zapisanych jazd w tej kategorii.',
+                                T.t('Brak zapisanych jazd w tej kategorii.'),
                                 textAlign: TextAlign.center,
                                 style: AppTypography.titleSmall.copyWith(
                                   color: colors.textPrimary,
@@ -402,7 +410,7 @@ class _DrivingLessonsTrackerScreenState
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Dodaj pierwszą jazdę z instruktorem, zaznacz przećwiczone manewry i zapisz notatkę po lekcji.',
+                                T.t('Dodaj pierwszą jazdę z instruktorem, zaznacz przećwiczone manewry i zapisz notatkę po lekcji.'),
                                 textAlign: TextAlign.center,
                                 style: AppTypography.bodySmall.copyWith(
                                   color: colors.textSecondary,
@@ -413,7 +421,7 @@ class _DrivingLessonsTrackerScreenState
                                 key: const Key('lessons_empty_add_button'),
                                 onPressed: () => _showLessonEditor(),
                                 icon: const Icon(Icons.add_rounded, size: 18),
-                                label: const Text('Dodaj pierwszą jazdę'),
+                                label: Text(T.t('Dodaj pierwszą jazdę')),
                               ),
                             ],
                           ),
@@ -493,19 +501,23 @@ class _ProgressSummaryHeroCard extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     _MiniMetricChip(
-                      label: 'Jazdy: ${summary.lessonsCount}',
+                      label: T.tf('Jazdy: {count}', {
+                        'count': summary.lessonsCount,
+                      }),
                       color: colors.primary,
                     ),
                     if (summary.extraHours > 0)
                       _MiniMetricChip(
-                        label:
-                            'Doszkalające: +${formatDrivingHours(summary.extraHours)} h',
+                        label: T.tf('Doszkalające: +{hours} h', {
+                          'hours': formatDrivingHours(summary.extraHours),
+                        }),
                         color: colors.warning,
                       ),
                     if (summary.lessonsCount > 0)
                       _MiniMetricChip(
-                        label:
-                            'Śr. ${summary.averageRating.toStringAsFixed(1)} ★',
+                        label: T.tf('Śr. {avg} ★', {
+                          'avg': summary.averageRating.toStringAsFixed(1),
+                        }),
                         color: colors.proGold,
                       ),
                   ],
@@ -516,7 +528,9 @@ class _ProgressSummaryHeroCard extends StatelessWidget {
                   onPressed: onEditTarget,
                   icon: const Icon(Icons.flag_outlined, size: 16),
                   label: Text(
-                    'Zmień cel (${formatDrivingHours(summary.targetHours)} h)',
+                    T.tf('Zmień cel ({target} h)', {
+                      'target': formatDrivingHours(summary.targetHours),
+                    }),
                   ),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -574,7 +588,7 @@ class _PracticedElementsSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Przećwiczone elementy kursu:',
+            T.t('Przećwiczone elementy kursu:'),
             style: AppTypography.labelLarge.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -606,7 +620,7 @@ class _PracticedElementsSummaryCard extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        '$tag • ${count}x',
+                        '${T.t(tag)} • ${count}x',
                         style: AppTypography.labelSmall.copyWith(
                           color: count > 0
                               ? colors.success
@@ -659,7 +673,9 @@ class _LessonEntryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '${formatDrivingHours(entry.durationHours)} h',
+                  T.tf('{hours} h', {
+                    'hours': formatDrivingHours(entry.durationHours),
+                  }),
                   style: AppTypography.labelMedium.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w800,
@@ -684,7 +700,7 @@ class _LessonEntryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Doszkalająca',
+                    T.t('Doszkalająca'),
                     style: AppTypography.labelSmall.copyWith(
                       color: colors.warning,
                       fontWeight: FontWeight.w700,
@@ -723,7 +739,7 @@ class _LessonEntryCard extends StatelessWidget {
           if (entry.instructorName.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              'Instruktor: ${entry.instructorName}',
+              T.tf('Instruktor: {name}', {'name': entry.instructorName}),
               style: AppTypography.bodySmall.copyWith(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
@@ -748,7 +764,7 @@ class _LessonEntryCard extends StatelessWidget {
                       border: Border.all(color: colors.border),
                     ),
                     child: Text(
-                      tag,
+                      T.t(tag),
                       style: AppTypography.labelSmall.copyWith(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.w600,
@@ -894,8 +910,8 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
               ),
               Text(
                 widget.existing == null
-                    ? 'Nowy wpis z jazdy'
-                    : 'Edytuj wpis z jazdy',
+                    ? T.t('Nowy wpis z jazdy')
+                    : T.t('Edytuj wpis z jazdy'),
                 style: AppTypography.titleLarge.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w800,
@@ -909,7 +925,7 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                   FilterChip(
                     key: const Key('lesson_extra_chip'),
                     selected: _draftExtra,
-                    label: const Text('Jazda doszkalająca'),
+                    label: Text(T.t('Jazda doszkalająca')),
                     onSelected: (v) => setState(() => _draftExtra = v),
                   ),
                   const Spacer(),
@@ -929,7 +945,9 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
 
               // Czas trwania
               Text(
-                'Czas trwania (${formatDrivingHours(_draftDuration)} h)',
+                T.tf('Czas trwania ({hours} h)', {
+                  'hours': formatDrivingHours(_draftDuration),
+                }),
                 style: AppTypography.labelLarge.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -944,7 +962,9 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                     ChoiceChip(
                       key: Key('lesson_duration_$d'),
                       selected: (_draftDuration - d).abs() < 0.01,
-                      label: Text('${formatDrivingHours(d)} h'),
+                      label: Text(
+                        T.tf('{hours} h', {'hours': formatDrivingHours(d)}),
+                      ),
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _draftDuration = d),
                     ),
@@ -956,18 +976,18 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
               TextField(
                 key: const Key('lesson_instructor_field'),
                 controller: _instructorCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Imię instruktora (opcjonalnie)',
-                  hintText: 'Np. Marek',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: T.t('Imię instruktora (opcjonalnie)'),
+                  hintText: T.t('Np. Marek'),
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 14),
 
               // Przećwiczone elementy (tagi)
               Text(
-                'Przećwiczone elementy:',
+                T.t('Przećwiczone elementy:'),
                 style: AppTypography.labelLarge.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -982,7 +1002,7 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                     FilterChip(
                       key: Key('lesson_tag_$tag'),
                       selected: _draftTags.contains(tag),
-                      label: Text(tag),
+                      label: Text(T.t(tag)),
                       onSelected: (selected) {
                         setState(() {
                           if (selected) {
@@ -999,7 +1019,9 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
 
               // Samoocena 1-5 gwiazdek
               Text(
-                'Samoocena jazdy ($_draftRating / 5 ★)',
+                T.tf('Samoocena jazdy ({rating} / 5 ★)', {
+                  'rating': _draftRating,
+                }),
                 style: AppTypography.labelLarge.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -1031,11 +1053,12 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                 key: const Key('lesson_note_field'),
                 controller: _noteCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Notatka własna',
-                  hintText:
-                      'Np. Pamiętać o redukcji do 2 przed rondem przy WORD',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: T.t('Notatka własna'),
+                  hintText: T.t(
+                    'Np. Pamiętać o redukcji do 2 przed rondem przy WORD',
+                  ),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 18),
@@ -1046,7 +1069,7 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                   key: const Key('lesson_save_button'),
                   onPressed: _submit,
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Zapisz jazdę'),
+                  label: Text(T.t('Zapisz jazdę')),
                 ),
               ),
             ],

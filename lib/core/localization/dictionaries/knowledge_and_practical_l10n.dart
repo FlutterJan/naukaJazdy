@@ -1,5 +1,15 @@
+import 'package:nauka_jazdy/core/localization/dictionaries/cheatsheet_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/intersections_and_lights_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/practical_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/signs_l10n.dart';
+
 /// Słownik lokalizacyjny: baza wiedzy, znaki drogowe, skrzyżowania, ściąga PoRD, kontrolki oraz egzamin praktyczny i dziennik jazd.
 const Map<String, List<String>> knowledgeAndPracticalL10n = <String, List<String>>{
+  ...signsL10n,
+  ...cheatsheetL10n,
+  ...intersectionsAndLightsL10n,
+  ...practicalL10n,
+  'Zasada': ['Zasada', 'Rule', 'Regel', 'Правило'],
   // Kategorie znaków z przyciskami \n i nagłówkami
   'Znaki\nnakazu': [
     'Znaki\nnakazu',

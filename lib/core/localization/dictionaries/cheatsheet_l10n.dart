@@ -389,6 +389,8 @@ const Map<String, List<String>> cheatsheetL10n = <String, List<String>>{
   ],
   'Ogumienie': ['Ogumienie', 'Tyres', 'Bereifung', 'Шини'],
   '1,6 mm': ['1,6 mm', '1.6 mm', '1,6 mm', '1,6 мм'],
+  '10 m': ['10 m', '10 m', '10 m', '10 м'],
+  '15 m': ['15 m', '15 m', '15 m', '15 м'],
   'Minimalna dopuszczalna głębokość rzeźby bieżnika': [
     'Minimalna dopuszczalna głębokość rzeźby bieżnika',
     'Minimum legal tyre tread depth',

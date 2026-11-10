@@ -13,10 +13,13 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/shareable_result_card.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
@@ -187,6 +190,31 @@ int? _parseInt(dynamic raw) {
   return int.tryParse(raw?.toString().trim() ?? '');
 }
 
+QuestionModel? _resolveExamQuestionModel(Map<String, dynamic> result) {
+  final dynamic embedded = result['questionModel'];
+  if (embedded is QuestionModel) {
+    return embedded;
+  }
+  final int? qId = _parseInt(result['questionId']);
+  if (qId != null && QuestionRepository.instance.isInitialized) {
+    return QuestionRepository.instance.getQuestionById(qId);
+  }
+  return null;
+}
+
+AiQuestionContext _buildExamAiContext(
+  Map<String, dynamic> result, {
+  required String languageCode,
+  required String licenseCode,
+}) {
+  return AiQuestionContext.fromExamResult(
+    result,
+    languageCode: languageCode,
+    model: _resolveExamQuestionModel(result),
+    licenseCode: licenseCode,
+  );
+}
+
 class _MutableCategoryLoss {
   final String categoryName;
   int lostPoints = 0;
@@ -207,6 +235,8 @@ class ExamResultsScreen extends ConsumerStatefulWidget {
   final ExamFormat examFormat;
   final int? suddenDeathBestStreak;
   final bool isNewRecord;
+  @visibleForTesting
+  final AiInstructorService? aiInstructorService;
 
   const ExamResultsScreen({
     super.key,
@@ -219,6 +249,7 @@ class ExamResultsScreen extends ConsumerStatefulWidget {
     this.examFormat = ExamFormat.fullWord,
     this.suddenDeathBestStreak,
     this.isNewRecord = false,
+    this.aiInstructorService,
   });
 
   @override
@@ -310,6 +341,13 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
   Future<void> _startNewRandomExam() async {
     if (_isStartingRandomExam) return;
     HapticService.lightImpact();
+    if (widget.examFormat == ExamFormat.fullWord) {
+      final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
+        context,
+        ref: ref,
+      );
+      if (!allowed || !mounted) return;
+    }
     setState(() {
       _isStartingRandomExam = true;
     });
@@ -440,8 +478,47 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
         displayNumber: displayNumber,
         licenseIndex: licenseIndex,
         languageCode: settings.language.code,
+        aiInstructorService: widget.aiInstructorService,
       ),
     );
+  }
+
+  Future<void> _openAiInstructorForResult(
+    BuildContext context,
+    Map<String, dynamic> result,
+  ) async {
+    final bool allowed = await SubscriptionPaywallTriggers.guardFeatureTrial(
+      context,
+      ProTrialFeature.aiInstructor,
+      ref: ref,
+    );
+    if (!allowed || !context.mounted) return;
+
+    final settings = ref.read(appSettingsProvider);
+    final licenseCode = LicenseCategory.fromIndex(_resolveLicenseIndex()).code;
+    showAiInstructorSheet(
+      context,
+      questionContext: _buildExamAiContext(
+        result,
+        languageCode: settings.language.code,
+        licenseCode: licenseCode,
+      ),
+      service: widget.aiInstructorService,
+    );
+  }
+
+  Map<String, dynamic>? _pickFeaturedAiQuestion() {
+    if (widget.results.isEmpty) return null;
+    final mistakes = widget.results
+        .where((r) => r['isCorrect'] != true)
+        .toList(growable: false);
+    if (mistakes.isNotEmpty) {
+      mistakes.sort(
+        (a, b) => _resolveItemPoints(b).compareTo(_resolveItemPoints(a)),
+      );
+      return mistakes.first;
+    }
+    return widget.results.first;
   }
 
   @override
@@ -583,11 +660,50 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
                           thresholdLabel:
                               isSprint ? T.t('Próg Sprint') : T.t('Próg WORD'),
                         ),
+                      if (!isSuddenDeath) ...[
+                        const SizedBox(height: 12),
+                        FilledButton.tonalIcon(
+                          key: const Key('exam_share_result_button'),
+                          onPressed: () {
+                            HapticService.lightImpact();
+                            showShareableResultSheet(
+                              context,
+                              score: widget.score,
+                              maxPoints: maxPoints,
+                              passed: passed,
+                              licenseCode: licenseCategory.code,
+                              durationLabel:
+                                  formatExamDuration(widget.elapsedDuration),
+                            );
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(CupertinoIcons.share, size: 18),
+                          label: Text(T.t('Udostępnij wynik')),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       _CategoryLossAnalysisCard(
                         losses: losses,
                         totalLostPoints: totalLostPoints,
                       ),
+                      if (_pickFeaturedAiQuestion() case final featuredQuestion?) ...[
+                        const SizedBox(height: 14),
+                        AskAiInstructorButton(
+                          key: const Key('exam_summary_ask_ai_button'),
+                          subtitle: _mistakesCount > 0
+                              ? T.t('Zapytaj AI o ten błąd')
+                              : T.t(
+                                  'Rozbierz to pytanie na czynniki pierwsze z AI Instruktorem',
+                                ),
+                          onPressed: () =>
+                              _openAiInstructorForResult(context, featuredQuestion),
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       _ExamResultsFilterBar(
                         activeFilter: _activeFilter,
@@ -615,6 +731,10 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
                                 context,
                                 entry.data,
                                 entry.originalIndex + 1,
+                              ),
+                              onAskAi: () => _openAiInstructorForResult(
+                                context,
+                                entry.data,
                               ),
                             ),
                           ),
@@ -1249,12 +1369,14 @@ class _ExamQuestionReportTile extends StatelessWidget {
   final Map<String, dynamic> result;
   final int pointsPossible;
   final VoidCallback onTap;
+  final VoidCallback? onAskAi;
 
   const _ExamQuestionReportTile({
     required this.displayNumber,
     required this.result,
     required this.pointsPossible,
     required this.onTap,
+    this.onAskAi,
   });
 
   @override
@@ -1359,6 +1481,16 @@ class _ExamQuestionReportTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (onAskAi != null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AskAiInstructorButton.compact(
+                      key: Key('exam_report_ai_button_$displayNumber'),
+                      onPressed: onAskAi!,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1404,12 +1536,14 @@ class _ExamQuestionDetailsSheet extends ConsumerStatefulWidget {
   final int displayNumber;
   final int licenseIndex;
   final String languageCode;
+  final AiInstructorService? aiInstructorService;
 
   const _ExamQuestionDetailsSheet({
     required this.result,
     required this.displayNumber,
     required this.licenseIndex,
     required this.languageCode,
+    this.aiInstructorService,
   });
 
   @override
@@ -1422,17 +1556,7 @@ class _ExamQuestionDetailsSheetState
   bool _isFavorite = false;
   bool _isUpdatingFavorite = false;
 
-  QuestionModel? _resolveModel() {
-    final dynamic embedded = widget.result['questionModel'];
-    if (embedded is QuestionModel) {
-      return embedded;
-    }
-    final int? qId = _parseInt(widget.result['questionId']);
-    if (qId != null && QuestionRepository.instance.isInitialized) {
-      return QuestionRepository.instance.getQuestionById(qId);
-    }
-    return null;
-  }
+  QuestionModel? _resolveModel() => _resolveExamQuestionModel(widget.result);
 
   int? get _questionId =>
       _resolveModel()?.id ?? _parseInt(widget.result['questionId']);
@@ -1780,6 +1904,31 @@ class _ExamQuestionDetailsSheetState
                           correctAnswerLabel: rawCorrect,
                           explanationPl: explanationPl,
                           languageCode: widget.languageCode,
+                        ),
+                        const SizedBox(height: 12),
+                        AskAiInstructorButton(
+                          key: const Key('exam_sheet_ask_ai_button'),
+                          subtitle: T.t(
+                            'Rozbierz to pytanie na czynniki pierwsze z AI Instruktorem',
+                          ),
+                          onPressed: () async {
+                            final bool allowed =
+                                await SubscriptionPaywallTriggers
+                                    .guardFeatureTrial(
+                              context,
+                              ProTrialFeature.aiInstructor,
+                            );
+                            if (!allowed || !context.mounted) return;
+                            showAiInstructorSheet(
+                              context,
+                              questionContext: _buildExamAiContext(
+                                widget.result,
+                                languageCode: widget.languageCode,
+                                licenseCode: _licenseCode,
+                              ),
+                              service: widget.aiInstructorService,
+                            );
+                          },
                         ),
                       ],
                     ),

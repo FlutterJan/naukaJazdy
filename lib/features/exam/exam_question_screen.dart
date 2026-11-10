@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/services/question_tts_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -17,10 +18,14 @@ import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:nauka_jazdy/shared/widgets/question_accessibility_controls.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,6 +82,8 @@ class ExamQuestionScreen extends StatefulWidget {
   @visibleForTesting
   final ExamPhotoProviderBuilder? photoProviderBuilder;
   @visibleForTesting
+  final QuestionTtsService? ttsService;
+  @visibleForTesting
   final Duration tickDuration;
 
   const ExamQuestionScreen({
@@ -95,6 +102,7 @@ class ExamQuestionScreen extends StatefulWidget {
     this.videoControllerBuilder,
     this.videoSurfaceBuilder,
     this.photoProviderBuilder,
+    this.ttsService,
     this.tickDuration = const Duration(seconds: 1),
   });
 
@@ -156,9 +164,17 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   bool _isExitingQuestion = false;
   int _suddenDeathBestRecord = 0;
   int? _suddenDeathBaseline;
+  bool _isPjmPipOpen = false;
+  int _selectedPjmClipIndex = 0;
 
   MediaPreloaderService get _effectivePreloader =>
       widget.preloader ?? MediaPreloaderService.instance;
+
+  QuestionTtsService get _ttsService =>
+      widget.ttsService ?? QuestionTtsService.instance;
+
+  AppLanguage get _currentAppLanguage => AppLanguage.values[
+      T.aktualnyJezyk.clamp(0, AppLanguage.values.length - 1)];
 
   bool get _isTrainingMode => widget.examMode == ExamSimulationMode.training;
 
@@ -248,6 +264,56 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       pointsPossible: points,
       pointsEarned: pointsEarned,
       correctAnswer: correctAnswer,
+    );
+  }
+
+  String? _selectedUserAnswerLabel() {
+    if (odpowiedz == 0) return null;
+    if (isYesNot) {
+      return odpowiedz == 2 ? 'Tak' : 'Nie';
+    }
+    return switch (odpowiedz) {
+      1 => 'A',
+      2 => 'B',
+      3 => 'C',
+      _ => null,
+    };
+  }
+
+  AiQuestionContext _buildTrainingAiContext({
+    required String questionText,
+    required String answer1,
+    required String answer2,
+    required String answer3,
+    required int points,
+  }) {
+    final model = _loadedQuestionModel;
+    final licenseCode =
+        UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
+    final userAns = _selectedUserAnswerLabel();
+    if (model != null) {
+      return AiQuestionContext.fromQuestionModel(
+        model,
+        languageCode: _currentAppLanguage.code,
+        userAnswer: userAns,
+        licenseCode: licenseCode,
+      );
+    }
+    return AiQuestionContext(
+      questionId: int.tryParse(dane[9].trim()),
+      questionText: questionText,
+      isYesNo: isYesNot,
+      answerOptions: isYesNot
+          ? <String>[T.t('Tak'), T.t('Nie')]
+          : <String>[answer1, answer2, answer3],
+      correctAnswer: dane[1],
+      userAnswer: userAns,
+      points: points.clamp(1, 3),
+      thematicCategory: 'Egzamin państwowy WORD',
+      explanationPl: dane[8].trim(),
+      languageCode: _currentAppLanguage.code,
+      licenseCode: licenseCode,
+      questionTextPl: dane[0].trim().isNotEmpty ? dane[0].trim() : questionText,
     );
   }
 
@@ -584,11 +650,13 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       examMode: widget.examMode,
       prefs: prefs,
     );
+    await GamificationService.instance.recordExamCompleted(prefs: prefs);
 
     if (mounted && container != null) {
       try {
         container.read(progressRevisionProvider.notifier).bump();
         container.read(examHistoryRevisionProvider.notifier).bump();
+        container.read(gamificationRevisionProvider.notifier).bump();
       } catch (_) {}
     }
   }
@@ -601,6 +669,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       score: score,
       maxPoints: maxPoints,
     );
+    await GamificationService.instance.recordExamCompleted(prefs: prefs);
     _bumpProgressProviders();
   }
 
@@ -615,6 +684,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       streak: streak,
       initialBestBaseline: initialBaseline,
     );
+    await GamificationService.instance.recordExamCompleted(prefs: prefs);
     _bumpProgressProviders();
     return saved;
   }
@@ -625,6 +695,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       final container = ProviderScope.containerOf(context, listen: false);
       container.read(progressRevisionProvider.notifier).bump();
       container.read(examHistoryRevisionProvider.notifier).bump();
+      container.read(gamificationRevisionProvider.notifier).bump();
     } catch (_) {}
   }
 
@@ -651,6 +722,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     _timer?.cancel();
     _timer = null;
     _pulseController.stop();
+    _ttsService.stop();
 
     if (!_isExitingQuestion && mounted) {
       setState(() {
@@ -836,6 +908,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               videoControllerBuilder: widget.videoControllerBuilder,
               videoSurfaceBuilder: widget.videoSurfaceBuilder,
               photoProviderBuilder: widget.photoProviderBuilder,
+              ttsService: widget.ttsService,
               tickDuration: widget.tickDuration,
             ),
           ),
@@ -848,6 +921,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   void dispose() {
     _timer?.cancel();
     _pulseController.dispose();
+    _ttsService.stop();
     super.dispose();
   }
 
@@ -1015,11 +1089,13 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           ),
         ],
       ),
-      body: Center(
-        child: SizedBox(
-          width: uiWidth,
-          child: Column(
-            children: [
+      body: Stack(
+        children: [
+          Center(
+            child: SizedBox(
+              width: uiWidth,
+              child: Column(
+                children: [
               _ExamStatusPanel(
                 partLabel: statusPartLabel,
                 pointsValue: pkt,
@@ -1163,6 +1239,57 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                             ],
                           ),
                         ),
+                      const SizedBox(height: 10),
+                      Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: uiWidth * 0.04),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _ttsService.isSpeakingListenable,
+                          builder: (context, isSpeaking, _) {
+                            final bool hasPjm =
+                                _loadedQuestionModel?.hasPjmVideo ?? false;
+                            return QuestionAccessibilityBar(
+                              isSpeaking: isSpeaking,
+                              hasPjm: hasPjm,
+                              isPjmOpen: _isPjmPipOpen,
+                              onToggleTts: () {
+                                final bool canRevealExplanation =
+                                    _isTrainingMode &&
+                                        _hasConfirmedTrainingAnswer;
+                                _ttsService.toggleSpeakRaw(
+                                  utteranceKey:
+                                      'exam_${widget.indexTestu}_${widget.akutlanyIndexPyt}_${canRevealExplanation ? 'exp' : 'q'}',
+                                  questionText: pytanie,
+                                  isYesNo: isYesNot,
+                                  answers: isYesNot
+                                      ? const <String>[]
+                                      : <String>[
+                                          odpowiedz1,
+                                          odpowiedz2,
+                                          odpowiedz3,
+                                        ],
+                                  language: _currentAppLanguage,
+                                  includeExplanation: canRevealExplanation,
+                                  correctAnswer:
+                                      canRevealExplanation ? dane[1] : null,
+                                  explanationPl: canRevealExplanation
+                                      ? (_loadedQuestionModel?.explanationPl ??
+                                          dane[8])
+                                      : null,
+                                );
+                              },
+                              onTogglePjm: hasPjm
+                                  ? () {
+                                      setState(() {
+                                        _selectedPjmClipIndex = 0;
+                                        _isPjmPipOpen = !_isPjmPipOpen;
+                                      });
+                                    }
+                                  : null,
+                            );
+                          },
+                        ),
+                      ),
                       Container(
                         margin: EdgeInsets.all(uiWidth * 0.05),
                         child: Text(
@@ -1215,7 +1342,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                 },
                               ),
                       ),
-                      if (evaluation != null)
+                      if (evaluation != null) ...[
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             uiWidth * 0.04,
@@ -1232,6 +1359,38 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                             explanation: dane[8].trim(),
                           ),
                         ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            uiWidth * 0.04,
+                            10,
+                            uiWidth * 0.04,
+                            0,
+                          ),
+                          child: AskAiInstructorButton(
+                            key: const Key('exam_training_ask_ai_button'),
+                            onPressed: () async {
+                              _ttsService.stop();
+                              final bool allowed =
+                                  await SubscriptionPaywallTriggers
+                                      .guardFeatureTrial(
+                                context,
+                                ProTrialFeature.aiInstructor,
+                              );
+                              if (!allowed || !context.mounted) return;
+                              showAiInstructorSheet(
+                                context,
+                                questionContext: _buildTrainingAiContext(
+                                  questionText: pytanie,
+                                  answer1: odpowiedz1,
+                                  answer2: odpowiedz2,
+                                  answer3: odpowiedz3,
+                                  points: pkt,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       Padding(
                         padding:
@@ -1311,6 +1470,21 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             ],
           ),
         ),
+      ),
+          if (_isPjmPipOpen && (_loadedQuestionModel?.hasPjmVideo ?? false))
+            Positioned.fill(
+              child: PjmPipOverlay(
+                clips: _loadedQuestionModel!.availablePjmClips,
+                selectedIndex: _selectedPjmClipIndex,
+                onSelectClip: (clipIdx) =>
+                    setState(() => _selectedPjmClipIndex = clipIdx),
+                onClose: () => setState(() => _isPjmPipOpen = false),
+                preloader: _effectivePreloader,
+                videoControllerBuilder: widget.videoControllerBuilder,
+                videoSurfaceBuilder: widget.videoSurfaceBuilder,
+              ),
+            ),
+        ],
       ),
     );
   }

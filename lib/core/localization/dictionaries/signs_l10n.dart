@@ -19,6 +19,12 @@ const Map<String, List<String>> signsL10n = <String, List<String>>{
     'Gib einen Schildcode (z. B. B-36, A-7, D-1) oder geläufigen Begriff ein.',
     'Спробуйте ввести код знаку (напр. B-36, A-7, D-1) або його назву.',
   ],
+  'Brak znaków lub problem z połączeniem.': [
+    'Brak znaków lub problem z połączeniem.',
+    'No signs found or connection issue.',
+    'Keine Zeichen gefunden oder Verbindungsproblem.',
+    'Знаків не знайдено або проблема зі з’єднанням.',
+  ],
   'Znaleziono {count} znaków we wszystkich kategoriach': [
     'Znaleziono {count} znaków we wszystkich kategoriach',
     'Found {count} signs across all categories',

@@ -280,6 +280,26 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool hasScope =
+        context.findAncestorWidgetOfExactType<ProviderScope>() != null ||
+            context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+                null;
+    if (hasScope) {
+      return Consumer(
+        builder: (context, ref, _) {
+          final settings = ref.watch(appSettingsProvider);
+          T.syncFromLanguage(settings.language);
+          _languageIndex = settings.language.legacyIndex;
+          _licenseCode = settings.licenseCategory.code;
+          return _buildScaffold(context);
+        },
+      );
+    }
+    _syncSettingsFromContext();
+    return _buildScaffold(context);
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final colors = context.appColors;
     final double rawWidth = MediaQuery.of(context).size.width;
     final double rawHeight = MediaQuery.of(context).size.height;
@@ -349,8 +369,9 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                   },
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText:
-                        'Szukaj znaku po kodzie (np. B-36, A-7, D-1) lub nazwie...',
+                    hintText: T.t(
+                      'Szukaj znaku po kodzie (np. B-36, A-7, D-1) lub nazwie...',
+                    ),
                     hintStyle: AppTypography.bodyMedium.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -439,7 +460,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Brak znaków dla zapytania „${_searchQuery.trim()}”.',
+                T.tf(
+                  'Brak znaków dla zapytania „{query}”.',
+                  {'query': _searchQuery.trim()},
+                ),
                 textAlign: TextAlign.center,
                 style: AppTypography.titleSmall.copyWith(
                   color: colors.textPrimary,
@@ -448,7 +472,9 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Spróbuj wpisać kod znaku (np. B-36, A-7, D-1) lub nazwę potoczną.',
+                T.t(
+                  'Spróbuj wpisać kod znaku (np. B-36, A-7, D-1) lub nazwę potoczną.',
+                ),
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textSecondary,
@@ -487,7 +513,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
             8,
           ),
           child: Text(
-            'Znaleziono ${results.length} znaków we wszystkich kategoriach',
+            T.tf(
+              'Znaleziono {count} znaków we wszystkich kategoriach',
+              {'count': results.length},
+            ),
             style: AppTypography.labelMedium.copyWith(
               color: colors.textSecondary,
               fontWeight: FontWeight.w600,
@@ -649,9 +678,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               icon: Icons.alt_route_rounded,
               iconColor: colors.warning,
               iconBg: colors.warningSurface,
-              title: 'Wykłady o Skrzyżowaniach i Pierwszeństwie',
-              subtitle:
-                  '8 interaktywnych schematów • Hierarchia, tramwaj i ronda',
+              title: T.t('Wykłady o Skrzyżowaniach i Pierwszeństwie'),
+              subtitle: T.t(
+                '8 interaktywnych schematów • Hierarchia, tramwaj i ronda',
+              ),
               badgeLabel: _completedIntersectionsCount > 0
                   ? '$_completedIntersectionsCount/8'
                   : null,
@@ -671,9 +701,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               icon: Icons.calculate_outlined,
               iconColor: colors.secondary,
               iconBg: colors.secondary.withValues(alpha: 0.14),
-              title: 'Ściąga WORD: Liczby i Przepisy',
-              subtitle:
-                  'Limity prędkości, kalkulator odstępu, 3-2-1 i Taryfikator 2026',
+              title: T.t('Ściąga WORD: Liczby i Przepisy'),
+              subtitle: T.t(
+                'Limity prędkości, kalkulator odstępu, 3-2-1 i Taryfikator 2026',
+              ),
               onTap: _openCheatsheet,
             ),
           ),
@@ -690,9 +721,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               icon: Icons.directions_car_filled_rounded,
               iconColor: colors.success,
               iconBg: colors.successSurface,
-              title: 'Egzamin Praktyczny WORD',
-              subtitle:
-                  'Komora silnika (5 aut), losowanie na placu, łuk i górka',
+              title: T.t('Egzamin Praktyczny WORD'),
+              subtitle: T.t(
+                'Komora silnika (5 aut), losowanie na placu, łuk i górka',
+              ),
               onTap: _openPracticalExam,
             ),
           ),
@@ -713,9 +745,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                 padding: const EdgeInsets.all(5),
                 child: Image.asset('assets/kontrolki.png', fit: BoxFit.contain),
               ),
-              title: 'Kontrolki na Desce Rozdzielczej',
-              subtitle:
-                  'Czerwone, żółte i zielone/niebieskie • Co robić w trasie',
+              title: T.t('Kontrolki na Desce Rozdzielczej'),
+              subtitle: T.t(
+                'Czerwone, żółte i zielone/niebieskie • Co robić w trasie',
+              ),
               onTap: _openDashboardLights,
             ),
           ),
@@ -732,9 +765,10 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               icon: Icons.edit_calendar_rounded,
               iconColor: colors.primary,
               iconBg: colors.primary.withValues(alpha: 0.12),
-              title: 'Dziennik Moich Jazd',
-              subtitle:
-                  'Licznik godzin kursu, jazdy doszkalające, manewry i notatki',
+              title: T.t('Dziennik Moich Jazd'),
+              subtitle: T.t(
+                'Licznik godzin kursu, jazdy doszkalające, manewry i notatki',
+              ),
               badgeLabel: _lessonsSummary != null
                   ? '${formatDrivingHours(_lessonsSummary!.totalHours)}/${formatDrivingHours(_lessonsSummary!.targetHours)} h'
                   : '0/30 h',
@@ -820,12 +854,12 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -834,29 +868,33 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                   borderRadius: BorderRadius.circular(5.0),
                   child: Image.asset(
                     meta.assetImagePath,
-                    width: uiWidth * 0.135,
-                    height: uiWidth * 0.135,
+                    width: uiWidth * 0.12,
+                    height: uiWidth * 0.12,
                     fit: BoxFit.contain,
                   ),
                 ),
               ),
-              SizedBox(height: rawHeight * 0.008),
-              Text(
-                T.t(meta.gridLabelKey),
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  color: meta.accentColor,
-                  fontSize: uiWidth * 0.04,
-                  fontWeight: FontWeight.w700,
-                  height: 1.15,
+              SizedBox(height: rawHeight * 0.006),
+              Flexible(
+                child: Text(
+                  T.t(meta.gridLabelKey),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: meta.accentColor,
+                    fontSize: uiWidth * 0.038,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                  ),
                 ),
               ),
               if (count > 0) ...[
                 const SizedBox(height: 3),
                 Text(
-                  '$count znaków',
+                  T.tf('{count} znaków', {'count': count}),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     color: colors.textSecondary,
@@ -935,9 +973,9 @@ class _QuizEntryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Quiz ze znaków drogowych',
-                        style: TextStyle(
+                      Text(
+                        T.t('Quiz ze znaków drogowych'),
+                        style: const TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -946,7 +984,9 @@ class _QuizEntryCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Szybki test rozpoznawania znaków na czas • 10 pytań',
+                        T.t(
+                          'Szybki test rozpoznawania znaków na czas • 10 pytań',
+                        ),
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12.5,

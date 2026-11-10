@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
@@ -312,6 +313,11 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_bestScoreKey, _bestScore);
       await prefs.setInt(_bestStreakKey, _bestStreak);
+      if (mounted) {
+        ProviderScope.containerOf(context, listen: false)
+            .read(gamificationRevisionProvider.notifier)
+            .bump();
+      }
     } catch (_) {}
 
     if (!mounted) return;
@@ -390,7 +396,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
           ),
         ),
         title: Text(
-          'Quiz ze znaków drogowych',
+          T.t('Quiz ze znaków drogowych'),
           style: AppTypography.titleMedium.copyWith(
             color: colors.textPrimary,
             fontWeight: FontWeight.w700,
@@ -421,7 +427,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Rekord: $_bestScore',
+                        T.tf('Rekord: {best}', {'best': _bestScore}),
                         style: AppTypography.labelSmall.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
@@ -491,21 +497,24 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
               Row(
                 children: [
                   _QuizStatusChip(
-                    label: 'Pytanie ${_currentIndex + 1} / ${_questions.length}',
+                    label: T.tf('Pytanie {current} / {total}', {
+                      'current': _currentIndex + 1,
+                      'total': _questions.length,
+                    }),
                     fg: colors.textPrimary,
                     bg: colors.surfaceElevated,
                     borderColor: colors.border,
                   ),
                   const SizedBox(width: 8),
                   _QuizStatusChip(
-                    label: 'Wynik: $_correctCount',
+                    label: T.tf('Wynik: {count}', {'count': _correctCount}),
                     fg: colors.success,
                     bg: colors.successSurface,
                   ),
                   if (_currentStreak >= 2) ...[
                     const SizedBox(width: 8),
                     _QuizStatusChip(
-                      label: 'Seria $_currentStreak',
+                      label: T.tf('Seria {streak}', {'streak': _currentStreak}),
                       fg: colors.proGold,
                       bg: colors.warningSurface,
                     ),
@@ -571,7 +580,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Co oznacza ten znak drogowy?',
+                        T.t('Co oznacza ten znak drogowy?'),
                         textAlign: TextAlign.center,
                         style: AppTypography.titleMedium.copyWith(
                           color: colors.textPrimary,
@@ -624,8 +633,8 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                       ),
                       label: Text(
                         _currentIndex + 1 < _questions.length
-                            ? 'Następny znak →'
-                            : 'Zobacz wynik',
+                            ? T.t('Następny znak →')
+                            : T.t('Zobacz wynik'),
                         style: AppTypography.titleSmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -687,8 +696,8 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                 const SizedBox(height: 12),
                 Text(
                   isHigh
-                      ? 'Świetny refleks i znajomość znaków!'
-                      : 'Dobra rozgrzewka — sprawdź pułapki!',
+                      ? T.t('Świetny refleks i znajomość znaków!')
+                      : T.t('Dobra rozgrzewka — sprawdź pułapki!'),
                   textAlign: TextAlign.center,
                   style: AppTypography.headlineSmall.copyWith(
                     color: colors.textPrimary,
@@ -707,7 +716,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'Nowy rekord osobisty!',
+                      T.t('Nowy rekord osobisty!'),
                       style: AppTypography.labelMedium.copyWith(
                         color: colors.warning,
                         fontWeight: FontWeight.w700,
@@ -720,7 +729,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                   children: [
                     Expanded(
                       child: _QuizStatTile(
-                        label: 'Wynik',
+                        label: T.t('Wynik'),
                         value: '$_correctCount / $total',
                         accent: isHigh ? colors.success : colors.primary,
                       ),
@@ -728,7 +737,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _QuizStatTile(
-                        label: 'Skuteczność',
+                        label: T.t('Skuteczność'),
                         value: '$accuracyPct%',
                         accent: isHigh ? colors.success : colors.primary,
                       ),
@@ -740,15 +749,18 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                   children: [
                     Expanded(
                       child: _QuizStatTile(
-                        label: 'Czas łączny',
-                        value: '$_totalElapsedSeconds s ($avgSec s/zn.)',
+                        label: T.t('Czas łączny'),
+                        value: T.tf('{sec} s ({avg} s/zn.)', {
+                          'sec': _totalElapsedSeconds,
+                          'avg': avgSec,
+                        }),
                         accent: colors.secondary,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: _QuizStatTile(
-                        label: 'Najdłuższa seria',
+                        label: T.t('Najdłuższa seria'),
                         value: '$_maxStreak',
                         accent: colors.proGold,
                       ),
@@ -760,7 +772,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Zagraj w kategorii:',
+            T.t('Zagraj w kategorii:'),
             style: AppTypography.labelLarge.copyWith(
               color: colors.textSecondary,
               fontWeight: FontWeight.w700,
@@ -772,7 +784,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('Wszystkie znaki'),
+                label: Text(T.t('Wszystkie znaki')),
                 selected: _activeCategoryFilter == null,
                 onSelected: (_) {
                   if (RoadSignRepository.instance.isInitialized) {
@@ -806,12 +818,12 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
                 }
               },
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Zagraj ponownie'),
+              label: Text(T.t('Zagraj ponownie')),
             ),
           ),
           const SizedBox(height: 22),
           Text(
-            'Podsumowanie znaków (kliknij, aby przeanalizować):',
+            T.t('Podsumowanie znaków (kliknij, aby przeanalizować):'),
             style: AppTypography.titleSmall.copyWith(
               color: colors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -995,10 +1007,10 @@ class _QuizFeedbackBanner extends StatelessWidget {
     final Color accent = isCorrect ? colors.success : colors.error;
     final Color surface = isCorrect ? colors.successSurface : colors.errorSurface;
     final String heading = isCorrect
-        ? 'Dobrze! Znak ${target.code}'
+        ? T.tf('Dobrze! Znak {code}', {'code': target.code})
         : (timedOut
-            ? 'Czas minął — to znak ${target.code}'
-            : 'Błędna odpowiedź — to znak ${target.code}');
+            ? T.tf('Czas minął — to znak {code}', {'code': target.code})
+            : T.tf('Błędna odpowiedź — to znak {code}', {'code': target.code}));
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1045,7 +1057,7 @@ class _QuizFeedbackBanner extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onInspectDetail,
               icon: const Icon(Icons.menu_book_rounded, size: 17),
-              label: const Text('Szczegóły i powiązane pytania'),
+              label: Text(T.t('Szczegóły i powiązane pytania')),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 foregroundColor: accent,

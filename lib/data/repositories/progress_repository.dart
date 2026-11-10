@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Provider udostępniający singleton [ProgressRepository].
@@ -311,6 +313,16 @@ class ProgressRepository {
     );
 
     await _persistLicenseProgress(code);
+
+    final int? points = QuestionRepository.instance.isInitialized
+        ? QuestionRepository.instance.getQuestionById(questionId)?.points
+        : null;
+    await GamificationService.instance.recordQuestionAnswered(
+      isCorrect: isCorrect,
+      points: points,
+      timestamp: timestamp,
+      prefs: _prefs,
+    );
   }
 
   /// Ustawia status ulubionego pytania oraz synchronizuje wstecznie
@@ -609,6 +621,38 @@ class ProgressRepository {
     await prefs.setInt(indexKey, 0);
     if (changedProgressMap) {
       await _persistLicenseProgress(code);
+    }
+  }
+
+  /// Trwale usuwa wszystkie postępy nauki, ulubione pytania, pozycje działów
+  /// oraz zapisane wyniki testów z pamięci RAM i `SharedPreferences`.
+  Future<void> clearAllProgress({SharedPreferences? prefs}) async {
+    for (final code in UserProgressModel.supportedLicenses) {
+      _progressByLicense[code] = <int, QuestionProgress>{};
+    }
+    _lastIndices.clear();
+    _lastThematicByLicense.clear();
+
+    final targetPrefs =
+        prefs ?? _prefs ?? await SharedPreferences.getInstance();
+    _prefs = targetPrefs;
+
+    for (final code in UserProgressModel.supportedLicenses) {
+      await targetPrefs.remove(_licenseStorageKey(code));
+    }
+    await targetPrefs.remove(_legacySavedIndicesKey);
+    await targetPrefs.remove(_legacyFavoriteHintsKey);
+    await targetPrefs.remove(_legacyTaskListKey);
+    await targetPrefs.remove(_migrationDoneKey);
+
+    final keysToRemove = targetPrefs.getKeys().where((k) =>
+        k.startsWith('last_index_cat_') ||
+        k.startsWith('progress_category_') ||
+        k.startsWith('last_thematic_cat_lic_') ||
+        k.startsWith('test_result_kat_') ||
+        k.startsWith('sudden_death_best_streak_kat_')).toList(growable: false);
+    for (final key in keysToRemove) {
+      await targetPrefs.remove(key);
     }
   }
 

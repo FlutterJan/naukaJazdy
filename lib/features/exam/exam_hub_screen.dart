@@ -13,6 +13,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/listyTestow.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/testQuestion.dart';
@@ -197,6 +198,12 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
   Future<void> _startRandomWordExam(LicenseCategory category) async {
     if (_isStartingExam) return;
     HapticService.lightImpact();
+    final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
+      context,
+      ref: ref,
+    );
+    if (!allowed || !mounted) return;
+
     setState(() {
       _isStartingExam = true;
       _startingFormat = ExamFormat.fullWord;
@@ -404,6 +411,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
       _loadAllSavedScores();
     });
 
+    final subscription = ref.watch(subscriptionProvider);
     final colors = context.appColors;
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isTablet = screenWidth > 600;
@@ -501,6 +509,8 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                     lastResult: _lastRandomResult,
                     isGenerating: _isStartingExam &&
                         _startingFormat == ExamFormat.fullWord,
+                    isProUser: subscription.isProUser,
+                    remainingFreeExamsToday: subscription.remainingFreeExamsToday,
                     onStartTap: () =>
                         _startRandomWordExam(settings.licenseCategory),
                   ),
@@ -702,12 +712,16 @@ class _WordRandomExamHeroCard extends StatelessWidget {
   final String licenseCode;
   final _ExamScoreRecord? lastResult;
   final bool isGenerating;
+  final bool isProUser;
+  final int remainingFreeExamsToday;
   final VoidCallback onStartTap;
 
   const _WordRandomExamHeroCard({
     required this.licenseCode,
     required this.lastResult,
     required this.isGenerating,
+    this.isProUser = true,
+    this.remainingFreeExamsToday = 1,
     required this.onStartTap,
   });
 
@@ -786,6 +800,27 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (!isProUser)
+                  Container(
+                    key: const Key('exam_free_daily_badge'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.proPurple.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      T.tf('Darmowy egzamin dzisiaj: {left}/1', <String, Object?>{
+                        'left': remainingFreeExamsToday.clamp(0, 1),
+                      }),
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.proPurple,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

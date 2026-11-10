@@ -171,7 +171,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
             child: TextButton.icon(
               onPressed: _openCategoryQuiz,
               icon: const Icon(Icons.quiz_outlined, size: 18),
-              label: const Text('Quiz'),
+              label: Text(T.t('Quiz')),
             ),
           ),
         ],
@@ -236,7 +236,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                         setState(() => _searchQuery = value);
                       },
                       decoration: InputDecoration(
-                        hintText: 'Szukaj po kodzie (np. A-7) lub nazwie...',
+                        hintText: T.t('Szukaj po kodzie (np. A-7) lub nazwie...'),
                         hintStyle: AppTypography.bodyMedium.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -284,7 +284,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                     child: filteredSigns.isEmpty
                         ? Center(
                             child: Text(
-                              'Brak znaków pasujących do wyszukiwania.',
+                              T.t('Brak znaków pasujących do wyszukiwania.'),
                               style: AppTypography.bodyMedium.copyWith(
                                 color: colors.textSecondary,
                               ),
