@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -5,6 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
@@ -234,7 +236,6 @@ class GamificationService {
 
   bool get isInitialized => _isInitialized;
 
-  @visibleForTesting
   void resetCache() {
     _loadedPrefs = null;
     _lastRawJson = null;
@@ -352,6 +353,11 @@ class GamificationService {
     }
 
     await _persist();
+    unawaited(
+      NotificationService.instance.syncIfInitialized(
+        prefs: prefs ?? _loadedPrefs,
+      ),
+    );
   }
 
   Future<void> recordExamCompleted({
@@ -368,6 +374,11 @@ class GamificationService {
     );
 
     await _persist();
+    unawaited(
+      NotificationService.instance.syncIfInitialized(
+        prefs: prefs ?? _loadedPrefs,
+      ),
+    );
   }
 
   Future<void> _persist() async {

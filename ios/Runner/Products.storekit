@@ -1,0 +1,132 @@
+{
+  "identifier" : "8D7B2E1A-4A5B-4C9D-8E2F-1A2B3C4D5E6F",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : false,
+      "internalID" : "6740010003",
+      "localizations" : [
+        {
+          "description" : "Jednorazowa płatność odblokowująca pełny dostęp do wszystkich działów, egzaminów WORD i AI Instruktora.",
+          "displayName" : "Prawko PRO – Dostęp Bezterminowy",
+          "locale" : "pl_PL"
+        },
+        {
+          "description" : "One-time payment unlocking full access to all topics, WORD exams, and AI Instructor.",
+          "displayName" : "Prawko PRO – Lifetime Access",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "prawko_pro_lifetime",
+      "referenceName" : "Prawko PRO Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "pl_PL",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "POL",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21490001",
+      "localizations" : [
+        {
+          "description" : "Pełny dostęp do bazy WORD 2026, AI Instruktora 24/7, algorytmu SM-2 oraz trybu Offline.",
+          "displayName" : "Prawko PRO 2026",
+          "locale" : "pl_PL"
+        },
+        {
+          "description" : "Full access to 2026 WORD database, 24/7 AI Instructor, SM-2 algorithm and Offline Mode.",
+          "displayName" : "Prawko PRO 2026",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "Prawko PRO 2026",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "19.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740010002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Subskrypcja kwartalna odnawiana co 3 miesiące – dostęp do wszystkich funkcji PRO.",
+              "displayName" : "Prawko PRO Kwartalny",
+              "locale" : "pl_PL"
+            },
+            {
+              "description" : "Quarterly subscription renewed every 3 months with full PRO access.",
+              "displayName" : "Prawko PRO Quarterly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "prawko_pro_quarterly",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Prawko PRO Quarterly",
+          "subscriptionGroupID" : "21490001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "7.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6740010001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Subskrypcja miesięczna odnawiana co miesiąc – anuluj w dowolnym momencie.",
+              "displayName" : "Prawko PRO Miesięczny",
+              "locale" : "pl_PL"
+            },
+            {
+              "description" : "Monthly auto-renewing subscription – cancel anytime in the App Store.",
+              "displayName" : "Prawko PRO Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "prawko_pro_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Prawko PRO Monthly",
+          "subscriptionGroupID" : "21490001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

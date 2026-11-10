@@ -68,6 +68,11 @@ class MediaPreloaderService {
             videoBufferPrefetcher ?? _defaultVideoBufferPrefetcher,
         _offlineMediaManager = offlineMediaManager;
 
+  /// Domyślna fabryka kontrolera wideo używana przez serwis w trybie produkcyjnym.
+  @visibleForTesting
+  static PreloaderVideoControllerFactory get defaultVideoControllerFactory =>
+      _defaultVideoControllerFactory;
+
   final PreloaderVideoControllerFactory _videoControllerFactory;
   final PreloaderImagePrecacher _imagePrecacher;
   final PreloaderVideoBufferPrefetcher _videoBufferPrefetcher;
@@ -99,7 +104,10 @@ class MediaPreloaderService {
   int get totalDisposedCount => _totalDisposedCount;
 
   static VideoPlayerController _defaultVideoControllerFactory(Uri videoUri) =>
-      VideoPlayerController.networkUrl(videoUri);
+      VideoPlayerController.networkUrl(
+        videoUri,
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
 
   static Future<void> _defaultImagePrecacher(
     String imageUrl,

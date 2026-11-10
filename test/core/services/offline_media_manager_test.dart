@@ -747,9 +747,11 @@ void main() {
       await tester.pump();
       await tester.runAsync(() async {
         for (int i = 0;
-            i < 30 &&
-                manager.state.packFor(LicenseCategory.b).status !=
-                    OfflinePackStatus.paused;
+            i < 60 &&
+                (manager.state.packFor(LicenseCategory.b).status !=
+                        OfflinePackStatus.paused ||
+                    manager.state.packFor(LicenseCategory.a).status !=
+                        OfflinePackStatus.completed);
             i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }

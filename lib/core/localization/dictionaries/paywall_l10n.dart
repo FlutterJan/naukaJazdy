@@ -396,4 +396,54 @@ const Map<String, List<String>> paywallL10n = <String, List<String>>{
     'Kostenlose Limits zurückgesetzt und Free-Status aktiviert.',
     'Безкоштовні ліміти скинуто, активовано тариф Free.',
   ],
+  'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.':
+      <String>[
+    'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.',
+    'No active subscription or previous purchases found on this account.',
+    'Kein aktives Abonnement oder frühere Käufe für dieses Konto gefunden.',
+    'На цьому акаунті не знайдено активної підписки або попередніх покупок.',
+  ],
+  'Zakup oczekuje na zatwierdzenie w App Store (np. zgoda rodzica).': <String>[
+    'Zakup oczekuje na zatwierdzenie w App Store (np. zgoda rodzica).',
+    'Purchase is pending approval in the App Store (e.g. Ask to Buy).',
+    'Der Kauf wartet auf eine Genehmigung im App Store (z. B. Familienfreigabe).',
+    'Покупка очікує підтвердження в App Store (наприклад, дозвіл батьків).',
+  ],
+  'Zakup został anulowany.': <String>[
+    'Zakup został anulowany.',
+    'Purchase was canceled.',
+    'Der Kauf wurde abgebrochen.',
+    'Покупку скасовано.',
+  ],
+  'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.': <String>[
+    'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.',
+    'Could not complete the App Store purchase. Please try again.',
+    'Der App Store-Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+    'Не вдалося завершити покупку в App Store. Спробуйте ще раз.',
+  ],
+  'Sklep App Store / Google Play jest obecnie niedostępny na tym urządzeniu.':
+      <String>[
+    'Sklep App Store / Google Play jest obecnie niedostępny na tym urządzeniu.',
+    'App Store / Google Play is currently unavailable on this device.',
+    'App Store / Google Play ist auf diesem Gerät derzeit nicht verfügbar.',
+    'App Store / Google Play зараз недоступний на цьому пристрої.',
+  ],
+  'Produkt nie został jeszcze skonfigurowany w sklepie App Store.': <String>[
+    'Produkt nie został jeszcze skonfigurowany w sklepie App Store.',
+    'Product is not yet configured in App Store.',
+    'Das Produkt ist im App Store noch nicht konfiguriert.',
+    'Продукт ще не налаштовано в App Store.',
+  ],
+  'Nie udało się zweryfikować produktu zakupu w App Store.': <String>[
+    'Nie udało się zweryfikować produktu zakupu w App Store.',
+    'Could not verify the purchased product in App Store.',
+    'Das gekaufte Produkt konnte im App Store nicht verifiziert werden.',
+    'Не вдалося перевірити придбаний продукт в App Store.',
+  ],
+  'Zakup nie został rozpoczęty w sklepie App Store.': <String>[
+    'Zakup nie został rozpoczęty w sklepie App Store.',
+    'The purchase could not be initiated in App Store.',
+    'Der Kauf konnte im App Store nicht gestartet werden.',
+    'Не вдалося ініціювати покупку в App Store.',
+  ],
 };

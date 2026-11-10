@@ -10,7 +10,7 @@ import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
-import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
+import 'package:nauka_jazdy/lista_znakow.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:nauka_jazdy/znakiDrogowe.dart';
 import 'package:shared_preferences/shared_preferences.dart';

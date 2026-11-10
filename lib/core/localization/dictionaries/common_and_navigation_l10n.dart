@@ -130,6 +130,24 @@ const Map<String, List<String>> commonAndNavigationL10n = <String, List<String>>
   'Powtórz': ['Powtórz', 'Repeat', 'Wiederholen', 'Повторити'],
   'Włącz dźwięk': ['Włącz dźwięk', 'Unmute', 'Ton ein', 'Увімкнути звук'],
   'Wycisz': ['Wycisz', 'Mute', 'Stummschalten', 'Вимкнути звук'],
+  'Prędkość odtwarzania': [
+    'Prędkość odtwarzania',
+    'Playback speed',
+    'Wiedergabegeschwindigkeit',
+    'Швидкість відтворення',
+  ],
+  'Zapętl wideo': [
+    'Zapętl wideo',
+    'Loop video',
+    'Video wiederholen',
+    'Зациклити відео',
+  ],
+  'Wyłącz zapętlenie': [
+    'Wyłącz zapętlenie',
+    'Disable loop',
+    'Endlosschleife aus',
+    'Вимкнути повтор',
+  ],
   'Nie udało się wczytać zdjęcia.': [
     'Nie udało się wczytać zdjęcia.',
     'Failed to load photo.',

@@ -443,6 +443,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
         automaticallyImplyLeading: false,
         leading: canPop
             ? IconButton(
+                tooltip: T.t('Wstecz'),
                 icon: const Icon(Icons.arrow_back_ios),
                 onPressed: () {
                   if (router?.canPop() ?? false) {
@@ -518,6 +519,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                               prefixIcon: const Icon(CupertinoIcons.search),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
+                                      tooltip: T.t('Wyczyść wyszukiwanie'),
                                       icon: const Icon(
                                         CupertinoIcons.clear_circled_solid,
                                       ),

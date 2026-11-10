@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -377,6 +378,7 @@ class _QuestionSearchScreenState extends ConsumerState<QuestionSearchScreen> {
             suffixIcon: _criteria.query.isNotEmpty
                 ? IconButton(
                     key: const Key('question_search_clear_button'),
+                    tooltip: T.t('Wyczyść wyszukiwanie'),
                     onPressed: () {
                       _queryController.clear();
                       setState(() {
@@ -443,6 +445,7 @@ class QuestionSearchDelegate extends SearchDelegate<QuestionModel?> {
     return <Widget>[
       if (query.isNotEmpty)
         IconButton(
+          tooltip: T.t('Wyczyść wyszukiwanie'),
           onPressed: () {
             query = '';
             showSuggestions(context);
@@ -1286,32 +1289,7 @@ class _SearchBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Center(
-      child: Material(
-        color: colors.surfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colors.border),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 5),
-              child: Icon(
-                Icons.arrow_back_ios,
-                size: 18,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppBackButton(onPressed: onPressed);
   }
 }
 

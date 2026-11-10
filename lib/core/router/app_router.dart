@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
+import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
@@ -28,12 +30,10 @@ import 'package:nauka_jazdy/features/profile/statistics_screen.dart';
 import 'package:nauka_jazdy/features/saved/review_center_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_signs_home_screen.dart';
+import 'package:nauka_jazdy/features/signs/road_signs_list_screen.dart';
 import 'package:nauka_jazdy/kategorie.dart';
-import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
-import 'package:nauka_jazdy/listyTestow.dart';
-import 'package:nauka_jazdy/testQuestion.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
-import 'package:nauka_jazdy/znakiDrogowe.dart';
 
 /// Klucz głównego nawigatora (dla tras pełnoekranowych ukrywających dolny pasek nawigacji).
 final GlobalKey<NavigatorState> rootNavigatorKey =
@@ -322,6 +322,8 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             totalCount: extra.totalCount,
                             wrongQuestionIds: extra.wrongQuestionIds,
                             xpEarned: extra.xpEarned,
+                            isFullCategoryCompleted:
+                                extra.isFullCategoryCompleted,
                           ),
                         );
                       }
@@ -809,13 +811,14 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
 }
 
 List<List<int>> _testTableForLicenseIndex(int categoryIndex) {
+  final tables = WordExamPresets();
   return switch (categoryIndex) {
-    0 => listy().tabelaA,
-    1 => listy().tabelaB,
-    2 => listy().tabelaC,
-    3 => listy().tabelaD,
-    4 => listy().tabelaT,
-    _ => listy().tabelaB,
+    0 => tables.tabelaA,
+    1 => tables.tabelaB,
+    2 => tables.tabelaC,
+    3 => tables.tabelaD,
+    4 => tables.tabelaT,
+    _ => tables.tabelaB,
   };
 }
 

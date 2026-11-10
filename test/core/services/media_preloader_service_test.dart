@@ -669,5 +669,16 @@ void main() {
         expect(preloader.preloadedControllerCount, 0);
       },
     );
+
+    test(
+      'default video controller factory enables mixWithOthers so background music keeps playing',
+      () async {
+        final controller = MediaPreloaderService.defaultVideoControllerFactory(
+          Uri.parse('https://example.com/clip.mp4'),
+        );
+        expect(controller.videoPlayerOptions?.mixWithOthers, isTrue);
+        await controller.dispose();
+      },
+    );
   });
 }

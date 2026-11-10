@@ -128,22 +128,30 @@ class DailyGoalAndStreakCard extends StatelessWidget {
           // 1. Dzienny Cel Ring (np. 35 / 50 pytań dzisiaj)
           Row(
             children: [
-              CircularPercentIndicator(
-                key: const Key('dashboard_daily_goal_ring'),
-                radius: 33,
-                lineWidth: 7,
-                percent: snapshot.dailyGoalRatio,
-                animation: true,
-                animationDuration: 500,
-                circularStrokeCap: CircularStrokeCap.round,
-                backgroundColor: colors.border,
-                progressColor: ringColor,
-                center: Icon(
-                  completed
-                      ? Icons.local_fire_department_rounded
-                      : CupertinoIcons.bolt_fill,
-                  size: 20,
-                  color: ringColor,
+              Semantics(
+                label: T.t('Dzienny cel'),
+                value: T.tf('{done} / {target} pytań dzisiaj', {
+                  'done': snapshot.todayQuestionsCount,
+                  'target': snapshot.dailyGoalTarget,
+                }),
+                excludeSemantics: true,
+                child: CircularPercentIndicator(
+                  key: const Key('dashboard_daily_goal_ring'),
+                  radius: 33,
+                  lineWidth: 7,
+                  percent: snapshot.dailyGoalRatio,
+                  animation: true,
+                  animationDuration: 500,
+                  circularStrokeCap: CircularStrokeCap.round,
+                  backgroundColor: colors.border,
+                  progressColor: ringColor,
+                  center: Icon(
+                    completed
+                        ? Icons.local_fire_department_rounded
+                        : CupertinoIcons.bolt_fill,
+                    size: 20,
+                    color: ringColor,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -151,44 +159,53 @@ class DailyGoalAndStreakCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          Text(
                             T.t('Dzienny cel'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: AppTypography.labelMedium.copyWith(
                               color: ringColor,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                        ),
-                        InkWell(
-                          key: const Key('dashboard_goal_picker_button'),
-                          onTap: () => _openGoalPickerSheet(context),
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceElevated,
+                          Semantics(
+                            button: true,
+                            label: T.t('Dzienny cel nauki'),
+                            value: T.t(currentGoal.label),
+                            excludeSemantics: true,
+                            child: InkWell(
+                              key: const Key('dashboard_goal_picker_button'),
+                              onTap: () => _openGoalPickerSheet(context),
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: colors.border),
-                            ),
-                            child: Text(
-                              T.t(currentGoal.label),
-                              style: AppTypography.labelSmall.copyWith(
-                                color: colors.textSecondary,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: colors.border),
+                                ),
+                                child: Text(
+                                  T.t(currentGoal.label),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: colors.textSecondary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -197,7 +214,7 @@ class DailyGoalAndStreakCard extends StatelessWidget {
                         'target': snapshot.dailyGoalTarget,
                       }),
                       key: const Key('dashboard_daily_goal_text'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleSmall.copyWith(
                         color: colors.textPrimary,
@@ -211,7 +228,7 @@ class DailyGoalAndStreakCard extends StatelessWidget {
                           : T.tf('Brakuje jeszcze {remaining} pyt.', {
                               'remaining': snapshot.remainingTodayQuestions,
                             }),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelSmall.copyWith(
                         color: completed ? colors.success : colors.textSecondary,
@@ -235,54 +252,82 @@ class DailyGoalAndStreakCard extends StatelessWidget {
           const SizedBox(height: 12),
 
           // 3. Pasek odznak osiągnięć (X / 12)
-          InkWell(
-            key: const Key('dashboard_achievements_banner'),
-            onTap: onOpenAchievements,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colors.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.emoji_events_rounded,
-                    size: 18,
-                    color: colors.warning,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${T.t('Odznaki osiągnięć')} • ${T.tf('Odblokowano {unlocked} / {total}', {
-                        'unlocked': snapshot.unlockedCount,
-                        'total': snapshot.achievements.length,
-                      })}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+          Semantics(
+            container: true,
+            button: true,
+            label:
+                '${T.t('Odznaki osiągnięć')}, ${T.tf('Odblokowano {unlocked} / {total}', {
+              'unlocked': snapshot.unlockedCount,
+              'total': snapshot.achievements.length,
+            })}',
+            excludeSemantics: true,
+            child: InkWell(
+              key: const Key('dashboard_achievements_banner'),
+              onTap: onOpenAchievements,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.emoji_events_rounded,
+                          size: 18,
+                          color: colors.warning,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${T.t('Odznaki osiągnięć')} • ${T.tf('Odblokowano {unlocked} / {total}', {
+                              'unlocked': snapshot.unlockedCount,
+                              'total': snapshot.achievements.length,
+                            })}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    T.t('Wszystkie (12)'),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            T.t('Wszystkie (12)'),
+                            softWrap: true,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          CupertinoIcons.chevron_forward,
+                          size: 13,
+                          color: colors.primary,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(
-                    CupertinoIcons.chevron_forward,
-                    size: 13,
-                    color: colors.primary,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -447,20 +492,22 @@ class _AnimatedWeekDayPill extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            T.t(day.shortLabelKey),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelSmall.copyWith(
-              color: day.isToday
-                  ? colors.primary
-                  : (day.isCompleted
-                      ? colors.textPrimary
-                      : colors.textSecondary),
-              fontSize: 11,
-              fontWeight: (day.isToday || day.isCompleted)
-                  ? FontWeight.w800
-                  : FontWeight.w600,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              T.t(day.shortLabelKey),
+              maxLines: 1,
+              style: AppTypography.labelSmall.copyWith(
+                color: day.isToday
+                    ? colors.primary
+                    : (day.isCompleted
+                        ? colors.textPrimary
+                        : colors.textSecondary),
+                fontSize: 11,
+                fontWeight: (day.isToday || day.isCompleted)
+                    ? FontWeight.w800
+                    : FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -566,7 +613,10 @@ class AchievementsShowcaseCard extends StatelessWidget {
 
     final content = LayoutBuilder(
       builder: (context, constraints) {
-        final int crossCount = constraints.maxWidth >= 500 ? 3 : 2;
+        final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final int crossCount = constraints.maxWidth >= 500
+            ? 3
+            : (constraints.maxWidth < 380 && textScale >= 1.45 ? 1 : 2);
         const double spacing = 10;
         final double tileWidth =
             (constraints.maxWidth - spacing * (crossCount - 1)) / crossCount;
@@ -574,22 +624,31 @@ class AchievementsShowcaseCard extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                Icon(
-                  Icons.emoji_events_rounded,
-                  size: 20,
-                  color: colors.warning,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    T.t('Odznaki osiągnięć'),
-                    style: AppTypography.titleMedium.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w800,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.emoji_events_rounded,
+                      size: 20,
+                      color: colors.warning,
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        T.t('Odznaki osiągnięć'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -681,6 +740,7 @@ class _AchievementBadgeTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
                     width: 34,
@@ -698,34 +758,41 @@ class _AchievementBadgeTile extends StatelessWidget {
                       color: unlocked ? Colors.white : colors.textSecondary,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   if (unlocked)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.successSurface,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        T.t('Zdobyto'),
-                        style: AppTypography.labelSmall.copyWith(
-                          color: colors.success,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.successSurface,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          T.t('Zdobyto'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.success,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     )
                   else
-                    Text(
-                      '${badge.currentValue}/${badge.targetValue}',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.textSecondary,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Flexible(
+                      child: Text(
+                        '${badge.currentValue}/${badge.targetValue}',
+                        textAlign: TextAlign.end,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                 ],
@@ -733,7 +800,7 @@ class _AchievementBadgeTile extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 T.t(badge.titleKey),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelMedium.copyWith(
                   color: colors.textPrimary,
@@ -820,6 +887,7 @@ Future<void> showAllAchievementsSheet(
                         ),
                       ),
                       IconButton(
+                        tooltip: T.t('Zamknij'),
                         onPressed: () => Navigator.of(sheetCtx).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),

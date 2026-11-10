@@ -29,6 +29,12 @@ dependencies:
   cached_network_image: ^4.0.6
   shimmer: ^4.0.0
   fl_chart: ^1.3.1
+  in_app_purchase: ^3.3.1
+  connectivity_plus: ^7.3.2
+  flutter_local_notifications: ^23.0.0
+  timezone: ^0.11.2
+  in_app_review: ^2.0.12
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -40,6 +46,7 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   remove_alpha_ios: true
+  background_color_ios: "#E5EFED"
   image_path: "assets/icon.png"
   min_sdk_android: 21
 
@@ -49,35 +56,25 @@ flutter:
   assets:
     # Obrazy
     - assets/car.png
-    - assets/car-2.png
     - assets/trophy.png
-    - assets/poland.png
-    - assets/light-bulb.png
-    - assets/road-sign.png
     - assets/brakZdjecia.jpg
     - assets/znakiNakazu.png
     - assets/znakiZakazu.png
-    - assets/znakiPoziome.png
+    - assets/znaki_poziome.png
     - assets/znakiDodatkowe.png
     - assets/kontrolki.png
     - assets/znakInformacyjny.png
     - assets/znakiOstrzegawcze.png
-    - assets/znakiUzupełniajace.png
+    - assets/znaki_uzupelniajace.png
     - assets/traffic-light.png
-    - assets/policeman.png
-    - assets/tabliczkiDoZnaków.jpg
+    - assets/tabliczki_do_znakow.jpg
     - assets/znakiKierunkowe.png
-    - assets/nauka.png
-    - assets/testy.png
-    - assets/znaki.png
-    - assets/zapisanePyt.png
     - assets/katA.png
     - assets/katB.png
     - assets/katC.png
     - assets/katD.png
     - assets/katT.png
     - assets/goal.png
-    - assets/icon.png
 
     # Flagi
     - assets/flagPL.png

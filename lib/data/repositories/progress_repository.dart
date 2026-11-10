@@ -94,29 +94,39 @@ class ProgressRepository {
 
   /// Jednorazowo ładuje zapisany postęp z `SharedPreferences` oraz migruje
   /// starsze klucze z wersji 1.x bez utraty danych użytkownika.
-  Future<void> ensureInitialized() {
+  Future<void> ensureInitialized({SharedPreferences? prefs}) {
     if (_isInitialized) {
+      if (prefs != null && !identical(_prefs, prefs)) {
+        return syncFromPrefs(prefs);
+      }
       return Future<void>.value();
     }
-    return _initFuture ??= _initialize();
+    return _initFuture ??= _initialize(prefs: prefs);
   }
 
-  Future<void> _initialize() async {
+  /// Synchronizuje stan repozytorium z przekazaną instancją [SharedPreferences].
+  Future<void> syncFromPrefs(SharedPreferences prefs) {
+    final future = _initialize(prefs: prefs);
+    _initFuture = future;
+    return future;
+  }
+
+  Future<void> _initialize({SharedPreferences? prefs}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _prefs = prefs;
+      final targetPrefs = prefs ?? await SharedPreferences.getInstance();
+      _prefs = targetPrefs;
 
       _selectedLicenseIndex = _clampLicenseIndex(
-        prefs.getInt(_selectedLicenseKey) ?? 1,
+        targetPrefs.getInt(_selectedLicenseKey) ?? 1,
       );
-      _selectedLanguageIndex = prefs.getInt(_selectedLanguageKey) ?? 0;
+      _selectedLanguageIndex = targetPrefs.getInt(_selectedLanguageKey) ?? 0;
 
       for (final code in UserProgressModel.supportedLicenses) {
-        _progressByLicense[code] = _readLicenseProgressMap(prefs, code);
+        _progressByLicense[code] = _readLicenseProgressMap(targetPrefs, code);
       }
 
-      _readAllLastIndices(prefs);
-      await _migrateLegacyProgressIfNeeded(prefs);
+      _readAllLastIndices(targetPrefs);
+      await _migrateLegacyProgressIfNeeded(targetPrefs);
 
       _isInitialized = true;
     } catch (_) {
@@ -224,7 +234,9 @@ class ProgressRepository {
       final int? id = int.tryParse(rawId.trim());
       if (id == null) continue;
       final List<String>? row = prefs.getStringList(id.toString());
-      if (row != null && row.length >= 3 && row[2] == 'true') {
+      if (row == null ||
+          row.length < 3 ||
+          row[2].trim().toLowerCase() == 'true') {
         legacyFavoriteIds.add(id);
       }
     }

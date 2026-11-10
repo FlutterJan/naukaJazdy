@@ -152,7 +152,6 @@ class DrivingLessonsRepository {
     await prefs.setString(storageKey, payload);
   }
 
-  @visibleForTesting
   void resetCache() {
     _loadedPrefs = null;
     _lastRawJson = null;

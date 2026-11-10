@@ -175,6 +175,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         elevation: 0,
         leading: IconButton(
           key: const Key('stats_back_button'),
+          tooltip: T.t('Wstecz'),
           icon: Icon(Icons.arrow_back_ios, color: colors.textPrimary, size: 20),
           onPressed: _handleBack,
         ),
@@ -208,7 +209,11 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: T.t('Ładowanie statystyk'),
+              ),
+            )
           : _loadError != null
               ? Center(
                   child: Padding(
@@ -337,23 +342,35 @@ class _WordReadinessHeroCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              CircularPercentIndicator(
-                key: const Key('stats_readiness_gauge'),
-                radius: 48,
-                lineWidth: 10,
-                percent: (pct / 100.0).clamp(0.0, 1.0),
-                animation: true,
-                animationDuration: 550,
-                circularStrokeCap: CircularStrokeCap.round,
-                backgroundColor: colors.border,
-                progressColor: accent,
-                center: Text(
-                  '$pct%',
-                  key: const Key('stats_readiness_percent_text'),
-                  style: AppTypography.headlineSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+              Semantics(
+                container: true,
+                label: T.t('Prawdopodobieństwo zdania egzaminu w WORD'),
+                value: '$pct%',
+                excludeSemantics: true,
+                child: CircularPercentIndicator(
+                  key: const Key('stats_readiness_gauge'),
+                  radius: 48,
+                  lineWidth: 10,
+                  percent: (pct / 100.0).clamp(0.0, 1.0),
+                  animation: true,
+                  animationDuration: 550,
+                  circularStrokeCap: CircularStrokeCap.round,
+                  backgroundColor: colors.border,
+                  progressColor: accent,
+                  center: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$pct%',
+                        key: const Key('stats_readiness_percent_text'),
+                        style: AppTypography.headlineSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -798,11 +815,17 @@ class _StrengthsAndWeaknessesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       T.t('Mocne i słabe strony'),
@@ -820,13 +843,12 @@ class _StrengthsAndWeaknessesCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              _ChartTypeToggle(
-                mode: chartMode,
-                onChanged: onChartModeChanged,
-              ),
-            ],
+                _ChartTypeToggle(
+                  mode: chartMode,
+                  onChanged: onChartModeChanged,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           if (chartItems.isEmpty)
@@ -988,8 +1010,10 @@ class _ChartTypeToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: colors.border),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           _ToggleChip(
             key: const Key('stats_chart_mode_bar'),
@@ -1024,20 +1048,27 @@ class _ToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? colors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: selected ? Colors.white : colors.textSecondary,
-            fontWeight: FontWeight.w700,
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: selected ? Colors.white : colors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -1053,10 +1084,11 @@ class _StrengthsBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final double scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
 
     return SizedBox(
       key: const Key('stats_strengths_bar_chart'),
-      height: 210,
+      height: 210 + (scale - 1.0) * 40,
       child: BarChart(
         BarChartData(
           maxY: 100,
@@ -1089,7 +1121,7 @@ class _StrengthsBarChart extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 34,
+                reservedSize: 34 * scale,
                 interval: 25,
                 getTitlesWidget: (value, meta) {
                   return SideTitleWidget(
@@ -1108,7 +1140,7 @@ class _StrengthsBarChart extends StatelessWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 28,
+                reservedSize: 28 * scale,
                 getTitlesWidget: (value, meta) {
                   final int idx = value.round();
                   if (idx < 0 || idx >= items.length) {
@@ -1291,8 +1323,8 @@ class _WeakestCategoryTile extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colors.error,
                   shape: BoxShape.circle,

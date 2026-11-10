@@ -375,6 +375,21 @@ class OfflineMediaManager extends ChangeNotifier {
     return getCachedMediaFileSync(rawFileName, mediaType);
   }
 
+  /// Sprawdza, czy nagrania wideo z paczki offline dla [category] są już pobrane lokalnie.
+  bool hasDownloadedVideosForCategory(LicenseCategory category) {
+    if (_persistedStatuses[category] == OfflinePackStatus.completed ||
+        _state.packFor(category).status == OfflinePackStatus.completed) {
+      return true;
+    }
+    final List<_OfflineMediaTarget> videoTargets = _collectTargetsSync(category)
+        .where((target) => target.mediaType == MediaType.video)
+        .toList(growable: false);
+    if (videoTargets.isEmpty) {
+      return false;
+    }
+    return videoTargets.every(_isTargetCached);
+  }
+
   /// Dodaje paczkę multimediów kategorii [category] do kolejki pobierania.
   Future<void> enqueueCategoryDownload(LicenseCategory category) async {
     await initialize();

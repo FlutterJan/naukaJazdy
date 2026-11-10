@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -16,7 +18,9 @@ import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/kategorie.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Wsteczny alias zachowujący pełną kompatybilność z istniejącym kodem (`Koniec`) i testami.
 typedef Koniec = SessionSummaryScreen;
@@ -30,6 +34,7 @@ class SessionSummaryArgs {
   final int? totalCount;
   final List<int>? wrongQuestionIds;
   final int? xpEarned;
+  final bool? isFullCategoryCompleted;
 
   const SessionSummaryArgs({
     this.categoryIndex = 0,
@@ -38,6 +43,7 @@ class SessionSummaryArgs {
     this.totalCount,
     this.wrongQuestionIds,
     this.xpEarned,
+    this.isFullCategoryCompleted,
   });
 }
 
@@ -50,6 +56,7 @@ class SessionSummaryScreen extends StatefulWidget {
   final int? totalCount;
   final List<int>? wrongQuestionIds;
   final int? xpEarned;
+  final bool? isFullCategoryCompleted;
 
   const SessionSummaryScreen({
     super.key,
@@ -59,6 +66,7 @@ class SessionSummaryScreen extends StatefulWidget {
     this.totalCount,
     this.wrongQuestionIds,
     this.xpEarned,
+    this.isFullCategoryCompleted,
   });
 
   @override
@@ -66,6 +74,47 @@ class SessionSummaryScreen extends StatefulWidget {
 }
 
 class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
+  bool _hasEvaluatedReviewPrompt = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasEvaluatedReviewPrompt) return;
+      _hasEvaluatedReviewPrompt = true;
+      _evaluateCategoryReviewPrompt();
+    });
+  }
+
+  void _evaluateCategoryReviewPrompt() {
+    final stats = _computeStats();
+    final questionRepo = QuestionRepository.instance;
+    final int fullCategoryCount = questionRepo.isInitialized
+        ? questionRepo
+            .getQuestionsForThematicCategory(
+              stats.categoryIndex,
+              stats.licenseCode,
+            )
+            .length
+        : 0;
+    final bool completedWholeCategory = widget.isFullCategoryCompleted ??
+        (fullCategoryCount > 0 && stats.totalCount >= fullCategoryCount);
+
+    SharedPreferences? providedPrefs;
+    try {
+      providedPrefs = ProviderScope.containerOf(context, listen: false)
+          .read(sharedPreferencesProvider);
+    } catch (_) {}
+
+    unawaited(
+      ReviewPromptService.instance.maybeRequestReviewAfterCategory(
+        correctCount: stats.correctCount,
+        totalCount: stats.totalCount,
+        isFullCategoryCompleted: completedWholeCategory,
+        prefs: providedPrefs,
+      ),
+    );
+  }
   int? _resolveLicenseIndexFromProvider() {
     try {
       return ProviderScope.containerOf(context, listen: false)
@@ -74,6 +123,16 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
           .legacyIndex;
     } catch (_) {
       return null;
+    }
+  }
+
+  bool _shouldShowReminderOptIn() {
+    try {
+      return !ProviderScope.containerOf(context, listen: false)
+          .read(appSettingsProvider)
+          .notificationsEnabled;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -263,6 +322,7 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: IconButton(
+          tooltip: T.t('Wstecz'),
           icon: const Padding(
             padding: EdgeInsets.only(left: 5),
             child: Icon(Icons.arrow_back_ios, size: 18),
@@ -503,6 +563,53 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
                     ),
                   ),
                 ),
+                if (_shouldShowReminderOptIn()) ...[
+                  const SizedBox(height: 16),
+                  AppCard(
+                    key: const Key('summary_reminder_opt_in_card'),
+                    padding: const EdgeInsets.all(14),
+                    borderRadius: 16,
+                    showShadow: false,
+                    backgroundColor: colors.primary.withValues(alpha: 0.08),
+                    borderColor: colors.primary.withValues(alpha: 0.25),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          T.t('Przypomnimy Ci o powtórkach przed egzaminem w WORD'),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const Key('summary_enable_reminders_button'),
+                          onPressed: () async {
+                            await NotificationPermissionCoordinator
+                                .promptAndEnable(context);
+                            if (mounted) {
+                              setState(() {});
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 46),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.notifications_active_outlined),
+                          label: Text(
+                            T.t('Włącz przypomnienia'),
+                            softWrap: true,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

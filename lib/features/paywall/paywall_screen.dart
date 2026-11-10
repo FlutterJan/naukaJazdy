@@ -6,13 +6,14 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Dostępne plany dostępu do Nauka Jazdy PRO w App Store (StoreKit).
 enum PaywallPlan {
   monthly(
-    productId: 'nauka_jazdy_pro_monthly',
+    productId: IapProducts.monthlyId,
     titleKey: 'Miesięczny',
     priceKey: '7,99 PLN / mies.',
     subtitleKey: 'Anuluj w dowolnym momencie w App Store',
@@ -20,7 +21,7 @@ enum PaywallPlan {
     badgeKey: null,
   ),
   quarterly(
-    productId: 'nauka_jazdy_pro_quarterly',
+    productId: IapProducts.quarterlyId,
     titleKey: 'Kwartalny',
     priceKey: '19,99 PLN / 3 mies.',
     subtitleKey: 'tylko 6,66 PLN/mies. – wystarczy na cały kurs!',
@@ -28,7 +29,7 @@ enum PaywallPlan {
     badgeKey: 'Najczęściej wybierany – Bestseller',
   ),
   lifetime(
-    productId: 'nauka_jazdy_pro_lifetime',
+    productId: IapProducts.lifetimeId,
     titleKey: 'Dostęp na rok / Bezterminowy',
     priceKey: '29,99 PLN',
     subtitleKey: 'Jednorazowa płatność bez odnawiania subskrypcji',
@@ -142,6 +143,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   late PaywallPlan _selectedPlan = widget.initialPlan;
   bool _isBusy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(() {
+      if (mounted) {
+        ref.read(subscriptionProvider.notifier).refreshOfferings();
+      }
+    });
+  }
+
   void _dismiss() {
     HapticService.lightImpact();
     final router = GoRouter.maybeOf(context);
@@ -154,6 +165,21 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       return;
     }
     if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _showFeedbackSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _popIfPossible() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (router == null && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
   }
@@ -171,32 +197,27 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             .purchasePlan(_selectedPlan);
         if (!mounted) return;
         if (result.isSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                T.t(
-                  'Aktywowano Nauka Jazdy PRO! Wszystkie funkcje są już odblokowane.',
-                ),
-              ),
+          _showFeedbackSnackBar(
+            T.t(
+              'Aktywowano Nauka Jazdy PRO! Wszystkie funkcje są już odblokowane.',
             ),
           );
-          final router = GoRouter.maybeOf(context);
-          if (router != null && router.canPop()) {
-            router.pop();
-          } else if (router == null && Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          _popIfPossible();
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                result.errorMessage ??
-                    T.t(
-                      'Zakupy w aplikacji (StoreKit) zostaną podłączone przed publikacją w App Store.',
-                    ),
+          final String feedbackMessage = switch (result.status) {
+            SubscriptionPurchaseStatus.pending => T.t(
+                'Zakup oczekuje na zatwierdzenie w App Store (np. zgoda rodzica).',
               ),
-            ),
-          );
+            SubscriptionPurchaseStatus.cancelled =>
+              result.errorMessage ?? T.t('Zakup został anulowany.'),
+            SubscriptionPurchaseStatus.error ||
+            SubscriptionPurchaseStatus.purchased =>
+              result.errorMessage ??
+                  T.t(
+                    'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.',
+                  ),
+          };
+          _showFeedbackSnackBar(feedbackMessage);
         }
       }
     } finally {
@@ -218,31 +239,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             await ref.read(subscriptionProvider.notifier).restorePurchases();
         if (!mounted) return;
         if (result.restored) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                T.t('Przywrócono aktywną subskrypcję Nauka Jazdy PRO!'),
-              ),
-            ),
+          _showFeedbackSnackBar(
+            T.t('Przywrócono aktywną subskrypcję Nauka Jazdy PRO!'),
           );
-          final router = GoRouter.maybeOf(context);
-          if (router != null && router.canPop()) {
-            router.pop();
-          } else if (router == null && Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          _popIfPossible();
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                result.errorMessage ??
-                    (result.isSimulated
-                        ? T.t('Brak wcześniejszych zakupów na tym koncie.')
-                        : T.t(
-                            'Sprawdzanie historii zakupów StoreKit zakończone — podłącz docelowe ID produktów App Store przed wysyłką.',
-                          )),
-              ),
-            ),
+          _showFeedbackSnackBar(
+            result.errorMessage ??
+                T.t(
+                  'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.',
+                ),
           );
         }
       }
@@ -344,6 +350,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 16, 4),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
                         key: const Key('paywall_close_button'),
@@ -351,33 +358,39 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                         icon: const Icon(CupertinoIcons.xmark),
                         onPressed: _dismiss,
                       ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.proGradient,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.rosette,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              T.t('Nauka Jazdy PRO'),
-                              style: AppTypography.labelMedium.copyWith(
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.proGradient,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                CupertinoIcons.rosette,
+                                size: 14,
                                 color: Colors.white,
-                                fontWeight: FontWeight.w800,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  T.t('Nauka Jazdy PRO'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -448,6 +461,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                         for (final plan in PaywallPlan.values) ...[
                           _PlanOptionCard(
                             plan: plan,
+                            priceLabel: subscription.displayPriceFor(plan),
                             selected: _selectedPlan == plan,
                             isDark: isDark,
                             onTap: () {
@@ -462,8 +476,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
                         // Główny przycisk CTA
                         _PrimaryPurchaseButton(
-                          priceLabel: T.t(_selectedPlan.priceKey),
-                          isBusy: _isBusy,
+                          priceLabel: subscription.displayPriceFor(_selectedPlan),
+                          isBusy: _isBusy || subscription.isProcessingBilling,
                           onPressed: _handlePurchase,
                         ),
                         const SizedBox(height: 18),
@@ -660,11 +674,14 @@ class _SocialProofPill extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: iconColor),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppTypography.labelSmall.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -675,12 +692,14 @@ class _SocialProofPill extends StatelessWidget {
 
 class _PlanOptionCard extends StatelessWidget {
   final PaywallPlan plan;
+  final String priceLabel;
   final bool selected;
   final bool isDark;
   final VoidCallback onTap;
 
   const _PlanOptionCard({
     required this.plan,
+    required this.priceLabel,
     required this.selected,
     required this.isDark,
     required this.onTap,
@@ -707,106 +726,119 @@ class _PlanOptionCard extends StatelessWidget {
                 : AppColors.primaryContainerLight.withValues(alpha: 0.45)))
         : colors.card;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: Key('paywall_plan_${plan.name}'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: fillColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: borderColor,
-              width: selected ? 2.0 : 1.1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (plan.badgeKey != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: isBestseller ? AppColors.proGradient : null,
-                    color: isBestseller
-                        ? null
-                        : colors.primary.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    T.t(plan.badgeKey!),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: isBestseller ? Colors.white : colors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: _RadioIndicator(selected: selected),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              T.t(plan.titleKey),
-                              style: AppTypography.titleMedium.copyWith(
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              T.t(plan.priceKey),
-                              style: AppTypography.titleMedium.copyWith(
-                                color: isBestseller
-                                    ? (isDark
-                                        ? AppColors.onProContainerDark
-                                        : AppColors.proPurple)
-                                    : colors.textPrimary,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          T.t(plan.subtitleKey),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: isBestseller
-                                ? (isDark
-                                    ? AppColors.onProContainerDark
-                                    : AppColors.onProContainerLight)
-                                : colors.textSecondary,
-                            fontWeight: isBestseller
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    final String optionSemanticLabel =
+        '${T.t(plan.titleKey)}, $priceLabel';
+    final String? optionSemanticValue =
+        plan.badgeKey != null ? T.t(plan.badgeKey!) : null;
+
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: optionSemanticLabel,
+      value: optionSemanticValue,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: Key('paywall_plan_${plan.name}'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Ink(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: fillColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: borderColor,
+                width: selected ? 2.0 : 1.1,
               ),
-            ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (plan.badgeKey != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: isBestseller ? AppColors.proGradient : null,
+                      color: isBestseller
+                          ? null
+                          : colors.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      T.t(plan.badgeKey!),
+                      style: AppTypography.labelSmall.copyWith(
+                        color: isBestseller ? Colors.white : colors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _RadioIndicator(selected: selected),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                T.t(plan.titleKey),
+                                style: AppTypography.titleMedium.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                priceLabel,
+                                style: AppTypography.titleMedium.copyWith(
+                                  color: isBestseller
+                                      ? (isDark
+                                          ? AppColors.onProContainerDark
+                                          : AppColors.proPurple)
+                                      : colors.textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            T.t(plan.subtitleKey),
+                            style: AppTypography.bodySmall.copyWith(
+                              color: isBestseller
+                                  ? (isDark
+                                      ? AppColors.onProContainerDark
+                                      : AppColors.onProContainerLight)
+                                  : colors.textSecondary,
+                              fontWeight: isBestseller
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -923,6 +955,9 @@ class _FreeVsProComparisonTable extends StatelessWidget {
         ? AppColors.proContainerDark.withValues(alpha: 0.4)
         : AppColors.proContainerLight.withValues(alpha: 0.55);
 
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final bool useStackedLayout = textScale >= 1.45;
+
     return Container(
       key: const Key('paywall_comparison_table'),
       decoration: BoxDecoration(
@@ -933,163 +968,255 @@ class _FreeVsProComparisonTable extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // Nagłówek tabeli
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            color: colors.surfaceElevated,
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: Text(
-                    T.t('Funkcja'),
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 68,
-                  child: Text(
-                    T.t('Free'),
-                    textAlign: TextAlign.center,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 96,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: AppColors.proGradient,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      T.t('PRO'),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.labelMedium.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          for (int i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: colors.border),
-            IntrinsicHeight(
+          if (!useStackedLayout)
+            // Nagłówek tabeli
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              color: colors.surfaceElevated,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     flex: 5,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(
-                              rows[i].icon,
-                              size: 16,
-                              color: colors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  T.t(rows[i].titleKey),
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.textPrimary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (rows[i].subtitleKey != null) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    T.t(rows[i].subtitleKey!),
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
+                    child: Text(
+                      T.t('Funkcja'),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   SizedBox(
                     width: 68,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          T.t(rows[i].freeValueKey),
-                          textAlign: TextAlign.center,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                    child: Text(
+                      T.t('Free'),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  Container(
-                    width: 102,
-                    color: proColumnBg,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 8,
-                    ),
-                    child: Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            size: 14,
-                            color: AppColors.success,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              T.t(rows[i].proValueKey),
-                              textAlign: TextAlign.center,
-                              style: AppTypography.labelSmall.copyWith(
-                                color: isDark
-                                    ? AppColors.onProContainerDark
-                                    : AppColors.onProContainerLight,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 96,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.proGradient,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        T.t('PRO'),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+          for (int i = 0; i < rows.length; i++) ...[
+            if (i > 0 || !useStackedLayout)
+              Divider(height: 1, color: colors.border),
+            if (useStackedLayout)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            rows[i].icon,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                T.t(rows[i].titleKey),
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (rows[i].subtitleKey != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  T.t(rows[i].subtitleKey!),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${T.t('Free')}: ${T.t(rows[i].freeValueKey)}',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: proColumnBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${T.t('PRO')}: ${T.t(rows[i].proValueKey)}',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: isDark
+                                  ? AppColors.onProContainerDark
+                                  : AppColors.onProContainerLight,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              )
+            else
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                rows[i].icon,
+                                size: 16,
+                                color: colors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    T.t(rows[i].titleKey),
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: colors.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (rows[i].subtitleKey != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      T.t(rows[i].subtitleKey!),
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 68,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            T.t(rows[i].freeValueKey),
+                            textAlign: TextAlign.center,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 102,
+                      color: proColumnBg,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 8,
+                      ),
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: AppColors.success,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                T.t(rows[i].proValueKey),
+                                textAlign: TextAlign.center,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: isDark
+                                      ? AppColors.onProContainerDark
+                                      : AppColors.onProContainerLight,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ],
       ),

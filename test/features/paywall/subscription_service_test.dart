@@ -317,7 +317,7 @@ void main() {
     });
 
     testWidgets(
-        'AI Instructor, Top 100 Traps and Offline Download each grant 3 free trials before presenting PaywallScreen at 7,99 PLN/mies.',
+        'AI Instructor grants 3 free trials before presenting PaywallScreen at 7,99 PLN/mies.',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'onboarding_completed': true,
@@ -327,15 +327,6 @@ void main() {
 
       late SharedPreferences prefs;
       late QuestionModel noMediaQuestion;
-      final Directory tempDir = await Directory.systemTemp.createTemp(
-        'nj_sub_offline_gate_',
-      );
-      addTearDown(() async {
-        if (tempDir.existsSync()) {
-          await tempDir.delete(recursive: true);
-        }
-      });
-
       await tester.runAsync(() async {
         prefs = await SharedPreferences.getInstance();
         await QuestionRepository.instance.ensureInitialized();
@@ -345,7 +336,6 @@ void main() {
         );
       });
 
-      // 1. AI Instruktor -> 3 darmowe próby, 4. otwiera PaywallScreen (7,99 PLN/mies.).
       await tester.pumpWidget(
         ProviderScope(
           overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
@@ -377,9 +367,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PaywallScreen), findsOneWidget);
       expect(find.text('Aktywuj PRO • 7,99 PLN / mies.'), findsOneWidget);
+    });
 
-      // 2. Top 100 Pułapek -> 3 darmowe otwarcia, 4. otwiera PaywallScreen.
-      await SubscriptionService.instance.resetFreeTierLimitsForDebug();
+    testWidgets(
+        'Top 100 Traps grants 3 free trials before presenting PaywallScreen at 7,99 PLN/mies.',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'onboarding_completed': true,
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+      });
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
@@ -406,14 +411,36 @@ void main() {
         find.byKey(const Key('dashboard_exam_traps_card')),
       );
       await tester.tap(find.byKey(const Key('dashboard_exam_traps_card')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PaywallScreen), findsOneWidget);
       expect(find.text('Aktywuj PRO • 7,99 PLN / mies.'), findsOneWidget);
+    });
 
-      // 3. Pobierz Offline -> 3 próby, 4. kliknięcie otwiera PaywallScreen (7,99 PLN/mies.).
-      await SubscriptionService.instance.resetFreeTierLimitsForDebug();
+    testWidgets(
+        'Offline Download grants 3 free trials before presenting PaywallScreen at 7,99 PLN/mies.',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'onboarding_completed': true,
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+
+      late SharedPreferences prefs;
+      final Directory tempDir = Directory.systemTemp.createTempSync(
+        'nj_sub_offline_gate_',
+      );
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
       late OfflineMediaManager manager;
       await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
         manager = OfflineMediaManager.detached(
           directoryResolver: () async => tempDir,
           prefs: prefs,
@@ -467,7 +494,8 @@ void main() {
 
       await tester.ensureVisible(find.byKey(const Key('offline_download_A')));
       await tester.tap(find.byKey(const Key('offline_download_A')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(PaywallScreen), findsOneWidget);
       expect(find.text('Aktywuj PRO • 7,99 PLN / mies.'), findsOneWidget);
 

@@ -25,6 +25,43 @@ final questionRepositoryInitProvider = FutureProvider<QuestionRepository>(
 class QuestionRepository {
   static const String mainCsvAssetPath = 'assets/DANE1.csv';
   static const int thematicCategoryCount = 22;
+  static const String shortManeuversCategory = 'Manewry na drodze';
+  static const String canonicalManeuversCategory =
+      'Manewry na drodze (wyprzedzanie, omijanie, zmiana pasa, cofanie, zawracanie)';
+
+  /// Normalizuje znaki końca linii (`\r\n`, `\r` -> `\n`) przed parsowaniem CSV.
+  static String normalizeCsvLineEndings(String input) =>
+      input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+
+  /// Normalizuje wariantową nazwę działu tematycznego z kolumny 26 pliku CSV.
+  static String normalizeThematicCategory(String category) {
+    final trimmed = category.trim();
+    if (trimmed == shortManeuversCategory) {
+      return canonicalManeuversCategory;
+    }
+    return trimmed;
+  }
+
+  /// Parsuje zawartość CSV po normalizacji końców linii z użyciem `;` oraz `eol: '\n'`.
+  static List<List<dynamic>> parseCsvRows(String input) {
+    final normalized = normalizeCsvLineEndings(input);
+    const converter = CsvToListConverter(
+      fieldDelimiter: ';',
+      eol: '\n',
+      shouldParseNumbers: false,
+    );
+    return converter.convert(normalized);
+  }
+
+  /// Buduje [QuestionModel] z wiersza CSV wraz z normalizacją nazwy działu tematycznego.
+  static QuestionModel buildNormalizedQuestion(List<dynamic> row) {
+    final raw = QuestionModel.fromCsvRow(row);
+    final normalizedCategory = normalizeThematicCategory(raw.thematicCategory);
+    if (normalizedCategory == raw.thematicCategory) {
+      return raw;
+    }
+    return raw.copyWith(thematicCategory: normalizedCategory);
+  }
 
   /// Singleton instancji repozytorium.
   static final QuestionRepository instance = QuestionRepository._internal();
@@ -179,20 +216,15 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
   String mainCsv,
   List<String> thematicCsvs,
 ) {
-  const converter = CsvToListConverter(
-    fieldDelimiter: ';',
-    shouldParseNumbers: false,
-  );
-
   final Map<int, QuestionModel> byId = <int, QuestionModel>{};
   final List<QuestionModel> byRowOrder = <QuestionModel>[];
 
-  final List<List<dynamic>> mainRows = converter.convert(mainCsv);
+  final List<List<dynamic>> mainRows = QuestionRepository.parseCsvRows(mainCsv);
   for (int i = 1; i < mainRows.length; i++) {
     final row = mainRows[i];
     if (!_isValidQuestionRow(row)) continue;
 
-    final question = QuestionModel.fromCsvRow(row);
+    final question = QuestionRepository.buildNormalizedQuestion(row);
     byId[question.id] = question;
     byRowOrder.add(question);
   }
@@ -205,7 +237,7 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
       categoryIndex < thematicCsvs.length;
       categoryIndex++) {
     final List<List<dynamic>> rows =
-        converter.convert(thematicCsvs[categoryIndex]);
+        QuestionRepository.parseCsvRows(thematicCsvs[categoryIndex]);
 
     final List<QuestionModel> categoryQuestions = <QuestionModel>[];
     final Map<String, List<QuestionModel>> licenseBuckets =
@@ -219,7 +251,8 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
       final int id = int.parse(row[1].toString().trim());
       if (!seenIdsInCategory.add(id)) continue;
 
-      final question = byId[id] ?? QuestionModel.fromCsvRow(row);
+      final question =
+          byId[id] ?? QuestionRepository.buildNormalizedQuestion(row);
       byId.putIfAbsent(id, () => question);
       categoryQuestions.add(question);
 

@@ -19,9 +19,11 @@ import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/shared/widgets/question_accessibility_controls.dart';
+import 'package:nauka_jazdy/shared/widgets/question_report_sheet.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Wsteczny alias zachowujący pełną kompatybilność z istniejącym kodem i testami.
@@ -369,6 +371,18 @@ class _QuestionScreenState extends State<QuestionScreen> {
         }
       }
       final int xpEarned = correctCount * 10 + 50;
+      final int fullCategoryCount = QuestionRepository.instance.isInitialized
+          ? QuestionRepository.instance
+              .getQuestionsForThematicCategory(
+                widget.indexKategorii,
+                _licenseCode,
+              )
+              .length
+          : 0;
+      final bool isFullCategoryCompleted = _questions.isNotEmpty &&
+          ((widget.questionIds == null || widget.questionIds!.isEmpty) ||
+              (fullCategoryCount > 0 &&
+                  _questions.length >= fullCategoryCount));
 
       final router = GoRouter.maybeOf(context);
       if (router != null) {
@@ -381,6 +395,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
             totalCount: _questions.length,
             wrongQuestionIds: wrongIds,
             xpEarned: xpEarned,
+            isFullCategoryCompleted: isFullCategoryCompleted,
           ),
         );
       } else {
@@ -393,6 +408,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
               totalCount: _questions.length,
               wrongQuestionIds: wrongIds,
               xpEarned: xpEarned,
+              isFullCategoryCompleted: isFullCategoryCompleted,
             ),
           ),
         );
@@ -724,6 +740,14 @@ class _QuestionScreenState extends State<QuestionScreen> {
                 },
                 onAnswerSelected: (choice) =>
                     _handleAnswerSelection(question, choice),
+                onReportIssue: () => showQuestionReportSheet(
+                  context,
+                  questionId: question.id,
+                  licenseCategory: _licenseCode,
+                  thematicCategory: question.thematicCategory,
+                  languageCode: _currentLangCode,
+                  mediaFileName: question.mediaFileName,
+                ),
               );
             },
           ),
@@ -770,32 +794,7 @@ class _BackIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Center(
-      child: Material(
-        color: colors.surfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colors.border),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 5),
-              child: Icon(
-                Icons.arrow_back_ios,
-                size: 18,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppBackButton(onPressed: onPressed);
   }
 }
 
@@ -819,21 +818,26 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: borderColor),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, size: 19, color: color),
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: backgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: borderColor),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(icon, size: 19, color: color),
+            ),
           ),
         ),
       ),
@@ -900,6 +904,7 @@ class _QuestionPageBody extends StatelessWidget {
   final VoidCallback? onTogglePjm;
   final VoidCallback onAskAiInstructor;
   final ValueChanged<int> onAnswerSelected;
+  final VoidCallback onReportIssue;
 
   const _QuestionPageBody({
     required this.question,
@@ -913,6 +918,7 @@ class _QuestionPageBody extends StatelessWidget {
     this.onTogglePjm,
     required this.onAskAiInstructor,
     required this.onAnswerSelected,
+    required this.onReportIssue,
   });
 
   @override
@@ -1007,6 +1013,33 @@ class _QuestionPageBody extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: AppTypography.labelSmall.copyWith(
                   color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  key: const Key('question_report_button'),
+                  onPressed: onReportIssue,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    foregroundColor: colors.textSecondary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                  ),
+                  child: Text(
+                    T.tf(
+                      '🚩 Zgłoś uwagę do pytania #{id}',
+                      <String, Object?>{'id': question.id},
+                    ),
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1324,6 +1357,7 @@ class _QuestionNavigatorSheetState extends State<_QuestionNavigatorSheet> {
                         ),
                       ),
                       IconButton(
+                        tooltip: T.t('Zamknij'),
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
                           Icons.close_rounded,

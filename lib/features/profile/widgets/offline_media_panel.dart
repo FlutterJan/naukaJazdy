@@ -515,7 +515,10 @@ class _OfflinePackTile extends StatelessWidget {
                         key: Key('offline_cancel_$code'),
                         tooltip: T.t('Anuluj'),
                         onPressed: onCancel,
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         icon: const Icon(Icons.close_rounded, size: 18),
                       ),
                     ] else if (pack.status == OfflinePackStatus.paused) ...[
@@ -536,7 +539,10 @@ class _OfflinePackTile extends StatelessWidget {
                         key: Key('offline_cancel_$code'),
                         tooltip: T.t('Anuluj'),
                         onPressed: onCancel,
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         icon: const Icon(Icons.close_rounded, size: 18),
                       ),
                     ] else if (pack.status == OfflinePackStatus.completed)
@@ -544,7 +550,10 @@ class _OfflinePackTile extends StatelessWidget {
                         key: Key('offline_clear_$code'),
                         tooltip: T.t('Usuń'),
                         onPressed: onClear,
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         icon: Icon(
                           CupertinoIcons.trash,
                           size: 18,
@@ -559,7 +568,10 @@ class _OfflinePackTile extends StatelessWidget {
                         key: Key('offline_clear_$code'),
                         tooltip: T.t('Usuń'),
                         onPressed: onClear,
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         icon: Icon(
                           CupertinoIcons.trash,
                           size: 18,

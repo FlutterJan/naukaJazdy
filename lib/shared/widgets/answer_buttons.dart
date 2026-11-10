@@ -40,6 +40,23 @@ class _OptionStyleSpec {
   });
 }
 
+bool _isOptionSelected(_OptionVisualState visualState) {
+  return visualState == _OptionVisualState.examSelected ||
+      visualState == _OptionVisualState.studyCorrectSelected ||
+      visualState == _OptionVisualState.studyWrongSelected;
+}
+
+String? _semanticStatusValue(_OptionVisualState visualState) {
+  return switch (visualState) {
+    _OptionVisualState.studyCorrectSelected =>
+      T.t('Wybrano, poprawna odpowiedź'),
+    _OptionVisualState.studyWrongSelected => T.t('Wybrano, błędna odpowiedź'),
+    _OptionVisualState.studyCorrectRevealed => T.t('Poprawna odpowiedź'),
+    _OptionVisualState.examSelected => T.t('Wybrano'),
+    _OptionVisualState.idle => null,
+  };
+}
+
 int? _normalizeYesNoCorrect(String? raw) {
   final normalized = raw?.trim().toLowerCase() ?? '';
   if (normalized.isEmpty) return null;
@@ -201,16 +218,25 @@ class YesNoAnswerBar extends StatelessWidget {
       _ => defaultIcon,
     };
 
-    return SizedBox(
-      height: 64,
+    final bool isSelected = _isOptionSelected(visualState);
+    final String? statusValue = _semanticStatusValue(visualState);
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
       child: AppCard(
         key: ValueKey('yes_no_option_$optionValue'),
         borderRadius: 18,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         backgroundColor: spec.backgroundColor,
         borderColor: spec.borderColor,
         borderWidth: spec.borderWidth,
         enableHaptics: false,
+        semanticButton: true,
+        semanticSelected: isSelected,
+        semanticEnabled: enabled,
+        semanticLabel: label,
+        semanticValue: statusValue,
+        excludeChildSemantics: true,
         onTap: enabled
             ? () {
                 _triggerAnswerHaptic(
@@ -234,8 +260,9 @@ class YesNoAnswerBar extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: AppTypography.titleMedium.copyWith(
                   color: spec.contentColor,
                   fontWeight: FontWeight.w700,
@@ -419,6 +446,9 @@ class _AbcAnswerCard extends StatelessWidget {
         trailingColor = null;
     }
 
+    final bool isSelected = _isOptionSelected(visualState);
+    final String? statusValue = _semanticStatusValue(visualState);
+
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -427,24 +457,32 @@ class _AbcAnswerCard extends StatelessWidget {
       borderColor: borderColor,
       borderWidth: borderWidth,
       enableHaptics: false,
+      semanticButton: true,
+      semanticSelected: isSelected,
+      semanticEnabled: onTap != null,
+      semanticLabel: '$letter. $text',
+      semanticValue: statusValue,
+      excludeChildSemantics: true,
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: badgeBg,
-              shape: BoxShape.circle,
-              border: Border.all(color: badgeBorder, width: 1),
-            ),
-            child: Center(
-              child: Text(
-                letter,
-                style: AppTypography.labelLarge.copyWith(
-                  color: badgeText,
-                  fontWeight: FontWeight.w700,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: badgeBg,
+                shape: BoxShape.circle,
+                border: Border.all(color: badgeBorder, width: 1),
+              ),
+              child: Center(
+                child: Text(
+                  letter,
+                  style: AppTypography.labelLarge.copyWith(
+                    color: badgeText,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

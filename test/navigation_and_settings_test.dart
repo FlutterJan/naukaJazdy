@@ -24,7 +24,7 @@ void main() {
   });
 
   group('Settings modal, Testy count & Navigator.pop fixes', () {
-    testWidgets('tapping settings tiles cycles category and language without opening Question',
+    testWidgets('tapping license pill opens settings sheet and switches category and language without opening Question',
         (tester) async {
       late SharedPreferences prefs;
       await tester.runAsync(() async {
@@ -41,30 +41,27 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Otwórz modal ustawień
-      await tester.tap(find.byIcon(Icons.settings));
+      // Otwórz modal ustawień z pigułki kategorii na MainPage (= DashboardScreen)
+      await tester.tap(find.text('Kat. A'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kategoria'), findsOneWidget);
-      expect(find.text('A'), findsOneWidget);
-      expect(find.text('PL'), findsOneWidget);
+      expect(find.text('Język'), findsOneWidget);
 
-      // Kliknięcie w środek kafelka Kategorii (zamiast otwierania Question) zmienia na B
-      await tester.tap(find.text('Kategoria'));
+      // Wybór kategorii B (zamiast otwierania Question) zmienia kategorię na B
+      await tester.tap(find.text('Kat. B'));
       await tester.pumpAndSettle();
 
       expect(find.byType(Question), findsNothing);
-      expect(find.text('B'), findsOneWidget);
+      expect(find.text('Kat. B'), findsWidgets);
 
-      // Kliknięcie w środek kafelka Języka zmienia PL -> ENG
-      await tester.tap(find.text('Język'));
+      // Wybór języka ENG zmienia PL -> ENG i natychmiast odświeża ekran w tle
+      await tester.tap(find.text('ENG'));
       await tester.pumpAndSettle();
 
       expect(find.byType(Question), findsNothing);
-      expect(find.text('ENG'), findsOneWidget);
       expect(T.aktualnyJezyk, 1);
-      // MainPage w tle natychmiast odświeżył etykiety na angielski
-      expect(find.text('Learning'), findsOneWidget);
+      expect(find.text('Hi, Driver!'), findsOneWidget);
     });
 
     testWidgets(

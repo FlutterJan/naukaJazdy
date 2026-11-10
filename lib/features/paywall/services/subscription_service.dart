@@ -4,10 +4,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,15 +72,36 @@ class SubscriptionProductOffer {
   final String productId;
   final String localizedPrice;
   final String currencyCode;
+  final double rawPrice;
   final bool isSubscription;
+  final bool isFallback;
 
   const SubscriptionProductOffer({
     required this.plan,
     required this.productId,
     required this.localizedPrice,
-    this.currencyCode = 'PLN',
+    this.currencyCode = IapProducts.fallbackCurrencyCode,
+    this.rawPrice = 0,
     this.isSubscription = true,
+    this.isFallback = true,
   });
+
+  factory SubscriptionProductOffer.fallbackForPlan(PaywallPlan plan) {
+    final double fallbackRaw = switch (plan) {
+      PaywallPlan.monthly => 7.99,
+      PaywallPlan.quarterly => 19.99,
+      PaywallPlan.lifetime => 29.99,
+    };
+    return SubscriptionProductOffer(
+      plan: plan,
+      productId: plan.productId,
+      localizedPrice: T.t(plan.priceKey),
+      currencyCode: IapProducts.fallbackCurrencyCode,
+      rawPrice: fallbackRaw,
+      isSubscription: plan.isAutoRenewing,
+      isFallback: true,
+    );
+  }
 }
 
 /// Wynik operacji zakupu z bramki StoreKit / RevenueCat / symulatora dev.
@@ -87,6 +111,7 @@ class SubscriptionPurchaseResult {
   final PaywallPlan? activePlan;
   final String? transactionId;
   final bool isSimulated;
+  final bool isRestoredTransaction;
   final String? errorMessage;
 
   const SubscriptionPurchaseResult({
@@ -94,6 +119,7 @@ class SubscriptionPurchaseResult {
     this.activePlan,
     this.transactionId,
     this.isSimulated = false,
+    this.isRestoredTransaction = false,
     this.errorMessage,
   });
 
@@ -116,10 +142,13 @@ class SubscriptionRestoreResult {
   });
 }
 
-/// Czysta abstrakcja bramki płatności gotowa pod podpięcie `in_app_purchase` lub `RevenueCat`.
+/// Czysta abstrakcja bramki płatności gotowa pod `in_app_purchase` (StoreKit / Play Billing).
 abstract interface class SubscriptionBillingGateway {
   /// Czy bramka działa aktualnie w deweloperskim trybie symulacji zakupu.
   bool get isSimulationMode;
+
+  /// Strumień asynchronicznych zdarzeń ze sklepu (np. opóźnione Ask to Buy, odnowienia, przywrócenia).
+  Stream<SubscriptionPurchaseResult> get purchaseUpdates;
 
   /// Pobiera listę skonfigurowanych ofert produktów.
   Future<List<SubscriptionProductOffer>> fetchOfferings();
@@ -129,6 +158,93 @@ abstract interface class SubscriptionBillingGateway {
 
   /// Przywraca poprzednio opłacone zakupy przypisane do konta Apple ID / Google Play.
   Future<SubscriptionRestoreResult> restorePurchases();
+}
+
+/// Abstrakcja klienta sklepu (`InAppPurchase`) ułatwiająca testy jednostkowe bez kanałów natywnych.
+abstract interface class IapStoreClient {
+  Stream<List<PurchaseDetails>> get purchaseStream;
+  Future<bool> isAvailable();
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers);
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam});
+  Future<void> restorePurchases({String? applicationUserName});
+  Future<void> completePurchase(PurchaseDetails purchase);
+}
+
+class _FlutterInAppPurchaseClient implements IapStoreClient {
+  InAppPurchase? get _safeInstance {
+    try {
+      return InAppPurchase.instance;
+    } on MissingPluginException {
+      return null;
+    } on UnsupportedError {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream {
+    final instance = _safeInstance;
+    if (instance == null) {
+      return const Stream<List<PurchaseDetails>>.empty();
+    }
+    try {
+      return instance.purchaseStream;
+    } catch (_) {
+      return const Stream<List<PurchaseDetails>>.empty();
+    }
+  }
+
+  @override
+  Future<bool> isAvailable() async {
+    final instance = _safeInstance;
+    if (instance == null) return false;
+    try {
+      return await instance.isAvailable();
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(
+    Set<String> identifiers,
+  ) async {
+    final instance = _safeInstance;
+    if (instance == null) {
+      return ProductDetailsResponse(
+        productDetails: const <ProductDetails>[],
+        notFoundIDs: identifiers.toList(growable: false),
+      );
+    }
+    return instance.queryProductDetails(identifiers);
+  }
+
+  @override
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    final instance = _safeInstance;
+    if (instance == null) return false;
+    return instance.buyNonConsumable(purchaseParam: purchaseParam);
+  }
+
+  @override
+  Future<void> restorePurchases({String? applicationUserName}) async {
+    final instance = _safeInstance;
+    if (instance == null) return;
+    await instance.restorePurchases(applicationUserName: applicationUserName);
+  }
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async {
+    final instance = _safeInstance;
+    if (instance == null) return;
+    await instance.completePurchase(purchase);
+  }
 }
 
 /// Domyślna deweloperska symulacja StoreKit/RevenueCat do pełnego testowania
@@ -152,6 +268,10 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
   @override
   bool get isSimulationMode => true;
 
+  @override
+  Stream<SubscriptionPurchaseResult> get purchaseUpdates =>
+      const Stream<SubscriptionPurchaseResult>.empty();
+
   void attachPrefs(SharedPreferences? prefs) {
     _prefs = prefs;
   }
@@ -160,12 +280,7 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
   Future<List<SubscriptionProductOffer>> fetchOfferings() async {
     return <SubscriptionProductOffer>[
       for (final plan in PaywallPlan.values)
-        SubscriptionProductOffer(
-          plan: plan,
-          productId: plan.productId,
-          localizedPrice: plan.priceKey,
-          isSubscription: plan.isAutoRenewing,
-        ),
+        SubscriptionProductOffer.fallbackForPlan(plan),
     ];
   }
 
@@ -179,7 +294,7 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
         status: SubscriptionPurchaseStatus.error,
         isSimulated: true,
         errorMessage: T.t(
-          'Zakupy w aplikacji (StoreKit) zostaną podłączone przed publikacją w App Store.',
+          'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.',
         ),
       );
     }
@@ -219,9 +334,12 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
       );
     }
 
-    return const SubscriptionRestoreResult(
+    return SubscriptionRestoreResult(
       restored: false,
       isSimulated: true,
+      errorMessage: T.t(
+        'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.',
+      ),
     );
   }
 
@@ -234,49 +352,514 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
   }
 }
 
-/// Szablon produkcyjnego adaptera dla `in_app_purchase` / `RevenueCat` (`purchases_flutter`),
-/// gotowy do podpięcia kluczy SDK bez zmian w warstwie UI.
+/// Koordynator cyklu życia `InAppPurchase` (`queryProductDetails`, `purchaseStream`,
+/// `completePurchase` i `restorePurchases`) dla StoreKit / Google Play Billing.
+class StoreKitBillingRuntime {
+  static final StoreKitBillingRuntime shared = StoreKitBillingRuntime(
+    storeClient: _FlutterInAppPurchaseClient(),
+  );
+
+  final IapStoreClient _storeClient;
+  final Duration _restoreSettleTimeout;
+  final Duration _purchaseStreamTimeout;
+
+  final StreamController<SubscriptionPurchaseResult> _updatesController =
+      StreamController<SubscriptionPurchaseResult>.broadcast();
+  final Map<String, ProductDetails> _cachedProducts = <String, ProductDetails>{};
+  final Map<String, Completer<SubscriptionPurchaseResult>> _pendingPurchases =
+      <String, Completer<SubscriptionPurchaseResult>>{};
+  final Set<String> _pendingApprovalProductIds = <String>{};
+  final List<PaywallPlan> _restoredPlansThisSession = <PaywallPlan>[];
+
+  StreamSubscription<List<PurchaseDetails>>? _purchaseStreamSubscription;
+  Completer<SubscriptionRestoreResult>? _restoreCompleter;
+  Timer? _restoreTimer;
+
+  StoreKitBillingRuntime({
+    required IapStoreClient storeClient,
+    Duration restoreSettleTimeout = const Duration(milliseconds: 900),
+    Duration purchaseStreamTimeout = const Duration(seconds: 60),
+  })  : _storeClient = storeClient,
+        _restoreSettleTimeout = restoreSettleTimeout,
+        _purchaseStreamTimeout = purchaseStreamTimeout;
+
+  Stream<SubscriptionPurchaseResult> get purchaseUpdates =>
+      _updatesController.stream;
+
+  void ensureListening() {
+    if (_purchaseStreamSubscription != null) return;
+    _purchaseStreamSubscription = _storeClient.purchaseStream.listen(
+      _onPurchaseUpdates,
+      onError: (Object error) {
+        final String message = error.toString();
+        _updatesController.add(
+          SubscriptionPurchaseResult(
+            status: SubscriptionPurchaseStatus.error,
+            isSimulated: false,
+            errorMessage: message,
+          ),
+        );
+        for (final entry in _pendingPurchases.entries.toList(growable: false)) {
+          if (!entry.value.isCompleted) {
+            entry.value.complete(
+              SubscriptionPurchaseResult(
+                status: SubscriptionPurchaseStatus.error,
+                isSimulated: false,
+                errorMessage: message,
+              ),
+            );
+          }
+          _pendingPurchases.remove(entry.key);
+        }
+        _failPendingRestore(message);
+      },
+    );
+  }
+
+  Future<List<SubscriptionProductOffer>> fetchOfferings() async {
+    ensureListening();
+    try {
+      final bool available = await _storeClient.isAvailable();
+      if (!available) {
+        return _fallbackOffers();
+      }
+
+      final ProductDetailsResponse response =
+          await _storeClient.queryProductDetails(IapProducts.allProductIds);
+      for (final ProductDetails details in response.productDetails) {
+        _cachedProducts[details.id] = details;
+      }
+
+      if (response.error != null && _cachedProducts.isEmpty) {
+        return _fallbackOffers();
+      }
+
+      return <SubscriptionProductOffer>[
+        for (final PaywallPlan plan in PaywallPlan.values)
+          _offerForPlan(plan),
+      ];
+    } catch (_) {
+      return _fallbackOffers();
+    }
+  }
+
+  SubscriptionProductOffer _offerForPlan(PaywallPlan plan) {
+    final ProductDetails? live = _cachedProducts[plan.productId];
+    if (live == null) {
+      return SubscriptionProductOffer.fallbackForPlan(plan);
+    }
+    return SubscriptionProductOffer(
+      plan: plan,
+      productId: live.id,
+      localizedPrice: live.price,
+      currencyCode: live.currencyCode,
+      rawPrice: live.rawPrice,
+      isSubscription: plan.isAutoRenewing,
+      isFallback: false,
+    );
+  }
+
+  List<SubscriptionProductOffer> _fallbackOffers() => <SubscriptionProductOffer>[
+        for (final PaywallPlan plan in PaywallPlan.values)
+          SubscriptionProductOffer.fallbackForPlan(plan),
+      ];
+
+  Future<SubscriptionPurchaseResult> purchase(PaywallPlan plan) async {
+    ensureListening();
+    try {
+      final bool available = await _storeClient.isAvailable();
+      if (!available) {
+        return SubscriptionPurchaseResult(
+          status: SubscriptionPurchaseStatus.error,
+          isSimulated: false,
+          errorMessage: T.t(
+            'Sklep App Store / Google Play jest obecnie niedostępny na tym urządzeniu.',
+          ),
+        );
+      }
+
+      ProductDetails? details = _cachedProducts[plan.productId];
+      if (details == null) {
+        await fetchOfferings();
+        details = _cachedProducts[plan.productId];
+      }
+
+      if (details == null) {
+        return SubscriptionPurchaseResult(
+          status: SubscriptionPurchaseStatus.error,
+          isSimulated: false,
+          errorMessage: T.t(
+            'Produkt nie został jeszcze skonfigurowany w sklepie App Store.',
+          ),
+        );
+      }
+
+      final previous = _pendingPurchases.remove(plan.productId);
+      if (previous != null && !previous.isCompleted) {
+        previous.complete(
+          SubscriptionPurchaseResult(
+            status: SubscriptionPurchaseStatus.cancelled,
+            activePlan: plan,
+            isSimulated: false,
+            errorMessage: T.t('Zakup został anulowany.'),
+          ),
+        );
+      }
+
+      _pendingApprovalProductIds.remove(plan.productId);
+      final Completer<SubscriptionPurchaseResult> completer =
+          Completer<SubscriptionPurchaseResult>();
+      _pendingPurchases[plan.productId] = completer;
+
+      final bool started = await _storeClient.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: details),
+      );
+      if (!started) {
+        _pendingPurchases.remove(plan.productId);
+        return SubscriptionPurchaseResult(
+          status: SubscriptionPurchaseStatus.error,
+          isSimulated: false,
+          errorMessage: T.t(
+            'Zakup nie został rozpoczęty w sklepie App Store.',
+          ),
+        );
+      }
+
+      return await completer.future.timeout(
+        _purchaseStreamTimeout,
+        onTimeout: () {
+          _pendingPurchases.remove(plan.productId);
+          final bool sawPending =
+              _pendingApprovalProductIds.contains(plan.productId);
+          return SubscriptionPurchaseResult(
+            status: sawPending
+                ? SubscriptionPurchaseStatus.pending
+                : SubscriptionPurchaseStatus.error,
+            activePlan: sawPending ? plan : null,
+            isSimulated: false,
+            errorMessage: sawPending
+                ? T.t(
+                    'Zakup oczekuje na zatwierdzenie w App Store (np. zgoda rodzica).',
+                  )
+                : T.t(
+                    'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.',
+                  ),
+          );
+        },
+      );
+    } catch (error) {
+      _pendingPurchases.remove(plan.productId);
+      return SubscriptionPurchaseResult(
+        status: SubscriptionPurchaseStatus.error,
+        isSimulated: false,
+        errorMessage: error.toString(),
+      );
+    }
+  }
+
+  Future<SubscriptionRestoreResult> restorePurchases() async {
+    ensureListening();
+    try {
+      final bool available = await _storeClient.isAvailable();
+      if (!available) {
+        return SubscriptionRestoreResult(
+          restored: false,
+          isSimulated: false,
+          errorMessage: T.t(
+            'Sklep App Store / Google Play jest obecnie niedostępny na tym urządzeniu.',
+          ),
+        );
+      }
+
+      _failPendingRestore(null);
+      _restoredPlansThisSession.clear();
+      final Completer<SubscriptionRestoreResult> completer =
+          Completer<SubscriptionRestoreResult>();
+      _restoreCompleter = completer;
+
+      _restoreTimer = Timer(_restoreSettleTimeout, _finalizeRestoreIfPending);
+      await _storeClient.restorePurchases();
+
+      return await completer.future;
+    } catch (error) {
+      _restoreTimer?.cancel();
+      _restoreTimer = null;
+      _restoreCompleter = null;
+      return SubscriptionRestoreResult(
+        restored: false,
+        isSimulated: false,
+        errorMessage: error.toString(),
+      );
+    }
+  }
+
+  Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
+    for (final PurchaseDetails details in purchases) {
+      switch (details.status) {
+        case PurchaseStatus.pending:
+          _pendingApprovalProductIds.add(details.productID);
+          _emitUpdate(
+            SubscriptionPurchaseResult(
+              status: SubscriptionPurchaseStatus.pending,
+              activePlan: _planForProductId(details.productID),
+              transactionId: details.purchaseID,
+              isSimulated: false,
+            ),
+          );
+
+        case PurchaseStatus.purchased:
+          _pendingApprovalProductIds.remove(details.productID);
+          final PaywallPlan? verifiedPlan = _verifyPurchaseDetails(details);
+          if (details.pendingCompletePurchase) {
+            await _safeCompletePurchase(details);
+          }
+          final SubscriptionPurchaseResult result = verifiedPlan != null
+              ? SubscriptionPurchaseResult(
+                  status: SubscriptionPurchaseStatus.purchased,
+                  activePlan: verifiedPlan,
+                  transactionId: details.purchaseID,
+                  isSimulated: false,
+                )
+              : SubscriptionPurchaseResult(
+                  status: SubscriptionPurchaseStatus.error,
+                  transactionId: details.purchaseID,
+                  isSimulated: false,
+                  errorMessage: T.t(
+                    'Nie udało się zweryfikować produktu zakupu w App Store.',
+                  ),
+                );
+          _resolvePendingPurchase(details.productID, result);
+          _emitUpdate(result);
+
+        case PurchaseStatus.restored:
+          _pendingApprovalProductIds.remove(details.productID);
+          final PaywallPlan? verifiedPlan = _verifyPurchaseDetails(details);
+          if (details.pendingCompletePurchase) {
+            await _safeCompletePurchase(details);
+          }
+          if (verifiedPlan != null) {
+            _restoredPlansThisSession.add(verifiedPlan);
+            final SubscriptionPurchaseResult result = SubscriptionPurchaseResult(
+              status: SubscriptionPurchaseStatus.purchased,
+              activePlan: verifiedPlan,
+              transactionId: details.purchaseID,
+              isSimulated: false,
+              isRestoredTransaction: true,
+            );
+            _resolvePendingPurchase(details.productID, result);
+            _emitUpdate(result);
+            _rescheduleRestoreSettle();
+          }
+
+        case PurchaseStatus.error:
+          _pendingApprovalProductIds.remove(details.productID);
+          if (details.pendingCompletePurchase) {
+            await _safeCompletePurchase(details);
+          }
+          final String msg = _friendlyStoreError(details.error);
+          final SubscriptionPurchaseResult result = SubscriptionPurchaseResult(
+            status: SubscriptionPurchaseStatus.error,
+            activePlan: _planForProductId(details.productID),
+            transactionId: details.purchaseID,
+            isSimulated: false,
+            errorMessage: msg,
+          );
+          _resolvePendingPurchase(details.productID, result);
+          _failPendingRestore(msg);
+          _emitUpdate(result);
+
+        case PurchaseStatus.canceled:
+          _pendingApprovalProductIds.remove(details.productID);
+          if (details.pendingCompletePurchase) {
+            await _safeCompletePurchase(details);
+          }
+          final SubscriptionPurchaseResult result = SubscriptionPurchaseResult(
+            status: SubscriptionPurchaseStatus.cancelled,
+            activePlan: _planForProductId(details.productID),
+            transactionId: details.purchaseID,
+            isSimulated: false,
+            errorMessage: T.t('Zakup został anulowany.'),
+          );
+          _resolvePendingPurchase(details.productID, result);
+          _emitUpdate(result);
+      }
+    }
+  }
+
+  PaywallPlan? _verifyPurchaseDetails(PurchaseDetails details) {
+    final String id = details.productID.trim();
+    if (!IapProducts.isKnownProductId(id)) {
+      return null;
+    }
+    return _planForProductId(id);
+  }
+
+  PaywallPlan? _planForProductId(String productId) {
+    final String normalized = productId.trim();
+    for (final PaywallPlan plan in PaywallPlan.values) {
+      if (plan.productId == normalized) {
+        return plan;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _safeCompletePurchase(PurchaseDetails details) async {
+    try {
+      await _storeClient.completePurchase(details);
+    } catch (_) {}
+  }
+
+  void _resolvePendingPurchase(
+    String productId,
+    SubscriptionPurchaseResult result,
+  ) {
+    final completer = _pendingPurchases.remove(productId);
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(result);
+    }
+  }
+
+  void _emitUpdate(SubscriptionPurchaseResult result) {
+    if (!_updatesController.isClosed) {
+      _updatesController.add(result);
+    }
+  }
+
+  void _rescheduleRestoreSettle() {
+    if (_restoreCompleter == null || _restoreCompleter!.isCompleted) return;
+    _restoreTimer?.cancel();
+    _restoreTimer = Timer(
+      const Duration(milliseconds: 80),
+      _finalizeRestoreIfPending,
+    );
+  }
+
+  void _finalizeRestoreIfPending() {
+    _restoreTimer?.cancel();
+    _restoreTimer = null;
+    final completer = _restoreCompleter;
+    _restoreCompleter = null;
+    if (completer == null || completer.isCompleted) return;
+
+    if (_restoredPlansThisSession.isEmpty) {
+      completer.complete(
+        SubscriptionRestoreResult(
+          restored: false,
+          isSimulated: false,
+          errorMessage: T.t(
+            'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    PaywallPlan best = _restoredPlansThisSession.first;
+    for (final candidate in _restoredPlansThisSession.skip(1)) {
+      if (_planPriority(candidate) > _planPriority(best)) {
+        best = candidate;
+      }
+    }
+    completer.complete(
+      SubscriptionRestoreResult(
+        restored: true,
+        activePlan: best,
+        isSimulated: false,
+      ),
+    );
+  }
+
+  void _failPendingRestore(String? errorMessage) {
+    _restoreTimer?.cancel();
+    _restoreTimer = null;
+    final completer = _restoreCompleter;
+    _restoreCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(
+        SubscriptionRestoreResult(
+          restored: false,
+          isSimulated: false,
+          errorMessage: errorMessage ??
+              T.t(
+                'Brak aktywnej subskrypcji lub wcześniejszych zakupów na tym koncie.',
+              ),
+        ),
+      );
+    }
+  }
+
+  int _planPriority(PaywallPlan plan) => switch (plan) {
+        PaywallPlan.lifetime => 3,
+        PaywallPlan.quarterly => 2,
+        PaywallPlan.monthly => 1,
+      };
+
+  String _friendlyStoreError(IAPError? error) {
+    final String raw = error?.message.trim() ?? '';
+    if (raw.isNotEmpty) return raw;
+    return T.t(
+      'Nie udało się zrealizować zakupu w App Store. Spróbuj ponownie.',
+    );
+  }
+
+  Future<void> dispose() async {
+    _restoreTimer?.cancel();
+    await _purchaseStreamSubscription?.cancel();
+    _purchaseStreamSubscription = null;
+    if (!_updatesController.isClosed) {
+      await _updatesController.close();
+    }
+  }
+}
+
+/// Produkcyjna bramka StoreKit / Google Play oparta o pakiet `in_app_purchase`.
 class StoreKitRevenueCatGatewayAdapter implements SubscriptionBillingGateway {
   final String? revenueCatApiKey;
+  final StoreKitBillingRuntime? _customRuntime;
 
-  const StoreKitRevenueCatGatewayAdapter({this.revenueCatApiKey});
+  const StoreKitRevenueCatGatewayAdapter({this.revenueCatApiKey})
+      : _customRuntime = null;
+
+  StoreKitRevenueCatGatewayAdapter.withClient(
+    IapStoreClient storeClient, {
+    this.revenueCatApiKey,
+    Duration restoreSettleTimeout = const Duration(milliseconds: 900),
+    Duration purchaseStreamTimeout = const Duration(seconds: 60),
+  }) : _customRuntime = StoreKitBillingRuntime(
+          storeClient: storeClient,
+          restoreSettleTimeout: restoreSettleTimeout,
+          purchaseStreamTimeout: purchaseStreamTimeout,
+        );
+
+  StoreKitBillingRuntime get _runtime =>
+      _customRuntime ?? StoreKitBillingRuntime.shared;
 
   @override
   bool get isSimulationMode => false;
 
   @override
-  Future<List<SubscriptionProductOffer>> fetchOfferings() async {
-    return <SubscriptionProductOffer>[
-      for (final plan in PaywallPlan.values)
-        SubscriptionProductOffer(
-          plan: plan,
-          productId: plan.productId,
-          localizedPrice: plan.priceKey,
-          isSubscription: plan.isAutoRenewing,
-        ),
-    ];
+  Stream<SubscriptionPurchaseResult> get purchaseUpdates {
+    _runtime.ensureListening();
+    return _runtime.purchaseUpdates;
   }
 
   @override
-  Future<SubscriptionPurchaseResult> purchase(PaywallPlan plan) async {
-    return SubscriptionPurchaseResult(
-      status: SubscriptionPurchaseStatus.error,
-      isSimulated: false,
-      errorMessage: T.t(
-        'Zakupy w aplikacji (StoreKit) zostaną podłączone przed publikacją w App Store.',
-      ),
-    );
-  }
+  Future<List<SubscriptionProductOffer>> fetchOfferings() =>
+      _runtime.fetchOfferings();
 
   @override
-  Future<SubscriptionRestoreResult> restorePurchases() async {
-    return SubscriptionRestoreResult(
-      restored: false,
-      isSimulated: false,
-      errorMessage: T.t(
-        'Sprawdzanie historii zakupów StoreKit zakończone — podłącz docelowe ID produktów App Store przed wysyłką.',
-      ),
-    );
+  Future<SubscriptionPurchaseResult> purchase(PaywallPlan plan) =>
+      _runtime.purchase(plan);
+
+  @override
+  Future<SubscriptionRestoreResult> restorePurchases() =>
+      _runtime.restorePurchases();
+
+  Future<void> dispose() async {
+    if (_customRuntime != null) {
+      await _customRuntime.dispose();
+    }
   }
 }
 
@@ -289,6 +872,8 @@ class SubscriptionState {
   final String lastExamDateKey;
   final Map<ProTrialFeature, int> featureTrialsUsed;
   final Map<int, Set<int>> lockedCategoryPreviewQuestionIds;
+  final Map<PaywallPlan, SubscriptionProductOffer> offerings;
+  final bool hasPendingPurchase;
   final bool isDeveloperSimulationEnabled;
   final bool isProcessingBilling;
 
@@ -299,9 +884,20 @@ class SubscriptionState {
     this.lastExamDateKey = '',
     this.featureTrialsUsed = const <ProTrialFeature, int>{},
     this.lockedCategoryPreviewQuestionIds = const <int, Set<int>>{},
+    this.offerings = const <PaywallPlan, SubscriptionProductOffer>{},
+    this.hasPendingPurchase = false,
     this.isDeveloperSimulationEnabled = kDebugMode,
     this.isProcessingBilling = false,
   });
+
+  /// Etykieta ceny z App Store (`queryProductDetails`) lub bezpieczny fallback PL.
+  String displayPriceFor(PaywallPlan plan) {
+    final offer = offerings[plan];
+    if (offer != null && !offer.isFallback && offer.localizedPrice.isNotEmpty) {
+      return offer.localizedPrice;
+    }
+    return T.t(plan.priceKey);
+  }
 
   /// Czy dział o indeksie [categoryIndex] (0-based) należy do darmowej puli (działy 1–3).
   static bool isFreeCategoryIndex(int categoryIndex) =>
@@ -359,6 +955,8 @@ class SubscriptionState {
     String? lastExamDateKey,
     Map<ProTrialFeature, int>? featureTrialsUsed,
     Map<int, Set<int>>? lockedCategoryPreviewQuestionIds,
+    Map<PaywallPlan, SubscriptionProductOffer>? offerings,
+    bool? hasPendingPurchase,
     bool? isDeveloperSimulationEnabled,
     bool? isProcessingBilling,
   }) {
@@ -371,6 +969,8 @@ class SubscriptionState {
       featureTrialsUsed: featureTrialsUsed ?? this.featureTrialsUsed,
       lockedCategoryPreviewQuestionIds: lockedCategoryPreviewQuestionIds ??
           this.lockedCategoryPreviewQuestionIds,
+      offerings: offerings ?? this.offerings,
+      hasPendingPurchase: hasPendingPurchase ?? this.hasPendingPurchase,
       isDeveloperSimulationEnabled:
           isDeveloperSimulationEnabled ?? this.isDeveloperSimulationEnabled,
       isProcessingBilling: isProcessingBilling ?? this.isProcessingBilling,
@@ -385,9 +985,19 @@ class SubscriptionState {
         other.activePlan != activePlan ||
         other.dailyFreeExamsUsedToday != dailyFreeExamsUsedToday ||
         other.lastExamDateKey != lastExamDateKey ||
+        other.hasPendingPurchase != hasPendingPurchase ||
         other.isDeveloperSimulationEnabled != isDeveloperSimulationEnabled ||
-        other.isProcessingBilling != isProcessingBilling) {
+        other.isProcessingBilling != isProcessingBilling ||
+        other.offerings.length != offerings.length) {
       return false;
+    }
+    for (final entry in offerings.entries) {
+      final otherOffer = other.offerings[entry.key];
+      if (otherOffer == null ||
+          otherOffer.localizedPrice != entry.value.localizedPrice ||
+          otherOffer.isFallback != entry.value.isFallback) {
+        return false;
+      }
     }
     for (final feature in ProTrialFeature.values) {
       if ((other.featureTrialsUsed[feature] ?? 0) !=
@@ -416,6 +1026,8 @@ class SubscriptionState {
         activePlan,
         dailyFreeExamsUsedToday,
         lastExamDateKey,
+        hasPendingPurchase,
+        offerings.length,
         isDeveloperSimulationEnabled,
         isProcessingBilling,
         Object.hashAll(
@@ -441,11 +1053,26 @@ final subscriptionClockProvider = Provider<SubscriptionClock>(
   (ref) => DateTime.now,
 );
 
-/// Provider bramki płatności (domyślnie symulacja dev w trybie debug lub StoreKit/RC adapter).
+/// Tworzy domyślną bramkę płatności: produkcyjny StoreKit w buildach Release/Profile
+/// (lub `--dart-define=USE_STOREKIT=true`) oraz symulator dev w trybie debug/testów.
+SubscriptionBillingGateway createDefaultSubscriptionBillingGateway({
+  SharedPreferences? prefs,
+}) {
+  const bool forceStoreKitInDebug = bool.fromEnvironment(
+    'USE_STOREKIT',
+    defaultValue: false,
+  );
+  if (!kDebugMode || forceStoreKitInDebug) {
+    return const StoreKitRevenueCatGatewayAdapter();
+  }
+  return SimulatedSubscriptionBillingGateway(prefs: prefs);
+}
+
+/// Provider bramki płatności (domyślnie StoreKit w Release lub symulacja dev w Debug).
 final subscriptionBillingGatewayProvider =
     Provider<SubscriptionBillingGateway>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
-  return SimulatedSubscriptionBillingGateway(prefs: prefs);
+  return createDefaultSubscriptionBillingGateway(prefs: prefs);
 });
 
 /// Główny provider Riverpod zarządzający statusem PRO i bramkami Freemium.
@@ -470,6 +1097,7 @@ class SubscriptionService extends ChangeNotifier {
 
   SharedPreferences? _prefs;
   SubscriptionBillingGateway _gateway = SimulatedSubscriptionBillingGateway();
+  StreamSubscription<SubscriptionPurchaseResult>? _gatewayPurchaseSub;
   SubscriptionClock _clock = DateTime.now;
   SubscriptionState _state = const SubscriptionState();
 
@@ -487,7 +1115,7 @@ class SubscriptionService extends ChangeNotifier {
     return '$y-$m-$d';
   }
 
-  /// Konfiguruje zależności i synchronizuje stan z [prefs].
+  /// Konfiguruje zależności, uruchamia nasłuch `purchaseStream` i synchronizuje stan z [prefs].
   void configure({
     SharedPreferences? prefs,
     SubscriptionBillingGateway? gateway,
@@ -496,14 +1124,99 @@ class SubscriptionService extends ChangeNotifier {
     if (clock != null) {
       _clock = clock;
     }
-    if (gateway != null) {
+    if (gateway != null && !identical(gateway, _gateway)) {
       _gateway = gateway;
+      _attachGatewayStreamListener();
+    } else if (_gatewayPurchaseSub == null) {
+      _attachGatewayStreamListener();
     }
     if (_gateway case final SimulatedSubscriptionBillingGateway sim) {
       sim.attachPrefs(prefs ?? _prefs);
     }
     if (prefs != null) {
       loadFromPrefs(prefs);
+    }
+  }
+
+  void _attachGatewayStreamListener() {
+    unawaited(_gatewayPurchaseSub?.cancel());
+    _gatewayPurchaseSub = _gateway.purchaseUpdates.listen(
+      _handleGatewayPurchaseUpdate,
+    );
+  }
+
+  Future<void> _handleGatewayPurchaseUpdate(
+    SubscriptionPurchaseResult event,
+  ) async {
+    switch (event.status) {
+      case SubscriptionPurchaseStatus.pending:
+        _setState(
+          _state.copyWith(
+            hasPendingPurchase: true,
+            isProcessingBilling: false,
+          ),
+        );
+      case SubscriptionPurchaseStatus.purchased:
+        final PaywallPlan unlockedPlan = event.activePlan ?? PaywallPlan.quarterly;
+        await _activateProEntitlement(unlockedPlan);
+      case SubscriptionPurchaseStatus.cancelled:
+      case SubscriptionPurchaseStatus.error:
+        _setState(
+          _state.copyWith(
+            hasPendingPurchase: false,
+            isProcessingBilling: false,
+          ),
+        );
+    }
+  }
+
+  Future<void> _activateProEntitlement(PaywallPlan plan) async {
+    _setState(
+      _state.copyWith(
+        isProUser: true,
+        activePlan: plan,
+        hasPendingPurchase: false,
+        isProcessingBilling: false,
+      ),
+    );
+    final prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(keyIsProUser, true);
+      await prefs.setString(keyActivePlan, plan.name);
+    }
+  }
+
+  /// Pobiera aktualne oferty cenowe z App Store (`queryProductDetails`)
+  /// z automatycznym fallbackiem do lokalnych cen PL w razie braku sieci.
+  Future<List<SubscriptionProductOffer>> refreshOfferings() async {
+    try {
+      final List<SubscriptionProductOffer> fetched =
+          await _gateway.fetchOfferings();
+      final Map<PaywallPlan, SubscriptionProductOffer> mapped =
+          <PaywallPlan, SubscriptionProductOffer>{
+        for (final SubscriptionProductOffer offer in fetched) offer.plan: offer,
+      };
+      _setState(
+        _state.copyWith(
+          offerings: Map<PaywallPlan, SubscriptionProductOffer>.unmodifiable(
+            mapped,
+          ),
+        ),
+      );
+      return fetched;
+    } catch (_) {
+      final List<SubscriptionProductOffer> fallback = <SubscriptionProductOffer>[
+        for (final PaywallPlan plan in PaywallPlan.values)
+          SubscriptionProductOffer.fallbackForPlan(plan),
+      ];
+      _setState(
+        _state.copyWith(
+          offerings: Map<PaywallPlan, SubscriptionProductOffer>.unmodifiable({
+            for (final offer in fallback) offer.plan: offer,
+          }),
+        ),
+      );
+      return fallback;
     }
   }
 
@@ -571,6 +1284,8 @@ class SubscriptionService extends ChangeNotifier {
         featureTrialsUsed: Map<ProTrialFeature, int>.unmodifiable(trials),
         lockedCategoryPreviewQuestionIds:
             Map<int, Set<int>>.unmodifiable(lockedPreviews),
+        offerings: _state.offerings,
+        hasPendingPurchase: _state.hasPendingPurchase,
         isDeveloperSimulationEnabled: devSim,
         isProcessingBilling: _state.isProcessingBilling,
       ),
@@ -718,18 +1433,14 @@ class SubscriptionService extends ChangeNotifier {
       final result = await _gateway.purchase(plan);
       if (result.isSuccess) {
         final PaywallPlan unlockedPlan = result.activePlan ?? plan;
+        await _activateProEntitlement(unlockedPlan);
+      } else if (result.status == SubscriptionPurchaseStatus.pending) {
         _setState(
           _state.copyWith(
-            isProUser: true,
-            activePlan: unlockedPlan,
+            hasPendingPurchase: true,
             isProcessingBilling: false,
           ),
         );
-        final prefs = _prefs;
-        if (prefs != null) {
-          await prefs.setBool(keyIsProUser, true);
-          await prefs.setString(keyActivePlan, unlockedPlan.name);
-        }
       } else {
         _setState(_state.copyWith(isProcessingBilling: false));
       }
@@ -752,18 +1463,7 @@ class SubscriptionService extends ChangeNotifier {
     try {
       final result = await _gateway.restorePurchases();
       if (result.restored && result.activePlan != null) {
-        _setState(
-          _state.copyWith(
-            isProUser: true,
-            activePlan: result.activePlan,
-            isProcessingBilling: false,
-          ),
-        );
-        final prefs = _prefs;
-        if (prefs != null) {
-          await prefs.setBool(keyIsProUser, true);
-          await prefs.setString(keyActivePlan, result.activePlan!.name);
-        }
+        await _activateProEntitlement(result.activePlan!);
       } else {
         _setState(_state.copyWith(isProcessingBilling: false));
       }
@@ -880,6 +1580,9 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
         categoryIndex: categoryIndex,
         questionId: questionId,
       );
+
+  Future<List<SubscriptionProductOffer>> refreshOfferings() =>
+      _service.refreshOfferings();
 
   Future<SubscriptionPurchaseResult> purchasePlan(PaywallPlan plan) =>
       _service.purchasePlan(plan);

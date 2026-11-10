@@ -11,6 +11,7 @@ import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.da
 import 'package:nauka_jazdy/features/practical/models/practical_exam_model.dart';
 import 'package:nauka_jazdy/features/practical/widgets/engine_bay_interactive_diagram.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Zakładki modułu „Egzamin Praktyczny WORD”.
@@ -132,31 +133,7 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leadingWidth: 60,
-        leading: Center(
-          child: Material(
-            color: colors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              onTap: _handleBack,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Icon(
-                    Icons.arrow_back_ios,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leading: AppBackButton(onPressed: _handleBack),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

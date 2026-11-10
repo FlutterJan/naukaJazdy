@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
@@ -783,6 +784,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
+                          tooltip: T.t('Wyczyść wyszukiwanie'),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
@@ -1409,7 +1411,7 @@ class _KnowledgeFlashcardState extends State<_KnowledgeFlashcard> {
               IconButton(
                 key: Key('flashcard_remove_${widget.index}'),
                 tooltip: T.t('Usuń fiszkę'),
-                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: widget.onRemove,
                 icon: Icon(
                   Icons.delete_outline_rounded,
@@ -1877,32 +1879,7 @@ class _ReviewBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Center(
-      child: Material(
-        color: colors.surfaceElevated,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colors.border),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 5),
-              child: Icon(
-                Icons.arrow_back_ios,
-                size: 18,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppBackButton(onPressed: onPressed);
   }
 }
 

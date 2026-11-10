@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -118,20 +119,34 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
     if (_isStartingRandomExam) return;
     HapticService.mediumImpact();
 
-    setState(() {
-      _isStartingRandomExam = true;
-    });
+    final LicenseCategory targetCategory = _selectedCategoryCode != null
+        ? LicenseCategory.fromCode(_selectedCategoryCode!)
+        : ref.read(appSettingsProvider).licenseCategory;
+    final ExamSimulationMode mode = ref.read(examSimulationModeProvider);
+
+    final sheet = await WordExamOfflineGuard.guardAndGenerateWordSheet(
+      context,
+      ref: ref,
+      category: targetCategory,
+      guardDailyQuota: false,
+      beforeGeneration: () {
+        if (mounted) {
+          setState(() {
+            _isStartingRandomExam = true;
+          });
+        }
+      },
+    );
+    if (!mounted || sheet == null) {
+      if (mounted) {
+        setState(() {
+          _isStartingRandomExam = false;
+        });
+      }
+      return;
+    }
 
     try {
-      final LicenseCategory targetCategory = _selectedCategoryCode != null
-          ? LicenseCategory.fromCode(_selectedCategoryCode!)
-          : ref.read(appSettingsProvider).licenseCategory;
-      final ExamSimulationMode mode = ref.read(examSimulationModeProvider);
-
-      final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
-            category: targetCategory,
-          );
-      if (!mounted) return;
 
       if (sheet.rowIndices.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -262,6 +277,7 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           key: const Key('exam_history_back_button'),
+          tooltip: T.t('Wstecz'),
           icon: const Icon(Icons.arrow_back_ios),
           onPressed: _handleBack,
         ),

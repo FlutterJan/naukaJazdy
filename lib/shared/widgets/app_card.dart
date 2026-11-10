@@ -20,6 +20,13 @@ class AppCard extends StatefulWidget {
   final bool enableHaptics;
   final double pressedScale;
   final Clip clipBehavior;
+  final bool? semanticButton;
+  final bool? semanticSelected;
+  final bool semanticEnabled;
+  final String? semanticLabel;
+  final String? semanticValue;
+  final String? semanticHint;
+  final bool excludeChildSemantics;
 
   const AppCard({
     super.key,
@@ -38,6 +45,13 @@ class AppCard extends StatefulWidget {
     this.enableHaptics = true,
     this.pressedScale = 0.98,
     this.clipBehavior = Clip.antiAlias,
+    this.semanticButton,
+    this.semanticSelected,
+    this.semanticEnabled = true,
+    this.semanticLabel,
+    this.semanticValue,
+    this.semanticHint,
+    this.excludeChildSemantics = false,
   });
 
   /// Domyślny miękki cień kart design systemu (`blurRadius: 16`, `offset: (0, 4)`, `opacity: 0.04`).
@@ -130,13 +144,23 @@ class _AppCardState extends State<AppCard> {
       ),
     );
 
-    return Padding(
-      padding: widget.margin,
-      child: AnimatedScale(
-        scale: (_isInteractive && _isPressed) ? widget.pressedScale : 1.0,
-        duration: _scaleDuration,
-        curve: Curves.easeOutCubic,
-        child: cardBody,
+    return Semantics(
+      container: true,
+      button: widget.semanticButton ?? _isInteractive,
+      enabled: _isInteractive ? widget.semanticEnabled : null,
+      selected: widget.semanticSelected,
+      label: widget.semanticLabel,
+      value: widget.semanticValue,
+      hint: widget.semanticHint,
+      excludeSemantics: widget.excludeChildSemantics,
+      child: Padding(
+        padding: widget.margin,
+        child: AnimatedScale(
+          scale: (_isInteractive && _isPressed) ? widget.pressedScale : 1.0,
+          duration: _scaleDuration,
+          curve: Curves.easeOutCubic,
+          child: cardBody,
+        ),
       ),
     );
   }

@@ -16,11 +16,12 @@ import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
-import 'package:nauka_jazdy/listyTestow.dart';
-import 'package:nauka_jazdy/progresBar.dart';
+import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/progress_bar.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -141,6 +142,9 @@ class _DashboardSnapshot {
   });
 }
 
+/// Wsteczny alias zachowujący kompatybilność ze starszymi testami.
+typedef MainPage = DashboardScreen;
+
 /// Nowoczesny ekran główny aplikacji w układzie Bento Grid.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -189,7 +193,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   List<List<int>> _testTableForLicense(LicenseCategory category) {
-    final tables = listy();
+    final tables = WordExamPresets();
     return switch (category) {
       LicenseCategory.a => tables.tabelaA,
       LicenseCategory.b => tables.tabelaB,
@@ -411,17 +415,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _startRandomWordExam(LicenseCategory license) async {
     HapticService.lightImpact();
-    final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
+    final sheet = await WordExamOfflineGuard.guardAndGenerateWordSheet(
       context,
       ref: ref,
+      category: license,
+      random: _random,
     );
-    if (!allowed || !mounted) return;
-
-    final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
-          category: license,
-          random: _random,
-        );
-    if (!mounted) return;
+    if (!mounted || sheet == null) return;
 
     final rowIndices = sheet.rowIndices;
     if (rowIndices.isEmpty) {
@@ -531,104 +531,84 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   const SizedBox(height: 14),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _BentoTile(
-                            title: T.t('Nauka działami'),
-                            icon: CupertinoIcons.book_fill,
-                            accentColor: colors.primary,
-                            primaryValue: T.tf(
-                              '{answered} / {total} pytań',
-                              <String, Object?>{
-                                'answered': stats.answeredQuestions,
-                                'total': stats.totalQuestions,
-                              },
-                            ),
-                            footer: ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: LinearProgressIndicator(
-                                value: learnRatio,
-                                minHeight: 6,
-                                color: colors.primary,
-                                backgroundColor: colors.border,
-                              ),
-                            ),
-                            onTap: () => context.go('/learn'),
-                          ),
+                  _ResponsiveBentoPair(
+                    first: _BentoTile(
+                      title: T.t('Nauka działami'),
+                      icon: CupertinoIcons.book_fill,
+                      accentColor: colors.primary,
+                      primaryValue: T.tf(
+                        '{answered} / {total} pytań',
+                        <String, Object?>{
+                          'answered': stats.answeredQuestions,
+                          'total': stats.totalQuestions,
+                        },
+                      ),
+                      footer: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: learnRatio,
+                          minHeight: 6,
+                          color: colors.primary,
+                          backgroundColor: colors.border,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _BentoTile(
-                            title: T.t('Symulacja Egzaminu'),
-                            icon: CupertinoIcons.doc_checkmark_fill,
-                            accentColor: colors.secondary,
-                            primaryValue: T.tf(
-                              'Zdanych: {passed}/{total}',
-                              <String, Object?>{
-                                'passed': stats.passedTestsCount,
-                                'total': stats.totalTestsCount,
-                              },
-                            ),
-                            footer: _ExamLastScorePill(
-                              lastScore: stats.lastTestScore,
-                            ),
-                            onTap: () => context.go('/exam'),
-                          ),
-                        ),
-                      ],
+                      ),
+                      onTap: () => context.go('/learn'),
+                    ),
+                    second: _BentoTile(
+                      title: T.t('Symulacja Egzaminu'),
+                      icon: CupertinoIcons.doc_checkmark_fill,
+                      accentColor: colors.secondary,
+                      primaryValue: T.tf(
+                        'Zdanych: {passed}/{total}',
+                        <String, Object?>{
+                          'passed': stats.passedTestsCount,
+                          'total': stats.totalTestsCount,
+                        },
+                      ),
+                      footer: _ExamLastScorePill(
+                        lastScore: stats.lastTestScore,
+                      ),
+                      onTap: () => context.go('/exam'),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _BentoTile(
-                            title: T.t('Powtórka Błędów i Zapisane'),
-                            icon: CupertinoIcons.bookmark_fill,
-                            accentColor: stats.wrongCount > 0
-                                ? colors.error
-                                : colors.warning,
-                            primaryValue: T.tf(
-                              '{count} do powtórki',
-                              <String, Object?>{'count': stats.wrongCount},
-                            ),
-                            footer: Text(
-                              T.tf('Zapisane: {count}', <String, Object?>{
-                                'count': stats.favoriteCount,
-                              }),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelMedium.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            onTap: () => context.push('/learn/saved'),
-                          ),
+                  _ResponsiveBentoPair(
+                    first: _BentoTile(
+                      title: T.t('Powtórka Błędów i Zapisane'),
+                      icon: CupertinoIcons.bookmark_fill,
+                      accentColor: stats.wrongCount > 0
+                          ? colors.error
+                          : colors.warning,
+                      primaryValue: T.tf(
+                        '{count} do powtórki',
+                        <String, Object?>{'count': stats.wrongCount},
+                      ),
+                      footer: Text(
+                        T.tf('Zapisane: {count}', <String, Object?>{
+                          'count': stats.favoriteCount,
+                        }),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _BentoTile(
-                            title: T.t('Znaki Drogowe i Przepisy'),
-                            icon: CupertinoIcons.compass_fill,
-                            accentColor: colors.success,
-                            primaryValue: T.t('Katalog offline'),
-                            footer: Text(
-                              T.t('10 kategorii znaków'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelMedium.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            onTap: () => context.go('/knowledge'),
-                          ),
+                      ),
+                      onTap: () => context.push('/learn/saved'),
+                    ),
+                    second: _BentoTile(
+                      title: T.t('Znaki Drogowe i Przepisy'),
+                      icon: CupertinoIcons.compass_fill,
+                      accentColor: colors.success,
+                      primaryValue: T.t('Katalog offline'),
+                      footer: Text(
+                        T.t('10 kategorii znaków'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
                         ),
-                      ],
+                      ),
+                      onTap: () => context.go('/knowledge'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -696,17 +676,20 @@ class _DashboardTopBar extends StatelessWidget {
     final colors = context.appColors;
     final String dayWord = streakDays == 1 ? T.t('dzień') : T.t('dni');
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 10,
+        children: [
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 T.t('Cześć, Kierowco!'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: AppTypography.headlineMedium.copyWith(
                   color: colors.textPrimary,
                 ),
@@ -733,12 +716,14 @@ class _DashboardTopBar extends StatelessWidget {
                       children: [
                         const Text('🚗', style: TextStyle(fontSize: 13)),
                         const SizedBox(width: 6),
-                        Text(
-                          T.tf('Kat. {code}', <String, Object?>{
-                            'code': licenseCategory.code,
-                          }),
-                          style: AppTypography.labelLarge.copyWith(
-                            color: colors.textPrimary,
+                        Flexible(
+                          child: Text(
+                            T.tf('Kat. {code}', <String, Object?>{
+                              'code': licenseCategory.code,
+                            }),
+                            style: AppTypography.labelLarge.copyWith(
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -754,44 +739,45 @@ class _DashboardTopBar extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.warningSurface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: colors.warning.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('🔥', style: TextStyle(fontSize: 13)),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$streakDays $dayWord',
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.warningSurface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: colors.warning.withValues(alpha: 0.4),
+                    width: 1,
                   ),
                 ),
-                const SizedBox(width: 8),
-                InkWell(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('🔥', style: TextStyle(fontSize: 13)),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$streakDays $dayWord',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                container: true,
+                button: true,
+                label: T.t('Nauka Jazdy PRO'),
+                excludeSemantics: true,
+                child: InkWell(
                   onTap: onProTap,
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
@@ -825,11 +811,11 @@ class _DashboardTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
-      ],
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -925,25 +911,39 @@ class _HeroReadinessCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              InkWell(
-                key: const Key('dashboard_open_statistics_gauge'),
-                onTap: onOpenStats,
-                borderRadius: BorderRadius.circular(999),
-                child: CircularPercentIndicator(
-                  radius: 41,
-                  lineWidth: 8,
-                  percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
-                  animation: true,
-                  animationDuration: 550,
-                  circularStrokeCap: CircularStrokeCap.round,
-                  backgroundColor: colors.border,
-                  progressColor: gaugeColor,
-                  center: Text(
-                    '${stats.passChancePercent}%',
-                    style: AppTypography.titleLarge.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+              Semantics(
+                container: true,
+                button: true,
+                label: T.t('Szansa na zdanie egzaminu'),
+                value: '${stats.passChancePercent}%',
+                hint: T.t('Otwórz szczegółowe statystyki'),
+                excludeSemantics: true,
+                child: InkWell(
+                  key: const Key('dashboard_open_statistics_gauge'),
+                  onTap: onOpenStats,
+                  borderRadius: BorderRadius.circular(999),
+                  child: CircularPercentIndicator(
+                    radius: 41,
+                    lineWidth: 8,
+                    percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
+                    animation: true,
+                    animationDuration: 550,
+                    circularStrokeCap: CircularStrokeCap.round,
+                    backgroundColor: colors.border,
+                    progressColor: gaugeColor,
+                    center: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${stats.passChancePercent}%',
+                          style: AppTypography.titleLarge.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -960,10 +960,45 @@ class _HeroReadinessCard extends StatelessWidget {
               T.tf('Kontynuuj naukę (Dział: {title})', <String, Object?>{
                 'title': stats.resumeCategoryTitle,
               }),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResponsiveBentoPair extends StatelessWidget {
+  final Widget first;
+  final Widget second;
+
+  const _ResponsiveBentoPair({
+    required this.first,
+    required this.second,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    if (textScale >= 1.45) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          first,
+          const SizedBox(height: 12),
+          second,
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: 12),
+          Expanded(child: second),
         ],
       ),
     );
@@ -1023,7 +1058,7 @@ class _BentoTile extends StatelessWidget {
             children: [
               Text(
                 title,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.titleSmall.copyWith(
                   color: colors.textPrimary,
@@ -1033,7 +1068,7 @@ class _BentoTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 primaryValue,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelLarge.copyWith(
                   color: accentColor,

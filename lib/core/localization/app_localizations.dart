@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/accessibility_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/ai_instructor_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/common_and_navigation_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/feedback_and_review_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/gamification_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/knowledge_and_practical_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/learning_and_exam_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/notifications_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/offline_media_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/paywall_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/share_and_legal_l10n.dart';
@@ -31,6 +33,8 @@ class T {
     ...aiInstructorL10n,
     ...statisticsL10n,
     ...gamificationL10n,
+    ...feedbackAndReviewL10n,
+    ...notificationsL10n,
     ...offlineMediaL10n,
     ...paywallL10n,
     ...shareAndLegalL10n,

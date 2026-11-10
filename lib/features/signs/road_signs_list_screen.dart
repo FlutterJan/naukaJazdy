@@ -141,6 +141,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
       backgroundColor: colors.background,
       appBar: AppBar(
         leading: IconButton(
+          tooltip: T.t('Wstecz'),
           icon: Container(
             margin: const EdgeInsets.only(left: 8),
             child: const Icon(Icons.arrow_back_ios),
@@ -247,6 +248,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                         ),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
+                                tooltip: T.t('Wyczyść wyszukiwanie'),
                                 icon: Icon(
                                   Icons.clear,
                                   size: 18,
@@ -319,61 +321,71 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                                     ),
                                   ],
                                 ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(22.0),
-                                    onTap: () => _openSignDetails(sign),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 14,
-                                      ),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  displayName,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w600,
-                                                    fontFamily: 'Inter',
-                                                    color: colors.textPrimary,
-                                                    fontSize: uiWidth * 0.042,
+                                child: Semantics(
+                                  container: true,
+                                  button: true,
+                                  label: '${sign.code}, $displayName',
+                                  value: sign.descriptionPl,
+                                  excludeSemantics: true,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(22.0),
+                                      onTap: () => _openSignDetails(sign),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 14,
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    displayName,
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontFamily: 'Inter',
+                                                      color: colors.textPrimary,
+                                                      fontSize: uiWidth * 0.042,
+                                                    ),
                                                   ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Text(
-                                                  sign.descriptionPl,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w400,
-                                                    fontFamily: 'Inter',
-                                                    height: 1.35,
-                                                    color: colors.textSecondary,
-                                                    fontSize: uiWidth * 0.032,
+                                                  const SizedBox(height: 6),
+                                                  Text(
+                                                    sign.descriptionPl,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w400,
+                                                      fontFamily: 'Inter',
+                                                      height: 1.35,
+                                                      color:
+                                                          colors.textSecondary,
+                                                      fontSize: uiWidth * 0.032,
+                                                    ),
                                                   ),
-                                                ),
-                                              ],
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 14),
-                                          RoadSignBadge(
-                                            code: sign.code,
-                                            category: sign.category,
-                                            svgOrIconType: sign.svgOrIconType,
-                                            imageUrl: sign.imageUrl,
-                                            size: uiWidth * 0.17,
-                                            showCodeLabel: true,
-                                          ),
-                                        ],
+                                            const SizedBox(width: 14),
+                                            RoadSignBadge(
+                                              code: sign.code,
+                                              category: sign.category,
+                                              svgOrIconType: sign.svgOrIconType,
+                                              imageUrl: sign.imageUrl,
+                                              size: uiWidth * 0.17,
+                                              showCodeLabel: true,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),

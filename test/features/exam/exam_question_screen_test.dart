@@ -790,4 +790,202 @@ void main() {
       },
     );
   });
+
+  group('ExamQuestionScreen AppLifecycle observer', () {
+    testWidgets(
+      'Training mode pauses countdown while app is in background and resumes cleanly',
+      (tester) async {
+        addTearDown(() {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        });
+
+        late QuestionModel specializedNoMedia;
+        await tester.runAsync(() async {
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+          specializedNoMedia = QuestionRepository.instance
+              .getAllQuestionsForLicense('B')
+              .firstWhere((q) => !q.isYesNo && q.mediaType == MediaType.none);
+        });
+
+        DateTime fakeNow = DateTime(2026, 11, 10, 12, 0, 0);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: ExamQuestionScreen(
+                index: <int>[specializedNoMedia.lp],
+                kategoriaPrawaJazdy: LicenseCategory.b.legacyIndex,
+                akutlanyIndexPyt: 0,
+                indexTestu: 0,
+                currentScore: 0,
+                examMode: ExamSimulationMode.training,
+                nowProvider: () => fakeNow,
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 250)),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Czas: 50 s'), findsOneWidget);
+
+        fakeNow = fakeNow.add(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('Czas: 48 s'), findsOneWidget);
+
+        // Przejście aplikacji w tło wstrzymuje zegar w trybie treningowym.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+
+        fakeNow = fakeNow.add(const Duration(seconds: 12));
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.text('Czas: 48 s'), findsOneWidget);
+
+        // Powrót do aplikacji wznawia odliczanie od zatrzymanej wartości.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+        expect(find.text('Czas: 48 s'), findsOneWidget);
+
+        fakeNow = fakeNow.add(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('Czas: 46 s'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Official WORD mode synchronizes countdown against elapsed background time',
+      (tester) async {
+        addTearDown(() {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        });
+
+        late QuestionModel specializedNoMedia;
+        await tester.runAsync(() async {
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+          specializedNoMedia = QuestionRepository.instance
+              .getAllQuestionsForLicense('B')
+              .firstWhere((q) => !q.isYesNo && q.mediaType == MediaType.none);
+        });
+
+        DateTime fakeNow = DateTime(2026, 11, 10, 12, 0, 0);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: ExamQuestionScreen(
+                index: <int>[specializedNoMedia.lp],
+                kategoriaPrawaJazdy: LicenseCategory.b.legacyIndex,
+                akutlanyIndexPyt: 0,
+                indexTestu: -1,
+                currentScore: 0,
+                examMode: ExamSimulationMode.officialWord,
+                nowProvider: () => fakeNow,
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 250)),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Czas: 50 s'), findsOneWidget);
+
+        fakeNow = fakeNow.add(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('Czas: 48 s'), findsOneWidget);
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+
+        fakeNow = fakeNow.add(const Duration(seconds: 6));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+
+        expect(find.text('Czas: 42 s'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Official WORD mode transitions reading -> answeringBasic with overflow after long background pause',
+      (tester) async {
+        addTearDown(() {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        });
+
+        late QuestionModel basicPhoto;
+        await tester.runAsync(() async {
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+          basicPhoto = QuestionRepository.instance
+              .getAllQuestionsForLicense('B')
+              .firstWhere((q) => q.isYesNo && q.mediaType == MediaType.image);
+        });
+
+        DateTime fakeNow = DateTime(2026, 11, 10, 12, 0, 0);
+        final imageCompleter = _DeferredImageStreamCompleter();
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: ExamQuestionScreen(
+                index: <int>[basicPhoto.lp],
+                kategoriaPrawaJazdy: LicenseCategory.b.legacyIndex,
+                akutlanyIndexPyt: 0,
+                indexTestu: -1,
+                currentScore: 0,
+                examMode: ExamSimulationMode.officialWord,
+                nowProvider: () => fakeNow,
+                photoProviderBuilder: (_) => _ControllableImageProvider(
+                  completer: imageCompleter,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 250)),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.runAsync(() => imageCompleter.completeWith1x1Png());
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Faza 1 • Zapoznanie z pytaniem'), findsOneWidget);
+        expect(find.text('15 s / 15 s'), findsOneWidget);
+
+        fakeNow = fakeNow.add(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('13 s / 15 s'), findsOneWidget);
+
+        // 17 s w tle przekracza pozostałe 13 s fazy czytania o 4 s -> 15 - 4 = 11 s decyzji.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+
+        fakeNow = fakeNow.add(const Duration(seconds: 17));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+
+        expect(find.text('Faza 2 • Czas na odpowiedź'), findsOneWidget);
+        expect(find.text('11 s / 15 s'), findsOneWidget);
+      },
+    );
+  });
 }

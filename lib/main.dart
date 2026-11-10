@@ -5,8 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
+import 'package:nauka_jazdy/core/services/connectivity_service.dart';
+import 'package:nauka_jazdy/core/services/data_migration_service.dart';
+import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/shared/widgets/offline_status_banner.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,8 +21,26 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final prefs = await SharedPreferences.getInstance();
+  await DataMigrationService.instance.migrateIfNeeded(prefs: prefs);
+  await ReviewPromptService.instance.recordAppSession(prefs: prefs);
+  SubscriptionService.instance.configure(
+    prefs: prefs,
+    gateway: createDefaultSubscriptionBillingGateway(prefs: prefs),
+  );
+  unawaited(SubscriptionService.instance.refreshOfferings());
   OfflineMediaManager.instance.syncFromPrefs(prefs);
   unawaited(OfflineMediaManager.instance.initialize());
+  unawaited(ConnectivityService.instance.initialize());
+  await NotificationService.instance.initialize(prefs: prefs);
+  final initialSettings = AppSettingsState.fromSharedPreferences(prefs);
+  if (initialSettings.notificationsEnabled) {
+    unawaited(
+      NotificationService.instance.syncSchedules(
+        settings: initialSettings,
+        prefs: prefs,
+      ),
+    );
+  }
 
   // Blokada orientacji tylko do pionu (Portrait Up i Down)
   await SystemChrome.setPreferredOrientations([
@@ -34,11 +58,74 @@ Future<void> main() async {
   );
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NotificationService.instance.setRouteHandler(_handleNotificationRoute);
+    final String? pendingLaunchRoute =
+        NotificationService.instance.consumePendingLaunchRoute();
+    if (pendingLaunchRoute != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleNotificationRoute(pendingLaunchRoute);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    NotificationService.instance.setRouteHandler(null);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _handleNotificationRoute(String route) {
+    if (!mounted) return;
+    if (route != '/learn' && route != '/exam' && route != '/dashboard') {
+      return;
+    }
+    try {
+      ref.read(appRouterProvider).go(route);
+    } catch (_) {
+      // Ignorujemy wywołanie przed gotowością routera.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_resyncNotificationsOnResume());
+    }
+  }
+
+  Future<void> _resyncNotificationsOnResume() async {
+    final service = NotificationService.instance;
+    if (!service.isInitialized) return;
+    final bool? granted = await service.areSystemPermissionsGranted();
+    if (!mounted) return;
+    final settings = ref.read(appSettingsProvider);
+    if (granted == false && settings.notificationsEnabled) {
+      await ref.read(appSettingsProvider.notifier).setNotificationsEnabled(false);
+      return;
+    }
+    if (settings.notificationsEnabled) {
+      await service.syncSchedules(
+        settings: settings,
+        prefs: ref.read(sharedPreferencesProvider),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final router = ref.watch(appRouterProvider);
     T.syncFromLanguage(settings.language);
@@ -49,7 +136,9 @@ class MyApp extends ConsumerWidget {
         final brightness = Theme.of(context).brightness;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.systemOverlayStyleFor(brightness),
-          child: child ?? const SizedBox.shrink(),
+          child: ConnectivityBannerShell(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       debugShowCheckedModeBanner: false,

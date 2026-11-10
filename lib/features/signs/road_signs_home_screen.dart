@@ -334,6 +334,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         automaticallyImplyLeading: false,
         leading: canPop
             ? IconButton(
+                tooltip: T.t('Wstecz'),
                 icon: Container(
                   margin: const EdgeInsets.only(left: 8),
                   child: const Icon(Icons.arrow_back_ios),
@@ -383,6 +384,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
                             key: const Key('signs_global_search_clear_button'),
+                            tooltip: T.t('Wyczyść wyszukiwanie'),
                             icon: Icon(
                               Icons.clear_rounded,
                               size: 19,
@@ -550,84 +552,91 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                     ),
                   ],
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => _openSignDetails(sign),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: colors.border),
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: '${sign.code}, $displayName',
+                  value: '${T.t(categoryMeta.titlePl)}. ${sign.descriptionPl}',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _openSignDetails(sign),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: colors.border),
+                              ),
+                              child: RoadSignBadge(
+                                code: sign.code,
+                                category: sign.category,
+                                svgOrIconType: sign.svgOrIconType,
+                                imageUrl: sign.imageUrl,
+                                size: 56,
+                                showCodeLabel: true,
+                              ),
                             ),
-                            child: RoadSignBadge(
-                              code: sign.code,
-                              category: sign.category,
-                              svgOrIconType: sign.svgOrIconType,
-                              imageUrl: sign.imageUrl,
-                              size: 56,
-                              showCodeLabel: true,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: categoryMeta.accentColor
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      T.t(categoryMeta.titlePl),
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: categoryMeta.accentColor,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: categoryMeta.accentColor
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    T.t(categoryMeta.titlePl),
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: categoryMeta.accentColor,
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    displayName,
+                                    style: AppTypography.titleSmall.copyWith(
+                                      color: colors.textPrimary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  displayName,
-                                  style: AppTypography.titleSmall.copyWith(
-                                    color: colors.textPrimary,
-                                    fontWeight: FontWeight.w700,
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    sign.descriptionPl,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: colors.textSecondary,
+                                      height: 1.35,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  sign.descriptionPl,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.textSecondary,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: colors.textSecondary,
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -802,24 +811,27 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         top: rawHeight * 0.006,
       ),
       width: uiWidth,
-      child: Row(
-        children: [
-          SizedBox(width: uiWidth * 0.05),
-          _buildCategoryCard(
-            colors: colors,
-            uiWidth: uiWidth,
-            rawHeight: rawHeight,
-            meta: first,
-          ),
-          SizedBox(width: uiWidth * 0.1),
-          _buildCategoryCard(
-            colors: colors,
-            uiWidth: uiWidth,
-            rawHeight: rawHeight,
-            meta: second,
-          ),
-          SizedBox(width: uiWidth * 0.05),
-        ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: uiWidth * 0.05),
+            _buildCategoryCard(
+              colors: colors,
+              uiWidth: uiWidth,
+              rawHeight: rawHeight,
+              meta: first,
+            ),
+            SizedBox(width: uiWidth * 0.1),
+            _buildCategoryCard(
+              colors: colors,
+              uiWidth: uiWidth,
+              rawHeight: rawHeight,
+              meta: second,
+            ),
+            SizedBox(width: uiWidth * 0.05),
+          ],
+        ),
       ),
     );
   }
@@ -834,53 +846,57 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         ? RoadSignRepository.instance.getSignsForCategory(meta.id).length
         : 0;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(28.0),
-      onTap: () => _openCategory(meta),
-      child: Container(
-        width: uiWidth * 0.4,
-        height: uiWidth * 0.4,
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(28.0),
-          border: Border.all(color: colors.border.withValues(alpha: 0.7)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              spreadRadius: 1,
-              blurRadius: 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Image.asset(
-                    meta.assetImagePath,
-                    width: uiWidth * 0.12,
-                    height: uiWidth * 0.12,
-                    fit: BoxFit.contain,
+    return Semantics(
+      container: true,
+      button: true,
+      label: T.t(meta.titlePl),
+      value: count > 0 ? T.tf('{count} znaków', {'count': count}) : null,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28.0),
+        onTap: () => _openCategory(meta),
+        child: Container(
+          width: uiWidth * 0.4,
+          constraints: BoxConstraints(minHeight: uiWidth * 0.4),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(28.0),
+            border: Border.all(color: colors.border.withValues(alpha: 0.7)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                spreadRadius: 1,
+                blurRadius: 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(5.0),
+                    child: Image.asset(
+                      meta.assetImagePath,
+                      width: uiWidth * 0.12,
+                      height: uiWidth * 0.12,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: rawHeight * 0.006),
-              Flexible(
-                child: Text(
+                SizedBox(height: rawHeight * 0.006),
+                Text(
                   T.t(meta.gridLabelKey),
                   textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   softWrap: true,
                   style: TextStyle(
                     fontFamily: 'Inter',
@@ -890,20 +906,21 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                     height: 1.15,
                   ),
                 ),
-              ),
-              if (count > 0) ...[
-                const SizedBox(height: 3),
-                Text(
-                  T.tf('{count} znaków', {'count': count}),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: colors.textSecondary,
-                    fontSize: uiWidth * 0.028,
-                    fontWeight: FontWeight.w500,
+                if (count > 0) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    T.tf('{count} znaków', {'count': count}),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: colors.textSecondary,
+                      fontSize: uiWidth * 0.028,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -947,7 +964,15 @@ class _QuizEntryCard extends StatelessWidget {
             ),
           ],
         ),
-        child: InkWell(
+        child: Semantics(
+          container: true,
+          button: true,
+          label: T.t('Quiz ze znaków drogowych'),
+          value: bestScore > 0
+              ? '${T.t('Szybki test rozpoznawania znaków na czas • 10 pytań')}, $bestScore/10'
+              : T.t('Szybki test rozpoznawania znaków na czas • 10 pytań'),
+          excludeSemantics: true,
+          child: InkWell(
           key: const Key('signs_quiz_button'),
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
@@ -1028,6 +1053,7 @@ class _QuizEntryCard extends StatelessWidget {
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -1063,7 +1089,13 @@ class _KnowledgeModuleCard extends StatelessWidget {
     return Material(
       color: colors.card,
       borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+      child: Semantics(
+        container: true,
+        button: true,
+        label: title,
+        value: badgeLabel != null ? '$subtitle, $badgeLabel' : subtitle,
+        excludeSemantics: true,
+        child: InkWell(
         key: buttonKey,
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
@@ -1148,6 +1180,7 @@ class _KnowledgeModuleCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

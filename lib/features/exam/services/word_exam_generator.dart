@@ -291,12 +291,14 @@ class WordExamGenerator {
   Future<WordExamSheet> generateExam({
     required LicenseCategory category,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) async {
     await _questionRepository.ensureInitialized();
     return generateExamSync(
       category: category,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -305,11 +307,13 @@ class WordExamGenerator {
   Future<WordExamSheet> generateExamForCode(
     String categoryCode, {
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) {
     return generateExam(
       category: LicenseCategory.fromCode(categoryCode),
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -318,6 +322,7 @@ class WordExamGenerator {
   WordExamSheet generateExamSync({
     required LicenseCategory category,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) {
     final pool = _questionRepository.getAllQuestionsForLicense(category.code);
@@ -325,6 +330,7 @@ class WordExamGenerator {
       pool,
       category: category,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -333,12 +339,14 @@ class WordExamGenerator {
   Future<WordExamSheet> generateSprintExam({
     required LicenseCategory category,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) async {
     await _questionRepository.ensureInitialized();
     return generateSprintExamSync(
       category: category,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -347,6 +355,7 @@ class WordExamGenerator {
   WordExamSheet generateSprintExamSync({
     required LicenseCategory category,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) {
     final pool = _questionRepository.getAllQuestionsForLicense(category.code);
@@ -354,6 +363,7 @@ class WordExamGenerator {
       pool,
       category: category,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -361,11 +371,13 @@ class WordExamGenerator {
   /// Losuje potasowaną talię pytań dla trybu „Nagła Śmierć" (Sudden Death).
   Future<List<int>> generateSuddenDeathRowIndices({
     required LicenseCategory category,
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) async {
     await _questionRepository.ensureInitialized();
     return generateSuddenDeathRowIndicesSync(
       category: category,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -373,12 +385,14 @@ class WordExamGenerator {
   /// Synchroniczne generowanie potasowanej talii pytań dla trybu „Nagła Śmierć".
   List<int> generateSuddenDeathRowIndicesSync({
     required LicenseCategory category,
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) {
     final pool = _questionRepository.getAllQuestionsForLicense(category.code);
     return generateSuddenDeathFromPool(
       pool,
       category: category,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
   }
@@ -388,12 +402,16 @@ class WordExamGenerator {
     List<QuestionModel> pool, {
     required LicenseCategory category,
     bool filterByCategory = true,
+    bool excludeVideoQuestions = false,
     math.Random? random,
   }) {
     final rng = random ?? _random ?? math.Random();
     final targetCode = category.code.toUpperCase();
     final candidates = pool.where((q) {
       if (q.lp <= 0) return false;
+      if (excludeVideoQuestions && q.mediaType == MediaType.video) {
+        return false;
+      }
       if (!filterByCategory) return true;
       return q.licenseCategories.any(
         (c) => c.trim().toUpperCase() == targetCode,
@@ -409,6 +427,7 @@ class WordExamGenerator {
     required LicenseCategory category,
     bool filterByCategory = true,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
     DateTime? generatedAt,
   }) {
@@ -423,6 +442,7 @@ class WordExamGenerator {
       totalTargetCount: totalQuestionsCount,
       filterByCategory: filterByCategory,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
       generatedAt: generatedAt,
     );
@@ -434,6 +454,7 @@ class WordExamGenerator {
     required LicenseCategory category,
     bool filterByCategory = true,
     Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
     math.Random? random,
     DateTime? generatedAt,
   }) {
@@ -448,6 +469,7 @@ class WordExamGenerator {
       totalTargetCount: sprintQuestionsCount,
       filterByCategory: filterByCategory,
       excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
       random: random,
       generatedAt: generatedAt,
     );
@@ -464,6 +486,7 @@ class WordExamGenerator {
     required int totalTargetCount,
     required bool filterByCategory,
     required Set<int> excludeQuestionIds,
+    required bool excludeVideoQuestions,
     math.Random? random,
     DateTime? generatedAt,
   }) {
@@ -472,6 +495,9 @@ class WordExamGenerator {
 
     final valid = pool.where((q) {
       if (q.lp <= 0) return false;
+      if (excludeVideoQuestions && q.mediaType == MediaType.video) {
+        return false;
+      }
       if (!filterByCategory) return true;
       return q.licenseCategories.any(
         (c) => c.trim().toUpperCase() == targetCode,

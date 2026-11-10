@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/knowledge/models/intersection_lesson_model.dart';
 import 'package:nauka_jazdy/features/knowledge/widgets/intersection_diagram_painter.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -212,31 +213,7 @@ class _IntersectionsGuideScreenState extends State<IntersectionsGuideScreen> {
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leadingWidth: 60,
-        leading: Center(
-          child: Material(
-            color: colors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              onTap: _handleBack,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Icon(
-                    Icons.arrow_back_ios,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leading: AppBackButton(onPressed: _handleBack),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -662,7 +639,7 @@ class _OrderSequenceBar extends StatelessWidget {
             const SizedBox(width: 4),
             IconButton(
               tooltip: T.t('Cofnij ostatni wybór'),
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               onPressed: onUndo,
               icon: Icon(
                 Icons.backspace_outlined,
@@ -674,7 +651,7 @@ class _OrderSequenceBar extends StatelessWidget {
             const SizedBox(width: 4),
             IconButton(
               tooltip: T.t('Wyczyść kolejność'),
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               onPressed: onReset,
               icon: Icon(
                 Icons.refresh_rounded,

@@ -15,6 +15,7 @@ import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -370,31 +371,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leadingWidth: 60,
-        leading: Center(
-          child: Material(
-            color: colors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              onTap: _handleBack,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Icon(
-                    Icons.arrow_back_ios,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leading: AppBackButton(onPressed: _handleBack),
         title: Text(
           T.t('Quiz ze znaków drogowych'),
           style: AppTypography.titleMedium.copyWith(

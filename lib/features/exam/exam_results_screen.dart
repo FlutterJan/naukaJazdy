@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -7,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -18,11 +20,13 @@ import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/shareable_result_card.dart';
+import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
+import 'package:nauka_jazdy/shared/widgets/question_report_sheet.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
@@ -259,6 +263,27 @@ class ExamResultsScreen extends ConsumerStatefulWidget {
 class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
   ExamResultsFilter _activeFilter = ExamResultsFilter.all;
   bool _isStartingRandomExam = false;
+  bool _hasEvaluatedReviewPrompt = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasEvaluatedReviewPrompt) return;
+      _hasEvaluatedReviewPrompt = true;
+      final int maxPoints = widget.examFormat == ExamFormat.sprint
+          ? WordExamGenerator.sprintMaxPoints
+          : WordExamGenerator.maxPoints;
+      unawaited(
+        ReviewPromptService.instance.maybeRequestReviewAfterExam(
+          score: widget.score,
+          maxPoints: maxPoints,
+          examFormat: widget.examFormat,
+          prefs: ref.read(sharedPreferencesProvider),
+        ),
+      );
+    });
+  }
 
   int get _resolvedTotalQuestions =>
       widget.results.isNotEmpty ? widget.results.length : widget.totalQuestions;
@@ -341,6 +366,17 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
   Future<void> _startNewRandomExam() async {
     if (_isStartingRandomExam) return;
     HapticService.lightImpact();
+
+    final int licenseIndex = _resolveLicenseIndex();
+    final LicenseCategory category = LicenseCategory.fromIndex(licenseIndex);
+
+    final action = await WordExamOfflineGuard.checkBeforeStart(
+      context,
+      ref: ref,
+      category: category,
+    );
+    if (action == WordExamOfflineAction.cancelled || !mounted) return;
+
     if (widget.examFormat == ExamFormat.fullWord) {
       final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
         context,
@@ -353,8 +389,8 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
     });
 
     try {
-      final int licenseIndex = _resolveLicenseIndex();
-      final LicenseCategory category = LicenseCategory.fromIndex(licenseIndex);
+      final bool excludeVideos =
+          action == WordExamOfflineAction.continueWithPhotosOnly;
       final ExamSimulationMode mode =
           widget.examMode ?? ref.read(examSimulationModeProvider);
 
@@ -372,6 +408,7 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
         final sheet = await generator.generateSprintExam(
           category: category,
           excludeQuestionIds: finishedIds,
+          excludeVideoQuestions: excludeVideos,
         );
         nextIndices = sheet.rowIndices;
         nextTestIndex = -2;
@@ -379,6 +416,7 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
       } else if (widget.examFormat == ExamFormat.suddenDeath) {
         nextIndices = await generator.generateSuddenDeathRowIndices(
           category: category,
+          excludeVideoQuestions: excludeVideos,
         );
         nextTestIndex = -3;
         nextFormat = ExamFormat.suddenDeath;
@@ -386,6 +424,7 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
         final sheet = await generator.generateExam(
           category: category,
           excludeQuestionIds: finishedIds,
+          excludeVideoQuestions: excludeVideos,
         );
         nextIndices = sheet.rowIndices;
         nextTestIndex = -1;
@@ -504,6 +543,33 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
         licenseCode: licenseCode,
       ),
       service: widget.aiInstructorService,
+    );
+  }
+
+  Future<void> _openReportForResult(
+    BuildContext context,
+    Map<String, dynamic> result,
+  ) async {
+    final int? qId = _parseInt(result['questionId']) ??
+        _resolveExamQuestionModel(result)?.id;
+    if (qId == null) return;
+    final settings = ref.read(appSettingsProvider);
+    final licenseCode = LicenseCategory.fromIndex(_resolveLicenseIndex()).code;
+    final QuestionModel? model = _resolveExamQuestionModel(result);
+    final String category =
+        (result['thematicCategory']?.toString().trim() ?? '').isNotEmpty
+            ? result['thematicCategory'].toString().trim()
+            : (model?.thematicCategory ?? '');
+    final String mediaFile = (model?.mediaFileName.isNotEmpty == true)
+        ? model!.mediaFileName
+        : (result['mediaFile']?.toString() ?? '');
+    await showQuestionReportSheet(
+      context,
+      questionId: qId,
+      licenseCategory: licenseCode,
+      thematicCategory: category,
+      languageCode: settings.language.code,
+      mediaFileName: mediaFile,
     );
   }
 
@@ -736,6 +802,10 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
                                 context,
                                 entry.data,
                               ),
+                              onReportIssue: () => _openReportForResult(
+                                context,
+                                entry.data,
+                              ),
                             ),
                           ),
                     ],
@@ -837,68 +907,77 @@ class _ExamResultHeroCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          CircularPercentIndicator(
-            key: const Key('exam_result_ring_chart'),
-            radius: 66,
-            lineWidth: 12,
-            percent: maxPoints <= 0 ? 0.0 : (score / maxPoints).clamp(0.0, 1.0),
-            animation: true,
-            animationDuration: 600,
-            circularStrokeCap: CircularStrokeCap.round,
-            backgroundColor: colors.border,
-            progressColor: accent,
-            center: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$score / $maxPoints',
-                  key: const Key('exam_result_ring_score'),
-                  style: AppTypography.titleLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+          Semantics(
+            container: true,
+            label: T.t('Wynik egzaminu'),
+            value: T.tf('{score} / {max} pkt ({percent}%)', {
+              'score': score,
+              'max': maxPoints,
+              'percent': percent,
+            }),
+            excludeSemantics: true,
+            child: CircularPercentIndicator(
+              key: const Key('exam_result_ring_chart'),
+              radius: 66,
+              lineWidth: 12,
+              percent:
+                  maxPoints <= 0 ? 0.0 : (score / maxPoints).clamp(0.0, 1.0),
+              animation: true,
+              animationDuration: 600,
+              circularStrokeCap: CircularStrokeCap.round,
+              backgroundColor: colors.border,
+              progressColor: accent,
+              center: Padding(
+                padding: const EdgeInsets.all(10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$score / $maxPoints',
+                        key: const Key('exam_result_ring_score'),
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        T.tf('pkt ({percent}%)', {'percent': percent}),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  T.tf('pkt ({percent}%)', {'percent': percent}),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _MetricTile(
-                  key: const Key('exam_result_correct_count'),
-                  icon: Icons.check_circle_outline_rounded,
-                  label: T.t('Poprawne'),
-                  value: '$correctCount / $totalQuestionsCount',
-                  color: accent,
-                ),
+          _ResponsiveMetricRow(
+            tiles: [
+              _MetricTile(
+                key: const Key('exam_result_correct_count'),
+                icon: Icons.check_circle_outline_rounded,
+                label: T.t('Poprawne'),
+                value: '$correctCount / $totalQuestionsCount',
+                color: accent,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MetricTile(
-                  key: const Key('exam_result_duration'),
-                  icon: Icons.timer_outlined,
-                  label: T.t('Czas trwania'),
-                  value: durationLabel,
-                  color: colors.primary,
-                ),
+              _MetricTile(
+                key: const Key('exam_result_duration'),
+                icon: Icons.timer_outlined,
+                label: T.t('Czas trwania'),
+                value: durationLabel,
+                color: colors.primary,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MetricTile(
-                  icon: Icons.verified_outlined,
-                  label: thresholdLabel,
-                  value: '$passingScore / $maxPoints',
-                  color: colors.textSecondary,
-                ),
+              _MetricTile(
+                icon: Icons.verified_outlined,
+                label: thresholdLabel,
+                value: '$passingScore / $maxPoints',
+                color: colors.textSecondary,
               ),
             ],
           ),
@@ -983,73 +1062,107 @@ class _SuddenDeathResultHeroCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          CircularPercentIndicator(
-            key: const Key('exam_result_ring_chart'),
-            radius: 66,
-            lineWidth: 12,
-            percent: ringPercent,
-            animation: true,
-            animationDuration: 600,
-            circularStrokeCap: CircularStrokeCap.round,
-            backgroundColor: colors.border,
-            progressColor: accent,
-            center: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$streak',
-                  key: const Key('exam_result_ring_score'),
-                  style: AppTypography.headlineMedium.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+          Semantics(
+            container: true,
+            label: T.t('Bezbłędna seria'),
+            value: '$streak',
+            excludeSemantics: true,
+            child: CircularPercentIndicator(
+              key: const Key('exam_result_ring_chart'),
+              radius: 66,
+              lineWidth: 12,
+              percent: ringPercent,
+              animation: true,
+              animationDuration: 600,
+              circularStrokeCap: CircularStrokeCap.round,
+              backgroundColor: colors.border,
+              progressColor: accent,
+              center: Padding(
+                padding: const EdgeInsets.all(10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$streak',
+                        key: const Key('exam_result_ring_score'),
+                        style: AppTypography.headlineMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        T.t('seria bez błędu'),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  T.t('seria bez błędu'),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _MetricTile(
-                  key: const Key('exam_result_correct_count'),
-                  icon: CupertinoIcons.flame_fill,
-                  label: T.t('Seria'),
-                  value: T.tf('{count} pytań', {'count': streak}),
-                  color: accent,
-                ),
+          _ResponsiveMetricRow(
+            tiles: [
+              _MetricTile(
+                key: const Key('exam_result_correct_count'),
+                icon: CupertinoIcons.flame_fill,
+                label: T.t('Seria'),
+                value: T.tf('{count} pytań', {'count': streak}),
+                color: accent,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MetricTile(
-                  icon: CupertinoIcons.rosette,
-                  label: T.t('Rekord'),
-                  value: T.tf('{count} pytań', {'count': bestStreak}),
-                  color: colors.proGold,
-                ),
+              _MetricTile(
+                icon: CupertinoIcons.rosette,
+                label: T.t('Rekord'),
+                value: T.tf('{count} pytań', {'count': bestStreak}),
+                color: colors.proGold,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _MetricTile(
-                  key: const Key('exam_result_duration'),
-                  icon: Icons.timer_outlined,
-                  label: T.tf('Czas ({count} pyt.)', {'count': totalAnswered}),
-                  value: durationLabel,
-                  color: colors.primary,
-                ),
+              _MetricTile(
+                key: const Key('exam_result_duration'),
+                icon: Icons.timer_outlined,
+                label: T.tf('Czas ({count} pyt.)', {'count': totalAnswered}),
+                value: durationLabel,
+                color: colors.primary,
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ResponsiveMetricRow extends StatelessWidget {
+  final List<Widget> tiles;
+
+  const _ResponsiveMetricRow({required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    if (textScale >= 1.45) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (int i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            tiles[i],
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (int i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: tiles[i]),
+        ],
+      ],
     );
   }
 }
@@ -1085,7 +1198,8 @@ class _MetricTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.titleSmall.copyWith(
               color: colors.textPrimary,
@@ -1096,7 +1210,8 @@ class _MetricTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.labelSmall.copyWith(
               color: colors.textSecondary,
@@ -1337,25 +1452,32 @@ class _FilterChipTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    return Material(
-      color: selected ? colors.primary : colors.card,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? colors.primary : colors.card,
         borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? colors.primary : colors.border,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: AppTypography.labelMedium.copyWith(
-              color: selected ? Colors.white : colors.textPrimary,
-              fontWeight: FontWeight.w700,
+            child: Text(
+              label,
+              style: AppTypography.labelMedium.copyWith(
+                color: selected ? Colors.white : colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -1370,6 +1492,7 @@ class _ExamQuestionReportTile extends StatelessWidget {
   final int pointsPossible;
   final VoidCallback onTap;
   final VoidCallback? onAskAi;
+  final VoidCallback? onReportIssue;
 
   const _ExamQuestionReportTile({
     required this.displayNumber,
@@ -1377,6 +1500,7 @@ class _ExamQuestionReportTile extends StatelessWidget {
     required this.pointsPossible,
     required this.onTap,
     this.onAskAi,
+    this.onReportIssue,
   });
 
   @override
@@ -1481,14 +1605,62 @@ class _ExamQuestionReportTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (onAskAi != null) ...[
+                if (onAskAi != null || onReportIssue != null) ...[
                   const SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AskAiInstructorButton.compact(
-                      key: Key('exam_report_ai_button_$displayNumber'),
-                      onPressed: onAskAi!,
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (onAskAi != null)
+                        AskAiInstructorButton.compact(
+                          key: Key('exam_report_ai_button_$displayNumber'),
+                          onPressed: onAskAi!,
+                        ),
+                      if (onReportIssue != null)
+                        Semantics(
+                          button: true,
+                          label: T.tf(
+                            '🚩 Zgłoś uwagę do pytania #{id}',
+                            <String, Object?>{
+                              'id': result['questionId'] ?? '',
+                            },
+                          ),
+                          child: Material(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              key: Key('exam_report_issue_button_$displayNumber'),
+                              onTap: onReportIssue,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: colors.border),
+                                ),
+                                child: Text(
+                                  T.tf(
+                                    '🚩 Zgłoś #{id}',
+                                    <String, Object?>{
+                                      'id': result['questionId'] ?? '',
+                                    },
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: colors.textSecondary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -1930,6 +2102,45 @@ class _ExamQuestionDetailsSheetState
                             );
                           },
                         ),
+                        if ((_questionId ??
+                                _parseInt(widget.result['questionId'])) !=
+                            null) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            key: const Key('exam_sheet_report_question_button'),
+                            onPressed: () {
+                              final int targetId = (_questionId ??
+                                  _parseInt(widget.result['questionId']))!;
+                              showQuestionReportSheet(
+                                context,
+                                questionId: targetId,
+                                licenseCategory: _licenseCode,
+                                thematicCategory: categoryName,
+                                languageCode: widget.languageCode,
+                                mediaFileName: mediaFile,
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 46),
+                              foregroundColor: colors.textSecondary,
+                              side: BorderSide(color: colors.border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              T.tf(
+                                '🚩 Zgłoś uwagę do pytania #{id}',
+                                <String, Object?>{
+                                  'id': _questionId ??
+                                      _parseInt(widget.result['questionId']),
+                                },
+                              ),
+                              textAlign: TextAlign.center,
+                              softWrap: true,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1991,8 +2202,8 @@ class _ReviewOptionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 30,
-                height: 30,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: isCorrectOption
                       ? colors.success
@@ -2146,7 +2357,8 @@ class _BottomActionBar extends StatelessWidget {
                               {'count': wrongCount},
                             )
                           : T.t('Przećwicz teraz błędy z tego egzaminu'),
-                      maxLines: 1,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleSmall.copyWith(
                         color: Colors.white,
@@ -2155,10 +2367,11 @@ class _BottomActionBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
+                  if (MediaQuery.textScalerOf(context).scale(1.0) >= 1.5)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        OutlinedButton.icon(
                           key: const Key('exam_new_random_button'),
                           onPressed:
                               isStartingRandomExam ? null : onNewRandomExam,
@@ -2169,24 +2382,25 @@ class _BottomActionBar extends StatelessWidget {
                             ),
                           ),
                           icon: isStartingRandomExam
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                              ? const ExcludeSemantics(
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 )
                               : const Icon(CupertinoIcons.shuffle, size: 16),
                           label: Text(
                             restartButtonLabel,
-                            maxLines: 1,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
                           key: const Key('exam_back_to_menu_button'),
                           onPressed: onBackToMenu,
                           style: OutlinedButton.styleFrom(
@@ -2201,13 +2415,71 @@ class _BottomActionBar extends StatelessWidget {
                           ),
                           label: Text(
                             T.t('Powrót do menu'),
-                            maxLines: 1,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    )
+                  else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('exam_new_random_button'),
+                            onPressed:
+                                isStartingRandomExam ? null : onNewRandomExam,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: isStartingRandomExam
+                                ? const ExcludeSemantics(
+                                    child: SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                : const Icon(CupertinoIcons.shuffle, size: 16),
+                            label: Text(
+                              restartButtonLabel,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('exam_back_to_menu_button'),
+                            onPressed: onBackToMenu,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.home_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              T.t('Powrót do menu'),
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

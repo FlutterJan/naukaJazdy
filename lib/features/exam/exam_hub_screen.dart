@@ -10,13 +10,14 @@ import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
+import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
-import 'package:nauka_jazdy/listyTestow.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
-import 'package:nauka_jazdy/testQuestion.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,7 +60,7 @@ class ExamHubScreen extends ConsumerStatefulWidget {
 }
 
 class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
-  final listy _testTables = listy();
+  final WordExamPresets _testTables = WordExamPresets();
   int _activeCategoryIndex = LicenseCategory.b.legacyIndex;
   List<List<int>> _currentTestList = const <List<int>>[];
   Map<int, _ExamScoreRecord> _testResults = const <int, _ExamScoreRecord>{};
@@ -198,23 +199,30 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
   Future<void> _startRandomWordExam(LicenseCategory category) async {
     if (_isStartingExam) return;
     HapticService.lightImpact();
-    final bool allowed = await SubscriptionPaywallTriggers.guardDailyExam(
+
+    final sheet = await WordExamOfflineGuard.guardAndGenerateWordSheet(
       context,
       ref: ref,
+      category: category,
+      excludeQuestionIds: _lastRandomQuestionIds,
+      beforeGeneration: () {
+        if (!mounted) return;
+        setState(() {
+          _isStartingExam = true;
+          _startingFormat = ExamFormat.fullWord;
+        });
+      },
     );
-    if (!allowed || !mounted) return;
-
-    setState(() {
-      _isStartingExam = true;
-      _startingFormat = ExamFormat.fullWord;
-    });
+    if (!mounted) return;
+    if (sheet == null) {
+      setState(() {
+        _isStartingExam = false;
+        _startingFormat = null;
+      });
+      return;
+    }
 
     try {
-      final sheet = await ref.read(wordExamGeneratorProvider).generateExam(
-            category: category,
-            excludeQuestionIds: _lastRandomQuestionIds,
-          );
-      if (!mounted) return;
       if (sheet.rowIndices.isEmpty) {
         _showEmptyPoolMessage(category);
         return;
@@ -239,15 +247,26 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
   Future<void> _startSprintExam(LicenseCategory category) async {
     if (_isStartingExam) return;
     HapticService.lightImpact();
+
+    final action = await WordExamOfflineGuard.checkBeforeStart(
+      context,
+      ref: ref,
+      category: category,
+    );
+    if (action == WordExamOfflineAction.cancelled || !mounted) return;
+
     setState(() {
       _isStartingExam = true;
       _startingFormat = ExamFormat.sprint;
     });
 
     try {
+      final bool excludeVideos =
+          action == WordExamOfflineAction.continueWithPhotosOnly;
       final sheet =
           await ref.read(wordExamGeneratorProvider).generateSprintExam(
                 category: category,
+                excludeVideoQuestions: excludeVideos,
               );
       if (!mounted) return;
       if (sheet.rowIndices.isEmpty) {
@@ -273,15 +292,28 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
   Future<void> _startSuddenDeathExam(LicenseCategory category) async {
     if (_isStartingExam) return;
     HapticService.mediumImpact();
+
+    final action = await WordExamOfflineGuard.checkBeforeStart(
+      context,
+      ref: ref,
+      category: category,
+    );
+    if (action == WordExamOfflineAction.cancelled || !mounted) return;
+
     setState(() {
       _isStartingExam = true;
       _startingFormat = ExamFormat.suddenDeath;
     });
 
     try {
+      final bool excludeVideos =
+          action == WordExamOfflineAction.continueWithPhotosOnly;
       final indices = await ref
           .read(wordExamGeneratorProvider)
-          .generateSuddenDeathRowIndices(category: category);
+          .generateSuddenDeathRowIndices(
+            category: category,
+            excludeVideoQuestions: excludeVideos,
+          );
       if (!mounted) return;
       if (indices.isEmpty) {
         _showEmptyPoolMessage(category);
@@ -430,6 +462,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
         automaticallyImplyLeading: false,
         leading: canPop
             ? IconButton(
+                tooltip: T.t('Wstecz'),
                 icon: const Icon(Icons.arrow_back_ios),
                 onPressed: () {
                   if (router?.canPop() ?? false) {
@@ -546,19 +579,41 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                 sliver: SliverGrid(
-                  gridDelegate: isTablet
-                      ? const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 210,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          childAspectRatio: 0.96,
-                        )
-                      : const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.94,
-                        ),
+                  gridDelegate: () {
+                    final double textScale =
+                        MediaQuery.textScalerOf(context).scale(1.0);
+                    if (isTablet) {
+                      return textScale > 1.15
+                          ? SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 210,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              mainAxisExtent: 205.0 *
+                                  (textScale * 0.85).clamp(1.0, 2.0),
+                            )
+                          : const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 210,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              childAspectRatio: 0.96,
+                            );
+                    }
+                    if (textScale > 1.15) {
+                      return SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: textScale >= 1.65 ? 1 : 2,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent:
+                            185.0 * (textScale * 0.85).clamp(1.0, 2.0),
+                      );
+                    }
+                    return const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.94,
+                    );
+                  }(),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => _TrainingSetCard(
                       index: index,
@@ -599,10 +654,11 @@ class _ExamModeSelectorCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _ModeToggleOption(
+          if (MediaQuery.textScalerOf(context).scale(1.0) >= 1.5)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ModeToggleOption(
                   key: const Key('exam_mode_official_option'),
                   title: T.t('Tryb Państwowy (Czysty WORD)'),
                   icon: CupertinoIcons.shield_lefthalf_fill,
@@ -610,10 +666,8 @@ class _ExamModeSelectorCard extends StatelessWidget {
                   accentColor: colors.primary,
                   onTap: () => onModeSelected(ExamSimulationMode.officialWord),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ModeToggleOption(
+                const SizedBox(height: 8),
+                _ModeToggleOption(
                   key: const Key('exam_mode_training_option'),
                   title: T.t('Tryb Treningowy Egzaminu'),
                   icon: CupertinoIcons.checkmark_seal_fill,
@@ -621,9 +675,34 @@ class _ExamModeSelectorCard extends StatelessWidget {
                   accentColor: colors.warning,
                   onTap: () => onModeSelected(ExamSimulationMode.training),
                 ),
-              ),
-            ],
-          ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: _ModeToggleOption(
+                    key: const Key('exam_mode_official_option'),
+                    title: T.t('Tryb Państwowy (Czysty WORD)'),
+                    icon: CupertinoIcons.shield_lefthalf_fill,
+                    isSelected: !isTraining,
+                    accentColor: colors.primary,
+                    onTap: () => onModeSelected(ExamSimulationMode.officialWord),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ModeToggleOption(
+                    key: const Key('exam_mode_training_option'),
+                    title: T.t('Tryb Treningowy Egzaminu'),
+                    icon: CupertinoIcons.checkmark_seal_fill,
+                    isSelected: isTraining,
+                    accentColor: colors.warning,
+                    onTap: () => onModeSelected(ExamSimulationMode.training),
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 5),
           Text(
             isTraining
@@ -664,12 +743,18 @@ class _ModeToggleOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    return Material(
-      color: isSelected
-          ? accentColor.withValues(alpha: 0.12)
-          : colors.surfaceElevated,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return Semantics(
+      container: true,
+      button: true,
+      selected: isSelected,
+      label: title,
+      excludeSemantics: true,
+      child: Material(
+        color: isSelected
+            ? accentColor.withValues(alpha: 0.12)
+            : colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
@@ -702,6 +787,7 @@ class _ModeToggleOption extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -920,12 +1006,14 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                 ),
               ),
               icon: isGenerating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+                  ? const ExcludeSemantics(
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       ),
                     )
                   : const Icon(CupertinoIcons.play_arrow_solid, size: 17),
@@ -979,43 +1067,51 @@ class _AlternativeFormatsRow extends StatelessWidget {
         ? T.tf('Rekord serii: {streak} pyt.', {'streak': suddenDeathBestStreak})
         : T.t('Rekord: 0 • Pobij wynik!');
 
+    final Widget sprintCard = _FormatActionCard(
+      cardKey: const Key('exam_sprint_card'),
+      buttonKey: const Key('exam_sprint_start_button'),
+      badgeText: T.t('10 PYTAŃ / 25 PKT'),
+      title: T.t('Szybki Sprint Egzaminacyjny'),
+      subtitle: sprintStatusText,
+      ctaText: isStartingSprint ? T.t('Losowanie...') : T.t('Start Sprintu'),
+      icon: CupertinoIcons.bolt_fill,
+      accentColor: colors.secondary,
+      isLoading: isStartingSprint,
+      onTap: onStartSprint,
+    );
+
+    final Widget suddenDeathCard = _FormatActionCard(
+      cardKey: const Key('exam_sudden_death_card'),
+      buttonKey: const Key('exam_sudden_death_start_button'),
+      badgeText: T.t('DO 1. BŁĘDU'),
+      title: T.t('Egzamin „Nagła Śmierć"'),
+      subtitle: suddenDeathStatusText,
+      ctaText:
+          isStartingSuddenDeath ? T.t('Ładowanie...') : T.t('Graj serię'),
+      icon: CupertinoIcons.flame_fill,
+      accentColor: colors.warning,
+      isLoading: isStartingSuddenDeath,
+      onTap: onStartSuddenDeath,
+    );
+
+    if (MediaQuery.textScalerOf(context).scale(1.0) >= 1.45) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          sprintCard,
+          const SizedBox(height: 10),
+          suddenDeathCard,
+        ],
+      );
+    }
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: _FormatActionCard(
-              cardKey: const Key('exam_sprint_card'),
-              buttonKey: const Key('exam_sprint_start_button'),
-              badgeText: T.t('10 PYTAŃ / 25 PKT'),
-              title: T.t('Szybki Sprint Egzaminacyjny'),
-              subtitle: sprintStatusText,
-              ctaText: isStartingSprint
-                  ? T.t('Losowanie...')
-                  : T.t('Start Sprintu'),
-              icon: CupertinoIcons.bolt_fill,
-              accentColor: colors.secondary,
-              isLoading: isStartingSprint,
-              onTap: onStartSprint,
-            ),
-          ),
+          Expanded(child: sprintCard),
           const SizedBox(width: 10),
-          Expanded(
-            child: _FormatActionCard(
-              cardKey: const Key('exam_sudden_death_card'),
-              buttonKey: const Key('exam_sudden_death_start_button'),
-              badgeText: T.t('DO 1. BŁĘDU'),
-              title: T.t('Egzamin „Nagła Śmierć"'),
-              subtitle: suddenDeathStatusText,
-              ctaText: isStartingSuddenDeath
-                  ? T.t('Ładowanie...')
-                  : T.t('Graj serię'),
-              icon: CupertinoIcons.flame_fill,
-              accentColor: colors.warning,
-              isLoading: isStartingSuddenDeath,
-              onTap: onStartSuddenDeath,
-            ),
-          ),
+          Expanded(child: suddenDeathCard),
         ],
       ),
     );
@@ -1127,7 +1223,8 @@ class _FormatActionCard extends StatelessWidget {
               ),
               child: Text(
                 ctaText,
-                maxLines: 1,
+                maxLines: 2,
+                textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelMedium.copyWith(
                   color: accentColor,
@@ -1260,11 +1357,27 @@ class _TrainingSetCard extends StatelessWidget {
         ? colors.border
         : accentColor.withValues(alpha: 0.4);
 
+    final String setTitle = T.tf('Zestaw {num}', {'num': index + 1});
+    final String semanticSummary = hasResult
+        ? T.tf('{percent}%, {score} / {max} pkt, {status}', {
+            'percent': percent,
+            'score': res.score,
+            'max': res.maxPoints,
+            'status': passed ? T.t('Zdany') : T.t('Do poprawy'),
+          })
+        : T.tf('{count} pytań, nieukończony', {
+            'count': WordExamGenerator.totalQuestionsCount,
+          });
+
     return AppCard(
       key: Key('training_set_card_$index'),
       onTap: onTap,
       padding: const EdgeInsets.all(14),
       borderColor: borderColor,
+      semanticButton: true,
+      semanticLabel: setTitle,
+      semanticValue: semanticSummary,
+      excludeChildSemantics: true,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -1323,12 +1436,18 @@ class _TrainingSetCard extends StatelessWidget {
                     strokeCap: StrokeCap.round,
                   ),
                 ),
-                Text(
-                  '$percent%',
-                  style: AppTypography.titleSmall.copyWith(
-                    color: hasResult ? accentColor : colors.textSecondary,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$percent%',
+                      style: AppTypography.titleSmall.copyWith(
+                        color: hasResult ? accentColor : colors.textSecondary,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ),
               ],

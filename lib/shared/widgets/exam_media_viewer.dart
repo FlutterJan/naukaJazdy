@@ -37,6 +37,7 @@ enum ExamMediaLoadState {
 /// Profesjonalny odtwarzacz i przeglądarka multimediów egzaminacyjnych WORD
 /// (zdjęcia z `CachedNetworkImage` + powiększanie 1.0–3.0x oraz wideo `.mp4` w pełnym kadrze).
 class ExamMediaViewer extends StatefulWidget {
+  static const int maxAutoRetries = 2;
   static const String videoBaseUrl =
       'https://raw.githubusercontent.com/JanZamojskiMobile/video/main/';
   static const String photoBaseUrl =
@@ -62,6 +63,8 @@ class ExamMediaViewer extends StatefulWidget {
   final MediaPreloaderService? preloader;
   @visibleForTesting
   final OfflineMediaManager? offlineMediaManager;
+  @visibleForTesting
+  final Duration autoRetryDelay;
 
   const ExamMediaViewer({
     super.key,
@@ -82,6 +85,7 @@ class ExamMediaViewer extends StatefulWidget {
     this.margin = EdgeInsets.zero,
     this.preloader,
     this.offlineMediaManager,
+    this.autoRetryDelay = const Duration(milliseconds: 600),
   });
 
   /// Buduje pełny adres `.mp4` na podstawie nazwy pliku z bazy CSV.
@@ -109,7 +113,10 @@ class ExamMediaViewer extends StatefulWidget {
   State<ExamMediaViewer> createState() => _ExamMediaViewerState();
 }
 
-class _ExamMediaViewerState extends State<ExamMediaViewer> {
+class _ExamMediaViewerState extends State<ExamMediaViewer>
+    with WidgetsBindingObserver {
+  static const List<double> _speedOptions = <double>[1.0, 0.75, 1.25];
+
   final TransformationController _zoomController = TransformationController();
 
   VideoPlayerController? _ownedController;
@@ -119,7 +126,14 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
   bool _hasVideoError = false;
   bool _notifiedInitialized = false;
   bool _isFinished = false;
+  double _playbackSpeed = 1.0;
+  bool _isLooping = false;
+  bool _pausedByLifecycle = false;
   int _retryAttempt = 0;
+  int _autoRetryCount = 0;
+  bool _isAutoRetrying = false;
+  int? _lastPhotoAutoRetryAttemptKey;
+  Timer? _autoRetryTimer;
   int _initGeneration = 0;
   ExamMediaLoadState? _lastEmittedLoadState;
   File? _localMediaFile;
@@ -138,7 +152,34 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _setupMedia();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _activeController;
+    if (controller == null || widget.mediaType != MediaType.video) {
+      return;
+    }
+
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        if (controller.value.isInitialized && controller.value.isPlaying) {
+          _pausedByLifecycle = true;
+          unawaited(controller.pause());
+        }
+      case AppLifecycleState.resumed:
+        if (_pausedByLifecycle) {
+          _pausedByLifecycle = false;
+          if (widget.examMode && !_isFinished && controller.value.isInitialized) {
+            unawaited(controller.play());
+          }
+        }
+    }
   }
 
   @override
@@ -166,17 +207,56 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
 
   @override
   void dispose() {
+    _cancelAutoRetry();
+    WidgetsBinding.instance.removeObserver(this);
     _detachControllerListener();
     _disposeOwnedController();
     _zoomController.dispose();
     super.dispose();
   }
 
+  void _cancelAutoRetry() {
+    _autoRetryTimer?.cancel();
+    _autoRetryTimer = null;
+  }
+
+  void _scheduleAutoRetry({
+    required int generation,
+    required VoidCallback onRetry,
+  }) {
+    if (!mounted ||
+        generation != _initGeneration ||
+        _autoRetryCount >= ExamMediaViewer.maxAutoRetries ||
+        (_autoRetryTimer?.isActive ?? false)) {
+      return;
+    }
+
+    final int nextAttempt = _autoRetryCount + 1;
+    setState(() {
+      _autoRetryCount = nextAttempt;
+      _isAutoRetrying = true;
+      _hasVideoError = false;
+    });
+    _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: true);
+
+    _autoRetryTimer = Timer(widget.autoRetryDelay * nextAttempt, () {
+      if (!mounted || generation != _initGeneration) return;
+      setState(() {
+        _isAutoRetrying = false;
+      });
+      onRetry();
+    });
+  }
+
   void _setupMedia() {
+    _cancelAutoRetry();
     _detachControllerListener();
     _hasVideoError = false;
     _notifiedInitialized = false;
     _isFinished = false;
+    _autoRetryCount = 0;
+    _isAutoRetrying = false;
+    _lastPhotoAutoRetryAttemptKey = null;
     _localMediaFile = null;
 
     if (widget.mediaType != MediaType.video || !_hasMediaFile) {
@@ -256,6 +336,10 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
 
   void _syncVideoStateToParent({bool postFrame = false}) {
     if (widget.mediaType != MediaType.video || !_hasMediaFile) return;
+    if (_isAutoRetrying) {
+      _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: postFrame);
+      return;
+    }
     final controller = _activeController;
     if (_hasVideoError) {
       _emitMediaLoadState(ExamMediaLoadState.error, postFrame: postFrame);
@@ -340,27 +424,26 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
       _attachControllerListener(preloaded);
       try {
         await preloaded.setVolume(_isMuted ? 0.0 : 1.0);
+        await _applyStudyPlaybackPreferences(preloaded);
         if ((widget.autoPlay || widget.playTrigger > 0) &&
             mounted &&
             generation == _initGeneration) {
           await preloaded.play();
         }
-        if (!mounted || generation != _initGeneration) return;
-        if (!_notifiedInitialized && preloaded.value.isInitialized) {
-          _notifiedInitialized = true;
-          widget.onVideoInitialized?.call();
-        }
-        _syncVideoStateToParent();
-        setState(() {});
-      } catch (_) {
-        if (!mounted || generation != _initGeneration) return;
-        setState(() {
-          _hasVideoError = true;
-        });
-        _syncVideoStateToParent();
+      if (!mounted || generation != _initGeneration) return;
+      if (!_notifiedInitialized && preloaded.value.isInitialized) {
+        _notifiedInitialized = true;
+        widget.onVideoInitialized?.call();
       }
-      return;
+      _autoRetryCount = 0;
+      _isAutoRetrying = false;
+      _syncVideoStateToParent();
+      setState(() {});
+    } catch (_) {
+      _handleOwnedVideoLoadFailure(generation);
     }
+    return;
+  }
 
     VideoPlayerController created;
     final Uri effectiveUri =
@@ -371,16 +454,18 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
       if (widget.controllerBuilder != null) {
         created = widget.controllerBuilder!(effectiveUri);
       } else if (localVideo != null) {
-        created = VideoPlayerController.file(localVideo);
+        created = VideoPlayerController.file(
+          localVideo,
+          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+        );
       } else {
-        created = VideoPlayerController.networkUrl(uri);
+        created = VideoPlayerController.networkUrl(
+          uri,
+          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+        );
       }
     } catch (_) {
-      if (!mounted || generation != _initGeneration) return;
-      setState(() {
-        _hasVideoError = true;
-      });
-      _syncVideoStateToParent();
+      _handleOwnedVideoLoadFailure(generation);
       return;
     }
 
@@ -396,6 +481,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
       }
 
       await created.setVolume(_isMuted ? 0.0 : 1.0);
+      await _applyStudyPlaybackPreferences(created);
       if ((widget.autoPlay || widget.playTrigger > 0) &&
           mounted &&
           generation == _initGeneration) {
@@ -407,15 +493,31 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
         _notifiedInitialized = true;
         widget.onVideoInitialized?.call();
       }
+      _autoRetryCount = 0;
+      _isAutoRetrying = false;
       _syncVideoStateToParent();
       setState(() {});
     } catch (_) {
-      if (!mounted || generation != _initGeneration) return;
-      setState(() {
-        _hasVideoError = true;
-      });
-      _syncVideoStateToParent();
+      _handleOwnedVideoLoadFailure(generation);
     }
+  }
+
+  void _handleOwnedVideoLoadFailure(int expectedGeneration) {
+    if (!mounted || expectedGeneration != _initGeneration) return;
+    _disposeOwnedController();
+    if (_localMediaFile == null &&
+        _autoRetryCount < ExamMediaViewer.maxAutoRetries) {
+      _scheduleAutoRetry(
+        generation: _initGeneration,
+        onRetry: _initializeOwnedVideo,
+      );
+      return;
+    }
+    setState(() {
+      _isAutoRetrying = false;
+      _hasVideoError = true;
+    });
+    _syncVideoStateToParent();
   }
 
   void _attachControllerListener(VideoPlayerController controller) {
@@ -443,12 +545,21 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     if (controller == null || !mounted) return;
     final value = controller.value;
 
-    if (value.hasError && !_hasVideoError) {
+    if (value.hasError && !_hasVideoError && !_isAutoRetrying) {
+      if (widget.controller == null) {
+        _handleOwnedVideoLoadFailure(_initGeneration);
+        return;
+      }
       setState(() {
         _hasVideoError = true;
       });
       _syncVideoStateToParent();
       return;
+    }
+
+    if (value.isInitialized) {
+      _autoRetryCount = 0;
+      _isAutoRetrying = false;
     }
 
     if (value.isInitialized && !_notifiedInitialized) {
@@ -466,10 +577,27 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     _syncVideoStateToParent(postFrame: true);
   }
 
+  Future<void> _applyStudyPlaybackPreferences(
+    VideoPlayerController controller,
+  ) async {
+    if (widget.examMode) return;
+    if (_playbackSpeed != 1.0) {
+      try {
+        await controller.setPlaybackSpeed(_playbackSpeed);
+      } catch (_) {}
+    }
+    if (_isLooping) {
+      try {
+        await controller.setLooping(true);
+      } catch (_) {}
+    }
+  }
+
   void _checkCompletion(
     VideoPlayerValue value, {
     required bool notifyCallback,
   }) {
+    if (_isLooping) return;
     final bool hasEnded = _hasReachedVideoEnd(value);
 
     if (hasEnded && !_isFinished) {
@@ -498,7 +626,10 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
 
   void _retryVideo() {
     HapticService.lightImpact();
+    _cancelAutoRetry();
     setState(() {
+      _autoRetryCount = 0;
+      _isAutoRetrying = false;
       _hasVideoError = false;
       _isFinished = false;
       _notifiedInitialized = false;
@@ -516,10 +647,21 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     }
   }
 
-  Future<void> _retryImage() async {
-    HapticService.lightImpact();
-    final url = ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
-    await CachedNetworkImage.evictFromCache(url);
+  Future<void> _performPhotoRetry({
+    required String photoUrl,
+    ImageProvider? customProvider,
+  }) async {
+    if (customProvider != null) {
+      try {
+        await customProvider.evict();
+      } catch (_) {}
+    } else {
+      try {
+        await CachedNetworkImage.evictFromCache(photoUrl).timeout(
+          const Duration(milliseconds: 200),
+        );
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _localMediaFile = _effectiveOfflineManager.getCachedMediaFileSync(
@@ -528,6 +670,87 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
       );
       _retryAttempt++;
     });
+  }
+
+  Future<void> _retryImage({
+    String? photoUrl,
+    ImageProvider? customProvider,
+  }) async {
+    HapticService.lightImpact();
+    _cancelAutoRetry();
+    setState(() {
+      _autoRetryCount = 0;
+      _isAutoRetrying = false;
+      _lastPhotoAutoRetryAttemptKey = null;
+    });
+    _emitMediaLoadState(ExamMediaLoadState.loading);
+    final String url =
+        photoUrl ?? ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
+    ImageProvider? effectiveCustomProvider = customProvider;
+    if (effectiveCustomProvider == null &&
+        widget.photoProviderBuilder != null) {
+      final File? localPhoto = _localMediaFile ??
+          _effectiveOfflineManager.getCachedMediaFileSync(
+            widget.mediaFileName,
+            MediaType.image,
+          );
+      final String key =
+          localPhoto != null ? Uri.file(localPhoto.path).toString() : url;
+      effectiveCustomProvider = widget.photoProviderBuilder!(key);
+    }
+    await _performPhotoRetry(
+      photoUrl: url,
+      customProvider: effectiveCustomProvider,
+    );
+  }
+
+  void _manualRefresh() {
+    if (widget.mediaType == MediaType.video) {
+      _retryVideo();
+    } else if (widget.mediaType == MediaType.image) {
+      unawaited(_retryImage());
+    }
+  }
+
+  Widget _buildPhotoErrorState({
+    required String photoUrl,
+    ImageProvider? customProvider,
+  }) {
+    if (_localMediaFile == null &&
+        _autoRetryCount < ExamMediaViewer.maxAutoRetries) {
+      final int attemptKey = (_initGeneration * 1000) + _retryAttempt;
+      if (_lastPhotoAutoRetryAttemptKey != attemptKey) {
+        _lastPhotoAutoRetryAttemptKey = attemptKey;
+        final int generation = _initGeneration;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || generation != _initGeneration) return;
+          _scheduleAutoRetry(
+            generation: generation,
+            onRetry: () => _performPhotoRetry(
+              photoUrl: photoUrl,
+              customProvider: customProvider,
+            ),
+          );
+        });
+      }
+      _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: true);
+      return _MediaRetryLoadingView(
+        attempt: (_autoRetryCount + 1).clamp(1, ExamMediaViewer.maxAutoRetries),
+        maxAttempts: ExamMediaViewer.maxAutoRetries,
+        onManualRefresh: () => _retryImage(
+          photoUrl: photoUrl,
+          customProvider: customProvider,
+        ),
+      );
+    }
+
+    _emitMediaLoadState(ExamMediaLoadState.error, postFrame: true);
+    return _MediaOfflineError(
+      onRetry: () => _retryImage(
+        photoUrl: photoUrl,
+        customProvider: customProvider,
+      ),
+    );
   }
 
   void _togglePlayPause(VideoPlayerController controller) {
@@ -562,6 +785,40 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
     });
   }
 
+  Future<void> _cyclePlaybackSpeed(VideoPlayerController controller) async {
+    HapticService.selectionClick();
+    final int currentIndex = _speedOptions.indexOf(_playbackSpeed);
+    final double nextSpeed =
+        _speedOptions[(currentIndex + 1) % _speedOptions.length];
+    try {
+      await controller.setPlaybackSpeed(nextSpeed);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _playbackSpeed = nextSpeed;
+    });
+  }
+
+  Future<void> _toggleLooping(VideoPlayerController controller) async {
+    HapticService.selectionClick();
+    final bool nextLoop = !_isLooping;
+    try {
+      await controller.setLooping(nextLoop);
+    } catch (_) {}
+    if (!mounted) return;
+    final bool restartIfEnded = nextLoop && _isFinished;
+    setState(() {
+      _isLooping = nextLoop;
+      if (restartIfEnded) {
+        _isFinished = false;
+      }
+    });
+    if (restartIfEnded) {
+      await controller.seekTo(Duration.zero);
+      await controller.play();
+    }
+  }
+
   void _openFullscreen() {
     HapticService.lightImpact();
     final controller = _activeController;
@@ -587,8 +844,16 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
           photoProviderBuilder: widget.photoProviderBuilder,
           examMode: widget.examMode,
           isMuted: _isMuted,
+          playbackSpeed: _playbackSpeed,
+          isLooping: _isLooping,
           onToggleMute:
               controller != null ? () => _toggleMute(controller) : null,
+          onCycleSpeed: controller != null && !widget.examMode
+              ? () => _cyclePlaybackSpeed(controller)
+              : null,
+          onToggleLoop: controller != null && !widget.examMode
+              ? () => _toggleLooping(controller)
+              : null,
           onReplay: controller != null ? () => _replayVideo(controller) : null,
         );
       },
@@ -655,114 +920,138 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
           ? widget.photoProviderBuilder!(effectivePhotoKey)
           : (isLocalPhoto ? FileImage(localPhoto) : null);
 
-      final Widget imageWidget = resolvedProvider != null
-          ? Image(
-              key: ValueKey('photo_${effectivePhotoKey}_$_retryAttempt'),
-              image: resolvedProvider,
-              fit: BoxFit.contain,
-              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                final bool loaded = wasSynchronouslyLoaded || frame != null;
-                if (!loaded) {
-                  _emitMediaLoadState(
-                    ExamMediaLoadState.loading,
-                    postFrame: true,
-                  );
-                  return const _MediaShimmerSkeleton();
-                }
-                _emitMediaLoadState(
-                  ExamMediaLoadState.ready,
-                  postFrame: true,
-                );
-                return InteractiveViewer(
-                  transformationController: _zoomController,
-                  minScale: 1.0,
-                  maxScale: 3.0,
-                  panEnabled: true,
-                  child: SizedBox.expand(child: child),
-                );
-              },
-              errorBuilder: (_, __, ___) {
-                _emitMediaLoadState(
-                  ExamMediaLoadState.error,
-                  postFrame: true,
-                );
-                return _MediaOfflineError(
-                  onRetry: () {
-                    _emitMediaLoadState(ExamMediaLoadState.loading);
-                    _retryImage();
-                  },
-                );
-              },
+      Widget buildPhotoError() => _buildPhotoErrorState(
+            photoUrl: imageUrl,
+            customProvider: resolvedProvider,
+          );
+
+      final Widget imageWidget = _isAutoRetrying
+          ? _MediaRetryLoadingView(
+              attempt: _autoRetryCount.clamp(1, ExamMediaViewer.maxAutoRetries),
+              maxAttempts: ExamMediaViewer.maxAutoRetries,
+              onManualRefresh: () => _retryImage(
+                photoUrl: imageUrl,
+                customProvider: resolvedProvider,
+              ),
             )
-          : CachedNetworkImage(
-              key: ValueKey('photo_${imageUrl}_$_retryAttempt'),
-              imageUrl: imageUrl,
-              fit: BoxFit.contain,
-              placeholder: (_, __) {
-                _emitMediaLoadState(
-                  ExamMediaLoadState.loading,
-                  postFrame: true,
-                );
-                return const _MediaShimmerSkeleton();
-              },
-              errorWidget: (_, __, ___) {
-                _emitMediaLoadState(
-                  ExamMediaLoadState.error,
-                  postFrame: true,
-                );
-                return _MediaOfflineError(
-                  onRetry: () {
-                    _emitMediaLoadState(ExamMediaLoadState.loading);
-                    _retryImage();
+          : (resolvedProvider != null
+              ? Image(
+                  key: ValueKey('photo_${effectivePhotoKey}_$_retryAttempt'),
+                  image: resolvedProvider,
+                  fit: BoxFit.contain,
+                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                    final bool loaded = wasSynchronouslyLoaded || frame != null;
+                    if (!loaded) {
+                      _emitMediaLoadState(
+                        ExamMediaLoadState.loading,
+                        postFrame: true,
+                      );
+                      return const _MediaShimmerSkeleton();
+                    }
+                    _autoRetryCount = 0;
+                    _lastPhotoAutoRetryAttemptKey = null;
+                    _emitMediaLoadState(
+                      ExamMediaLoadState.ready,
+                      postFrame: true,
+                    );
+                    return InteractiveViewer(
+                      transformationController: _zoomController,
+                      minScale: 1.0,
+                      maxScale: 3.0,
+                      panEnabled: true,
+                      child: SizedBox.expand(child: child),
+                    );
                   },
-                );
-              },
-              imageBuilder: (context, imageProvider) {
-                _emitMediaLoadState(
-                  ExamMediaLoadState.ready,
-                  postFrame: true,
-                );
-                return InteractiveViewer(
-                  transformationController: _zoomController,
-                  minScale: 1.0,
-                  maxScale: 3.0,
-                  panEnabled: true,
-                  child: SizedBox.expand(
-                    child: Image(
-                      image: imageProvider,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                );
-              },
-            );
+                  errorBuilder: (_, __, ___) => buildPhotoError(),
+                )
+              : CachedNetworkImage(
+                  key: ValueKey('photo_${imageUrl}_$_retryAttempt'),
+                  imageUrl: imageUrl,
+                  fit: BoxFit.contain,
+                  placeholder: (_, __) {
+                    _emitMediaLoadState(
+                      ExamMediaLoadState.loading,
+                      postFrame: true,
+                    );
+                    return const _MediaShimmerSkeleton();
+                  },
+                  errorWidget: (_, __, ___) => buildPhotoError(),
+                  imageBuilder: (context, imageProvider) {
+                    _autoRetryCount = 0;
+                    _lastPhotoAutoRetryAttemptKey = null;
+                    _emitMediaLoadState(
+                      ExamMediaLoadState.ready,
+                      postFrame: true,
+                    );
+                    return InteractiveViewer(
+                      transformationController: _zoomController,
+                      minScale: 1.0,
+                      maxScale: 3.0,
+                      panEnabled: true,
+                      child: SizedBox.expand(
+                        child: Image(
+                          image: imageProvider,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    );
+                  },
+                ));
 
       return AspectRatio(
         aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              color: const Color(0xFF0B0F19),
-              child: imageWidget,
-            ),
-            if (isLocalPhoto)
-              const Positioned(
-                left: 10,
-                top: 10,
-                child: _OfflineCacheBadge(),
-              ),
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: _OverlayIconButton(
-                key: const Key('media_fullscreen_button'),
-                icon: Icons.fullscreen_rounded,
-                tooltip: T.t('Pełny ekran'),
-                onPressed: _openFullscreen,
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool showStudyRefreshOverlay =
+                !widget.examMode && !isLocalPhoto && constraints.maxWidth >= 260;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  color: const Color(0xFF0B0F19),
+                  child: imageWidget,
+                ),
+                if (isLocalPhoto)
+                  const Positioned(
+                    left: 10,
+                    top: 10,
+                    child: _OfflineCacheBadge(),
+                  ),
+                if (showStudyRefreshOverlay && !_isAutoRetrying)
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: _OverlayIconButton(
+                      key: const Key('media_manual_refresh_button'),
+                      icon: CupertinoIcons.refresh,
+                      tooltip: T.t('Odśwież materiał'),
+                      onPressed: _manualRefresh,
+                    ),
+                  ),
+                Positioned(
+                  right: 10,
+                  bottom: 10,
+                  child: _OverlayIconButton(
+                    key: const Key('media_fullscreen_button'),
+                    icon: Icons.fullscreen_rounded,
+                    tooltip: T.t('Pełny ekran'),
+                    onPressed: _openFullscreen,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
+    if (_isAutoRetrying) {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: _MediaRetryLoadingView(
+          attempt: _autoRetryCount.clamp(1, ExamMediaViewer.maxAutoRetries),
+          maxAttempts: ExamMediaViewer.maxAutoRetries,
+          onManualRefresh: _retryVideo,
         ),
       );
     }
@@ -811,28 +1100,44 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
           aspectRatio: aspect,
           child: ColoredBox(
             color: Colors.black,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                widget.videoSurfaceBuilder != null
-                    ? widget.videoSurfaceBuilder!(controller)
-                    : VideoPlayer(controller),
-                if (_localMediaFile != null)
-                  const Positioned(
-                    left: 10,
-                    top: 10,
-                    child: _OfflineCacheBadge(),
-                  ),
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: widget.examMode
-                        ? (widget.playTrigger == 0
-                            ? widget.onStartVideoRequested
-                            : null)
-                        : () => _togglePlayPause(controller),
-                  ),
-                ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final bool showStudyRefreshOverlay = !widget.examMode &&
+                    _localMediaFile == null &&
+                    constraints.maxWidth >= 260;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    widget.videoSurfaceBuilder != null
+                        ? widget.videoSurfaceBuilder!(controller)
+                        : VideoPlayer(controller),
+                    if (_localMediaFile != null)
+                      const Positioned(
+                        left: 10,
+                        top: 10,
+                        child: _OfflineCacheBadge(),
+                      ),
+                    Positioned.fill(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTap: widget.examMode
+                            ? (widget.playTrigger == 0
+                                ? widget.onStartVideoRequested
+                                : null)
+                            : () => _togglePlayPause(controller),
+                      ),
+                    ),
+                    if (showStudyRefreshOverlay)
+                      Positioned(
+                        right: 10,
+                        top: 10,
+                        child: _OverlayIconButton(
+                          key: const Key('media_manual_refresh_button'),
+                          icon: CupertinoIcons.refresh,
+                          tooltip: T.t('Odśwież materiał'),
+                          onPressed: _manualRefresh,
+                        ),
+                      ),
                 if (value.isBuffering)
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -887,6 +1192,11 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
                     ),
                     child: IconButton(
                       key: const Key('media_play_button'),
+                      tooltip: T.t('Odtwórz wideo'),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
                       icon: const Icon(
                         Icons.play_arrow_rounded,
                         color: Colors.white,
@@ -905,17 +1215,27 @@ class _ExamMediaViewerState extends State<ExamMediaViewer> {
                     controller: controller,
                     value: value,
                     isMuted: _isMuted,
+                    playbackSpeed: _playbackSpeed,
+                    isLooping: _isLooping,
                     examMode: widget.examMode,
                     onTogglePlay: widget.examMode
                         ? () {}
                         : () => _togglePlayPause(controller),
                     onReplay:
                         widget.examMode ? () {} : () => _replayVideo(controller),
+                    onCycleSpeed: widget.examMode
+                        ? null
+                        : () => _cyclePlaybackSpeed(controller),
+                    onToggleLoop: widget.examMode
+                        ? null
+                        : () => _toggleLooping(controller),
                     onToggleMute: () => _toggleMute(controller),
                     onFullscreen: _openFullscreen,
                   ),
                 ),
               ],
+            );
+              },
             ),
           ),
         );
@@ -928,9 +1248,13 @@ class _VideoControlBar extends StatelessWidget {
   final VideoPlayerController controller;
   final VideoPlayerValue value;
   final bool isMuted;
+  final double playbackSpeed;
+  final bool isLooping;
   final bool examMode;
   final VoidCallback onTogglePlay;
   final VoidCallback onReplay;
+  final VoidCallback? onCycleSpeed;
+  final VoidCallback? onToggleLoop;
   final VoidCallback onToggleMute;
   final VoidCallback onFullscreen;
 
@@ -938,9 +1262,13 @@ class _VideoControlBar extends StatelessWidget {
     required this.controller,
     required this.value,
     required this.isMuted,
+    this.playbackSpeed = 1.0,
+    this.isLooping = false,
     this.examMode = false,
     required this.onTogglePlay,
     required this.onReplay,
+    this.onCycleSpeed,
+    this.onToggleLoop,
     required this.onToggleMute,
     required this.onFullscreen,
   });
@@ -952,16 +1280,127 @@ class _VideoControlBar extends StatelessWidget {
     return '$minutes:$seconds';
   }
 
+  static String _formatSpeed(double speed) {
+    if (speed == 0.75) return '0.75x';
+    if (speed == 1.25) return '1.25x';
+    return '1.0x';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isCompact = constraints.maxWidth < 290;
+        final bool isCompact = constraints.maxWidth < 335;
         final String timeText = isCompact
             ? _formatDuration(value.position)
             : '${_formatDuration(value.position)} / ${_formatDuration(value.duration)}';
+
+        final Widget timeWidget = FittedBox(
+          alignment: Alignment.centerLeft,
+          fit: BoxFit.scaleDown,
+          child: Text(
+            timeText,
+            maxLines: 1,
+            style: AppTypography.labelSmall.copyWith(
+              color: Colors.white,
+              fontSize: isCompact ? 10.5 : null,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        );
+
+        final List<Widget> trailingControls = <Widget>[
+          if (!examMode && onCycleSpeed != null)
+            _SpeedToggleButton(
+              speedLabel: _formatSpeed(playbackSpeed),
+              isCustomSpeed: playbackSpeed != 1.0,
+              accentColor: colors.primary,
+              onPressed: onCycleSpeed!,
+            ),
+          if (!examMode && onToggleLoop != null)
+            _BarIconButton(
+              key: const Key('media_loop_button'),
+              compact: isCompact,
+              icon: Icons.repeat_rounded,
+              iconColor: isLooping ? colors.primary : Colors.white,
+              isSelected: isLooping,
+              tooltip: isLooping
+                  ? T.t('Wyłącz zapętlenie')
+                  : T.t('Zapętl wideo'),
+              onPressed: onToggleLoop!,
+            ),
+          _BarIconButton(
+            key: const Key('media_mute_button'),
+            compact: isCompact,
+            icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+            tooltip: isMuted ? T.t('Włącz dźwięk') : T.t('Wycisz'),
+            onPressed: onToggleMute,
+          ),
+          _BarIconButton(
+            key: const Key('media_fullscreen_button'),
+            compact: isCompact,
+            icon: Icons.fullscreen_rounded,
+            tooltip: T.t('Pełny ekran'),
+            onPressed: onFullscreen,
+          ),
+        ];
+
+        final Widget controlsRow = isCompact
+            ? SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!examMode) ...[
+                      _BarIconButton(
+                        compact: isCompact,
+                        icon: value.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        tooltip:
+                            value.isPlaying ? T.t('Pauza') : T.t('Odtwórz'),
+                        onPressed: onTogglePlay,
+                      ),
+                      _BarIconButton(
+                        compact: isCompact,
+                        icon: Icons.replay_rounded,
+                        tooltip: T.t('Powtórz'),
+                        onPressed: onReplay,
+                      ),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: timeWidget,
+                    ),
+                    ...trailingControls,
+                  ],
+                ),
+              )
+            : Row(
+                children: [
+                  if (!examMode) ...[
+                    _BarIconButton(
+                      compact: isCompact,
+                      icon: value.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      tooltip: value.isPlaying ? T.t('Pauza') : T.t('Odtwórz'),
+                      onPressed: onTogglePlay,
+                    ),
+                    _BarIconButton(
+                      compact: isCompact,
+                      icon: Icons.replay_rounded,
+                      tooltip: T.t('Powtórz'),
+                      onPressed: onReplay,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(child: timeWidget),
+                  ...trailingControls,
+                ],
+              );
 
         return Container(
           padding: EdgeInsets.fromLTRB(
@@ -993,59 +1432,75 @@ class _VideoControlBar extends StatelessWidget {
                   backgroundColor: Colors.white24,
                 ),
               ),
-              Row(
-                children: [
-                  if (!examMode) ...[
-                    _BarIconButton(
-                      compact: isCompact,
-                      icon: value.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      tooltip: value.isPlaying ? T.t('Pauza') : T.t('Odtwórz'),
-                      onPressed: onTogglePlay,
-                    ),
-                    _BarIconButton(
-                      compact: isCompact,
-                      icon: Icons.replay_rounded,
-                      tooltip: T.t('Powtórz'),
-                      onPressed: onReplay,
-                    ),
-                    SizedBox(width: isCompact ? 2 : 4),
-                  ],
-                  Expanded(
-                    child: Text(
-                      timeText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontSize: isCompact ? 10.5 : null,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  _BarIconButton(
-                    key: const Key('media_mute_button'),
-                    compact: isCompact,
-                    icon: isMuted
-                        ? Icons.volume_off_rounded
-                        : Icons.volume_up_rounded,
-                    tooltip: isMuted ? T.t('Włącz dźwięk') : T.t('Wycisz'),
-                    onPressed: onToggleMute,
-                  ),
-                  _BarIconButton(
-                    key: const Key('media_fullscreen_button'),
-                    compact: isCompact,
-                    icon: Icons.fullscreen_rounded,
-                    tooltip: T.t('Pełny ekran'),
-                    onPressed: onFullscreen,
-                  ),
-                ],
-              ),
+              controlsRow,
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _SpeedToggleButton extends StatelessWidget {
+  final String speedLabel;
+  final bool isCustomSpeed;
+  final Color accentColor;
+  final VoidCallback onPressed;
+
+  const _SpeedToggleButton({
+    required this.speedLabel,
+    required this.isCustomSpeed,
+    required this.accentColor,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: T.t('Prędkość odtwarzania'),
+      value: speedLabel,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: T.t('Prędkość odtwarzania'),
+        child: InkWell(
+          key: const Key('media_speed_button'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isCustomSpeed
+                      ? accentColor.withValues(alpha: 0.28)
+                      : Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isCustomSpeed
+                        ? accentColor
+                        : Colors.white.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    speedLabel,
+                    maxLines: 1,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1055,6 +1510,8 @@ class _BarIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback onPressed;
   final bool compact;
+  final Color iconColor;
+  final bool? isSelected;
 
   const _BarIconButton({
     super.key,
@@ -1062,26 +1519,28 @@ class _BarIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.compact = false,
+    this.iconColor = Colors.white,
+    this.isSelected,
   });
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      style: compact
-          ? IconButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.all(3),
-              minimumSize: const Size(28, 28),
-            )
-          : null,
-      padding: compact ? const EdgeInsets.all(3) : const EdgeInsets.all(6),
-      constraints: compact
-          ? const BoxConstraints.tightFor(width: 28, height: 28)
-          : const BoxConstraints(minWidth: 32, minHeight: 32),
-      tooltip: tooltip,
-      icon: Icon(icon, color: Colors.white, size: compact ? 17 : 20),
-      onPressed: onPressed,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: tooltip,
+      excludeSemantics: true,
+      child: IconButton(
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: EdgeInsets.all(compact ? 6 : 8),
+          minimumSize: const Size(44, 44),
+        ),
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        tooltip: tooltip,
+        icon: Icon(icon, color: iconColor, size: compact ? 17 : 20),
+        onPressed: onPressed,
+      ),
     );
   }
 }
@@ -1100,17 +1559,24 @@ class _OverlayIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.56),
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onPressed,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.56),
           borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.all(7),
-            child: Icon(icon, color: Colors.white, size: 20),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              child: Center(
+                child: Icon(icon, color: Colors.white, size: 20),
+              ),
+            ),
           ),
         ),
       ),
@@ -1137,6 +1603,79 @@ class _MediaShimmerSkeleton extends StatelessWidget {
         color: colors.surfaceElevated,
         child: const SizedBox.expand(),
       ),
+    );
+  }
+}
+
+class _MediaRetryLoadingView extends StatelessWidget {
+  final int attempt;
+  final int maxAttempts;
+  final VoidCallback onManualRefresh;
+
+  const _MediaRetryLoadingView({
+    required this.attempt,
+    required this.maxAttempts,
+    required this.onManualRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const _MediaShimmerSkeleton(),
+        Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              key: const Key('media_auto_retry_banner'),
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: colors.card.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    T.tf('Ponawianie próby ({attempt}/{max})...', {
+                      'attempt': attempt,
+                      'max': maxAttempts,
+                    }),
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 10,
+          top: 10,
+          child: _OverlayIconButton(
+            key: const Key('media_manual_refresh_button'),
+            icon: CupertinoIcons.refresh,
+            tooltip: T.t('Odśwież materiał'),
+            onPressed: onManualRefresh,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1203,7 +1742,11 @@ class _FullscreenMediaDialog extends StatefulWidget {
   final ExamPhotoProviderBuilder? photoProviderBuilder;
   final bool examMode;
   final bool isMuted;
+  final double playbackSpeed;
+  final bool isLooping;
   final VoidCallback? onToggleMute;
+  final Future<void> Function()? onCycleSpeed;
+  final Future<void> Function()? onToggleLoop;
   final VoidCallback? onReplay;
 
   const _FullscreenMediaDialog({
@@ -1215,7 +1758,11 @@ class _FullscreenMediaDialog extends StatefulWidget {
     this.photoProviderBuilder,
     this.examMode = false,
     required this.isMuted,
+    this.playbackSpeed = 1.0,
+    this.isLooping = false,
     this.onToggleMute,
+    this.onCycleSpeed,
+    this.onToggleLoop,
     this.onReplay,
   });
 
@@ -1224,7 +1771,11 @@ class _FullscreenMediaDialog extends StatefulWidget {
 }
 
 class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
+  static const List<double> _speedOptions = <double>[1.0, 0.75, 1.25];
+
   late bool _muted = widget.isMuted;
+  late double _playbackSpeed = widget.playbackSpeed;
+  late bool _isLooping = widget.isLooping;
 
   @override
   Widget build(BuildContext context) {
@@ -1259,6 +1810,8 @@ class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
                                   controller: controller,
                                   value: value,
                                   isMuted: _muted,
+                                  playbackSpeed: _playbackSpeed,
+                                  isLooping: _isLooping,
                                   examMode: widget.examMode,
                                   onTogglePlay: widget.examMode
                                       ? () {}
@@ -1272,6 +1825,26 @@ class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
                                   onReplay: widget.examMode
                                       ? () {}
                                       : () => widget.onReplay?.call(),
+                                  onCycleSpeed: widget.examMode ||
+                                          widget.onCycleSpeed == null
+                                      ? null
+                                      : () async {
+                                          final idx = _speedOptions
+                                              .indexOf(_playbackSpeed);
+                                          final next = _speedOptions[
+                                              (idx + 1) % _speedOptions.length];
+                                          setState(() => _playbackSpeed = next);
+                                          await widget.onCycleSpeed!();
+                                        },
+                                  onToggleLoop: widget.examMode ||
+                                          widget.onToggleLoop == null
+                                      ? null
+                                      : () async {
+                                          setState(
+                                            () => _isLooping = !_isLooping,
+                                          );
+                                          await widget.onToggleLoop!();
+                                        },
                                   onToggleMute: () {
                                     setState(() => _muted = !_muted);
                                     widget.onToggleMute?.call();

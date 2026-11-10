@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
@@ -174,6 +175,7 @@ class _DrivingLessonsTrackerScreenState
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         IconButton.filledTonal(
+                          tooltip: T.t('Zmniejsz cel godzin'),
                           onPressed: draftTarget > 5
                               ? () => setModalState(() => draftTarget -= 1)
                               : null,
@@ -192,6 +194,7 @@ class _DrivingLessonsTrackerScreenState
                           ),
                         ),
                         IconButton.filledTonal(
+                          tooltip: T.t('Zwiększ cel godzin'),
                           onPressed: draftTarget < 120
                               ? () => setModalState(() => draftTarget += 1)
                               : null,
@@ -285,31 +288,7 @@ class _DrivingLessonsTrackerScreenState
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leadingWidth: 60,
-        leading: Center(
-          child: Material(
-            color: colors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              onTap: _handleBack,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Icon(
-                    Icons.arrow_back_ios,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leading: AppBackButton(onPressed: _handleBack),
         title: Text(
           T.tf('Dziennik Moich Jazd ({done} / {target} h)', {
             'done': formatDrivingHours(summary.totalHours),
@@ -726,7 +705,8 @@ class _LessonEntryCard extends StatelessWidget {
               ),
               IconButton(
                 key: Key('lesson_delete_${entry.id}'),
-                visualDensity: VisualDensity.compact,
+                tooltip: T.t('Usuń jazdę'),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: onDelete,
                 icon: Icon(
                   Icons.delete_outline_rounded,
@@ -1033,6 +1013,7 @@ class _LessonEditorSheetState extends State<_LessonEditorSheet> {
                   for (int star = 1; star <= 5; star++)
                     IconButton(
                       key: Key('lesson_star_$star'),
+                      tooltip: T.tf('Ocena {star} z 5', {'star': star}),
                       onPressed: () => setState(() => _draftRating = star),
                       icon: Icon(
                         star <= _draftRating

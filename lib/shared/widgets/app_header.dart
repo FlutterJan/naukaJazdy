@@ -4,6 +4,59 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+
+/// Standardowy przycisk powrotu `44×44 pt` zgodny z Apple HIG i WCAG 2.1 AA.
+class AppBackButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  final String? tooltip;
+
+  const AppBackButton({
+    super.key,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final String effectiveTooltip = tooltip ?? T.t('Wstecz');
+
+    return Center(
+      child: Semantics(
+        button: true,
+        label: effectiveTooltip,
+        excludeSemantics: true,
+        child: Tooltip(
+          message: effectiveTooltip,
+          child: Material(
+            color: colors.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colors.border),
+            ),
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 5),
+                  child: Icon(
+                    Icons.arrow_back_ios,
+                    size: 18,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Nowoczesny nagłówek ekranu z przyciskiem powrotu `40x40` w stylu iOS,
 /// czytelnym tytułem oraz opcjonalnymi akcjami po prawej stronie.
@@ -140,36 +193,45 @@ class _IosBackButton extends StatelessWidget {
     final colors = context.appColors;
     final borderRadius = BorderRadius.circular(12);
 
-    return Tooltip(
-      message: tooltip,
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.card,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onPressed,
             borderRadius: borderRadius,
-            border: Border.all(color: colors.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: borderRadius,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: borderRadius,
+            child: SizedBox(
+              width: 44,
+              height: 44,
               child: Center(
-                child: Icon(
-                  CupertinoIcons.chevron_left,
-                  size: 20,
-                  color: colors.textPrimary,
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: borderRadius,
+                      border: Border.all(color: colors.border, width: 1),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Icon(
+                        CupertinoIcons.chevron_left,
+                        size: 20,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

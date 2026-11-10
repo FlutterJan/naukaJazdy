@@ -26,7 +26,7 @@ class RoadSignBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget shield = _buildShieldOrImage();
+    final Widget shield = ExcludeSemantics(child: _buildShieldOrImage());
     if (!showCodeLabel) {
       return SizedBox(width: size, height: size, child: shield);
     }

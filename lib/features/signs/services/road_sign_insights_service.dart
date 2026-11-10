@@ -49,7 +49,7 @@ const List<RoadSignCategoryMeta> roadSignCategoriesMeta = <RoadSignCategoryMeta>
     titlePl: 'Znaki poziome',
     gridLabelKey: 'Znaki\npoziome',
     routeIndex: 2,
-    assetImagePath: 'assets/znakiPoziome.png',
+    assetImagePath: 'assets/znaki_poziome.png',
     accentColor: Color(0xFF475569),
   ),
   RoadSignCategoryMeta(
@@ -89,7 +89,7 @@ const List<RoadSignCategoryMeta> roadSignCategoriesMeta = <RoadSignCategoryMeta>
     titlePl: 'Znaki uzupełniające',
     gridLabelKey: 'Znaki\nuzupełniające',
     routeIndex: 7,
-    assetImagePath: 'assets/znakiUzupełniajace.png',
+    assetImagePath: 'assets/znaki_uzupelniajace.png',
     accentColor: Color(0xFF2563EB),
   ),
   RoadSignCategoryMeta(
@@ -97,7 +97,7 @@ const List<RoadSignCategoryMeta> roadSignCategoriesMeta = <RoadSignCategoryMeta>
     titlePl: 'Tabliczki do znaków',
     gridLabelKey: 'Tabliczki\ndo znaków',
     routeIndex: 8,
-    assetImagePath: 'assets/tabliczkiDoZnaków.jpg',
+    assetImagePath: 'assets/tabliczki_do_znakow.jpg',
     accentColor: Color(0xFFB45309),
   ),
   RoadSignCategoryMeta(

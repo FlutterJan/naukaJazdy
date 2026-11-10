@@ -19,7 +19,7 @@ import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/kategorie.dart';
-import 'package:nauka_jazdy/listaZnak%C3%B3w.dart';
+import 'package:nauka_jazdy/lista_znakow.dart';
 import 'package:nauka_jazdy/main.dart';
 import 'package:nauka_jazdy/question.dart';
 import 'package:nauka_jazdy/testQuestion.dart';

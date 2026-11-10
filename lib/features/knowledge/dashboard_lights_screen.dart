@@ -11,6 +11,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/knowledge/models/dashboard_light_model.dart';
 import 'package:nauka_jazdy/features/knowledge/widgets/dashboard_light_icon.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Interaktywny katalog „Kontrolki na Desce Rozdzielczej” podzielony na 3 grupy
@@ -209,31 +210,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leadingWidth: 60,
-        leading: Center(
-          child: Material(
-            color: colors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              onTap: _handleBack,
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Icon(
-                    Icons.arrow_back_ios,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        leading: AppBackButton(onPressed: _handleBack),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -290,6 +267,7 @@ class _DashboardLightsScreenState extends State<DashboardLightsScreen> {
                     ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
+                            tooltip: T.t('Wyczyść wyszukiwanie'),
                             icon: Icon(
                               Icons.clear_rounded,
                               size: 18,

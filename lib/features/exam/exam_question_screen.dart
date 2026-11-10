@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +84,8 @@ class ExamQuestionScreen extends StatefulWidget {
   final QuestionTtsService? ttsService;
   @visibleForTesting
   final Duration tickDuration;
+  @visibleForTesting
+  final DateTime Function()? nowProvider;
 
   const ExamQuestionScreen({
     super.key,
@@ -104,6 +105,7 @@ class ExamQuestionScreen extends StatefulWidget {
     this.photoProviderBuilder,
     this.ttsService,
     this.tickDuration = const Duration(seconds: 1),
+    this.nowProvider,
   });
 
   /// Wyznacza płynny kolor paska czasu: zielony -> żółty -> czerwony (ostatnie 5 s).
@@ -144,7 +146,7 @@ class ExamQuestionScreen extends StatefulWidget {
 }
 
 class _ExamQuestionScreenState extends State<ExamQuestionScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _timer;
   late final AnimationController _pulseController;
 
@@ -160,6 +162,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   List<String> dane = List.filled(12, '');
   QuestionModel? _loadedQuestionModel;
   late final DateTime _examStartedAt;
+  bool _isLifecyclePaused = false;
+  DateTime? _backgroundPausedAt;
+  Duration _pausedTotalDuration = Duration.zero;
   bool _isLoading = true;
   bool _isExitingQuestion = false;
   int _suddenDeathBestRecord = 0;
@@ -224,9 +229,14 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
   }
 
-  /// Czy w bieżącym stanie zegar powinien stać w miejscu (film, buforowanie lub po zatwierdzeniu w trybie treningowym).
+  DateTime _now() => widget.nowProvider?.call() ?? DateTime.now();
+
+  /// Czy w bieżącym stanie zegar powinien stać w miejscu (film, buforowanie, pauza w tle lub po zatwierdzeniu w trybie treningowym).
   bool get _isClockPaused {
-    if (_isLoading || _isExitingQuestion || _hasConfirmedTrainingAnswer) {
+    if (_isLoading ||
+        _isExitingQuestion ||
+        _hasConfirmedTrainingAnswer ||
+        _isLifecyclePaused) {
       return true;
     }
     if (_phase == ExamTimerPhase.playingVideo) {
@@ -325,7 +335,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   @override
   void initState() {
     super.initState();
-    _examStartedAt = widget.examStartedAt ?? DateTime.now();
+    WidgetsBinding.instance.addObserver(this);
+    _examStartedAt = widget.examStartedAt ?? _now();
     _suddenDeathBaseline = widget.suddenDeathInitialBest;
     _suddenDeathBestRecord = widget.suddenDeathInitialBest ?? 0;
     _pulseController = AnimationController(
@@ -378,13 +389,12 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
 
     try {
       final String input = await rootBundle.loadString(assetPath);
-      final List<List<dynamic>> rows =
-          const CsvToListConverter(fieldDelimiter: ';').convert(input);
+      final List<List<dynamic>> rows = QuestionRepository.parseCsvRows(input);
 
       if (rowIndex < rows.length) {
         final row = rows[rowIndex];
         final values = row.map((cell) => cell.toString()).toList();
-        parsedModel = QuestionModel.fromCsvRow(row);
+        parsedModel = QuestionRepository.buildNormalizedQuestion(row);
 
         if (values.length > 27) {
           loadedDane[0] = values[2 + x];
@@ -398,7 +408,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           loadedDane[8] = values[27];
           loadedDane[9] = values[0];
           loadedDane[10] = values[25];
-          loadedDane[11] = values[26];
+          loadedDane[11] =
+              QuestionRepository.normalizeThematicCategory(values[26]);
         }
       }
     } catch (_) {
@@ -502,6 +513,101 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       _pulseController.stop();
       _pulseController.value = 0.0;
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted || _isExitingQuestion) return;
+
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+        _ttsService.stop();
+        if (!_isLifecyclePaused) {
+          setState(() {
+            _isLifecyclePaused = true;
+            _backgroundPausedAt ??= _now();
+          });
+          _syncTimerAndPulse();
+        }
+      case AppLifecycleState.resumed:
+        if (!_isLifecyclePaused) return;
+        final DateTime? pausedAt = _backgroundPausedAt;
+        final Duration backgroundDuration;
+        if (pausedAt == null) {
+          backgroundDuration = Duration.zero;
+        } else {
+          final Duration diff = _now().difference(pausedAt);
+          backgroundDuration = diff.isNegative ? Duration.zero : diff;
+        }
+
+        if (_isTrainingMode) {
+          setState(() {
+            _isLifecyclePaused = false;
+            _backgroundPausedAt = null;
+            _pausedTotalDuration += backgroundDuration;
+          });
+          _syncTimerAndPulse();
+        } else {
+          _advanceOfficialClockForBackground(backgroundDuration.inSeconds);
+        }
+    }
+  }
+
+  void _advanceOfficialClockForBackground(int elapsedSeconds) {
+    final bool wasClockSuspended = _isLoading ||
+        _isExitingQuestion ||
+        _phase == ExamTimerPhase.playingVideo ||
+        _isBufferingPause;
+
+    setState(() {
+      _isLifecyclePaused = false;
+      _backgroundPausedAt = null;
+    });
+
+    if (wasClockSuspended || elapsedSeconds <= 0) {
+      _syncTimerAndPulse();
+      return;
+    }
+
+    if (elapsedSeconds < _countdown) {
+      setState(() {
+        _countdown -= elapsedSeconds;
+      });
+      _syncTimerAndPulse();
+      return;
+    }
+
+    // W oficjalnym trybie WORD czas fazy upłynął w trakcie pobytu w tle.
+    if (_phase == ExamTimerPhase.reading) {
+      if (_mediaType == MediaType.video) {
+        _onStartVideoRequested();
+        return;
+      }
+
+      final int overflowSeconds = elapsedSeconds - _countdown;
+      if (overflowSeconds < ExamQuestionScreen.basicDecisionSeconds) {
+        setState(() {
+          _phase = ExamTimerPhase.answeringBasic;
+          _phaseTotalSeconds = ExamQuestionScreen.basicDecisionSeconds;
+          _countdown =
+              ExamQuestionScreen.basicDecisionSeconds - overflowSeconds;
+        });
+        _syncTimerAndPulse();
+        return;
+      }
+    }
+
+    setState(() {
+      _countdown = 0;
+    });
+    _timer?.cancel();
+    _timer = null;
+    _pulseController.stop();
+    HapticService.vibrate();
+    _calculateAndGoNext();
   }
 
   void _onTimerTick() {
@@ -794,7 +900,11 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     final bool shouldFinishExam = suddenDeathEndedByError || reachedLastQuestion;
 
     if (shouldFinishExam) {
-      final Duration elapsed = DateTime.now().difference(_examStartedAt);
+      final Duration rawElapsed = _now().difference(_examStartedAt);
+      final Duration adjustedElapsed =
+          _isTrainingMode ? (rawElapsed - _pausedTotalDuration) : rawElapsed;
+      final Duration elapsed =
+          adjustedElapsed.isNegative ? Duration.zero : adjustedElapsed;
       int finalScoreToShow = newScore;
       int? sdBestStreak;
       bool sdIsNewRecord = false;
@@ -910,6 +1020,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               photoProviderBuilder: widget.photoProviderBuilder,
               ttsService: widget.ttsService,
               tickDuration: widget.tickDuration,
+              nowProvider: widget.nowProvider,
             ),
           ),
         );
@@ -919,6 +1030,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _pulseController.dispose();
     _ttsService.stop();

@@ -1,174 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Dostępne kategorie prawa jazdy w aplikacji (domyślnie `LicenseCategory.b`).
-enum LicenseCategory {
-  a('A', 0),
-  b('B', 1),
-  c('C', 2),
-  d('D', 3),
-  t('T', 4);
-
-  final String code;
-  final int legacyIndex;
-
-  const LicenseCategory(this.code, this.legacyIndex);
-
-  static LicenseCategory fromIndex(int? index) {
-    if (index == null || index < 0 || index >= values.length) {
-      return LicenseCategory.b;
-    }
-    return values[index];
-  }
-
-  static LicenseCategory fromCode(String? code) {
-    final String? normalized = code?.trim().toUpperCase();
-    for (final category in values) {
-      if (category.code == normalized) {
-        return category;
-      }
-    }
-    return LicenseCategory.b;
-  }
-}
-
-/// Dostępne języki interfejsu i bazy pytań.
-enum AppLanguage {
-  pl('PL', 'pl', 0),
-  en('ENG', 'en', 1),
-  de('GER', 'de', 2),
-  uk('UKR', 'uk', 3);
-
-  final String shortLabel;
-  final String code;
-  final int legacyIndex;
-
-  const AppLanguage(this.shortLabel, this.code, this.legacyIndex);
-
-  static AppLanguage fromIndex(int? index) {
-    if (index == null || index < 0 || index >= values.length) {
-      return AppLanguage.pl;
-    }
-    return values[index];
-  }
-
-  static AppLanguage fromCode(String? code) {
-    final String? normalized = code?.trim().toLowerCase();
-    return switch (normalized) {
-      'en' || 'eng' => AppLanguage.en,
-      'de' || 'ger' => AppLanguage.de,
-      'uk' || 'ukr' || 'ua' => AppLanguage.uk,
-      _ => AppLanguage.pl,
-    };
-  }
-}
-
-/// Dzienny cel nauki w stylu aplikacji edukacyjnych (czas / liczba pytań).
-enum DailyStudyGoal {
-  casual(minutes: 5, questions: 20, label: 'Luźny'),
-  regular(minutes: 15, questions: 50, label: 'Rekomendowany'),
-  intense(minutes: 25, questions: 80, label: 'Intensywny'),
-  express(minutes: 40, questions: 120, label: 'Ekspresowy');
-
-  final int minutes;
-  final int questions;
-  final String label;
-
-  const DailyStudyGoal({
-    required this.minutes,
-    required this.questions,
-    required this.label,
-  });
-
-  static DailyStudyGoal fromMinutes(int? minutes) {
-    for (final goal in values) {
-      if (goal.minutes == minutes) return goal;
-    }
-    return DailyStudyGoal.regular;
-  }
-}
-
-/// Niezmienny stan globalnych ustawień aplikacji.
-@immutable
-class AppSettingsState {
-  final LicenseCategory licenseCategory;
-  final AppLanguage language;
-  final ThemeMode themeMode;
-  final bool hapticsEnabled;
-  final bool soundEnabled;
-  final DateTime? examDate;
-  final DailyStudyGoal dailyGoal;
-  final bool onboardingCompleted;
-  final bool isLoaded;
-
-  const AppSettingsState({
-    this.licenseCategory = LicenseCategory.b,
-    this.language = AppLanguage.pl,
-    this.themeMode = ThemeMode.system,
-    this.hapticsEnabled = true,
-    this.soundEnabled = true,
-    this.examDate,
-    this.dailyGoal = DailyStudyGoal.regular,
-    this.onboardingCompleted = false,
-    this.isLoaded = false,
-  });
-
-  AppSettingsState copyWith({
-    LicenseCategory? licenseCategory,
-    AppLanguage? language,
-    ThemeMode? themeMode,
-    bool? hapticsEnabled,
-    bool? soundEnabled,
-    DateTime? examDate,
-    bool clearExamDate = false,
-    DailyStudyGoal? dailyGoal,
-    bool? onboardingCompleted,
-    bool? isLoaded,
-  }) {
-    return AppSettingsState(
-      licenseCategory: licenseCategory ?? this.licenseCategory,
-      language: language ?? this.language,
-      themeMode: themeMode ?? this.themeMode,
-      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-      soundEnabled: soundEnabled ?? this.soundEnabled,
-      examDate: clearExamDate ? null : (examDate ?? this.examDate),
-      dailyGoal: dailyGoal ?? this.dailyGoal,
-      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
-      isLoaded: isLoaded ?? this.isLoaded,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is AppSettingsState &&
-        other.licenseCategory == licenseCategory &&
-        other.language == language &&
-        other.themeMode == themeMode &&
-        other.hapticsEnabled == hapticsEnabled &&
-        other.soundEnabled == soundEnabled &&
-        other.examDate == examDate &&
-        other.dailyGoal == dailyGoal &&
-        other.onboardingCompleted == onboardingCompleted &&
-        other.isLoaded == isLoaded;
-  }
-
-  @override
-  int get hashCode => Object.hash(
-        licenseCategory,
-        language,
-        themeMode,
-        hapticsEnabled,
-        soundEnabled,
-        examDate,
-        dailyGoal,
-        onboardingCompleted,
-        isLoaded,
-      );
-}
+export 'package:nauka_jazdy/core/providers/app_settings_models.dart';
 
 /// Opcjonalny provider wstępnie zainicjalizowanego `SharedPreferences`.
 /// Nadpisywany w `main.dart` przez `ProviderScope(overrides: ...)`, dzięki czemu
@@ -183,14 +21,26 @@ final appSettingsProvider =
 
 /// Notifier zarządzający ustawieniami aplikacji oraz ich trwałością w `SharedPreferences`.
 class AppSettingsNotifier extends Notifier<AppSettingsState> {
-  static const String keyLicenseIndex = 'kategoriaIndex';
-  static const String keyLanguageIndex = 'jezykIndex';
-  static const String keyThemeMode = 'app_theme_mode';
-  static const String keyHapticsEnabled = 'app_haptics_enabled';
-  static const String keySoundEnabled = 'app_sound_enabled';
-  static const String keyExamDate = 'app_exam_date';
-  static const String keyDailyGoalMinutes = 'app_daily_goal_minutes';
-  static const String keyOnboardingCompleted = 'onboarding_completed';
+  static const String keyLicenseIndex = AppSettingsKeys.licenseIndex;
+  static const String keyLanguageIndex = AppSettingsKeys.languageIndex;
+  static const String keyThemeMode = AppSettingsKeys.themeMode;
+  static const String keyHapticsEnabled = AppSettingsKeys.hapticsEnabled;
+  static const String keySoundEnabled = AppSettingsKeys.soundEnabled;
+  static const String keyExamDate = AppSettingsKeys.examDate;
+  static const String keyDailyGoalMinutes = AppSettingsKeys.dailyGoalMinutes;
+  static const String keyOnboardingCompleted =
+      AppSettingsKeys.onboardingCompleted;
+  static const String keyNotificationsEnabled =
+      AppSettingsKeys.notificationsEnabled;
+  static const String keyDailyReminderEnabled =
+      AppSettingsKeys.dailyReminderEnabled;
+  static const String keyDailyReminderHour = AppSettingsKeys.dailyReminderHour;
+  static const String keyDailyReminderMinute =
+      AppSettingsKeys.dailyReminderMinute;
+  static const String keyStreakSaverEnabled =
+      AppSettingsKeys.streakSaverEnabled;
+  static const String keyWordCountdownEnabled =
+      AppSettingsKeys.wordCountdownEnabled;
 
   SharedPreferences? _prefs;
   bool _hasStartedAsyncLoad = false;
@@ -199,7 +49,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
   AppSettingsState build() {
     _prefs = ref.watch(sharedPreferencesProvider);
     if (_prefs != null) {
-      final loaded = _readStateFromPrefs(_prefs!);
+      final loaded = AppSettingsState.fromSharedPreferences(_prefs!);
       T.syncFromLanguage(loaded.language);
       HapticService.syncEnabled(loaded.hapticsEnabled);
       return loaded;
@@ -221,52 +71,21 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     final prefs = await SharedPreferences.getInstance();
     if (!ref.mounted) return;
     _prefs = prefs;
-    final loaded = _readStateFromPrefs(prefs);
+    final loaded = AppSettingsState.fromSharedPreferences(prefs);
     T.syncFromLanguage(loaded.language);
     HapticService.syncEnabled(loaded.hapticsEnabled);
     state = loaded;
   }
 
-  AppSettingsState _readStateFromPrefs(SharedPreferences prefs) {
-    final LicenseCategory licenseCategory =
-        LicenseCategory.fromIndex(prefs.getInt(keyLicenseIndex));
-    final AppLanguage language =
-        AppLanguage.fromIndex(prefs.getInt(keyLanguageIndex));
-    final ThemeMode themeMode = _parseThemeMode(prefs.getString(keyThemeMode));
-    final bool hapticsEnabled = prefs.getBool(keyHapticsEnabled) ?? true;
-    final bool soundEnabled = prefs.getBool(keySoundEnabled) ?? true;
-    final String? rawDate = prefs.getString(keyExamDate);
-    final DateTime? examDate =
-        rawDate != null ? DateTime.tryParse(rawDate) : null;
-    final DailyStudyGoal dailyGoal = DailyStudyGoal.fromMinutes(
-      prefs.getInt(keyDailyGoalMinutes),
-    );
-    final bool onboardingCompleted =
-        prefs.getBool(keyOnboardingCompleted) ?? false;
-
-    return AppSettingsState(
-      licenseCategory: licenseCategory,
-      language: language,
-      themeMode: themeMode,
-      hapticsEnabled: hapticsEnabled,
-      soundEnabled: soundEnabled,
-      examDate: examDate,
-      dailyGoal: dailyGoal,
-      onboardingCompleted: onboardingCompleted,
-      isLoaded: true,
-    );
-  }
-
-  static ThemeMode _parseThemeMode(String? value) {
-    return switch (value) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
-  }
-
   Future<SharedPreferences> _getPrefs() async {
     return _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  Future<void> _syncNotifications(SharedPreferences prefs) async {
+    await NotificationService.instance.syncIfInitialized(
+      settings: state,
+      prefs: prefs,
+    );
   }
 
   /// Zmienia wybraną kategorię prawa jazdy i zapisuje ją trwale w `SharedPreferences`.
@@ -274,6 +93,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     state = state.copyWith(licenseCategory: category, isLoaded: true);
     final prefs = await _getPrefs();
     await prefs.setInt(keyLicenseIndex, category.legacyIndex);
+    await _syncNotifications(prefs);
   }
 
   /// Przełącza kategorię prawa jazdy do przodu (`step = 1`) lub do tyłu (`step = -1`).
@@ -291,6 +111,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     state = state.copyWith(language: language, isLoaded: true);
     final prefs = await _getPrefs();
     await prefs.setInt(keyLanguageIndex, language.legacyIndex);
+    await _syncNotifications(prefs);
   }
 
   /// Przełącza język interfejsu do przodu (`step = 1`) lub do tyłu (`step = -1`).
@@ -324,7 +145,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     await prefs.setBool(keySoundEnabled, enabled);
   }
 
-  /// Ustawia lub usuwa datę planowanego egzaminu państwowego.
+  /// Ustawia lub usuwa datę planowanego egzaminu państwowego i aktualizuje alerty WORD.
   Future<void> setExamDate(DateTime? examDate) async {
     state = state.copyWith(
       examDate: examDate,
@@ -337,13 +158,15 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     } else {
       await prefs.setString(keyExamDate, examDate.toIso8601String());
     }
+    await _syncNotifications(prefs);
   }
 
-  /// Ustawia dzienny cel nauki (czas i liczba pytań).
+  /// Ustawia dzienny cel nauki (czas i liczba pytań) oraz przelicza Streak Saver.
   Future<void> setDailyGoal(DailyStudyGoal goal) async {
     state = state.copyWith(dailyGoal: goal, isLoaded: true);
     final prefs = await _getPrefs();
     await prefs.setInt(keyDailyGoalMinutes, goal.minutes);
+    await _syncNotifications(prefs);
   }
 
   /// Zapisuje flagę ukończenia ekranu powitalnego (`onboarding_completed`).
@@ -355,5 +178,61 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
   /// Oznacza onboarding jako ukończony i trwale zapisuje `onboarding_completed = true`.
   Future<void> completeOnboarding() => setOnboardingCompleted(true);
-}
 
+  /// Ustawia główną zgodę użytkownika na lokalne przypomnienia i aktualizuje harmonogram.
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    state = state.copyWith(notificationsEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyNotificationsEnabled, enabled);
+    await _syncNotifications(prefs);
+  }
+
+  /// Włącza lub wyłącza codzienne przypomnienie o nauce.
+  Future<void> setDailyReminderEnabled(bool enabled) async {
+    state = state.copyWith(dailyReminderEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyDailyReminderEnabled, enabled);
+    await _syncNotifications(prefs);
+  }
+
+  /// Ustawia wybraną godzinę codziennego przypomnienia (domyślnie `19:00`).
+  Future<void> setDailyReminderTime(TimeOfDay time) async {
+    final int hour = time.hour.clamp(0, 23);
+    final int minute = time.minute.clamp(0, 59);
+    state = state.copyWith(
+      dailyReminderHour: hour,
+      dailyReminderMinute: minute,
+      isLoaded: true,
+    );
+    final prefs = await _getPrefs();
+    await prefs.setInt(keyDailyReminderHour, hour);
+    await prefs.setInt(keyDailyReminderMinute, minute);
+    await _syncNotifications(prefs);
+  }
+
+  /// Włącza lub wyłącza przypomnienie Ochrony Passy (Streak Saver o 20:30).
+  Future<void> setStreakSaverEnabled(bool enabled) async {
+    state = state.copyWith(streakSaverEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyStreakSaverEnabled, enabled);
+    await _syncNotifications(prefs);
+  }
+
+  /// Włącza lub wyłącza odliczanie do egzaminu WORD (7 dni, 3 dni, 1 dzień przed).
+  Future<void> setWordCountdownEnabled(bool enabled) async {
+    state = state.copyWith(wordCountdownEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyWordCountdownEnabled, enabled);
+    await _syncNotifications(prefs);
+  }
+
+  /// Odświeża stan ustawień bezpośrednio z [prefs] (np. po migracji z wersji 1.0).
+  Future<void> reloadFromPrefs(SharedPreferences prefs) async {
+    _prefs = prefs;
+    final loaded = AppSettingsState.fromSharedPreferences(prefs);
+    T.syncFromLanguage(loaded.language);
+    HapticService.syncEnabled(loaded.hapticsEnabled);
+    state = loaded;
+    await _syncNotifications(prefs);
+  }
+}

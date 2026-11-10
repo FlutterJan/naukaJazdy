@@ -285,44 +285,66 @@ class _PjmPipOverlayState extends State<PjmPipOverlay> {
                                 ),
                               ),
                             ),
-                            Tooltip(
-                              message: _isExpanded
+                            Semantics(
+                              button: true,
+                              label: _isExpanded
                                   ? T.t('Zmniejsz okienko PJM')
                                   : T.t('Powiększ okienko PJM'),
-                              child: InkWell(
-                                key: const Key('pjm_pip_resize_button'),
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () {
-                                  HapticService.selectionClick();
-                                  setState(() => _isExpanded = !_isExpanded);
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Icon(
-                                    _isExpanded
-                                        ? Icons.close_fullscreen_rounded
-                                        : Icons.open_in_full_rounded,
-                                    size: 15,
-                                    color: colors.textSecondary,
+                              excludeSemantics: true,
+                              child: Tooltip(
+                                message: _isExpanded
+                                    ? T.t('Zmniejsz okienko PJM')
+                                    : T.t('Powiększ okienko PJM'),
+                                child: InkWell(
+                                  key: const Key('pjm_pip_resize_button'),
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () {
+                                    HapticService.selectionClick();
+                                    setState(() => _isExpanded = !_isExpanded);
+                                  },
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 44,
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        _isExpanded
+                                            ? Icons.close_fullscreen_rounded
+                                            : Icons.open_in_full_rounded,
+                                        size: 16,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                            Tooltip(
-                              message: T.t('Zamknij okienko PJM'),
-                              child: InkWell(
-                                key: const Key('pjm_pip_close_button'),
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () {
-                                  HapticService.lightImpact();
-                                  widget.onClose();
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    size: 16,
-                                    color: colors.textSecondary,
+                            Semantics(
+                              button: true,
+                              label: T.t('Zamknij okienko PJM'),
+                              excludeSemantics: true,
+                              child: Tooltip(
+                                message: T.t('Zamknij okienko PJM'),
+                                child: InkWell(
+                                  key: const Key('pjm_pip_close_button'),
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () {
+                                    HapticService.lightImpact();
+                                    widget.onClose();
+                                  },
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 44,
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

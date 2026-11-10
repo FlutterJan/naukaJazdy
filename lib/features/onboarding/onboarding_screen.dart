@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
+import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// 3-krokowy ekran powitalny wyświetlany przy pierwszym uruchomieniu aplikacji
@@ -116,6 +118,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           if (picked != null) {
                             HapticService.selectionClick();
                             await notifier.setExamDate(picked);
+                            if (!context.mounted || !mounted) return;
+                            if (!ref
+                                .read(appSettingsProvider)
+                                .notificationsEnabled) {
+                              final dismissed = await NotificationService
+                                  .instance
+                                  .hasDismissedPrePrompt(
+                                prefs: ref.read(sharedPreferencesProvider),
+                              );
+                              if (!dismissed && context.mounted && mounted) {
+                                await NotificationPermissionCoordinator
+                                    .promptAndEnable(context, ref: ref);
+                              }
+                            }
                           }
                         },
                         onDailyGoalSelected: (goal) {
