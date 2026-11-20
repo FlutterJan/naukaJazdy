@@ -405,182 +405,172 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
   }) {
     final progressRepo = ProgressRepository.instance;
 
-    return _CenteredReviewScrollContainer(
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          backgroundColor: colors.card,
-          borderColor: colors.primary.withValues(alpha: 0.25),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      color: colors.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          T.t('Do powtórki na dziś (Smart SM-2)'),
-                          style: AppTypography.titleMedium.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          T.t(
-                            'Kolejka pytań wyznaczona przez algorytm SuperMemo SM-2',
-                          ),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _StatBadgeChip(
-                    label: T.tf('Dziś: {count}', {'count': dueQuestions.length}),
-                    color: colors.primary,
-                    background: colors.primary.withValues(alpha: 0.12),
-                  ),
-                  _StatBadgeChip(
-                    label: T.tf(
-                      'Trudne błędy: {count}',
-                      {'count': summary.hardMistakeCount},
-                    ),
-                    color: colors.error,
-                    background: colors.errorSurface,
-                  ),
-                  _StatBadgeChip(
-                    label: T.tf(
-                      'Opanowane: {count}',
-                      {'count': summary.masteredCount},
-                    ),
-                    color: colors.success,
-                    background: colors.successSurface,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('review_start_sm2_button'),
-                onPressed: dueQuestions.isEmpty
-                    ? null
-                    : () => _openTrainingSession(
-                          title: T.t('Smart SM-2 na dziś'),
-                          questions: dueQuestions,
-                          initialIndex: 0,
-                          licenseCode: licenseCode,
-                        ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                  backgroundColor: colors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
+    return _CenteredReviewListView(
+      header: AppCard(
+        padding: const EdgeInsets.all(18),
+        backgroundColor: colors.card,
+        borderColor: colors.primary.withValues(alpha: 0.25),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                ),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(
-                  dueQuestions.isEmpty
-                      ? T.t('Wszystko powtórzone na dziś')
-                      : T.tf(
-                          'Rozpocznij powtórkę na dziś ({count})',
-                          {'count': dueQuestions.length},
-                        ),
-                  style: AppTypography.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    color: colors.primary,
+                    size: 22,
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        T.t('Do powtórki na dziś (Smart SM-2)'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        T.t(
+                          'Kolejka pytań wyznaczona przez algorytm SuperMemo SM-2',
+                        ),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _StatBadgeChip(
+                  label: T.tf('Dziś: {count}', {'count': dueQuestions.length}),
+                  color: colors.primary,
+                  background: colors.primary.withValues(alpha: 0.12),
+                ),
+                _StatBadgeChip(
+                  label: T.tf(
+                    'Trudne błędy: {count}',
+                    {'count': summary.hardMistakeCount},
+                  ),
+                  color: colors.error,
+                  background: colors.errorSurface,
+                ),
+                _StatBadgeChip(
+                  label: T.tf(
+                    'Opanowane: {count}',
+                    {'count': summary.masteredCount},
+                  ),
+                  color: colors.success,
+                  background: colors.successSurface,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('review_start_sm2_button'),
+              onPressed: dueQuestions.isEmpty
+                  ? null
+                  : () => _openTrainingSession(
+                        title: T.t('Smart SM-2 na dziś'),
+                        questions: dueQuestions,
+                        initialIndex: 0,
+                        licenseCode: licenseCode,
+                      ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                backgroundColor: colors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (dueQuestions.isEmpty)
-          _ReviewEmptyStateCard(
-            icon: CupertinoIcons.checkmark_seal_fill,
-            iconColor: colors.success,
-            title: T.t('Plan SM-2 na dziś wykonany!'),
-            subtitle: T.tf(
-              'Nie masz żadnych zaległych powtórek dla kategorii {code}. Kolejne pytania wrócą automatycznie zgodnie z harmonogramem SM-2.',
-              {'code': licenseCode},
-            ),
-          )
-        else
-          for (int i = 0; i < dueQuestions.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Builder(
-              builder: (context) {
-                final q = dueQuestions[i];
-                final progress =
-                    progressRepo.getQuestionProgress(licenseCode, q.id);
-                final ({String text, Color fg, Color bg}) badge =
-                    switch (progress.masteryLevel) {
-                  MasteryLevel.hardMistake => (
-                      text: progress.mistakeCount > 1
-                          ? T.tf(
-                              'Trudny błąd • {count}x',
-                              {'count': progress.mistakeCount},
-                            )
-                          : T.t('Trudny błąd'),
-                      fg: colors.error,
-                      bg: colors.errorSurface,
-                    ),
-                  MasteryLevel.mastered => (
-                      text: T.t('Utrwalenie SM-2'),
-                      fg: colors.success,
-                      bg: colors.successSurface,
-                    ),
-                  _ => (
-                      text: T.tf(
-                        'Powtórka ({reps}/3)',
-                        {'reps': progress.repetitions},
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(
+                dueQuestions.isEmpty
+                    ? T.t('Wszystko powtórzone na dziś')
+                    : T.tf(
+                        'Rozpocznij powtórkę na dziś ({count})',
+                        {'count': dueQuestions.length},
                       ),
-                      fg: colors.primary,
-                      bg: colors.primary.withValues(alpha: 0.12),
-                    ),
-                };
-
-                return _ReviewQuestionListCard(
-                  key: Key('sm2_question_card_${q.id}'),
-                  question: q,
-                  langCode: langCode,
-                  statusLabel: badge.text,
-                  statusFg: badge.fg,
-                  statusBg: badge.bg,
-                  onTap: () => _openTrainingSession(
-                    title: T.t('Smart SM-2 na dziś'),
-                    questions: dueQuestions,
-                    initialIndex: i,
-                    licenseCode: licenseCode,
-                  ),
-                );
-              },
+                style: AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
-      ],
+        ),
+      ),
+      emptyState: _ReviewEmptyStateCard(
+        icon: CupertinoIcons.checkmark_seal_fill,
+        iconColor: colors.success,
+        title: T.t('Plan SM-2 na dziś wykonany!'),
+        subtitle: T.tf(
+          'Nie masz żadnych zaległych powtórek dla kategorii {code}. Kolejne pytania wrócą automatycznie zgodnie z harmonogramem SM-2.',
+          {'code': licenseCode},
+        ),
+      ),
+      itemCount: dueQuestions.length,
+      itemBuilder: (context, i) {
+        final q = dueQuestions[i];
+        final progress = progressRepo.getQuestionProgress(licenseCode, q.id);
+        final ({String text, Color fg, Color bg}) badge =
+            switch (progress.masteryLevel) {
+          MasteryLevel.hardMistake => (
+              text: progress.mistakeCount > 1
+                  ? T.tf(
+                      'Trudny błąd • {count}x',
+                      {'count': progress.mistakeCount},
+                    )
+                  : T.t('Trudny błąd'),
+              fg: colors.error,
+              bg: colors.errorSurface,
+            ),
+          MasteryLevel.mastered => (
+              text: T.t('Utrwalenie SM-2'),
+              fg: colors.success,
+              bg: colors.successSurface,
+            ),
+          _ => (
+              text: T.tf(
+                'Powtórka ({reps}/3)',
+                {'reps': progress.repetitions},
+              ),
+              fg: colors.primary,
+              bg: colors.primary.withValues(alpha: 0.12),
+            ),
+        };
+
+        return _ReviewQuestionListCard(
+          key: Key('sm2_question_card_${q.id}'),
+          question: q,
+          langCode: langCode,
+          statusLabel: badge.text,
+          statusFg: badge.fg,
+          statusBg: badge.bg,
+          onTap: () => _openTrainingSession(
+            title: T.t('Smart SM-2 na dziś'),
+            questions: dueQuestions,
+            initialIndex: i,
+            licenseCode: licenseCode,
+          ),
+        );
+      },
     );
   }
 
@@ -594,125 +584,116 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     final questionsList =
         mistakeItems.map((e) => e.question).toList(growable: false);
 
-    return _CenteredReviewScrollContainer(
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          backgroundColor: colors.card,
-          borderColor: colors.error.withValues(alpha: 0.25),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.errorSurface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.error_outline_rounded,
-                      color: colors.error,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          T.t('Moje Błędy (Ostatnio pomylone)'),
-                          style: AppTypography.titleMedium.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          T.t(
-                            'Pytania z błędami w nauce lub egzaminach, od najczęściej mylonych',
-                          ),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('review_start_mistakes_button'),
-                onPressed: questionsList.isEmpty
-                    ? null
-                    : () => _openTrainingSession(
-                          title: T.t('Moje Błędy'),
-                          questions: questionsList,
-                          initialIndex: 0,
-                          licenseCode: licenseCode,
-                        ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                  backgroundColor: colors.error,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
+    return _CenteredReviewListView(
+      header: AppCard(
+        padding: const EdgeInsets.all(18),
+        backgroundColor: colors.card,
+        borderColor: colors.error.withValues(alpha: 0.25),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.errorSurface,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                ),
-                icon: const Icon(Icons.replay_rounded),
-                label: Text(
-                  questionsList.isEmpty
-                      ? T.t('Brak błędnych pytań')
-                      : T.tf(
-                          'Trenuj moje błędy ({count})',
-                          {'count': questionsList.length},
-                        ),
-                  style: AppTypography.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
+                  child: Icon(
+                    Icons.error_outline_rounded,
+                    color: colors.error,
+                    size: 22,
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        T.t('Moje Błędy (Ostatnio pomylone)'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        T.t(
+                          'Pytania z błędami w nauce lub egzaminach, od najczęściej mylonych',
+                        ),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('review_start_mistakes_button'),
+              onPressed: questionsList.isEmpty
+                  ? null
+                  : () => _openTrainingSession(
+                        title: T.t('Moje Błędy'),
+                        questions: questionsList,
+                        initialIndex: 0,
+                        licenseCode: licenseCode,
+                      ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                backgroundColor: colors.error,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (mistakeItems.isEmpty)
-          _ReviewEmptyStateCard(
-            icon: CupertinoIcons.hand_thumbsup_fill,
-            iconColor: colors.success,
-            title: T.t('Zero błędów na koncie!'),
-            subtitle: T.t(
-              'Gdy pomylisz pytanie w nauce działami lub na próbnym egzaminie, automatycznie trafi ono tutaj, posortowane według liczby pomyłek.',
-            ),
-          )
-        else
-          for (int i = 0; i < mistakeItems.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Builder(
-              builder: (context) {
-                final item = mistakeItems[i];
-                final int count = math.max(1, item.progress.mistakeCount);
-                return _ReviewQuestionListCard(
-                  key: Key('mistake_question_card_${item.question.id}'),
-                  question: item.question,
-                  langCode: langCode,
-                  statusLabel: T.tf('Pomyłek: {count}', {'count': count}),
-                  statusFg: colors.error,
-                  statusBg: colors.errorSurface,
-                  onTap: () => _openTrainingSession(
-                    title: T.t('Moje Błędy'),
-                    questions: questionsList,
-                    initialIndex: i,
-                    licenseCode: licenseCode,
-                  ),
-                );
-              },
+              icon: const Icon(Icons.replay_rounded),
+              label: Text(
+                questionsList.isEmpty
+                    ? T.t('Brak błędnych pytań')
+                    : T.tf(
+                        'Trenuj moje błędy ({count})',
+                        {'count': questionsList.length},
+                      ),
+                style: AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
-      ],
+        ),
+      ),
+      emptyState: _ReviewEmptyStateCard(
+        icon: CupertinoIcons.hand_thumbsup_fill,
+        iconColor: colors.success,
+        title: T.t('Zero błędów na koncie!'),
+        subtitle: T.t(
+          'Gdy pomylisz pytanie w nauce działami lub na próbnym egzaminie, automatycznie trafi ono tutaj, posortowane według liczby pomyłek.',
+        ),
+      ),
+      itemCount: mistakeItems.length,
+      itemBuilder: (context, i) {
+        final item = mistakeItems[i];
+        final int count = math.max(1, item.progress.mistakeCount);
+        return _ReviewQuestionListCard(
+          key: Key('mistake_question_card_${item.question.id}'),
+          question: item.question,
+          langCode: langCode,
+          statusLabel: T.tf('Pomyłek: {count}', {'count': count}),
+          statusFg: colors.error,
+          statusBg: colors.errorSurface,
+          onTap: () => _openTrainingSession(
+            title: T.t('Moje Błędy'),
+            questions: questionsList,
+            initialIndex: i,
+            licenseCode: licenseCode,
+          ),
+        );
+      },
     );
   }
 
@@ -723,180 +704,171 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     required String licenseCode,
     required String langCode,
   }) {
-    return _CenteredReviewScrollContainer(
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          backgroundColor: colors.card,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.errorSurface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.favorite_rounded,
-                      color: colors.error,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          T.t('Zapisane serduszkiem (Ulubione)'),
-                          style: AppTypography.titleMedium.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          T.t(
-                            'Przeglądaj zapisane pytania z miniaturką lub uruchom sesję treningową',
-                          ),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                key: const Key('review_favorites_search'),
-                controller: _searchController,
-                onChanged: (value) => setState(() => _searchQuery = value),
-                decoration: InputDecoration(
-                  hintText: T.t('Szukaj po treści lub numerze #891...'),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: colors.textSecondary,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          tooltip: T.t('Wyczyść wyszukiwanie'),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: colors.textSecondary,
-                          ),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: colors.surfaceElevated,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
+    return _CenteredReviewListView(
+      header: AppCard(
+        padding: const EdgeInsets.all(18),
+        backgroundColor: colors.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.errorSurface,
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: colors.border),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: colors.primary, width: 1.5),
+                  child: Icon(
+                    Icons.favorite_rounded,
+                    color: colors.error,
+                    size: 22,
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                key: const Key('review_start_favorites_button'),
-                onPressed: filteredFavorites.isEmpty
-                    ? null
-                    : () => _openTrainingSession(
-                          title: T.t('Sesja z ulubionych'),
-                          questions: filteredFavorites,
-                          initialIndex: 0,
-                          licenseCode: licenseCode,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        T.t('Zapisane serduszkiem (Ulubione)'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
                         ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                  backgroundColor: colors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        T.t(
+                          'Przeglądaj zapisane pytania z miniaturką lub uruchom sesję treningową',
+                        ),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(
-                  filteredFavorites.isEmpty
-                      ? T.t('Brak ulubionych pytań')
-                      : T.tf(
-                          'Rozpocznij sesję z ulubionych ({count})',
-                          {'count': filteredFavorites.length},
-                        ),
-                  style: AppTypography.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (allFavorites.isEmpty)
-          _ReviewEmptyStateCard(
-            icon: Icons.favorite_border_rounded,
-            iconColor: colors.error,
-            title: T.t('Nie masz jeszcze ulubionych pytań'),
-            subtitle: T.t(
-              'Dotknij ikony serca podczas rozwiązywania dowolnego pytania, aby zapisać je do szybkiej powtórki tutaj.',
+              ],
             ),
-          )
-        else if (filteredFavorites.isEmpty)
-          _ReviewEmptyStateCard(
-            icon: Icons.search_off_rounded,
-            iconColor: colors.textSecondary,
-            title: T.t('Brak wyników wyszukiwania'),
-            subtitle: T.t('Spróbuj wpisać inny fragment pytania lub numer ID.'),
-          )
-        else
-          for (int i = 0; i < filteredFavorites.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            Builder(
-              builder: (context) {
-                final q = filteredFavorites[i];
-                return _ReviewQuestionListCard(
-                  key: Key('favorite_question_card_${q.id}'),
-                  question: q,
-                  langCode: langCode,
-                  trailingAction: IconButton(
-                    key: Key('review_favorite_toggle_${q.id}'),
-                    tooltip: T.t('Usuń z ulubionych'),
-                    onPressed: () => _toggleFavorite(q, licenseCode),
-                    icon: Icon(
-                      Icons.favorite_rounded,
-                      color: colors.error,
-                    ),
-                  ),
-                  onTap: () => _openTrainingSession(
-                    title: T.t('Sesja z ulubionych'),
-                    questions: filteredFavorites,
-                    initialIndex: i,
-                    licenseCode: licenseCode,
-                  ),
-                );
-              },
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('review_favorites_search'),
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: T.t('Szukaj po treści lub numerze #891...'),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: colors.textSecondary,
+                ),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        tooltip: T.t('Wyczyść wyszukiwanie'),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: colors.textSecondary,
+                        ),
+                      )
+                    : null,
+                filled: true,
+                fillColor: colors.surfaceElevated,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.primary, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              key: const Key('review_start_favorites_button'),
+              onPressed: filteredFavorites.isEmpty
+                  ? null
+                  : () => _openTrainingSession(
+                        title: T.t('Sesja z ulubionych'),
+                        questions: filteredFavorites,
+                        initialIndex: 0,
+                        licenseCode: licenseCode,
+                      ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                backgroundColor: colors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(
+                filteredFavorites.isEmpty
+                    ? T.t('Brak ulubionych pytań')
+                    : T.tf(
+                        'Rozpocznij sesję z ulubionych ({count})',
+                        {'count': filteredFavorites.length},
+                      ),
+                style: AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
-      ],
+        ),
+      ),
+      emptyState: allFavorites.isEmpty
+          ? _ReviewEmptyStateCard(
+              icon: Icons.favorite_border_rounded,
+              iconColor: colors.error,
+              title: T.t('Nie masz jeszcze ulubionych pytań'),
+              subtitle: T.t(
+                'Dotknij ikony serca podczas rozwiązywania dowolnego pytania, aby zapisać je do szybkiej powtórki tutaj.',
+              ),
+            )
+          : _ReviewEmptyStateCard(
+              icon: Icons.search_off_rounded,
+              iconColor: colors.textSecondary,
+              title: T.t('Brak wyników wyszukiwania'),
+              subtitle: T.t('Spróbuj wpisać inny fragment pytania lub numer ID.'),
+            ),
+      itemCount: filteredFavorites.length,
+      itemBuilder: (context, i) {
+        final q = filteredFavorites[i];
+        return _ReviewQuestionListCard(
+          key: Key('favorite_question_card_${q.id}'),
+          question: q,
+          langCode: langCode,
+          trailingAction: IconButton(
+            key: Key('review_favorite_toggle_${q.id}'),
+            tooltip: T.t('Usuń z ulubionych'),
+            onPressed: () => _toggleFavorite(q, licenseCode),
+            icon: Icon(
+              Icons.favorite_rounded,
+              color: colors.error,
+            ),
+          ),
+          onTap: () => _openTrainingSession(
+            title: T.t('Sesja z ulubionych'),
+            questions: filteredFavorites,
+            initialIndex: i,
+            licenseCode: licenseCode,
+          ),
+        );
+      },
     );
   }
 
@@ -905,115 +877,138 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     required List<String> savedHints,
     required String langCode,
   }) {
-    return _CenteredReviewScrollContainer(
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          backgroundColor: colors.card,
-          borderColor: colors.warning.withValues(alpha: 0.35),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: colors.warningSurface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  CupertinoIcons.lightbulb_fill,
-                  color: colors.warning,
-                  size: 22,
-                ),
+    return _CenteredReviewListView(
+      itemSpacing: 12,
+      header: AppCard(
+        padding: const EdgeInsets.all(18),
+        backgroundColor: colors.card,
+        borderColor: colors.warning.withValues(alpha: 0.35),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.warningSurface,
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      T.t('Zapisane podpowiedzi i zasady'),
-                      style: AppTypography.titleMedium.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      T.t(
-                        'Szybkie fiszki (Flashcards) do powtórki przed wejściem do sali WORD',
-                      ),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+              child: Icon(
+                CupertinoIcons.lightbulb_fill,
+                color: colors.warning,
+                size: 22,
               ),
-              if (savedHints.isNotEmpty)
-                TextButton(
-                  key: const Key('flashcards_toggle_all_button'),
-                  onPressed: () {
-                    HapticService.selectionClick();
-                    setState(() {
-                      _revealAllFlashcards = !_revealAllFlashcards;
-                    });
-                  },
-                  child: Text(
-                    _revealAllFlashcards ? T.t('Zakryj') : T.t('Odkryj'),
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    T.t('Zapisane podpowiedzi i zasady'),
+                    style: AppTypography.titleMedium.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    T.t(
+                      'Szybkie fiszki (Flashcards) do powtórki przed wejściem do sali WORD',
+                    ),
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (savedHints.isNotEmpty)
+              TextButton(
+                key: const Key('flashcards_toggle_all_button'),
+                onPressed: () {
+                  HapticService.selectionClick();
+                  setState(() {
+                    _revealAllFlashcards = !_revealAllFlashcards;
+                  });
+                },
+                child: Text(
+                  _revealAllFlashcards ? T.t('Zakryj') : T.t('Odkryj'),
+                  style: AppTypography.labelMedium.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (savedHints.isEmpty)
-          _ReviewEmptyStateCard(
-            icon: CupertinoIcons.lightbulb,
-            iconColor: colors.warning,
-            title: T.t('Brak zapisanych fiszek z zasadami'),
-            subtitle: T.t(
-              'Gdy zapiszesz pytanie serduszkiem, jego pigułka wiedzy automatycznie pojawi się tutaj jako szybka fiszka powtórkowa.',
-            ),
-          )
-        else
-          for (int i = 0; i < savedHints.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            _KnowledgeFlashcard(
-              key: ValueKey('flashcard_${savedHints[i].hashCode}_$_revealAllFlashcards'),
-              index: i,
-              hintPl: savedHints[i],
-              linkedQuestion: _findQuestionForHint(savedHints[i]),
-              languageCode: langCode,
-              initiallyRevealed: _revealAllFlashcards,
-              onRemove: () => _removeHint(savedHints[i]),
-            ),
+              ),
           ],
-      ],
+        ),
+      ),
+      emptyState: _ReviewEmptyStateCard(
+        icon: CupertinoIcons.lightbulb,
+        iconColor: colors.warning,
+        title: T.t('Brak zapisanych fiszek z zasadami'),
+        subtitle: T.t(
+          'Gdy zapiszesz pytanie serduszkiem, jego pigułka wiedzy automatycznie pojawi się tutaj jako szybka fiszka powtórkowa.',
+        ),
+      ),
+      itemCount: savedHints.length,
+      itemBuilder: (context, i) => _KnowledgeFlashcard(
+        key: ValueKey('flashcard_${savedHints[i].hashCode}_$_revealAllFlashcards'),
+        index: i,
+        hintPl: savedHints[i],
+        linkedQuestion: _findQuestionForHint(savedHints[i]),
+        languageCode: langCode,
+        initiallyRevealed: _revealAllFlashcards,
+        onRemove: () => _removeHint(savedHints[i]),
+      ),
     );
   }
 }
 
-class _CenteredReviewScrollContainer extends StatelessWidget {
-  final List<Widget> children;
+class _CenteredReviewListView extends StatelessWidget {
+  final Widget header;
+  final Widget emptyState;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final double itemSpacing;
 
-  const _CenteredReviewScrollContainer({required this.children});
+  const _CenteredReviewListView({
+    required this.header,
+    required this.emptyState,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.itemSpacing = 10,
+  });
 
   @override
   Widget build(BuildContext context) {
     final double rawWidth = MediaQuery.of(context).size.width;
     final double uiWidth = math.min(rawWidth, 680.0);
+    final int totalCount = itemCount == 0 ? 2 : 1 + itemCount;
 
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
         width: uiWidth,
-        child: ListView(
+        child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: children,
+          itemCount: totalCount,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: header,
+              );
+            }
+            if (itemCount == 0) {
+              return emptyState;
+            }
+            final int itemIndex = index - 1;
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: itemIndex < itemCount - 1 ? itemSpacing : 0,
+              ),
+              child: itemBuilder(context, itemIndex),
+            );
+          },
         ),
       ),
     );
@@ -1265,6 +1260,7 @@ class _QuestionThumbnail extends StatelessWidget {
       return CachedNetworkImage(
         imageUrl: ExamMediaViewer.resolvePhotoUrl(question.mediaFileName),
         fit: BoxFit.cover,
+        memCacheWidth: 192,
         placeholder: (_, __) => Icon(
           Icons.image_outlined,
           size: 24,

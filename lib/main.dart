@@ -82,9 +82,18 @@ Future<void> configurePreferredOrientations({
   );
 }
 
+/// Konfiguruje limity pamięci podręcznej obrazów (100 MB / 200 pozycji), chroniąc
+/// starsze urządzenia przed ubiciem procesu (OOM Kill) podczas szybkiego przewijania.
+void configureImageCacheLimits() {
+  PaintingBinding.instance.imageCache
+    ..maximumSizeBytes = 100 << 20
+    ..maximumSize = 200;
+}
+
 Future<void> main() async {
   // Wymagane, aby móc wywołać SystemChrome oraz odczyt ustawień przed runApp.
   WidgetsFlutterBinding.ensureInitialized();
+  configureImageCacheLimits();
   configureGlobalErrorHandling();
   AppLogger.instance.info('AppBoot', 'App initialized');
 
@@ -96,6 +105,7 @@ Future<void> main() async {
     gateway: createDefaultSubscriptionBillingGateway(prefs: prefs),
   );
   unawaited(SubscriptionService.instance.refreshOfferings());
+  unawaited(SubscriptionService.instance.syncEntitlementsFromStore());
   OfflineMediaManager.instance.syncFromPrefs(prefs);
   unawaited(OfflineMediaManager.instance.initialize());
   unawaited(ConnectivityService.instance.initialize());
@@ -227,6 +237,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_resyncNotificationsOnResume());
+      unawaited(SubscriptionService.instance.syncEntitlementsFromStore());
     }
   }
 
@@ -250,16 +261,22 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(appSettingsProvider);
+    final AppLanguage language = ref.watch(
+      appSettingsProvider.select((s) => s.language),
+    );
+    final ThemeMode themeMode = ref.watch(
+      appSettingsProvider.select((s) => s.themeMode),
+    );
     final router = ref.watch(appRouterProvider);
-    T.syncFromLanguage(settings.language);
+    T.syncFromLanguage(language);
     unawaited(
       QuickActionsService.instance.syncShortcutItems(
-        language: settings.language,
+        language: language,
       ),
     );
 
     return MaterialApp.router(
+      title: 'Nauka Jazdy - testy i wiedza',
       routerConfig: router,
       builder: (context, child) {
         final brightness = Theme.of(context).brightness;
@@ -271,7 +288,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         );
       },
       debugShowCheckedModeBanner: false,
-      themeMode: settings.themeMode,
+      themeMode: themeMode,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
     );

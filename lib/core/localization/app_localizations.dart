@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/accessibility_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/ai_instructor_l10n.dart';
@@ -25,6 +26,16 @@ class T {
 
   /// Zwraca aktualny język jako [AppLanguage].
   static AppLanguage get currentLanguage => AppLanguage.fromIndex(aktualnyJezyk);
+
+  /// Opcjonalna transformacja tekstu wyjściowego używana wyłącznie przez testy
+  /// generujące zrzuty ekranu (usuwa surowe znaki emoji nieobsługiwane przez headless Skia).
+  @visibleForTesting
+  static String Function(String text)? testDisplayTransform;
+
+  static String _applyTransform(String value) {
+    final transform = testDisplayTransform;
+    return transform == null ? value : transform(value);
+  }
 
   static final Map<String, List<String>> _slownik = <String, List<String>>{
     ...commonAndNavigationL10n,
@@ -73,12 +84,12 @@ class T {
     final List<String>? variants = _slownik[tekstPL];
     if (variants != null && variants.isNotEmpty) {
       if (langIndex < 0 || langIndex >= variants.length) {
-        return variants[0];
+        return _applyTransform(variants[0]);
       }
       final String candidate = variants[langIndex];
-      return candidate.isNotEmpty ? candidate : variants[0];
+      return _applyTransform(candidate.isNotEmpty ? candidate : variants[0]);
     }
-    return tekstPL;
+    return _applyTransform(tekstPL);
   }
 
   /// Tłumaczy szablon [templatePL] i podstawia parametry postaci `{nazwa}`.

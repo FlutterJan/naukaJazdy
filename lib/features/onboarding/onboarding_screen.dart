@@ -317,61 +317,75 @@ class _StepLanguageAndLicense extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 58,
+          for (int row = 0; row < _languages.length; row += 2) ...[
+            if (row > 0) const SizedBox(height: 10),
+            Row(
+              children: [
+                for (int col = 0; col < 2; col++) ...[
+                  if (col > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: row + col < _languages.length
+                        ? () {
+                            final entry = _languages[row + col];
+                            final isSelected = selectedLanguage == entry.lang;
+                            return SizedBox(
+                              height: 58,
+                              child: AppCard(
+                                key: ValueKey(
+                                  'onboarding_lang_${entry.lang.code}',
+                                ),
+                                borderRadius: 16,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                backgroundColor: isSelected
+                                    ? colors.primary.withValues(alpha: 0.1)
+                                    : colors.card,
+                                borderColor: isSelected
+                                    ? colors.primary
+                                    : colors.border,
+                                borderWidth: isSelected ? 2 : 1,
+                                showShadow: false,
+                                enableHaptics: false,
+                                onTap: () => onLanguageSelected(entry.lang),
+                                child: Row(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Image.asset(
+                                        'assets/flag${entry.lang.shortLabel}.png',
+                                        width: 28,
+                                        height: 20,
+                                        cacheWidth: 84,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        entry.nativeName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.labelLarge
+                                            .copyWith(
+                                          color: isSelected
+                                              ? colors.primary
+                                              : colors.textPrimary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }()
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
             ),
-            itemCount: _languages.length,
-            itemBuilder: (context, index) {
-              final entry = _languages[index];
-              final isSelected = selectedLanguage == entry.lang;
-              return AppCard(
-                key: ValueKey('onboarding_lang_${entry.lang.code}'),
-                borderRadius: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                backgroundColor: isSelected
-                    ? colors.primary.withValues(alpha: 0.1)
-                    : colors.card,
-                borderColor: isSelected ? colors.primary : colors.border,
-                borderWidth: isSelected ? 2 : 1,
-                showShadow: false,
-                enableHaptics: false,
-                onTap: () => onLanguageSelected(entry.lang),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Image.asset(
-                        'assets/flag${entry.lang.shortLabel}.png',
-                        width: 28,
-                        height: 20,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        entry.nativeName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelLarge.copyWith(
-                          color: isSelected
-                              ? colors.primary
-                              : colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+          ],
           const SizedBox(height: 22),
           Text(
             T.t('Kategoria prawa jazdy'),

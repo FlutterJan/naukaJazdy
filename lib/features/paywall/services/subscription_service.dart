@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
@@ -110,6 +114,7 @@ class SubscriptionPurchaseResult {
   final SubscriptionPurchaseStatus status;
   final PaywallPlan? activePlan;
   final String? transactionId;
+  final DateTime? expiresAt;
   final bool isSimulated;
   final bool isRestoredTransaction;
   final String? errorMessage;
@@ -118,6 +123,7 @@ class SubscriptionPurchaseResult {
     required this.status,
     this.activePlan,
     this.transactionId,
+    this.expiresAt,
     this.isSimulated = false,
     this.isRestoredTransaction = false,
     this.errorMessage,
@@ -131,15 +137,41 @@ class SubscriptionPurchaseResult {
 class SubscriptionRestoreResult {
   final bool restored;
   final PaywallPlan? activePlan;
+  final DateTime? expiresAt;
   final bool isSimulated;
   final String? errorMessage;
 
   const SubscriptionRestoreResult({
     required this.restored,
     this.activePlan,
+    this.expiresAt,
     this.isSimulated = false,
     this.errorMessage,
   });
+}
+
+/// Wynik cichej synchronizacji uprawnień ze sklepu App Store (StoreKit 2)
+/// lub Google Play Billing bez wywoływania monitu logowania Apple ID.
+@immutable
+class SubscriptionEntitlementSnapshot {
+  /// Czy sklep zwrócił autorytatywną odpowiedź (`true` = stan ze sklepu jest pewny;
+  /// `false` = brak sieci / sklep niedostępny, należy zachować ważny stan offline).
+  final bool isAuthoritative;
+  final PaywallPlan? activePlan;
+  final DateTime? expiresAt;
+
+  const SubscriptionEntitlementSnapshot({
+    required this.isAuthoritative,
+    this.activePlan,
+    this.expiresAt,
+  });
+
+  const SubscriptionEntitlementSnapshot.unverified()
+      : isAuthoritative = false,
+        activePlan = null,
+        expiresAt = null;
+
+  bool get hasActiveEntitlement => activePlan != null;
 }
 
 /// Czysta abstrakcja bramki płatności gotowa pod `in_app_purchase` (StoreKit / Play Billing).
@@ -158,6 +190,12 @@ abstract interface class SubscriptionBillingGateway {
 
   /// Przywraca poprzednio opłacone zakupy przypisane do konta Apple ID / Google Play.
   Future<SubscriptionRestoreResult> restorePurchases();
+
+  /// Cicho sprawdza aktywne uprawnienia w StoreKit 2 (`currentEntitlements`) lub
+  /// Google Play Billing (`queryPastPurchases`) bez monitu logowania użytkownika.
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  });
 }
 
 /// Abstrakcja klienta sklepu (`InAppPurchase`) ułatwiająca testy jednostkowe bez kanałów natywnych.
@@ -168,6 +206,9 @@ abstract interface class IapStoreClient {
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam});
   Future<void> restorePurchases({String? applicationUserName});
   Future<void> completePurchase(PurchaseDetails purchase);
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  });
 }
 
 class _FlutterInAppPurchaseClient implements IapStoreClient {
@@ -244,6 +285,125 @@ class _FlutterInAppPurchaseClient implements IapStoreClient {
     final instance = _safeInstance;
     if (instance == null) return;
     await instance.completePurchase(purchase);
+  }
+
+  @override
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) async {
+    if (kIsWeb) {
+      return const SubscriptionEntitlementSnapshot.unverified();
+    }
+    final instance = _safeInstance;
+    if (instance == null) {
+      return const SubscriptionEntitlementSnapshot.unverified();
+    }
+    final bool available = await isAvailable();
+    if (!available) {
+      return const SubscriptionEntitlementSnapshot.unverified();
+    }
+
+    final DateTime effectiveNow = now ?? DateTime.now();
+
+    if (Platform.isIOS) {
+      try {
+        try {
+          final List<SK2Transaction> unfinished =
+              await SK2Transaction.unfinishedTransactions();
+          for (final SK2Transaction tx in unfinished) {
+            if (IapProducts.isKnownProductId(tx.productId.trim())) {
+              final int? txId = int.tryParse(tx.id);
+              if (txId != null) {
+                await SK2Transaction.finish(txId);
+              }
+            }
+          }
+        } catch (_) {}
+
+        final List<SK2Transaction> transactions =
+            await SK2Transaction.currentEntitlements();
+        PaywallPlan? bestPlan;
+        DateTime? bestExpiry;
+
+        for (final SK2Transaction tx in transactions) {
+          final PaywallPlan? plan = _planForProductIdStatic(tx.productId);
+          if (plan == null) continue;
+
+          final DateTime? txExpiry =
+              _parseStoreKitTimestamp(tx.expirationDate);
+          if (plan.isAutoRenewing &&
+              txExpiry != null &&
+              txExpiry.isBefore(effectiveNow)) {
+            continue;
+          }
+
+          if (bestPlan == null ||
+              _planPriorityStatic(plan) > _planPriorityStatic(bestPlan)) {
+            bestPlan = plan;
+            bestExpiry = plan == PaywallPlan.lifetime ? null : txExpiry;
+          } else if (plan == bestPlan &&
+              plan.isAutoRenewing &&
+              txExpiry != null &&
+              (bestExpiry == null || txExpiry.isAfter(bestExpiry))) {
+            bestExpiry = txExpiry;
+          }
+        }
+
+        return SubscriptionEntitlementSnapshot(
+          isAuthoritative: true,
+          activePlan: bestPlan,
+          expiresAt: bestPlan == PaywallPlan.lifetime ? null : bestExpiry,
+        );
+      } catch (_) {
+        return const SubscriptionEntitlementSnapshot.unverified();
+      }
+    }
+
+    if (Platform.isAndroid) {
+      try {
+        final InAppPurchaseAndroidPlatformAddition addition = instance
+            .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+        final QueryPurchaseDetailsResponse response =
+            await addition.queryPastPurchases();
+        if (response.error != null) {
+          return const SubscriptionEntitlementSnapshot.unverified();
+        }
+
+        PaywallPlan? bestPlan;
+        for (final GooglePlayPurchaseDetails purchase
+            in response.pastPurchases) {
+          final bool isPurchased = purchase.billingClientPurchase.purchaseState ==
+                  PurchaseStateWrapper.purchased ||
+              purchase.status == PurchaseStatus.purchased ||
+              purchase.status == PurchaseStatus.restored;
+          if (!isPurchased) continue;
+
+          final PaywallPlan? plan = _planForProductIdStatic(purchase.productID);
+          if (plan == null) continue;
+
+          if (!purchase.billingClientPurchase.isAcknowledged ||
+              purchase.pendingCompletePurchase) {
+            try {
+              await instance.completePurchase(purchase);
+            } catch (_) {}
+          }
+
+          if (bestPlan == null ||
+              _planPriorityStatic(plan) > _planPriorityStatic(bestPlan)) {
+            bestPlan = plan;
+          }
+        }
+
+        return SubscriptionEntitlementSnapshot(
+          isAuthoritative: true,
+          activePlan: bestPlan,
+        );
+      } catch (_) {
+        return const SubscriptionEntitlementSnapshot.unverified();
+      }
+    }
+
+    return const SubscriptionEntitlementSnapshot.unverified();
   }
 }
 
@@ -350,6 +510,38 @@ class SimulatedSubscriptionBillingGateway implements SubscriptionBillingGateway 
       await prefs.remove(simulatedPlanKey);
     }
   }
+
+  @override
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) async =>
+      const SubscriptionEntitlementSnapshot.unverified();
+}
+
+PaywallPlan? _planForProductIdStatic(String productId) {
+  final String normalized = productId.trim();
+  for (final PaywallPlan plan in PaywallPlan.values) {
+    if (plan.productId == normalized) return plan;
+  }
+  return null;
+}
+
+int _planPriorityStatic(PaywallPlan plan) => switch (plan) {
+      PaywallPlan.lifetime => 3,
+      PaywallPlan.quarterly => 2,
+      PaywallPlan.monthly => 1,
+    };
+
+DateTime? _parseStoreKitTimestamp(String? raw) {
+  final String trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  final int? numeric = int.tryParse(trimmed);
+  if (numeric != null && numeric > 0) {
+    return DateTime.fromMillisecondsSinceEpoch(
+      numeric < 100000000000 ? numeric * 1000 : numeric,
+    );
+  }
+  return DateTime.tryParse(trimmed);
 }
 
 /// Koordynator cyklu życia `InAppPurchase` (`queryProductDetails`, `purchaseStream`,
@@ -427,7 +619,12 @@ class StoreKitBillingRuntime {
       final ProductDetailsResponse response =
           await _storeClient.queryProductDetails(IapProducts.allProductIds);
       for (final ProductDetails details in response.productDetails) {
-        _cachedProducts[details.id] = details;
+        final ProductDetails? existing = _cachedProducts[details.id];
+        // Android: jeden produkt może mieć kilka ofert – wybieramy najtańszą.
+        if (existing == null ||
+            (details.rawPrice > 0 && details.rawPrice < existing.rawPrice)) {
+          _cachedProducts[details.id] = details;
+        }
       }
 
       if (response.error != null && _cachedProducts.isEmpty) {
@@ -803,6 +1000,13 @@ class StoreKitBillingRuntime {
     );
   }
 
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) {
+    ensureListening();
+    return _storeClient.queryActiveEntitlement(now: now);
+  }
+
   Future<void> dispose() async {
     _restoreTimer?.cancel();
     await _purchaseStreamSubscription?.cancel();
@@ -856,6 +1060,12 @@ class StoreKitRevenueCatGatewayAdapter implements SubscriptionBillingGateway {
   Future<SubscriptionRestoreResult> restorePurchases() =>
       _runtime.restorePurchases();
 
+  @override
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) =>
+      _runtime.queryActiveEntitlement(now: now);
+
   Future<void> dispose() async {
     if (_customRuntime != null) {
       await _customRuntime.dispose();
@@ -886,7 +1096,7 @@ class SubscriptionState {
     this.lockedCategoryPreviewQuestionIds = const <int, Set<int>>{},
     this.offerings = const <PaywallPlan, SubscriptionProductOffer>{},
     this.hasPendingPurchase = false,
-    this.isDeveloperSimulationEnabled = kDebugMode,
+    this.isDeveloperSimulationEnabled = false,
     this.isProcessingBilling = false,
   });
 
@@ -1058,14 +1268,15 @@ final subscriptionClockProvider = Provider<SubscriptionClock>(
 SubscriptionBillingGateway createDefaultSubscriptionBillingGateway({
   SharedPreferences? prefs,
 }) {
-  const bool forceStoreKitInDebug = bool.fromEnvironment(
-    'USE_STOREKIT',
-    defaultValue: false,
-  );
-  if (!kDebugMode || forceStoreKitInDebug) {
-    return const StoreKitRevenueCatGatewayAdapter();
+  // Produkcja: zawsze prawdziwy StoreKit / Google Play Billing (także Debug).
+  // Symulator tylko w `flutter test` lub jawnie: --dart-define=USE_SIMULATED_BILLING=true.
+  const bool forceSimulated = bool.fromEnvironment('USE_SIMULATED_BILLING');
+  final bool inFlutterTest =
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  if (forceSimulated || inFlutterTest) {
+    return SimulatedSubscriptionBillingGateway(prefs: prefs);
   }
-  return SimulatedSubscriptionBillingGateway(prefs: prefs);
+  return const StoreKitRevenueCatGatewayAdapter();
 }
 
 /// Provider bramki płatności (domyślnie StoreKit w Release lub symulacja dev w Debug).
@@ -1090,13 +1301,14 @@ class SubscriptionService extends ChangeNotifier {
   static const String keyDailyExamsUsed = 'sub_daily_exams_used_v1';
   static const String keyLockedCatPreviews = 'sub_locked_cat_preview_v1';
   static const String keyDevSimEnabled = 'sub_dev_sim_enabled_v1';
+  static const String keyProExpiresAtMs = 'sub_pro_expires_at_ms_v1';
 
   static final SubscriptionService instance = SubscriptionService._internal();
 
   SubscriptionService._internal();
 
   SharedPreferences? _prefs;
-  SubscriptionBillingGateway _gateway = SimulatedSubscriptionBillingGateway();
+  SubscriptionBillingGateway _gateway = createDefaultSubscriptionBillingGateway();
   StreamSubscription<SubscriptionPurchaseResult>? _gatewayPurchaseSub;
   SubscriptionClock _clock = DateTime.now;
   SubscriptionState _state = const SubscriptionState();
@@ -1170,6 +1382,37 @@ class SubscriptionService extends ChangeNotifier {
     }
   }
 
+  /// Cicho synchronizuje uprawnienia PRO ze sklepem (start aplikacji / wznowienie).
+  /// Gdy sklep jest nieosiągalny, zachowuje ważny stan offline.
+  Future<void> syncEntitlementsFromStore() async {
+    await _resolvePrefs();
+    try {
+      final SubscriptionEntitlementSnapshot snap =
+          await _gateway.queryActiveEntitlement(now: _clock());
+      if (!snap.isAuthoritative) return;
+      final prefs = _prefs;
+      final PaywallPlan? plan = snap.activePlan;
+      if (plan != null) {
+        await _activateProEntitlement(plan);
+        if (prefs != null) {
+          final DateTime? exp = snap.expiresAt;
+          if (exp == null) {
+            await prefs.remove(keyProExpiresAtMs);
+          } else {
+            await prefs.setInt(keyProExpiresAtMs, exp.millisecondsSinceEpoch);
+          }
+        }
+      } else if (_state.isProUser && !_gateway.isSimulationMode) {
+        _setState(_state.copyWith(isProUser: false, clearActivePlan: true));
+        if (prefs != null) {
+          await prefs.setBool(keyIsProUser, false);
+          await prefs.remove(keyActivePlan);
+          await prefs.remove(keyProExpiresAtMs);
+        }
+      }
+    } catch (_) {}
+  }
+
   Future<void> _activateProEntitlement(PaywallPlan plan) async {
     _setState(
       _state.copyWith(
@@ -1236,9 +1479,18 @@ class SubscriptionService extends ChangeNotifier {
       sim.attachPrefs(prefs);
     }
 
-    final bool isPro = prefs.getBool(keyIsProUser) ?? false;
+    bool isPro = prefs.getBool(keyIsProUser) ?? false;
     final PaywallPlan? activePlan =
         _parsePaywallPlan(prefs.getString(keyActivePlan));
+    final int? expiresAtMs = prefs.getInt(keyProExpiresAtMs);
+    if (isPro &&
+        activePlan != PaywallPlan.lifetime &&
+        expiresAtMs != null &&
+        _clock().millisecondsSinceEpoch > expiresAtMs) {
+      // Lokalnie zapisana subskrypcja wygasła – cofnij PRO.
+      isPro = false;
+      unawaited(prefs.setBool(keyIsProUser, false));
+    }
 
     final String today = _todayKey();
     final String storedDate = prefs.getString(keyDailyExamDate) ?? '';
@@ -1272,8 +1524,7 @@ class SubscriptionService extends ChangeNotifier {
       } catch (_) {}
     }
 
-    final bool devSim = prefs.getBool(keyDevSimEnabled) ??
-        (_gateway.isSimulationMode || kDebugMode);
+    final bool devSim = prefs.getBool(keyDevSimEnabled) ?? false;
 
     _setState(
       SubscriptionState(
@@ -1583,6 +1834,9 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
 
   Future<List<SubscriptionProductOffer>> refreshOfferings() =>
       _service.refreshOfferings();
+
+  Future<void> syncEntitlementsFromStore() =>
+      _service.syncEntitlementsFromStore();
 
   Future<SubscriptionPurchaseResult> purchasePlan(PaywallPlan plan) =>
       _service.purchasePlan(plan);

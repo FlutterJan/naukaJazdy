@@ -447,128 +447,146 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
         alignment: Alignment.topCenter,
         child: SizedBox(
           width: uiWidth,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            children: [
-              AppCard(
-                padding: const EdgeInsets.all(20),
-                backgroundColor: colors.card,
-                borderColor: colors.warning.withValues(alpha: 0.45),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: ExamTrapBadge(
-                        key: Key('exam_traps_hero_badge'),
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppCard(
+                        padding: const EdgeInsets.all(20),
+                        backgroundColor: colors.card,
+                        borderColor: colors.warning.withValues(alpha: 0.45),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: ExamTrapBadge(
+                                key: Key('exam_traps_hero_badge'),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              T.t('Top 100 Pułapek Egzaminacyjnych WORD'),
+                              style: AppTypography.titleLarge.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              T.t(
+                                'Najbardziej podchwytliwe pytania za 3 pkt: skrzyżowania z tramwajem, łamane pierwszeństwo T-6, policjant w obecności sygnalizacji, podwójne przeczenia „Tak/Nie" i zakazy z tabliczką wyjątku.',
+                              ),
+                              style: AppTypography.bodySmall.copyWith(
+                                color: colors.textSecondary,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  T.t('Opanowane pułapki'),
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: colors.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  '$masteredCount / ${topTraps.length}',
+                                  style: AppTypography.labelLarge.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: topTraps.isEmpty
+                                    ? 0.0
+                                    : (masteredCount / topTraps.length)
+                                        .clamp(0.0, 1.0),
+                                minHeight: 7,
+                                backgroundColor: colors.surfaceElevated,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  colors.warning,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              key: const Key('exam_traps_start_button'),
+                              onPressed: filtered.isEmpty
+                                  ? null
+                                  : () => _openTrapSession(
+                                        filtered,
+                                        0,
+                                        licenseCode,
+                                      ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 48),
+                                backgroundColor: colors.primary,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: Text(
+                                T.tf(
+                                  'Rozpocznij trening pułapek ({count})',
+                                  {'count': filtered.length},
+                                ),
+                                style: AppTypography.labelLarge.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      T.t('Top 100 Pułapek Egzaminacyjnych WORD'),
-                      style: AppTypography.titleLarge.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      T.t(
-                        'Najbardziej podchwytliwe pytania za 3 pkt: skrzyżowania z tramwajem, łamane pierwszeństwo T-6, policjant w obecności sygnalizacji, podwójne przeczenia „Tak/Nie" i zakazy z tabliczką wyjątku.',
-                      ),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          T.t('Opanowane pułapki'),
-                          style: AppTypography.labelMedium.copyWith(
-                            color: colors.textSecondary,
-                            fontWeight: FontWeight.w600,
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _TrapFilterChip(
+                            label: '${T.t('Wszystkie')} (${topTraps.length})',
+                            selected: _selectedFilter == null,
+                            onTap: () => setState(() => _selectedFilter = null),
                           ),
-                        ),
-                        Text(
-                          '$masteredCount / ${topTraps.length}',
-                          style: AppTypography.labelLarge.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: topTraps.isEmpty
-                            ? 0.0
-                            : (masteredCount / topTraps.length).clamp(0.0, 1.0),
-                        minHeight: 7,
-                        backgroundColor: colors.surfaceElevated,
-                        valueColor: AlwaysStoppedAnimation<Color>(colors.warning),
+                          for (final pillar in const [
+                            ExamTrapType.tramAndBrokenPriority,
+                            ExamTrapType.policeAndSignals,
+                            ExamTrapType.doubleNegationYesNo,
+                            ExamTrapType.prohibitionWithPlate,
+                          ])
+                            _TrapFilterChip(
+                              label: T.t(pillar.shortLabelPl),
+                              selected: _selectedFilter == pillar,
+                              onTap: () =>
+                                  setState(() => _selectedFilter = pillar),
+                            ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      key: const Key('exam_traps_start_button'),
-                      onPressed: filtered.isEmpty
-                          ? null
-                          : () => _openTrapSession(filtered, 0, licenseCode),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 48),
-                        backgroundColor: colors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(
-                        T.tf(
-                          'Rozpocznij trening pułapek ({count})',
-                          {'count': filtered.length},
-                        ),
-                        style: AppTypography.labelLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _TrapFilterChip(
-                    label: '${T.t('Wszystkie')} (${topTraps.length})',
-                    selected: _selectedFilter == null,
-                    onTap: () => setState(() => _selectedFilter = null),
-                  ),
-                  for (final pillar in const [
-                    ExamTrapType.tramAndBrokenPriority,
-                    ExamTrapType.policeAndSignals,
-                    ExamTrapType.doubleNegationYesNo,
-                    ExamTrapType.prohibitionWithPlate,
-                  ])
-                    _TrapFilterChip(
-                      label: T.t(pillar.shortLabelPl),
-                      selected: _selectedFilter == pillar,
-                      onTap: () => setState(() => _selectedFilter = pillar),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              for (int i = 0; i < filtered.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                Builder(
-                  builder: (context) {
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList.separated(
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
                     final entry = filtered[i];
                     final status = progressRepo
                         .getQuestionProgress(licenseCode, entry.question.id)
@@ -579,100 +597,107 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
                       QuestionStatus.unseen => colors.textSecondary,
                     };
 
-                    return AppCard(
-                      key: Key('exam_trap_card_${entry.question.id}'),
-                      onTap: () => _openTrapSession(filtered, i, licenseCode),
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: statusColor.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Text(
-                              '${entry.rank}',
-                              style: AppTypography.labelLarge.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors.warningSurface,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        entry.trapType.shortLabelPl,
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: colors.warning,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors.errorSurface,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        '#${entry.question.id} • ${T.tf('{points} pkt', {'points': 3})}',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: colors.error,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                    return KeyedSubtree(
+                      key: ValueKey('trap_item_${entry.question.id}'),
+                      child: AppCard(
+                        key: Key('exam_trap_card_${entry.question.id}'),
+                        onTap: () => _openTrapSession(filtered, i, licenseCode),
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: statusColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: statusColor.withValues(alpha: 0.4),
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  entry.question.getQuestion(langCode),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.bodyMedium.copyWith(
-                                    color: colors.textPrimary,
-                                    fontWeight: FontWeight.w500,
+                              ),
+                              child: Text(
+                                '${entry.rank}',
+                                style: AppTypography.labelLarge.copyWith(
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.warningSurface,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          entry.trapType.shortLabelPl,
+                                          style: AppTypography.labelSmall
+                                              .copyWith(
+                                            color: colors.warning,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.errorSurface,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          '#${entry.question.id} • ${T.tf('{points} pkt', {'points': 3})}',
+                                          style: AppTypography.labelSmall
+                                              .copyWith(
+                                            color: colors.error,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    entry.question.getQuestion(langCode),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.bodyMedium.copyWith(
+                                      color: colors.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: colors.textSecondary,
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
                 ),
-              ],
+              ),
             ],
           ),
         ),

@@ -615,10 +615,13 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                     );
                   }(),
                   delegate: SliverChildBuilderDelegate(
-                    (context, index) => _TrainingSetCard(
-                      index: index,
-                      result: _testResults[index],
-                      onTap: () => _startTrainingSet(index),
+                    (context, index) => KeyedSubtree(
+                      key: ValueKey('exam_set_item_$index'),
+                      child: _TrainingSetCard(
+                        index: index,
+                        result: _testResults[index],
+                        onTap: () => _startTrainingSet(index),
+                      ),
                     ),
                     childCount: _currentTestList.length,
                   ),

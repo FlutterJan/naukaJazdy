@@ -194,7 +194,7 @@ class AppLogger {
 
   /// Generuje anonimowy raport diagnostyczny (ostatnie maks. 200 logów + kontekst techniczny).
   String buildDiagnosticReport({
-    String appVersion = '1.0.0+1',
+    String appVersion = '2.0.0+1',
     String licenseCategory = 'B',
     String languageCode = 'pl',
     bool notificationsEnabled = false,
@@ -204,7 +204,7 @@ class AppLogger {
     final String osName = kIsWeb ? 'web' : Platform.operatingSystem;
     final String osVersion = kIsWeb ? 'browser' : Platform.operatingSystemVersion;
     final StringBuffer sb = StringBuffer()
-      ..writeln('=== Nauka Jazdy / Prawko PRO 2026 — Raport Diagnostyczny ===')
+      ..writeln('=== Nauka Jazdy - testy i wiedza — Raport Diagnostyczny ===')
       ..writeln('Wygenerowano (UTC): ${_now().toUtc().toIso8601String()}')
       ..writeln('Wersja aplikacji: $appVersion')
       ..writeln('Platforma: $osName ($osVersion)')

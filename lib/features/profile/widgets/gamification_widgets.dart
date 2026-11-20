@@ -393,12 +393,23 @@ class WeeklyStreakCalendar extends StatelessWidget {
                   color: colors.warning.withValues(alpha: 0.4),
                 ),
               ),
-              child: Text(
-                '🔥 ${snapshot.currentStreakDays} $streakUnit',
-                style: AppTypography.labelSmall.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    CupertinoIcons.flame_fill,
+                    size: 12.5,
+                    color: colors.warning,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${snapshot.currentStreakDays} $streakUnit',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

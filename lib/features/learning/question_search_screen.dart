@@ -771,6 +771,7 @@ class _QuestionSearchResultsPane extends StatelessWidget {
                         itemBuilder: (context, index) {
                           final q = results[index];
                           return Padding(
+                            key: ValueKey('search_result_row_${q.id}'),
                             padding: const EdgeInsets.only(bottom: 10),
                             child: _SearchResultCard(
                               key: Key('search_result_${q.id}'),
@@ -922,6 +923,7 @@ class _SearchResultCard extends StatelessWidget {
       return CachedNetworkImage(
         imageUrl: ExamMediaViewer.resolvePhotoUrl(question.mediaFileName),
         fit: BoxFit.cover,
+        memCacheWidth: 168,
         placeholder: (_, __) => Icon(
           Icons.image_outlined,
           size: 22,

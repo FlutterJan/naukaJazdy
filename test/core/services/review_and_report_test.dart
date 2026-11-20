@@ -367,7 +367,7 @@ void main() {
       expect(copiedText, isNotNull);
       expect(copiedText, contains('Pytanie: #${sampleQuestion.id}'));
       expect(copiedText, contains('Nieaktualny przepis'));
-      expect(copiedText, contains('1.0.0+1'));
+      expect(copiedText, contains(QuestionReportService.defaultAppVersion));
       expect(copiedText, contains('Kategoria: B'));
       expect(copiedText, contains('Zmiana limitu prędkości w nocy.'));
 
@@ -379,6 +379,10 @@ void main() {
       expect(find.byKey(const Key('question_report_sheet')), findsNothing);
       expect(fakeTransport.launchedMailtos, hasLength(1));
       expect(fakeTransport.launchedMailtos.first.scheme, 'mailto');
+      expect(
+        fakeTransport.launchedMailtos.first.path,
+        'jan.zam2006@gmail.com',
+      );
       expect(
         fakeTransport.launchedMailtos.first.toString(),
         contains('${sampleQuestion.id}'),

@@ -69,6 +69,12 @@ class _FakeIapStoreClient implements IapStoreClient {
   }
 
   @override
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) async =>
+      const SubscriptionEntitlementSnapshot.unverified();
+
+  @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
     completedPurchases.add(purchase);
   }
@@ -227,7 +233,7 @@ void main() {
         ..productsToReturn = <ProductDetails>[
           ProductDetails(
             id: IapProducts.monthlyId,
-            title: 'Prawko PRO Miesięczny',
+            title: 'Nauka Jazdy PRO Miesięczny',
             description: 'Miesięczny',
             price: '7,99 PLN',
             rawPrice: 7.99,

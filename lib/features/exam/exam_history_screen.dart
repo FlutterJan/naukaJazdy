@@ -403,14 +403,17 @@ class _ExamHistoryScreenState extends ConsumerState<ExamHistoryScreen> {
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final attempt = attemptsNewestFirst[index];
-                            return _ExamAttemptCard(
-                              attempt: attempt,
-                              attemptNumber:
-                                  attemptsNewestFirst.length - index,
-                              onPracticeMistakes:
-                                  attempt.wrongQuestionIds.isNotEmpty
-                                      ? () => _practiceWrongQuestions(attempt)
-                                      : null,
+                            return KeyedSubtree(
+                              key: ValueKey('exam_attempt_${attempt.id}'),
+                              child: _ExamAttemptCard(
+                                attempt: attempt,
+                                attemptNumber:
+                                    attemptsNewestFirst.length - index,
+                                onPracticeMistakes:
+                                    attempt.wrongQuestionIds.isNotEmpty
+                                        ? () => _practiceWrongQuestions(attempt)
+                                        : null,
+                              ),
                             );
                           },
                         ),

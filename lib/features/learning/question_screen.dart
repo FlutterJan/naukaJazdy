@@ -54,6 +54,8 @@ class QuestionScreen extends StatefulWidget {
   @visibleForTesting
   final ExamVideoSurfaceBuilder? videoSurfaceBuilder;
   @visibleForTesting
+  final ExamPhotoProviderBuilder? photoProviderBuilder;
+  @visibleForTesting
   final AiInstructorService? aiInstructorService;
 
   const QuestionScreen({
@@ -67,6 +69,7 @@ class QuestionScreen extends StatefulWidget {
     this.ttsService,
     this.videoControllerBuilder,
     this.videoSurfaceBuilder,
+    this.photoProviderBuilder,
     this.aiInstructorService,
   });
 
@@ -716,6 +719,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                       question.isYesNo,
                     ),
                 preloader: _effectivePreloader,
+                photoProviderBuilder: widget.photoProviderBuilder,
                 ttsService: _ttsService,
                 isPjmOpen: _isPjmPipOpen && pageIndex == safeIndex,
                 onToggleTts: () {
@@ -908,6 +912,7 @@ class _QuestionPageBody extends StatelessWidget {
   final int? selectedValue;
   final bool isSelectionCorrect;
   final MediaPreloaderService preloader;
+  final ExamPhotoProviderBuilder? photoProviderBuilder;
   final QuestionTtsService ttsService;
   final bool isPjmOpen;
   final VoidCallback onToggleTts;
@@ -922,6 +927,7 @@ class _QuestionPageBody extends StatelessWidget {
     required this.selectedValue,
     required this.isSelectionCorrect,
     required this.preloader,
+    this.photoProviderBuilder,
     required this.ttsService,
     required this.isPjmOpen,
     required this.onToggleTts,
@@ -1026,6 +1032,7 @@ class _QuestionPageBody extends StatelessWidget {
                               mediaFileName: question.mediaFileName,
                               mediaType: question.mediaType,
                               preloader: preloader,
+                              photoProviderBuilder: photoProviderBuilder,
                             ),
                             const SizedBox(height: 10),
                             _QuestionMetaFooterRow(
@@ -1106,6 +1113,7 @@ class _QuestionPageBody extends StatelessWidget {
                     mediaFileName: question.mediaFileName,
                     mediaType: question.mediaType,
                     preloader: preloader,
+                    photoProviderBuilder: photoProviderBuilder,
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(

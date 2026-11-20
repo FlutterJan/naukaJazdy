@@ -18,12 +18,14 @@ import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
+import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
 import 'package:nauka_jazdy/features/profile/widgets/backup_restore_card.dart';
 import 'package:nauka_jazdy/features/profile/widgets/offline_media_panel.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Zakładka Profil: Statystyki, Ustawienia aplikacji, Data egzaminu oraz Subskrypcja PRO.
 class ProfileScreen extends ConsumerWidget {
@@ -553,19 +555,20 @@ class ProfileScreen extends ConsumerWidget {
 
               // Sekcja prawna i zarządzanie danymi (App Store Compliance)
               _LegalAndDataCard(
-                onOpenPrivacy: () => _showInfoSheet(
+                onOpenPrivacy: () => openLegalScreen(
                   context,
-                  title: T.t('Polityka Prywatności'),
-                  body: T.t(
-                    'Informacje o lokalnym przechowywaniu postępów nauki, braku sprzedaży danych osobowych i opcjonalnym przetwarzaniu zapytań AI.',
-                  ),
+                  routePath: '/profile/legal/privacy',
+                  fallbackBuilder: (_) => const PrivacyPolicyScreen(),
                 ),
-                onOpenTerms: () => _showInfoSheet(
+                onOpenTerms: () => openLegalScreen(
                   context,
-                  title: T.t('Warunki subskrypcji i EULA'),
-                  body: T.t(
-                    'Regulamin korzystania z subskrypcji i usług Nauka Jazdy PRO zgodny z Apple Standard EULA oraz wytycznymi App Store 3.1.2.',
-                  ),
+                  routePath: '/profile/legal/terms',
+                  fallbackBuilder: (_) => const TermsOfUseScreen(),
+                ),
+                onOpenDisclaimer: () => openLegalScreen(
+                  context,
+                  routePath: '/profile/legal/disclaimer',
+                  fallbackBuilder: (_) => const DataSourcesDisclaimerScreen(),
                 ),
                 onClearAllLocalData: () => _confirmAndClearAllLocalData(
                   context,
@@ -576,64 +579,23 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 16),
 
               // Zaawansowana sekcja diagnostyki dla wsparcia technicznego (bez PII)
-              _DiagnosticsCard(
-                licenseCategory: settings.licenseCategory.code,
-                languageCode: settings.language.code,
-                notificationsEnabled: settings.notificationsEnabled,
-                isOffline: ref.watch(connectivityProvider).isOffline,
+              Consumer(
+                builder: (context, ref, _) {
+                  final bool isOffline = ref.watch(
+                    connectivityProvider.select((s) => s.isOffline),
+                  );
+                  return _DiagnosticsCard(
+                    licenseCategory: settings.licenseCategory.code,
+                    languageCode: settings.language.code,
+                    notificationsEnabled: settings.notificationsEnabled,
+                    isOffline: isOffline,
+                  );
+                },
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  void _showInfoSheet(
-    BuildContext context, {
-    required String title,
-    required String body,
-  }) {
-    HapticService.selectionClick();
-    final colors = context.appColors;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: AppTypography.titleLarge.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                body,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: Text(T.t('Zamknij')),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -698,11 +660,13 @@ class ProfileScreen extends ConsumerWidget {
 class _LegalAndDataCard extends StatelessWidget {
   final VoidCallback onOpenPrivacy;
   final VoidCallback onOpenTerms;
+  final VoidCallback onOpenDisclaimer;
   final VoidCallback onClearAllLocalData;
 
   const _LegalAndDataCard({
     required this.onOpenPrivacy,
     required this.onOpenTerms,
+    required this.onOpenDisclaimer,
     required this.onClearAllLocalData,
   });
 
@@ -761,6 +725,31 @@ class _LegalAndDataCard extends StatelessWidget {
                 height: 1.4,
               ),
             ),
+            const SizedBox(height: 6),
+            InkWell(
+              key: const Key('profile_gov_source_link'),
+              onTap: () async {
+                final uri = Uri.parse(
+                  DataSourcesDisclaimerScreen.ministrySourceUrl,
+                );
+                await launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  DataSourcesDisclaimerScreen.ministrySourceUrl,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             const Divider(height: 1),
             ListTile(
@@ -778,6 +767,14 @@ class _LegalAndDataCard extends StatelessWidget {
               title: Text(T.t('Warunki subskrypcji i EULA')),
               trailing: const Icon(CupertinoIcons.chevron_forward),
               onTap: onOpenTerms,
+            ),
+            ListTile(
+              key: const Key('profile_disclaimer_tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(CupertinoIcons.building_2_fill),
+              title: Text(T.t('Źródła danych i zastrzeżenie prawne')),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
+              onTap: onOpenDisclaimer,
             ),
             const Divider(height: 1),
             const SizedBox(height: 10),

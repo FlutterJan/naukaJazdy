@@ -19,12 +19,14 @@ import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
+import 'package:nauka_jazdy/features/profile/legal/data_sources_disclaimer_screen.dart';
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/progress_bar.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Kolejność 22 działów tematycznych odpowiadająca plikom `assets/pogrupowaneBazy/1..22.csv`.
 const List<String> dashboardThematicCategories = <String>[
@@ -714,7 +716,11 @@ class _DashboardTopBar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🚗', style: TextStyle(fontSize: 13)),
+                        Icon(
+                          CupertinoIcons.car_detailed,
+                          size: 14,
+                          color: colors.primary,
+                        ),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -760,7 +766,11 @@ class _DashboardTopBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('🔥', style: TextStyle(fontSize: 13)),
+                    Icon(
+                      CupertinoIcons.flame_fill,
+                      size: 14,
+                      color: colors.warning,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '$streakDays $dayWord',
@@ -1508,14 +1518,92 @@ class _QuickCategoryLanguageSheet extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  T.t(
-                    'Videos and questions are sourced from the official public database of the Polish Ministry of Infrastructure.',
+                Container(
+                  key: const Key('dashboard_government_disclaimer_banner'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelSmall.copyWith(
-                    color: colors.textSecondary,
-                    fontStyle: FontStyle.italic,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      Text(
+                        T.t(
+                          'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: <Widget>[
+                          InkWell(
+                            key: const Key('dashboard_gov_source_link'),
+                            onTap: () async {
+                              final uri = Uri.parse(
+                                DataSourcesDisclaimerScreen.ministrySourceUrl,
+                              );
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                DataSourcesDisclaimerScreen.ministrySourceUrl,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            key: const Key('dashboard_disclaimer_details_link'),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const DataSourcesDisclaimerScreen(),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                T.t('Źródła danych i zastrzeżenie prawne'),
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: colors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],

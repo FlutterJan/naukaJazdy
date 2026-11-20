@@ -27,6 +27,7 @@ import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
+import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
 import 'package:nauka_jazdy/features/profile/statistics_screen.dart';
 import 'package:nauka_jazdy/features/saved/review_center_screen.dart';
@@ -903,6 +904,30 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                     pageBuilder: (context, state) => _buildAdaptivePage(
                       state: state,
                       child: const StatisticsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'legal/privacy',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const PrivacyPolicyScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'legal/terms',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const TermsOfUseScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'legal/disclaimer',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const DataSourcesDisclaimerScreen(),
                     ),
                   ),
                 ],

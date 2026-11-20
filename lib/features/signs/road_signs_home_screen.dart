@@ -536,6 +536,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               final displayName = sign.getLocalizedName(_languageIndex);
 
               return Container(
+                key: ValueKey('sign_search_row_${sign.code}'),
                 margin: EdgeInsets.symmetric(
                   horizontal: uiWidth * 0.045,
                   vertical: 6,
@@ -752,7 +753,11 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               iconBg: const Color(0xFF0E131B),
               customLeading: Padding(
                 padding: const EdgeInsets.all(5),
-                child: Image.asset('assets/kontrolki.png', fit: BoxFit.contain),
+                child: Image.asset(
+                  'assets/kontrolki.png',
+                  fit: BoxFit.contain,
+                  cacheWidth: 128,
+                ),
               ),
               title: T.t('Kontrolki na Desce Rozdzielczej'),
               subtitle: T.t(
@@ -847,6 +852,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         : 0;
 
     return Semantics(
+      key: ValueKey('sign_cat_${meta.id}'),
       container: true,
       button: true,
       label: T.t(meta.titlePl),
@@ -889,6 +895,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                       meta.assetImagePath,
                       width: uiWidth * 0.12,
                       height: uiWidth * 0.12,
+                      cacheWidth: 160,
                       fit: BoxFit.contain,
                     ),
                   ),

@@ -600,6 +600,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                 if (!isTablet) {
                                   final item = filtered[index];
                                   return Padding(
+                                    key: ValueKey('category_item_${item.index}'),
                                     padding: const EdgeInsets.only(bottom: 12),
                                     child: _ThematicCategoryCard(
                                       item: item,
@@ -626,6 +627,9 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                     : null;
 
                                 return Padding(
+                                  key: ValueKey(
+                                    'category_tablet_row_${leftItem.index}',
+                                  ),
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: IntrinsicHeight(
                                     child: Row(

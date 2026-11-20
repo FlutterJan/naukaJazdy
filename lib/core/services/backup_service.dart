@@ -337,7 +337,7 @@ class BackupService {
   static const String backupFormatId = 'prawko_pro_backup';
   static const int currentBackupVersion = 1;
   static const String checksumAlgorithm = 'sha256';
-  static const String appVersionLabel = '1.0.0+1';
+  static const String appVersionLabel = '2.0.0+1';
 
   static const String _roadSignBestScoreKey = 'road_sign_quiz_best_score_v1';
   static const String _roadSignBestStreakKey = 'road_sign_quiz_best_streak_v1';
@@ -723,7 +723,7 @@ class BackupService {
     final ShareResultStatus status = await _gateway.shareBackupFile(
       filePath: filePath,
       fileName: built.fileName,
-      subject: subject ?? T.t('Kopia zapasowa Prawko PRO 2026'),
+      subject: subject ?? T.t('Kopia zapasowa Nauka Jazdy'),
       sharePositionOrigin: sharePositionOrigin,
     );
 

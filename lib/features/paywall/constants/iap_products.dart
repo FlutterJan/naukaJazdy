@@ -29,7 +29,7 @@ abstract final class IapProducts {
   /// Domyślny kod waluty dla bezpiecznego fallbacku offline na rynku polskim.
   static const String fallbackCurrencyCode = 'PLN';
 
-  /// Czy dany [productId] należy do katalogu produktów Prawko PRO.
+  /// Czy dany [productId] należy do katalogu produktów Nauka Jazdy PRO.
   static bool isKnownProductId(String productId) =>
       allProductIds.contains(productId.trim());
 

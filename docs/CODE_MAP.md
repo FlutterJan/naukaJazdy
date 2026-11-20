@@ -1,0 +1,148 @@
+# 🗺️ CODE_MAP.MD — Techniczna Mapa Architektury Projektu `nauka_jazdy`
+
+> **INSTRUKCJA DLA AGENTA (TRYB SNAJPERA):**
+> Przeczytaj ten plik NA SAMYM POCZĄTKU przed edycją kodu. NIE skanuj całego repozytorium za pomocą `find` / `grep`, jeśli ścieżka i klasa znajdują się poniżej. Po ukończeniu każdego zadania z `queue.md` dopisz nowe pliki/klasy w 1 zwięzłej linijce do odpowiedniej sekcji tego pliku.
+
+---
+
+## 1. Architektura, Stos Technologiczny i Główne Providery
+
+* **Framework & SDK:** Flutter (Dart `^3.6.0-127.0.dev`), iOS (StoreKit 2), Android (Google Play Billing), Web (Laptopy 16:9 / OSK).
+* **Zarządzanie stanem:** `flutter_riverpod: ^3.5.0` (`NotifierProvider`, `Provider`) + zsynchronizowane singletony serwisów (`ChangeNotifier` / `ValueNotifier`) z trwałością w `SharedPreferences`.
+* **Nawigacja:** `go_router: ^18.1.4` (`appRouterProvider` w `lib/core/router/app_router.dart`) z `StatefulShellRoute.indexedStack` (5 głównych zakładek: `/dashboard`, `/learn`, `/exam`, `/saved`, `/profile`).
+* **Lokalizacja (4 języki: `PL`, `EN`, `DE`, `UA`):**
+  * Klasa statyczna `T.t(String key, {int? langIndex, Map<String, String>? params})` w `lib/tlumaczenia.dart` delegująca do `AppLocalizations` (`lib/core/localization/app_localizations.dart`) oraz 16 słowników domenowych w `lib/core/localization/dictionaries/*_l10n.dart`.
+  * Enum `AppLanguage { pl(0), en(1), de(2), uk(3) }` oraz `LicenseCategory { b(0, 'B'), a(1, 'A'), c(2, 'C'), d(3, 'D'), t(4, 'T') }` w `lib/core/providers/app_settings_models.dart`.
+* **Główne Providery i Singletony:**
+  * `sharedPreferencesProvider` (`Provider<SharedPreferences?>`) — inicjalizowany w `main.dart`.
+  * `appSettingsProvider` (`NotifierProvider<AppSettingsNotifier, AppSettingsState>`) — język, kategoria prawa jazdy (`A/B/C/D/T`), motyw (`ThemeMode`), dźwięki, wibracje, powiadomienia, dostępność (skala tekstu, wysoki kontrast, redukcja animacji, lektor TTS, data egzaminu).
+  * `subscriptionProvider` (`NotifierProvider<SubscriptionNotifier, SubscriptionState>`) & `SubscriptionService.instance` (`lib/features/paywall/services/subscription_service.dart`) — obsługa Freemium/PRO (`prawko_pro_monthly` 7,99 zł, `prawko_pro_quarterly` 19,99 zł, `prawko_pro_lifetime` 29,99 zł), StoreKit 2 + Google Play Billing (`StoreKitRevenueCatGatewayAdapter`), synchronizacja wygasania `syncEntitlementsFromStore()`.
+  * `QuestionRepository.instance` (`lib/data/repositories/question_repository.dart`) — in-memory cache O(1) dla `3549` pytań z `assets/DANE1.csv` oraz 22 działów z `assets/pogrupowaneBazy/1..22.csv`.
+  * `ProgressRepository.instance` (`lib/data/repositories/progress_repository.dart`) — postępy pytań (`QuestionStatus`: `unseen`, `correct`, `wrong`), licznik błędów, powtórki SM-2, ulubione.
+  * `ExamHistoryRepository.instance` (`lib/data/repositories/exam_history_repository.dart`) — zapis ukończonych symulacji egzaminów państwowych WORD (`ExamAttemptModel`).
+  * `RoadSignRepository.instance` (`lib/data/repositories/road_sign_repository.dart`) — wczytuje `359` znaków drogowych z `assets/road_signs_pl.json`.
+  * `DrivingLessonsRepository.instance` (`lib/features/practical/repositories/driving_lessons_repository.dart`) — dziennik 30 godzin jazd praktycznych kursanta.
+
+---
+
+## 2. Drzewo Plików Projektu i Odpowiedzialność Modułów
+
+### `lib/` (Rdzeń i Punkt Wejścia)
+* `lib/main.dart` — inicjalizacja usług (`SharedPreferences`, `DataMigrationService`, `SubscriptionService`, `OfflineMediaManager`, `ConnectivityService`, `NotificationService`, `QuickActionsService`), `MyApp` z `WidgetsBindingObserver`.
+* `lib/tlumaczenia.dart` — fasada tłumaczeń `T.t(...)` kompatybilna z całym UI.
+* `lib/kategorie.dart` — widok 22 działów tematycznych (`Kategorie`, `dashboardThematicCategories`) z bramkami Freemium/PRO (działy 1–3 darmowe, 4–22 po 5 pytań próbnych lub pełny dostęp PRO).
+* Legacy/Wrappery kompatybilności: `lib/mainPage.dart`, `lib/testy.dart`, `lib/listyTestow.dart`, `lib/question.dart`, `lib/testQuestion.dart`, `lib/gratulacje.dart`, `lib/zapisanePyt.dart`, `lib/znakiDrogowe.dart`, `lib/lista_znakow.dart`, `lib/progresBar.dart`.
+
+### `lib/core/` (Infrastruktura, Motyw, Lokalizacja, Usługi)
+* `lib/core/providers/app_settings_models.dart` — `AppLanguage`, `LicenseCategory`, `AppSettingsState`.
+* `lib/core/providers/app_settings_provider.dart` — `AppSettingsNotifier`, `appSettingsProvider`, `sharedPreferencesProvider`.
+* `lib/core/router/app_router.dart` — konfiguracja `GoRouter` (`/onboarding`, `/dashboard`, `/learn`, `/exam`, `/saved`, `/profile`, `/paywall`, `/signs`, `/cheatsheet`, `/intersections`, `/dashboard-lights`, `/practical-exam`, `/driving-lessons`, `/statistics`, `/exam-traps`, `/flashcards`, `/question-search`, `/legal/*`).
+* `lib/core/theme/app_colors.dart` — paleta `AppColors` oraz `AppColorExtension` (`context.appColors`).
+* `lib/core/theme/app_typography.dart` — skala typograficzna `AppTypography` (font `Inter`).
+* `lib/core/theme/app_theme.dart` — definicje `AppTheme.lightTheme` i `AppTheme.darkTheme` (Material 3).
+* `lib/core/theme/adaptive_layout.dart` — breakpointy responsywne (`phone < 600`, `tablet >= 600`, `desktop >= 1024`), orientacje ekranu i siatki wielokolumnowe.
+* `lib/core/localization/app_localizations.dart` & `lib/core/localization/dictionaries/*_l10n.dart` — 16 plików słowników `[PL, EN, DE, UA]`.
+* `lib/core/services/app_logger.dart` — strukturalny logger zdarzeń i błędów.
+* `lib/core/services/backup_service.dart` — eksport/import postępów użytkownika do JSON z sumą kontrolną SHA-256.
+* `lib/core/services/connectivity_service.dart` — monitor stanu połączenia sieciowego (`connectivity_plus`).
+* `lib/core/services/data_migration_service.dart` — migracje schematu `SharedPreferences`.
+* `lib/core/services/explanation_translator_service.dart` — pomocnik tłumaczenia wyjaśnień pytań.
+* `lib/core/services/haptic_service.dart` — wibracje haptyczne respektujące ustawienia użytkownika.
+* `lib/core/services/media_preloader_service.dart` — buforowanie zdjęć i wideo pytań z CDN (`https://srv75229.seohost.com.pl/`).
+* `lib/core/services/notification_service.dart` — lokalne przypomnienia o nauce i serii dni (`streak`).
+* `lib/core/services/offline_media_manager.dart` — pobieranie paczek mediów (zdjęć/wideo) do pamięci urządzenia dla trybu 100% Offline.
+* `lib/core/services/question_report_service.dart` — zgłaszanie uwag do pytań.
+* `lib/core/services/question_tts_service.dart` — synteza mowy / czytanie pytań dla dostępności.
+* `lib/core/services/quick_actions_service.dart` — skróty z ikony aplikacji na ekranie głównym iOS/Android.
+* `lib/core/services/review_prompt_service.dart` — wyzwalanie oceny w App Store / Google Play po udanym egzaminie.
+* `lib/core/services/spaced_repetition_service.dart` — algorytm powtórek SM-2 dla trudnych pytań.
+
+### `lib/data/` (Modele Danych, Presety i Repozytoria)
+* `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).
+* `lib/data/models/road_sign_model.dart` — `RoadSignModel` i `RoadSignCategory`.
+* `lib/data/models/user_progress_model.dart` — `QuestionProgress`, `QuestionStatus`.
+* `lib/data/models/exam_attempt_model.dart` — zapis podejścia do egzaminu WORD (`score / 74`, czas, odpowiedzi).
+* `lib/data/presets/word_exam_presets.dart` — zestawy egzaminacyjne WORD.
+* `lib/data/repositories/question_repository.dart` — ładowanie `assets/DANE1.csv` i `assets/pogrupowaneBazy/1..22.csv`.
+* `lib/data/repositories/progress_repository.dart` — zapis postępów nauki i statystyk działowych.
+* `lib/data/repositories/exam_history_repository.dart` — historia egzaminów.
+* `lib/data/repositories/road_sign_repository.dart` — repozytorium znaków z `assets/road_signs_pl.json`.
+
+### `lib/features/` (Moduły Funkcjonalne)
+* **Dashboard (`lib/features/dashboard/`):**
+  * `dashboard_screen.dart` — ekran główny Bento (postęp kategorii, licznik do egzaminu, szybki egzamin WORD, skróty do Znaków, Pod Maską, Kompendium, Pułapek, Fiszek + baner prawny z klikalnym linkiem `https://www.gov.pl/web/infrastruktura`).
+* **AI Instruktor (`lib/features/ai_instructor/`):**
+  * `ai_instructor_sheet.dart` — dolny arkusz czatu i wyjaśnień *„✨ Zapytaj AI Instruktora”*.
+  * `models/ai_instructor_models.dart`, `widgets/ask_ai_instructor_button.dart`.
+  * `services/ai_instructor_service.dart` & `services/offline_word_knowledge.dart` — hybrydowy silnik AI (Gemini API + rozbudowana baza regułowa kodeksu drogowego `OfflineRuleBasedAiInstructorService` działająca w 100% offline).
+* **Egzamin Państwowy WORD (`lib/features/exam/`):**
+  * `exam_hub_screen.dart` — centrum startowe egzaminów (losowy egzamin WORD 32 pytania, zestawy predefiniowane, historia).
+  * `exam_question_screen.dart` — symulator egzaminu państwowego 1:1 (20 pytań podstawowych TAK/NIE: 20s na przeczytanie + 15s na odpowiedź; 12 pytań specjalistycznych A/B/C: 50s na odpowiedź; max 74 pkt, próg zdania 68 pkt).
+  * `exam_results_screen.dart` — podsumowanie wyniku `XX / 74 pkt`, przegląd wszystkich 32 pytań z wyjaśnieniami i udostępnianiem karty wyniku (`widgets/shareable_result_card.dart`).
+  * `exam_history_screen.dart`, `screens/exam_center_screen.dart`, `services/word_exam_generator.dart`, `widgets/word_exam_offline_guard.dart`.
+* **Nauka, Pułapki i Fiszki (`lib/features/learning/`):**
+  * `question_screen.dart` — główny ekran nauki pytań z natychmiastową weryfikacją odpowiedzi, wyjaśnieniem, przyciskiem AI Instruktora i limitem 5 darmowych pytań w działach PRO `4..22`.
+  * `exam_traps_screen.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”*.
+  * `flashcards_screen.dart` — szybkie fiszki egzaminacyjne.
+  * `question_search_screen.dart` — wyszukiwarka pytań z bazy.
+  * `session_summary_screen.dart` — podsumowanie sesji nauki działu.
+* **Znaki Drogowe (`lib/features/signs/`):**
+  * `road_signs_home_screen.dart`, `road_signs_list_screen.dart`, `road_sign_detail_screen.dart`, `road_sign_quiz_screen.dart`.
+  * `widgets/road_sign_badge.dart` — widżet renderujący tarcze znaków drogowych.
+  * `services/road_sign_insights_service.dart` — wskazówki prawne i egzaminacyjne dla znaków.
+* **Kompendium Wiedzy (`lib/features/knowledge/`):**
+  * `highway_code_cheatsheet_screen.dart` & `models/highway_code_cheatsheet_model.dart` — ściąga z Prawa o ruchu drogowym (prędkości, wymiary, alkohol, taryfikator).
+  * `intersections_guide_screen.dart`, `models/intersection_lesson_model.dart`, `widgets/intersection_diagram_painter.dart` — przewodnik po skrzyżowaniach i pierwszeństwie.
+  * `dashboard_lights_screen.dart`, `models/dashboard_light_model.dart`, `widgets/dashboard_light_icon.dart` — kontrolki deski rozdzielczej.
+* **Część Praktyczna (`lib/features/practical/`):**
+  * `practical_exam_screen.dart`, `models/practical_exam_model.dart`, `widgets/engine_bay_interactive_diagram.dart` — moduł *„Pod maską i światła”* (Zadanie 1 na placu manewrowym WORD).
+  * `driving_lessons_tracker_screen.dart`, `models/driving_lesson_entry.dart`, `repositories/driving_lessons_repository.dart` — dziennik 30h jazd praktycznych.
+* **Centrum Powtórek (`lib/features/saved/`):**
+  * `review_center_screen.dart` — zakładka Powtórki (Inteligentne powtórki SM-2, Moje Błędy, Zapisane/Ulubione, Wskazówki).
+* **Paywall & Subskrypcje (`lib/features/paywall/`):**
+  * `paywall_screen.dart` (oraz re-eksport `presentation/paywall_screen.dart`) — ekran *Nauka Jazdy PRO* z 3 planami, tabelą porównawczą Free vs PRO i stopką zgodności App Store / Google Play.
+  * `constants/iap_products.dart` — ID produktów IAP (`prawko_pro_monthly`, `prawko_pro_quarterly`, `prawko_pro_lifetime`).
+  * `services/subscription_service.dart` — `SubscriptionService`, `SubscriptionNotifier`, `StoreKitRevenueCatGatewayAdapter`, `SubscriptionPaywallTriggers`.
+* **Profil, Statystyki, Gamifikacja i Dokumenty Prawne (`lib/features/profile/`):**
+  * `presentation/profile_screen.dart` — ustawienia kategorii, języka, motywu, dźwięków, powiadomień, trybu offline, kopii zapasowej i dokumentów prawnych.
+  * `statistics_screen.dart`, `services/readiness_calculator.dart`, `gamification_service.dart`, `widgets/gamification_widgets.dart`, `widgets/offline_media_panel.dart`, `widgets/backup_restore_card.dart`.
+  * `legal/privacy_policy_screen.dart`, `legal/terms_of_use_screen.dart`, `legal/data_sources_disclaimer_screen.dart`, `legal/legal_document_scaffold.dart`, `legal/legal_screens.dart`.
+* **Onboarding (`lib/features/onboarding/`):**
+  * `onboarding_screen.dart` — konfiguracja języka, kategorii prawa jazdy i daty egzaminu przy pierwszym uruchomieniu.
+
+### `lib/shared/widgets/` (Współdzielone Komponenty UI)
+* `app_card.dart`, `app_header.dart`, `answer_buttons.dart`, `exam_media_viewer.dart`, `explanation_card.dart`, `progress_bar.dart`, `offline_status_banner.dart`, `question_accessibility_controls.dart`, `question_report_sheet.dart`, `notification_permission_dialog.dart`, `app_error_fallback.dart`.
+
+### `assets/` (Zasoby i Bazy Danych)
+* `assets/DANE1.csv` — główna baza `3549` pytań egzaminacyjnych (28 kolumn rozdzielanych średnikiem `;`).
+* `assets/pogrupowaneBazy/1.csv` .. `22.csv` — pytania podzielone na 22 działy tematyczne.
+* `assets/road_signs_pl.json` — baza `359` polskich znaków drogowych w 4 językach.
+* Czcionki: `assets/Inter.ttf`, `assets/Inter-Italic.ttf`.
+
+---
+
+## 3. Design System: Kolory, Typografia i Zasady Animacji UI
+
+### Paleta Kolorów (`AppColors` & `context.appColors` w `lib/core/theme/app_colors.dart`)
+* **Kolory marki i semantyczne:**
+  * `primary`: `#2563EB` (Royal / Electric Blue), `primaryHover`: `#1D4ED8`, `primaryContainerLight`: `#DBEAFE`, `primaryContainerDark`: `#172554`.
+  * `secondary`: `#0EA5E9` (Sky Blue), `secondaryDark`: `#0369A1`.
+  * `success` (poprawna odpowiedź / zdany egzamin): `#10B981` (Szmaragdowa zieleń), `successSurfaceLight`: `#ECFDF5`, `successSurfaceDark`: `#064E3B`.
+  * `error` (błąd / zakaz): `#EF4444` (Koralowa czerwień), `errorSurfaceLight`: `#FEF2F2`, `errorSurfaceDark`: `#2E1418`.
+  * `warning` (ostrzeżenie / wskazówka): `#F59E0B` (Bursztynowy), `warningSurfaceLight`: `#FFFBEB`, `warningSurfaceDark`: `#2D220E`.
+  * `proPurple`: `#8B5CF6`, `proGold`: `#F59E0B`, `proGradient`: `LinearGradient([#8B5CF6, #F59E0B])`.
+* **Powierzchnie Light Mode (Slate Light):**
+  * `background`: `#F8FAFC`, `card`: `#FFFFFF`, `surfaceElevated`: `#F1F5F9`, `border`: `#E2E8F0`, `borderStrong`: `#CBD5E1`, `textPrimary`: `#0F172A`, `textSecondary`: `#64748B`.
+* **Powierzchnie Dark Mode (OLED Dark):**
+  * `background`: `#0B0F19`, `card`: `#111827`, `surfaceElevated`: `#1F2937`, `border`: `#1E293B`, `borderStrong`: `#334155`, `textPrimary`: `#F8FAFC`, `textSecondary`: `#94A3B8`.
+* **Oficjalne barwy polskich znaków drogowych (Rozporządzenie Dz.U. 2019 poz. 2310):**
+  * Żółty ostrzegawczy: `#F5B800`, Czerwony obwódki/zakazu/STOP: `#D40000`, Niebieski nakazu/informacji: `#0055A5`, Zielony kierunkowy: `#007A33`, Pomarańczowy objazdowy: `#FF7F00`, Asfalt znaków poziomych: `#374151`.
+
+### Typografia (`AppTypography` w `lib/core/theme/app_typography.dart`)
+* Rodzina czcionek: **`Inter`** (`letterSpacing >= 0.0` we wszystkich stylach).
+* Skala: `displayLarge` (32px, w800), `displayMedium` (28px, w700), `displaySmall` / `headlineLarge` (24px, w700), `headlineMedium` (22px, w700), `headlineSmall` (20px, w700), `titleLarge` (18px, w600), `titleMedium` (16px, w600), `titleSmall` (14px, w600), `bodyLarge` (16px, w400), `bodyMedium` (14px, w400), `bodySmall` (12px, w400), `labelLarge` (14px, w600), `labelMedium` (12px, w600), `labelSmall` (11px, w600).
+
+### Zasady Layoutu, Promieni i Animacji UI
+* **Zaokrąglenia (`BorderRadius`):** karty główne `18–22 px`, przyciski i kafelki odpowiedzi `14–16 px`, pigułki/badge `8–12 px`.
+* **Animacje:** szybkie, responsywne przejścia `160–240 ms` (`Curves.easeOutCubic`), pełne poszanowanie flagi `settings.reduceMotion` (gdy `true`, czas animacji = `Duration.zero`).
+* **Dostępność i Testowalność:** każdy interaktywny przycisk/ekran posiada jawny `Key('...')` oraz `Semantics`, minimalny obszar dotyku `48x48 px`, pełna obsługa klawiatury na ekranach desktopowych (`>= 1024 px`).

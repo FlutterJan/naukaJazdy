@@ -1,4 +1,4 @@
-package com.example.nauka_jazdy
+package com.janzamojski.naukajazdy
 
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -133,3 +133,4 @@ class MainActivity : FlutterActivity() {
     super.onDestroy()
   }
 }
+

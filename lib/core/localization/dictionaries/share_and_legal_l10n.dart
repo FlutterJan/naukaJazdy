@@ -36,11 +36,11 @@ const Map<String, List<String>> shareAndLegalL10n = <String, List<String>>{
     'Prüfungsreife',
     'Готовність до іспиту',
   ],
-  'Prawko PRO 2026 • Certyfikat WORD': <String>[
-    'Prawko PRO 2026 • Certyfikat WORD',
-    'Prawko PRO 2026 • WORD Certificate',
-    'Prawko PRO 2026 • Prüfungszertifikat',
-    'Prawko PRO 2026 • Сертифікат WORD',
+  'Nauka Jazdy • Certyfikat WORD': <String>[
+    'Nauka Jazdy • Certyfikat WORD',
+    'Nauka Jazdy • WORD Certificate',
+    'Nauka Jazdy • Prüfungszertifikat',
+    'Nauka Jazdy • Сертифікат WORD',
   ],
   'Gotowy na relację Instagram / TikTok / Snapchat': <String>[
     'Gotowy na relację Instagram / TikTok / Snapchat',
@@ -261,10 +261,66 @@ const Map<String, List<String>> shareAndLegalL10n = <String, List<String>>{
     'Backup-Export oder Dateiauswahl fehlgeschlagen: {error}',
     'Помилка експорту або вибору файлу резервної копії: {error}',
   ],
-  'Kopia zapasowa Prawko PRO 2026': <String>[
-    'Kopia zapasowa Prawko PRO 2026',
-    'Prawko PRO 2026 Backup',
-    'Prawko PRO 2026 Backup',
-    'Резервна копія Prawko PRO 2026',
+  'Kopia zapasowa Nauka Jazdy': <String>[
+    'Kopia zapasowa Nauka Jazdy',
+    'Nauka Jazdy Backup',
+    'Nauka Jazdy Backup',
+    'Резервна копія Nauka Jazdy',
+  ],
+
+  // Dokumenty prawne App Store (Privacy 5.1.1, Terms 3.1.2, Disclaimer 2.1)
+  'Źródła danych i zastrzeżenie prawne': <String>[
+    'Źródła danych i zastrzeżenie prawne',
+    'Data Sources & Legal Disclaimer',
+    'Datenquellen & Rechtlicher Hinweis',
+    'Джерела даних та правове застереження',
+  ],
+  'Regulamin Usługi i Subskrypcji': <String>[
+    'Regulamin Usługi i Subskrypcji',
+    'Terms of Service & Subscription (EULA)',
+    'Nutzungsbedingungen & Abo (EULA)',
+    'Умови використання та підписки (EULA)',
+  ],
+  '{price} • Subskrypcja odnawialna automatycznie': <String>[
+    '{price} • Subskrypcja odnawialna automatycznie',
+    '{price} • Auto-renewable subscription',
+    '{price} • Automatisch verlängerbares Abo',
+    '{price} • Автопоновлювана підписка',
+  ],
+  '{price} • Jednorazowy zakup bez subskrypcji': <String>[
+    '{price} • Jednorazowy zakup bez subskrypcji',
+    '{price} • One-time purchase (non-renewing)',
+    '{price} • Einmaliger Kauf ohne Abo',
+    '{price} • Одноразова покупка без підписки',
+  ],
+  'Kopiuj link': <String>[
+    'Kopiuj link',
+    'Copy link',
+    'Link kopieren',
+    'Копіювати посилання',
+  ],
+  'Skopiowano link do schowka.': <String>[
+    'Skopiowano link do schowka.',
+    'Link copied to clipboard.',
+    'Link in die Zwischenablage kopiert.',
+    'Посилання скопійовано в буфер обміну.',
+  ],
+  'App Store: Data Not Collected • Tryb offline': <String>[
+    'App Store: Data Not Collected • Tryb offline',
+    'App Store: Data Not Collected • Offline Mode',
+    'App Store: Keine Datenerhebung • Offline',
+    'App Store: Data Not Collected • Офлайн-режим',
+  ],
+  'Dokument offline • Wersja 1.0 (2026)': <String>[
+    'Dokument offline • Wersja 1.0 (2026)',
+    'Offline document • Version 1.0 (2026)',
+    'Offline-Dokument • Version 1.0 (2026)',
+    'Офлайн-документ • Версія 1.0 (2026)',
+  ],
+  'Niezależna aplikacja edukacyjna • Brak afiliacji rządowej': <String>[
+    'Niezależna aplikacja edukacyjna • Brak afiliacji rządowej',
+    'Independent Educational App • Non-Government',
+    'Unabhängige Lern-App • Keine Regierungs-App',
+    'Незалежний освітній додаток • Без державної афіліації',
   ],
 };

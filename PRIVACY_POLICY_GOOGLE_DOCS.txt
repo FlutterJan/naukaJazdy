@@ -1,0 +1,111 @@
+POLITYKA PRYWATNOŚCI I REGULAMIN USŁUGI (PL / EN)
+Aplikacja: Nauka Jazdy - testy i wiedza (ikona: Nauka Jazdy)
+Wersja dokumentu: 2.0.0 | Data aktualizacji: 2026-11-11
+Deweloper / Administrator: Jan Zamojski
+Kontakt / Wsparcie techniczne: jan.zam2006@gmail.com
+
+====================================================================
+CZĘŚĆ I — WERSJA POLSKA (PL)
+====================================================================
+
+1. Informacje ogólne i brak zbierania danych osobowych („Data Not Collected”)
+Niniejsza Polityka Prywatności dotyczy aplikacji mobilnej „Nauka Jazdy - testy i wiedza” (identyfikator pakietu: com.janzamojski.naukaJazdy / com.janzamojski.naukajazdy).
+
+Aplikacja działa w architekturze offline-first i została zaprojektowana z myślą o maksymalnej prywatności kursanta:
+- Aplikacja NIE wymaga zakładania konta, rejestracji, logowania, podawania imienia i nazwiska, adresu e-mail ani numeru telefonu.
+- Deweloper NIE zbiera, NIE gromadzi, NIE sprzedaje i NIE profiluje danych osobowych użytkowników ani na własnych serwerach, ani u brokerów danych.
+- Aplikacja NIE wyświetla reklam, NIE zawiera zewnętrznych SDK śledzących, NIE zbiera identyfikatora reklamowego (IDFA) i NIE używa śledzenia między aplikacjami lub witrynami (NSPrivacyTracking = false, bez monitu App Tracking Transparency / ATT).
+
+2. 100% lokalne przechowywanie postępów na urządzeniu
+Wszystkie dane edukacyjne są zapisywane wyłącznie lokalnie w pamięci Twojego urządzenia (SharedPreferences oraz lokalna pamięć podręczna aplikacji):
+- rozwiązane pytania, statystyki gotowości i szansa na zdanie egzaminu,
+- historia podejść do egzaminów WORD oraz powtórki w algorytmie SuperMemo SM-2,
+- ulubione pytania, zapisane podpowiedzi oraz dziennik 30 godzin jazd praktycznych,
+- wybrane ustawienia (kategoria prawa jazdy A/B/C/D/T, język interfejsu PL/EN/DE/UK, motyw jasny/ciemny, przypomnienia).
+
+Lokalny dziennik błędów technicznych (AppLogger) przechowuje wyłącznie zanonimizowane zdarzenia diagnostyczne w pamięci operacyjnej urządzenia (bez jakichkolwiek danych osobowych), które użytkownik może opcjonalnie skopiować do schowka w celu zgłoszenia błędu wsparciu technicznemu.
+
+3. Kopie zapasowe (.json) i powiadomienia lokalne
+- Eksport oraz przywracanie kopii zapasowej postępów (plik `.json`) realizowane jest wyłącznie po ręcznej akcji użytkownika za pośrednictwem systemowego arkusza udostępniania iOS/Android (np. Pliki, iCloud Drive, AirDrop, Schowek). Deweloper nie ma dostępu do wyeksportowanych plików.
+- Przypomnienia o nauce, ochronie dziennej passy oraz odliczaniu do egzaminu WORD planowane są w całości lokalnie na urządzeniu (bez zdalnego serwera push i bez tokenów śledzących).
+
+4. Multimedia pytań, zgłoszenia uwag i Wirtualny AI Instruktor
+- Materiały foto/wideo pytań egzaminacyjnych pobierane są z publicznych repozytoriów materiałów edukacyjnych (lub z opcjonalnej lokalnej paczki offline na urządzeniu) wyłącznie w celu wyświetlenia pytania — bez przesyłania danych identyfikujących użytkownika.
+- Opcja „Zgłoś uwagę do pytania #ID” generuje szkic wiadomości w lokalnym kliencie poczty (mailto:) wyłącznie po decyzji użytkownika.
+- Wirtualny AI Instruktor domyślnie generuje odpowiedzi w 100% lokalnie (offline) w oparciu o wbudowany silnik reguł Kodeksu Drogowego. W wariancie z aktywnym połączeniem do modelu Gemini API przesyłana jest wyłącznie treść wybranego pytania egzaminacyjnego i zapytania kursanta, bez identyfikatorów osobowych użytkownika.
+
+5. Subskrypcje, zakupy w aplikacji (IAP) i Warunki Korzystania (EULA)
+Podstawowy zakres aplikacji jest bezpłatny. Opcjonalne odblokowanie pełnych funkcji PRO dostępne jest w modelach:
+- Plan Miesięczny PRO (prawko_pro_monthly): 7,99 PLN / miesiąc — automatycznie odnawiana subskrypcja.
+- Plan Kwartalny PRO (prawko_pro_quarterly): 19,99 PLN / 3 miesiące — automatycznie odnawiana subskrypcja.
+- Dostęp Bezterminowy PRO (prawko_pro_lifetime): 29,99 PLN — jednorazowy zakup bez cyklicznych opłat.
+
+Zasady płatności Apple App Store / Google Play:
+- Płatności i przywracanie zakupów („Przywróć zakupy”) obsługiwane są bezpośrednio przez Apple App Store (StoreKit) lub Google Play. Deweloper nie ma dostępu do danych karty płatniczej ani danych rozliczeniowych.
+- Subskrypcje odnawiają się automatycznie na taki sam okres, chyba że automatyczne odnawianie zostanie wyłączone co najmniej 24 godziny przed końcem bieżącego okresu w Ustawieniach konta App Store / Google Play.
+- Standardowa umowa licencyjna użytkownika końcowego (Apple Standard EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
+6. Uprawnienia urządzenia
+- Powiadomienia lokalne — opcjonalnie, za wyraźną zgodą użytkownika, do lokalnych przypomnień o nauce.
+- Zapis do Zdjęć (NSPhotoLibraryAddUsageDescription) — wyłącznie w momencie ręcznego zapisania wygenerowanej karty wyniku egzaminu przez użytkownika.
+
+7. Kontrola i usuwanie danych
+W każdej chwili możesz trwale usunąć wszystkie lokalnie zapisane postępy, historię egzaminów, dziennik jazd oraz pobraną pamięć podręczną offline:
+- w aplikacji: zakładka „Profil” -> „Wyczyść wszystkie postępy i dane lokalne”, albo
+- poprzez odinstalowanie aplikacji z urządzenia.
+
+8. Źródła danych i zastrzeżenie prawne (Brak afiliacji rządowej)
+Aplikacja korzysta z oficjalnej, publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP (https://www.gov.pl/web/infrastruktura) oraz publicznie dostępnych aktów prawnych RP (https://isap.sejm.gov.pl).
+Aplikacja „Nauka Jazdy - testy i wiedza” jest niezależnym narzędziem edukacyjnym i nie jest powiązana z organami administracji państwowej ani z PWPW/WORD.
+
+9. Kontakt
+W sprawach dotyczących prywatności, regulaminu lub wsparcia technicznego skontaktuj się z deweloperem pod adresem: jan.zam2006@gmail.com
+
+====================================================================
+PART II — ENGLISH VERSION (EN — App Store Review Reference)
+====================================================================
+
+Privacy Policy & Terms of Use — Nauka Jazdy - testy i wiedza (Nauka Jazdy - Tests & Guide)
+Bundle Identifier: com.janzamojski.naukaJazdy / com.janzamojski.naukajazdy | Version: 2.0.0
+Last Updated: 2026-11-11 | Developer & Support Contact: jan.zam2006@gmail.com
+
+1. Privacy Summary ("Data Not Collected")
+Nauka Jazdy - testy i wiedza is an offline-first educational application designed to protect user privacy:
+- No account creation, sign-up, login, name, phone number, or email address is required to use the app.
+- The developer does NOT collect, track, profile, monetize, or sell any personal user data.
+- The app displays ZERO third-party advertisements and includes ZERO ad-tracking SDKs. It does not access IDFA and does not track users across apps or websites (NSPrivacyTracking = false; no App Tracking Transparency / ATT prompt required).
+
+2. Local On-Device Data Storage
+All learning progress is stored exclusively on the user's own device via local storage (SharedPreferences and local cache):
+- answered questions, exam readiness score, WORD exam history, and SM-2 spaced repetition state,
+- favorite questions, saved hints, and 30-hour driving lessons logbook,
+- user preferences (license category A/B/C/D/T, interface language PL/EN/DE/UK, theme, reminders).
+
+Technical diagnostics (AppLogger) keep only anonymized non-PII diagnostic events in local RAM and are never transmitted automatically.
+
+3. Backups, Local Notifications & Media
+- JSON progress backups are triggered solely by explicit user action using the native OS Share Sheet (Files / iCloud Drive / AirDrop / Clipboard).
+- Daily study reminders and exam countdown alerts are scheduled 100% locally on the device without push servers or device tokens.
+- Question photos/videos are fetched solely as static educational media (or stored locally offline by user choice).
+- Question issue reports open an optional local email draft (mailto:) only when initiated by the user.
+- The Virtual AI Instructor runs 100% offline by default via a built-in deterministic Polish Road Traffic Law engine. When optional cloud AI inference is explicitly enabled by build configuration, only the question context and student query are sent without personal identifiers.
+
+4. Auto-Renewable Subscriptions, Non-Consumable IAP & EULA
+Core study modules and free daily previews are available at no cost. Optional PRO plans are handled exclusively through Apple App Store (StoreKit) / Google Play Billing:
+- prawko_pro_monthly (7.99 PLN / month, auto-renewable monthly subscription),
+- prawko_pro_quarterly (19.99 PLN / 3 months, auto-renewable quarterly subscription),
+- prawko_pro_lifetime (29.99 PLN, one-time non-consumable purchase).
+
+Payment is charged to the user's Apple ID / Google Play account at confirmation of purchase. Auto-renewable subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in Account Settings. Users can restore existing purchases anytime using "Restore Purchases".
+Terms of Use / Apple Standard EULA: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
+5. Data Deletion
+All locally stored progress and cached files can be permanently deleted anytime in-app via: Profile -> "Wyczyść wszystkie postępy i dane lokalne" (Clear all progress and local data), or by uninstalling the application.
+
+6. Public Government Data Source & Non-Affiliation Disclaimer
+This application uses the official, public driving theory exam question database of the Ministry of Infrastructure of the Republic of Poland (https://www.gov.pl/web/infrastruktura) and public Polish road traffic legislation (https://isap.sejm.gov.pl).
+This app is an independent educational tool and is not affiliated with, endorsed by, or associated with any government authority, PWPW, or WORD.
+
+7. Contact
+For privacy inquiries or support: jan.zam2006@gmail.com
+

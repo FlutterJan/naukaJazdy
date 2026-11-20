@@ -158,8 +158,8 @@ class DefaultQuestionReportTransport implements QuestionReportTransport {
 /// Serwis zapisujący i wysyłający zgłoszenia uwag do pytań (`#ID`, wersja aplikacji, kategoria).
 class QuestionReportService {
   static const String keySavedReports = 'question_issue_reports_v1';
-  static const String supportEmail = 'kontakt@prawkopro.pl';
-  static const String defaultAppVersion = '1.0.0+1';
+  static const String supportEmail = 'jan.zam2006@gmail.com';
+  static const String defaultAppVersion = '2.0.0+1';
   static const int maxStoredReports = 100;
 
   static final QuestionReportService instance =

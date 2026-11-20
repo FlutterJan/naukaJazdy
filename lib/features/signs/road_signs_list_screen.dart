@@ -304,6 +304,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                                   sign.getLocalizedName(_languageIndex);
 
                               return Container(
+                                key: ValueKey('sign_list_row_${sign.code}'),
                                 margin: EdgeInsets.symmetric(
                                   horizontal: uiWidth * 0.042,
                                   vertical: uiWidth * 0.018,

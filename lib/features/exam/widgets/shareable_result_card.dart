@@ -74,7 +74,7 @@ class ShareableResultCard extends StatelessWidget {
         '${T.t('Kategoria')}: $cat • '
         '${T.t('Czas rozwiązania')}: $durationLabel • '
         '${T.t('Gotowość WORD')}: $readinessPercent%\n'
-        '${T.t('Prawko PRO 2026 • Certyfikat WORD')}';
+        '${T.t('Nauka Jazdy • Certyfikat WORD')}';
   }
 
   @override
@@ -147,7 +147,7 @@ class ShareableResultCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          T.t('Prawko PRO 2026 • Certyfikat WORD'),
+                          T.t('Nauka Jazdy • Certyfikat WORD'),
                           style: AppTypography.labelSmall.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -253,7 +253,7 @@ class ShareableResultCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Prawko PRO 2026 • nauka_jazdy',
+              'Nauka Jazdy - testy i wiedza',
               textAlign: TextAlign.center,
               style: AppTypography.labelSmall.copyWith(
                 color: Colors.white.withValues(alpha: 0.55),

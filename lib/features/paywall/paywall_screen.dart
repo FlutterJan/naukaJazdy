@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Dostępne plany dostępu do Nauka Jazdy PRO w App Store (StoreKit).
@@ -259,70 +260,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
-  void _showLegalSheet({
-    required String title,
-    required String body,
-    required String urlLabel,
-  }) {
-    HapticService.selectionClick();
-    final colors = AppColors.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: colors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.titleLarge.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  body,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: SelectableText(
-                    urlLabel,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: Text(T.t('Zamknij')),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  void _openTermsScreen() {
+    openLegalScreen(
+      context,
+      routePath: '/profile/legal/terms',
+      fallbackBuilder: (_) => const TermsOfUseScreen(),
+    );
+  }
+
+  void _openPrivacyScreen() {
+    openLegalScreen(
+      context,
+      routePath: '/profile/legal/privacy',
+      fallbackBuilder: (_) => const PrivacyPolicyScreen(),
     );
   }
 
@@ -480,7 +430,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           isBusy: _isBusy || subscription.isProcessingBilling,
                           onPressed: _handlePurchase,
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
+
+                        // Obowiązkowe linki i informacje Apple App Store 3.1.2 / 5.1.1 bezpośrednio przy przycisku zakupu
+                        _AppStoreComplianceFooter(
+                          selectedPlan: _selectedPlan,
+                          priceLabel: subscription.displayPriceFor(_selectedPlan),
+                          isBusy: _isBusy,
+                          onRestore: _handleRestore,
+                          onOpenTerms: _openTermsScreen,
+                          onOpenPrivacy: _openPrivacyScreen,
+                        ),
+                        const SizedBox(height: 20),
 
                         // 3. Tabela korzyści: Free vs PRO
                         Text(
@@ -495,30 +456,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           rows: PaywallScreen._comparisonRows,
                           isDark: isDark,
                         ),
-                        const SizedBox(height: 20),
-
-                        // 4. Obowiązkowe elementy Apple App Store Guideline 3.1.2
-                        _AppStoreComplianceFooter(
-                          selectedPlan: _selectedPlan,
-                          isBusy: _isBusy,
-                          onRestore: _handleRestore,
-                          onOpenTerms: () => _showLegalSheet(
-                            title: T.t('Regulamin (Terms of Use / EULA)'),
-                            body: T.t(
-                              'Regulamin korzystania z subskrypcji i usług Nauka Jazdy PRO zgodny z Apple Standard EULA oraz wytycznymi App Store 3.1.2.',
-                            ),
-                            urlLabel:
-                                'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
-                          ),
-                          onOpenPrivacy: () => _showLegalSheet(
-                            title: T.t('Polityka Prywatności'),
-                            body: T.t(
-                              'Informacje o lokalnym przechowywaniu postępów nauki, braku sprzedaży danych osobowych i opcjonalnym przetwarzaniu zapytań AI.',
-                            ),
-                            urlLabel:
-                                'https://github.com/JanZamojskiMobile/nauka-jazdy-privacy',
-                          ),
-                        ),
+                        const SizedBox(height: 16),
                         if (subscription.isDeveloperSimulationEnabled) ...[
                           const SizedBox(height: 18),
                           _DevSimulationControlCard(
@@ -1226,6 +1164,7 @@ class _FreeVsProComparisonTable extends StatelessWidget {
 
 class _AppStoreComplianceFooter extends StatelessWidget {
   final PaywallPlan selectedPlan;
+  final String priceLabel;
   final bool isBusy;
   final VoidCallback onRestore;
   final VoidCallback onOpenTerms;
@@ -1233,6 +1172,7 @@ class _AppStoreComplianceFooter extends StatelessWidget {
 
   const _AppStoreComplianceFooter({
     required this.selectedPlan,
+    required this.priceLabel,
     required this.isBusy,
     required this.onRestore,
     required this.onOpenTerms,
@@ -1246,21 +1186,24 @@ class _AppStoreComplianceFooter extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: TextButton(
-            key: const Key('paywall_restore_button'),
-            onPressed: isBusy ? null : onRestore,
-            child: Text(
-              T.t('Przywróć zakupy (Restore Purchases)'),
-              textAlign: TextAlign.center,
-              style: AppTypography.labelLarge.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+        Text(
+          selectedPlan.isAutoRenewing
+              ? T.tf(
+                  '{price} • Subskrypcja odnawialna automatycznie',
+                  {'price': priceLabel},
+                )
+              : T.tf(
+                  '{price} • Jednorazowy zakup bez subskrypcji',
+                  {'price': priceLabel},
+                ),
+          key: const Key('paywall_cta_price_disclosure'),
+          textAlign: TextAlign.center,
+          style: AppTypography.labelSmall.copyWith(
+            color: colors.textSecondary,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 2),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 12,
@@ -1296,7 +1239,21 @@ class _AppStoreComplianceFooter extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            key: const Key('paywall_restore_button'),
+            onPressed: isBusy ? null : onRestore,
+            child: Text(
+              T.t('Przywróć zakupy (Restore Purchases)'),
+              textAlign: TextAlign.center,
+              style: AppTypography.labelLarge.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         Text(
           selectedPlan.isAutoRenewing
               ? T.t(

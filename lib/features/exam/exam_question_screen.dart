@@ -151,12 +151,19 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _timer;
   late final AnimationController _pulseController;
+  final ValueNotifier<int> _countdownNotifier = ValueNotifier<int>(
+    ExamQuestionScreen.basicReadingSeconds,
+  );
 
   ExamTimerPhase _phase = ExamTimerPhase.reading;
   ExamMediaLoadState _mediaLoadState = ExamMediaLoadState.ready;
-  int _countdown = ExamQuestionScreen.basicReadingSeconds;
   int _phaseTotalSeconds = ExamQuestionScreen.basicReadingSeconds;
   int _playTrigger = 0;
+
+  int get _countdown => _countdownNotifier.value;
+  set _countdown(int value) {
+    _countdownNotifier.value = value;
+  }
 
   bool isYesNot = true;
   int odpowiedz = 0;
@@ -346,7 +353,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       duration: const Duration(milliseconds: 520),
     );
     _loadSuddenDeathRecord();
-    _loadQuestionData();
+    _loadQuestionData(synchronousInInitState: true);
   }
 
   Future<SharedPreferences> _resolvePrefs() async {
@@ -380,9 +387,61 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     return loaded.fields;
   }
 
+  static const List<String> _languageCodesByLegacyIndex = <String>[
+    'pl',
+    'en',
+    'de',
+    'uk',
+  ];
+
+  ({List<String> fields, QuestionModel? model})? _tryBuildQuestionFromCache(
+    int rowIndex,
+  ) {
+    final repo = QuestionRepository.instance;
+    if (!repo.isInitialized) return null;
+
+    QuestionModel? model = repo.getQuestionByCsvRow(rowIndex);
+    if (model != null && model.lp != rowIndex) {
+      model = null;
+      for (final candidate in repo.allQuestions) {
+        if (candidate.lp == rowIndex) {
+          model = candidate;
+          break;
+        }
+      }
+    }
+    if (model == null) return null;
+
+    final int langIndex = T.aktualnyJezyk;
+    final String langCode =
+        (langIndex >= 0 && langIndex < _languageCodesByLegacyIndex.length)
+            ? _languageCodesByLegacyIndex[langIndex]
+            : 'pl';
+    final List<String> answers = model.getAnswers(langCode);
+    final List<String> fields = List<String>.filled(12, '');
+    fields[0] = model.getQuestion(langCode);
+    fields[1] = model.correctAnswer;
+    fields[2] = model.mediaFileName;
+    fields[3] = model.mediaType == MediaType.video ? 'film' : 'zdjecie';
+    fields[4] = answers.isNotEmpty ? answers[0] : '';
+    fields[5] = answers.length > 1 ? answers[1] : '';
+    fields[6] = answers.length > 2 ? answers[2] : '';
+    fields[7] = model.id.toString();
+    fields[8] = model.explanationPl;
+    fields[9] = model.lp.toString();
+    fields[10] = model.points.toString();
+    fields[11] = QuestionRepository.normalizeThematicCategory(
+      model.thematicCategory,
+    );
+    return (fields: fields, model: model);
+  }
+
   Future<({List<String> fields, QuestionModel? model})> _loadCsvRowData(
     int rowIndex,
   ) async {
+    final cached = _tryBuildQuestionFromCache(rowIndex);
+    if (cached != null) return cached;
+
     final int przesuniecie = T.aktualnyJezyk;
     final int x = przesuniecie > 0 ? przesuniecie * 4 + 7 : 0;
     const String assetPath = 'assets/DANE1.csv';
@@ -421,20 +480,10 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     return (fields: loadedDane, model: parsedModel);
   }
 
-  Future<void> _loadQuestionData() async {
-    if (widget.index.isEmpty ||
-        widget.akutlanyIndexPyt < 0 ||
-        widget.akutlanyIndexPyt >= widget.index.length) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-      return;
-    }
-
-    final loaded =
-        await _loadCsvRowData(widget.index[widget.akutlanyIndexPyt]);
-    if (!mounted) return;
+  void _applyLoadedQuestion(
+    ({List<String> fields, QuestionModel? model}) loaded, {
+    required bool useSetState,
+  }) {
     final loadedDane = loaded.fields;
 
     final bool yesNoQuestion =
@@ -444,7 +493,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             ? MediaType.video
             : (loadedDane[2].isNotEmpty ? MediaType.image : MediaType.none);
 
-    setState(() {
+    void updateFields() {
       dane = loadedDane;
       _loadedQuestionModel = loaded.model;
       isYesNot = yesNoQuestion;
@@ -466,7 +515,13 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       }
 
       _isLoading = false;
-    });
+    }
+
+    if (useSetState) {
+      setState(updateFields);
+    } else {
+      updateFields();
+    }
 
     _syncTimerAndPulse();
 
@@ -475,6 +530,34 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
         _schedulePreloadNextQuestion();
       }
     });
+  }
+
+  Future<void> _loadQuestionData({bool synchronousInInitState = false}) async {
+    if (widget.index.isEmpty ||
+        widget.akutlanyIndexPyt < 0 ||
+        widget.akutlanyIndexPyt >= widget.index.length) {
+      if (synchronousInInitState) {
+        _isLoading = false;
+      } else if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    final cached = _tryBuildQuestionFromCache(
+      widget.index[widget.akutlanyIndexPyt],
+    );
+    if (cached != null) {
+      _applyLoadedQuestion(cached, useSetState: !synchronousInInitState);
+      return;
+    }
+
+    final loaded =
+        await _loadCsvRowData(widget.index[widget.akutlanyIndexPyt]);
+    if (!mounted) return;
+    _applyLoadedQuestion(loaded, useSetState: true);
   }
 
   Future<void> _schedulePreloadNextQuestion() async {
@@ -575,9 +658,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
 
     if (elapsedSeconds < _countdown) {
-      setState(() {
-        _countdown -= elapsedSeconds;
-      });
+      _countdown -= elapsedSeconds;
       _syncTimerAndPulse();
       return;
     }
@@ -602,9 +683,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       }
     }
 
-    setState(() {
-      _countdown = 0;
-    });
+    _countdown = 0;
     _timer?.cancel();
     _timer = null;
     _pulseController.stop();
@@ -619,9 +698,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
 
     if (_countdown > 1) {
-      setState(() {
-        _countdown--;
-      });
+      // Odświeża wyłącznie pasek zegara bez przebudowy całego ekranu i wideo.
+      _countdown--;
       _syncTimerAndPulse();
       return;
     }
@@ -636,9 +714,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       return;
     }
 
-    setState(() {
-      _countdown = 0;
-    });
+    _countdown = 0;
     _timer?.cancel();
     _timer = null;
     _pulseController.stop();
@@ -1035,6 +1111,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _pulseController.dispose();
+    _countdownNotifier.dispose();
     _ttsService.stop();
     super.dispose();
   }
@@ -1070,14 +1147,15 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
   }
 
-  String _timerCapsuleText() {
+  String _timerCapsuleText([int? countdownOverride]) {
     if (_phase == ExamTimerPhase.playingVideo) {
       return T.t('Odtwarzanie filmu...');
     }
     if (_isBufferingPause) {
       return T.t('Buforowanie...');
     }
-    return "${T.t('Czas:')} $_countdown s";
+    final int seconds = countdownOverride ?? _countdown;
+    return "${T.t('Czas:')} $seconds s";
   }
 
   @override
@@ -1117,15 +1195,6 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
 
     final bool paused = _isClockPaused;
     final bool bufferingPause = _isBufferingPause;
-    final Color barColor = ExamQuestionScreen.resolveTimerColor(
-      remainingSeconds: _countdown,
-      totalSeconds: _phaseTotalSeconds,
-      isPaused: paused,
-      colors: colors,
-    );
-    final double barProgress = _phaseTotalSeconds <= 0
-        ? 0.0
-        : (_countdown / _phaseTotalSeconds).clamp(0.0, 1.0);
     final String partTitle =
         isYesNot ? T.t('Część Podstawowa') : T.t('Część Specjalistyczna');
     final int questionNumber = widget.akutlanyIndexPyt + 1;
@@ -1177,30 +1246,33 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               ),
             )
           else
-            ExamMediaViewer(
-              mediaFileName: dane[2],
-              mediaType: _mediaType,
-              preloader: _effectivePreloader,
-              controllerBuilder: widget.videoControllerBuilder,
-              videoSurfaceBuilder: widget.videoSurfaceBuilder,
-              photoProviderBuilder: widget.photoProviderBuilder,
-              // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
-              // i buforuje w tle bez autostartu do Fazy 2.
-              autoPlay: !isYesNot && _mediaType == MediaType.video,
-              playTrigger: _playTrigger,
-              examMode: true,
-              onStartVideoRequested: isYesNot && _mediaType == MediaType.video
-                  ? _onStartVideoRequested
-                  : null,
-              onMediaStateChanged: _onMediaStateChanged,
-              onVideoFinished: () {
-                if (isYesNot &&
-                    (_phase == ExamTimerPhase.playingVideo ||
-                        _phase == ExamTimerPhase.bufferingWait)) {
-                  _enterBasicAnsweringPhase();
-                }
-              },
-              margin: margin,
+            RepaintBoundary(
+              child: ExamMediaViewer(
+                key: ValueKey('exam_media_viewer_$nrPytania'),
+                mediaFileName: dane[2],
+                mediaType: _mediaType,
+                preloader: _effectivePreloader,
+                controllerBuilder: widget.videoControllerBuilder,
+                videoSurfaceBuilder: widget.videoSurfaceBuilder,
+                photoProviderBuilder: widget.photoProviderBuilder,
+                // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
+                // i buforuje w tle bez autostartu do Fazy 2.
+                autoPlay: !isYesNot && _mediaType == MediaType.video,
+                playTrigger: _playTrigger,
+                examMode: true,
+                onStartVideoRequested: isYesNot && _mediaType == MediaType.video
+                    ? _onStartVideoRequested
+                    : null,
+                onMediaStateChanged: _onMediaStateChanged,
+                onVideoFinished: () {
+                  if (isYesNot &&
+                      (_phase == ExamTimerPhase.playingVideo ||
+                          _phase == ExamTimerPhase.bufferingWait)) {
+                    _enterBasicAnsweringPhase();
+                  }
+                },
+                margin: margin,
+              ),
             ),
           if (isYesNot &&
               _mediaType == MediaType.video &&
@@ -1215,17 +1287,25 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _mediaLoadState == ExamMediaLoadState.ready
-                          ? T.tf(
-                              'Pierwsza klatka gotowa • odtwarzanie ruszy po {sec} s',
-                              {'sec': _countdown},
-                            )
-                          : T.t('Wideo buforuje się w tle...'),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
+                    child: _mediaLoadState == ExamMediaLoadState.ready
+                        ? ValueListenableBuilder<int>(
+                            valueListenable: _countdownNotifier,
+                            builder: (context, countdownSec, _) => Text(
+                              T.tf(
+                                'Pierwsza klatka gotowa • odtwarzanie ruszy po {sec} s',
+                                {'sec': countdownSec},
+                              ),
+                              style: AppTypography.bodySmall.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            T.t('Wideo buforuje się w tle...'),
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 10),
                   FilledButton.icon(
@@ -1447,20 +1527,42 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       );
     }
 
-    final Widget statusPanel = _ExamStatusPanel(
-      partLabel: statusPartLabel,
-      pointsValue: pkt,
-      timerCapsuleText: _timerCapsuleText(),
-      phaseLabel: _phaseLabelText(),
-      countdownSeconds: _countdown,
-      totalSeconds: _phaseTotalSeconds,
-      progress: barProgress,
-      color: barColor,
-      isPaused: paused,
-      isBuffering: bufferingPause,
-      isPlayingVideo: _phase == ExamTimerPhase.playingVideo,
-      isCritical: _isCriticalLastFiveSeconds,
-      pulseAnimation: _pulseController,
+    final String phaseLabel = _phaseLabelText();
+    final bool isPlayingVideoPhase = _phase == ExamTimerPhase.playingVideo;
+    final Widget statusPanel = RepaintBoundary(
+      child: ValueListenableBuilder<int>(
+        valueListenable: _countdownNotifier,
+        builder: (context, countdownSeconds, _) {
+          final Color barColor = ExamQuestionScreen.resolveTimerColor(
+            remainingSeconds: countdownSeconds,
+            totalSeconds: _phaseTotalSeconds,
+            isPaused: paused,
+            colors: colors,
+          );
+          final double barProgress = _phaseTotalSeconds <= 0
+              ? 0.0
+              : (countdownSeconds / _phaseTotalSeconds).clamp(0.0, 1.0);
+          final bool isCriticalNow = !paused &&
+              countdownSeconds > 0 &&
+              countdownSeconds <= ExamQuestionScreen.criticalPulseSeconds;
+
+          return _ExamStatusPanel(
+            partLabel: statusPartLabel,
+            pointsValue: pkt,
+            timerCapsuleText: _timerCapsuleText(countdownSeconds),
+            phaseLabel: phaseLabel,
+            countdownSeconds: countdownSeconds,
+            totalSeconds: _phaseTotalSeconds,
+            progress: barProgress,
+            color: barColor,
+            isPaused: paused,
+            isBuffering: bufferingPause,
+            isPlayingVideo: isPlayingVideoPhase,
+            isCritical: isCriticalNow,
+            pulseAnimation: _pulseController,
+          );
+        },
+      ),
     );
 
     return QuestionKeyboardShortcuts(
@@ -1796,155 +1898,157 @@ class _ExamStatusPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: AnimatedBuilder(
-        animation: pulseAnimation,
-        builder: (context, _) {
-          final double pulseValue = isCritical ? pulseAnimation.value : 0.0;
-          final double scale = 1.0 + (0.015 * pulseValue);
-          final double opacity = isCritical ? (0.84 + 0.16 * pulseValue) : 1.0;
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.start,
-                children: [
-                  _StatusCapsule(
-                    key: const Key('exam_capsule_part_progress'),
-                    text: partLabel,
-                    icon: Icons.fact_check_outlined,
-                    foregroundColor: colors.textPrimary,
-                    backgroundColor: colors.surfaceElevated,
-                    borderColor: colors.border,
-                  ),
-                  _StatusCapsule(
-                    key: const Key('exam_capsule_points'),
-                    text: T.tf('Wartość: {points} pkt', {'points': pointsValue}),
-                    icon: Icons.stars_rounded,
-                    foregroundColor: pointsAccent,
-                    backgroundColor: pointsAccent.withValues(alpha: 0.12),
-                    borderColor: pointsAccent.withValues(alpha: 0.35),
-                  ),
-                  Transform.scale(
+              _StatusCapsule(
+                key: const Key('exam_capsule_part_progress'),
+                text: partLabel,
+                icon: Icons.fact_check_outlined,
+                foregroundColor: colors.textPrimary,
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+              ),
+              _StatusCapsule(
+                key: const Key('exam_capsule_points'),
+                text: T.tf('Wartość: {points} pkt', {'points': pointsValue}),
+                icon: Icons.stars_rounded,
+                foregroundColor: pointsAccent,
+                backgroundColor: pointsAccent.withValues(alpha: 0.12),
+                borderColor: pointsAccent.withValues(alpha: 0.35),
+              ),
+              AnimatedBuilder(
+                animation: pulseAnimation,
+                child: _StatusCapsule(
+                  key: const Key('exam_capsule_timer'),
+                  text: timerCapsuleText,
+                  icon: isPlayingVideo
+                      ? Icons.play_circle_outline_rounded
+                      : isPaused
+                          ? Icons.pause_circle_outline_rounded
+                          : Icons.timer_outlined,
+                  foregroundColor: isCritical
+                      ? AppColors.error
+                      : isPaused
+                          ? colors.secondary
+                          : colors.textPrimary,
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  borderColor: color.withValues(alpha: 0.35),
+                ),
+                builder: (context, child) {
+                  final double pulseValue =
+                      isCritical ? pulseAnimation.value : 0.0;
+                  final double scale = 1.0 + (0.015 * pulseValue);
+                  final double opacity =
+                      isCritical ? (0.84 + 0.16 * pulseValue) : 1.0;
+                  return Transform.scale(
                     key: const Key('exam_timer_pulse_container'),
                     scale: scale,
                     child: Opacity(
                       opacity: opacity,
-                      child: _StatusCapsule(
-                        key: const Key('exam_capsule_timer'),
-                        text: timerCapsuleText,
-                        icon: isPlayingVideo
-                            ? Icons.play_circle_outline_rounded
-                            : isPaused
-                                ? Icons.pause_circle_outline_rounded
-                                : Icons.timer_outlined,
-                        foregroundColor: isCritical
-                            ? AppColors.error
-                            : isPaused
-                                ? colors.secondary
-                                : colors.textPrimary,
-                        backgroundColor: color.withValues(alpha: 0.12),
-                        borderColor: color.withValues(alpha: 0.35),
-                      ),
+                      child: child,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      phaseLabel,
-                      key: const Key('exam_phase_label'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelMedium.copyWith(
-                        color: isCritical
-                            ? AppColors.error
-                            : isPaused
-                                ? colors.secondary
-                                : colors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (isPaused)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isBuffering) ...[
-                          SizedBox(
-                            width: 12,
-                            height: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.secondary,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ] else ...[
-                          Icon(
-                            Icons.pause_circle_outline_rounded,
-                            size: 15,
-                            color: colors.secondary,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          T.t('Zegar zatrzymany'),
-                          key: const Key('exam_timer_status_text'),
-                          style: AppTypography.labelMedium.copyWith(
-                            color: colors.secondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    Text(
-                      '$countdownSeconds s / $totalSeconds s',
-                      key: const Key('exam_timer_status_text'),
-                      style: AppTypography.labelMedium.copyWith(
-                        color: isCritical ? AppColors.error : colors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              TweenAnimationBuilder<Color?>(
-                tween: ColorTween(begin: color, end: color),
-                duration: const Duration(milliseconds: 240),
-                builder: (context, animatedColor, _) {
-                  final resolvedColor = animatedColor ?? color;
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: progress, end: progress),
-                    duration: const Duration(milliseconds: 240),
-                    builder: (context, animatedValue, _) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          key: const Key('exam_timer_progress_bar'),
-                          value: isBuffering ? null : animatedValue,
-                          minHeight: 8,
-                          backgroundColor: colors.border,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            resolvedColor,
-                          ),
-                        ),
-                      );
-                    },
                   );
                 },
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  phaseLabel,
+                  key: const Key('exam_phase_label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelMedium.copyWith(
+                    color: isCritical
+                        ? AppColors.error
+                        : isPaused
+                            ? colors.secondary
+                            : colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isPaused)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isBuffering) ...[
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.secondary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ] else ...[
+                      Icon(
+                        Icons.pause_circle_outline_rounded,
+                        size: 15,
+                        color: colors.secondary,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      T.t('Zegar zatrzymany'),
+                      key: const Key('exam_timer_status_text'),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.secondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  '$countdownSeconds s / $totalSeconds s',
+                  key: const Key('exam_timer_status_text'),
+                  style: AppTypography.labelMedium.copyWith(
+                    color: isCritical ? AppColors.error : colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TweenAnimationBuilder<Color?>(
+            tween: ColorTween(begin: color, end: color),
+            duration: const Duration(milliseconds: 240),
+            builder: (context, animatedColor, _) {
+              final resolvedColor = animatedColor ?? color;
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: progress, end: progress),
+                duration: const Duration(milliseconds: 240),
+                builder: (context, animatedValue, _) {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      key: const Key('exam_timer_progress_bar'),
+                      value: isBuffering ? null : animatedValue,
+                      minHeight: 8,
+                      backgroundColor: colors.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        resolvedColor,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ],
       ),
     );
   }

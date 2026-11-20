@@ -26,7 +26,11 @@ class RoadSignBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget shield = ExcludeSemantics(child: _buildShieldOrImage());
+    final int decodeWidthPx =
+        (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(64, 512);
+    final Widget shield = ExcludeSemantics(
+      child: _buildShieldOrImage(decodeWidthPx: decodeWidthPx),
+    );
     if (!showCodeLabel) {
       return SizedBox(width: size, height: size, child: shield);
     }
@@ -64,7 +68,7 @@ class RoadSignBadge extends StatelessWidget {
     );
   }
 
-  Widget _buildShieldOrImage() {
+  Widget _buildShieldOrImage({required int decodeWidthPx}) {
     final Widget vectorShield = _VectorRoadSignShield(
       code: code,
       category: category ?? _inferCategory(code),
@@ -82,6 +86,7 @@ class RoadSignBadge extends StatelessWidget {
         url,
         width: size,
         height: size,
+        cacheWidth: decodeWidthPx,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => vectorShield,
       );
@@ -91,6 +96,7 @@ class RoadSignBadge extends StatelessWidget {
       imageUrl: url,
       width: size,
       height: size,
+      memCacheWidth: decodeWidthPx,
       fit: BoxFit.contain,
       placeholder: (_, __) => vectorShield,
       errorWidget: (_, __, ___) => vectorShield,

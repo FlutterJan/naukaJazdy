@@ -624,12 +624,16 @@ class _WordDrawSimulatorCard extends StatelessWidget {
               key: const Key('practical_draw_button'),
               onPressed: onDrawPressed,
               icon: const Icon(Icons.shuffle_rounded, size: 19),
-              label: Text(
-                currentDraw == null
-                    ? T.tf('Wylosuj zestaw WORD ({car})', {
-                        'car': selectedCar.displayName,
-                      })
-                    : T.t('Losuj kolejny zestaw WORD'),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  currentDraw == null
+                      ? T.tf('Wylosuj zestaw WORD ({car})', {
+                          'car': selectedCar.displayName,
+                        })
+                      : T.t('Losuj kolejny zestaw WORD'),
+                  maxLines: 1,
+                ),
               ),
             ),
           ),

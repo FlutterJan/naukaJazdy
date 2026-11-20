@@ -11,17 +11,17 @@
       "localizations" : [
         {
           "description" : "Jednorazowa płatność odblokowująca pełny dostęp do wszystkich działów, egzaminów WORD i AI Instruktora.",
-          "displayName" : "Prawko PRO – Dostęp Bezterminowy",
+          "displayName" : "Nauka Jazdy PRO – Bezterminowy",
           "locale" : "pl_PL"
         },
         {
           "description" : "One-time payment unlocking full access to all topics, WORD exams, and AI Instructor.",
-          "displayName" : "Prawko PRO – Lifetime Access",
+          "displayName" : "Nauka Jazdy PRO – Lifetime",
           "locale" : "en_US"
         }
       ],
       "productID" : "prawko_pro_lifetime",
-      "referenceName" : "Prawko PRO Lifetime",
+      "referenceName" : "Nauka Jazdy PRO Lifetime",
       "type" : "NonConsumable"
     }
   ],
@@ -45,16 +45,16 @@
       "localizations" : [
         {
           "description" : "Pełny dostęp do bazy WORD 2026, AI Instruktora 24/7, algorytmu SM-2 oraz trybu Offline.",
-          "displayName" : "Prawko PRO 2026",
+          "displayName" : "Nauka Jazdy PRO",
           "locale" : "pl_PL"
         },
         {
           "description" : "Full access to 2026 WORD database, 24/7 AI Instructor, SM-2 algorithm and Offline Mode.",
-          "displayName" : "Prawko PRO 2026",
+          "displayName" : "Nauka Jazdy PRO",
           "locale" : "en_US"
         }
       ],
-      "name" : "Prawko PRO 2026",
+      "name" : "Nauka Jazdy PRO",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -71,18 +71,18 @@
           "localizations" : [
             {
               "description" : "Subskrypcja kwartalna odnawiana co 3 miesiące – dostęp do wszystkich funkcji PRO.",
-              "displayName" : "Prawko PRO Kwartalny",
+              "displayName" : "Nauka Jazdy PRO Kwartalny",
               "locale" : "pl_PL"
             },
             {
               "description" : "Quarterly subscription renewed every 3 months with full PRO access.",
-              "displayName" : "Prawko PRO Quarterly",
+              "displayName" : "Nauka Jazdy PRO Quarterly",
               "locale" : "en_US"
             }
           ],
           "productID" : "prawko_pro_quarterly",
           "recurringSubscriptionPeriod" : "P3M",
-          "referenceName" : "Prawko PRO Quarterly",
+          "referenceName" : "Nauka Jazdy PRO Quarterly",
           "subscriptionGroupID" : "21490001",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
@@ -104,18 +104,18 @@
           "localizations" : [
             {
               "description" : "Subskrypcja miesięczna odnawiana co miesiąc – anuluj w dowolnym momencie.",
-              "displayName" : "Prawko PRO Miesięczny",
+              "displayName" : "Nauka Jazdy PRO Miesięczny",
               "locale" : "pl_PL"
             },
             {
               "description" : "Monthly auto-renewing subscription – cancel anytime in the App Store.",
-              "displayName" : "Prawko PRO Monthly",
+              "displayName" : "Nauka Jazdy PRO Monthly",
               "locale" : "en_US"
             }
           ],
           "productID" : "prawko_pro_monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Prawko PRO Monthly",
+          "referenceName" : "Nauka Jazdy PRO Monthly",
           "subscriptionGroupID" : "21490001",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
