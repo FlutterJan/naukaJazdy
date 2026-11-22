@@ -1854,7 +1854,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ### BLOK K: Audyt Merytoryczny Kompendium, AI Instruktora Offline, Top 100 Pułapek i Znaków Drogowych
 - [x] **PROMPT 84:** Audyt i rozbudowa `lib/features/ai_instructor/services/offline_word_knowledge.dart` — eliminacja zależności od surowych błędów CSV, weryfikacja 100% reguł prawnych stanu 2026 (piesi wchodzący na przejście, hulajnogi elektryczne, jazda na suwak, korytarz życia, recydywa, prędkości 24h w zabudowanym)
 - [x] **PROMPT 85:** Audyt merytoryczny `highway_code_cheatsheet_model.dart`, `intersection_lesson_model.dart` oraz `dashboard_light_model.dart` w `lib/features/knowledge/models/` — weryfikacja wszystkich tabel prędkości, odległości trójkąta ostrzegawczego, holowania, alkoholu, badań technicznych i okresów ważności punktów karnych
-- [ ] **PROMPT 86:** Kuratorowany Audyt Merytoryczny Modułu **„Top 100 Pułapek Egzaminacyjnych WORD”** (`lib/features/learning/exam_traps_screen.dart`) — selekcja 100 prawdziwych najtrudniejszych pytań z bazy Ministerstwa z zweryfikowanym, autorskim omówieniem haczyka egzaminacyjnego
+- [x] **PROMPT 86:** Kuratorowany Audyt Merytoryczny Modułu **„Top 100 Pułapek Egzaminacyjnych WORD”** (`lib/features/learning/exam_traps_screen.dart`) — selekcja 100 prawdziwych najtrudniejszych pytań z bazy Ministerstwa z zweryfikowanym, autorskim omówieniem haczyka egzaminacyjnego
 - [ ] **PROMPT 87:** Audyt Merytoryczny Fiszki & Szybka Powtórka (`lib/features/learning/flashcards_screen.dart`) — weryfikacja 100% fiszek pod kątem precyzji prawnej 2026 i powiązanie każdej fiszki z oficjalnym znakiem SVG 1:1
 - [ ] **PROMPT 88:** Naprawa `QuestionRepository` (`lib/data/repositories/question_repository.dart`) pod `Flutter Web` — bezpieczne zastąpienie `Isolate.run` na przeglądarkach (`kIsWeb`) bez blokowania głównego wątku UI + indeks odwrócony (Full-Text Search O(1)) dla błyskawicznej wyszukiwarki pytań
 
@@ -2098,7 +2098,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE:
 
 ---
 
-### - [ ] PROMPT 86: Kuratorowany Audyt Merytoryczny Modułu „Top 100 Pułapek Egzaminacyjnych WORD” (`exam_traps_screen.dart`)
+### - [x] PROMPT 86: Kuratorowany Audyt Merytoryczny Modułu „Top 100 Pułapek Egzaminacyjnych WORD” (`exam_traps_screen.dart`)
 
 ```text
 ZADANIE:

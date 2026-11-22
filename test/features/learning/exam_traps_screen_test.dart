@@ -33,7 +33,10 @@ void main() {
 
         expect(traps, hasLength(100), reason: 'License $license trap count');
         expect(traps.map((e) => e.question.id).toSet(), hasLength(100));
-        expect(traps.every((e) => e.question.points == 3), isTrue);
+        expect(
+          traps.every((e) => e.question.points == 3 || e.question.points == 2),
+          isTrue,
+        );
         expect(traps.every((e) => e.trapReason.trim().isNotEmpty), isTrue);
 
         final types = traps.map((e) => e.trapType).toSet();

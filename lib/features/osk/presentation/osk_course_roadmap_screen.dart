@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
@@ -100,17 +101,10 @@ class _OskCourseRoadmapScreenState
           _progressRepository.getProgressMapForLicense(licenseCode);
 
       if (widget.topTrapsMasteredOverride == null) {
-        int counted = 0;
-        for (final QuestionModel q in allQuestions) {
-          if (q.points == 3) {
-            final QuestionStatus? status = progressMap[q.id]?.status;
-            if (status != null && status != QuestionStatus.unseen) {
-              counted++;
-              if (counted >= 100) break;
-            }
-          }
-        }
-        trapsMastered = counted;
+        trapsMastered = countMasteredTop100Traps(
+          licenseQuestions: allQuestions,
+          progressMap: progressMap,
+        );
       }
 
       if (widget.unresolvedMistakesOverride == null) {

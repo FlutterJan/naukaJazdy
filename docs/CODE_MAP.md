@@ -94,7 +94,7 @@
   * `exam_history_screen.dart`, `screens/exam_center_screen.dart`, `services/word_exam_generator.dart`, `services/exam_media_preloader_service.dart` (`ExamMediaPreloaderService`, `ExamMediaWebController`, `ExamMediaWebLoadState` + `test/features/exam/exam_media_preloader_test.dart`), `widgets/word_exam_offline_guard.dart`.
 * **Nauka, Pułapki i Fiszki (`lib/features/learning/`):**
   * `question_screen.dart` — główny ekran nauki pytań z natychmiastową weryfikacją odpowiedzi, wyjaśnieniem, przyciskiem AI Instruktora i limitem 5 darmowych pytań w działach PRO `4..22`.
-  * `exam_traps_screen.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”*.
+  * `exam_traps_screen.dart` & `test/features/learning/exam_traps_curated_audit_test.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”* (8 kategorii `WordTrapCategory`, pytania 3 i 2 pkt, licznik „Opanowane Pułapki: X / 100” zintegrowany z `OskCourseRoadmapScreen` via `countMasteredTop100Traps` oraz `ExamTrap32ChallengeScreen`).
   * `flashcards_screen.dart` — szybkie fiszki egzaminacyjne.
   * `question_search_screen.dart` — wyszukiwarka pytań z bazy.
   * `session_summary_screen.dart` — podsumowanie sesji nauki działu.
