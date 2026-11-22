@@ -552,10 +552,30 @@ class OskInstructorScheduleSlot {
 
 /// Pełny stan Panelu Administracyjnego OSK.
 @immutable
+/// Opcja oddziału szkoły jazdy dostępna do przełączania w Panelu OSK.
+@immutable
+class OskAdminBranchOption {
+  final String schoolId;
+  final String branchName;
+  final String city;
+  final OskAdminSchoolProfile profile;
+
+  const OskAdminBranchOption({
+    required this.schoolId,
+    required this.branchName,
+    required this.city,
+    required this.profile,
+  });
+}
+
+/// Pełny stan Panelu Administracyjnego OSK.
+@immutable
 class OskAdminState {
   final bool isAuthenticated;
   final bool isDemoMode;
   final OskAdminSchoolProfile school;
+  final List<OskAdminBranchOption> availableBranches;
+  final String? activeBranchId;
   final List<OskAdminStudentRecord> students;
   final OskAdminTab activeTab;
   final OskStudentStatus? statusFilter;
@@ -570,6 +590,8 @@ class OskAdminState {
     this.isAuthenticated = false,
     this.isDemoMode = false,
     required this.school,
+    this.availableBranches = const <OskAdminBranchOption>[],
+    this.activeBranchId,
     this.students = const <OskAdminStudentRecord>[],
     this.activeTab = OskAdminTab.students,
     this.statusFilter,
@@ -683,6 +705,8 @@ class OskAdminState {
     bool? isAuthenticated,
     bool? isDemoMode,
     OskAdminSchoolProfile? school,
+    List<OskAdminBranchOption>? availableBranches,
+    String? activeBranchId,
     List<OskAdminStudentRecord>? students,
     OskAdminTab? activeTab,
     OskStudentStatus? statusFilter,
@@ -700,6 +724,8 @@ class OskAdminState {
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       isDemoMode: isDemoMode ?? this.isDemoMode,
       school: school ?? this.school,
+      availableBranches: availableBranches ?? this.availableBranches,
+      activeBranchId: activeBranchId ?? this.activeBranchId,
       students: students ?? this.students,
       activeTab: activeTab ?? this.activeTab,
       statusFilter:
@@ -1559,6 +1585,41 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   /// Wylogowuje instruktora z Panelu OSK.
   void logout() {
     state = OskAdminState.initial();
+  }
+
+  /// Podpina listę oddziałów właściciela OSK do Panelu Administracyjnego.
+  void bindMultiTenantBranches({
+    required List<OskAdminBranchOption> branches,
+    required String activeBranchId,
+  }) {
+    state = state.copyWith(
+      availableBranches: List<OskAdminBranchOption>.unmodifiable(branches),
+      activeBranchId: activeBranchId,
+    );
+  }
+
+  /// Natychmiastowo ładuje dane wyizolowanego oddziału po przełączeniu w Panelu OSK.
+  void applyTenantBranchData({
+    required String branchId,
+    required OskAdminSchoolProfile school,
+    required List<OskAdminStudentRecord> students,
+    required List<OskAdminVoucherRecord> voucherRecords,
+    required List<OskInstructorScheduleSlot> scheduleSlots,
+  }) {
+    state = state.copyWith(
+      isAuthenticated: true,
+      activeBranchId: branchId,
+      school: school,
+      students: List<OskAdminStudentRecord>.unmodifiable(students),
+      voucherRecords: List<OskAdminVoucherRecord>.unmodifiable(voucherRecords),
+      generatedVoucherCodes: voucherRecords
+          .map((OskAdminVoucherRecord v) => v.code)
+          .toList(growable: false),
+      scheduleSlots: List<OskInstructorScheduleSlot>.unmodifiable(scheduleSlots),
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback: 'Przełączono oddział na: ${school.schoolName} (${school.city}).',
+    );
   }
 
   /// Zmienia aktywną zakładkę roboczą Panelu OSK.

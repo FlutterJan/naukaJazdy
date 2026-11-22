@@ -552,9 +552,27 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
       children: <Widget>[
         _OskAdminTopBar(
           school: adminState.school,
+          availableBranches: adminState.availableBranches,
+          activeBranchId: adminState.activeBranchId,
           activeStudentsCount: kpi.totalActiveStudents,
           isDemoMode: adminState.isDemoMode,
           onBackPressed: _navigateBack,
+          onBranchSelected: (String branchId) {
+            final OskAdminBranchOption? selected = adminState.availableBranches
+                .cast<OskAdminBranchOption?>()
+                .firstWhere(
+                  (OskAdminBranchOption? b) => b?.schoolId == branchId,
+                  orElse: () => null,
+                );
+            if (selected == null) return;
+            ref.read(oskAdminStateProvider.notifier).applyTenantBranchData(
+                  branchId: selected.schoolId,
+                  school: selected.profile,
+                  students: adminState.students,
+                  voucherRecords: adminState.voucherRecords,
+                  scheduleSlots: adminState.scheduleSlots,
+                );
+          },
           onGenerateCodesPressed: () => _showGenerateVouchersDialog(adminState),
           onExportStarostwoPressed: _handleStarostwoExport,
           onLogoutPressed: () =>
@@ -825,18 +843,24 @@ class _AuthFeatureBullet extends StatelessWidget {
 
 class _OskAdminTopBar extends StatelessWidget {
   final OskAdminSchoolProfile school;
+  final List<OskAdminBranchOption> availableBranches;
+  final String? activeBranchId;
   final int activeStudentsCount;
   final bool isDemoMode;
   final VoidCallback onBackPressed;
+  final ValueChanged<String>? onBranchSelected;
   final VoidCallback onGenerateCodesPressed;
   final VoidCallback onExportStarostwoPressed;
   final VoidCallback onLogoutPressed;
 
   const _OskAdminTopBar({
     required this.school,
+    this.availableBranches = const <OskAdminBranchOption>[],
+    this.activeBranchId,
     required this.activeStudentsCount,
     required this.isDemoMode,
     required this.onBackPressed,
+    this.onBranchSelected,
     required this.onGenerateCodesPressed,
     required this.onExportStarostwoPressed,
     required this.onLogoutPressed,
@@ -934,6 +958,52 @@ class _OskAdminTopBar extends StatelessWidget {
                           color: colors.textSecondary,
                         ),
                       ),
+                      if (availableBranches.length > 1 &&
+                          onBranchSelected != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              key: const Key('osk_admin_branch_switcher'),
+                              isDense: true,
+                              value: availableBranches.any(
+                                (OskAdminBranchOption b) =>
+                                    b.schoolId == activeBranchId,
+                              )
+                                  ? activeBranchId
+                                  : availableBranches.first.schoolId,
+                              items: availableBranches
+                                  .map(
+                                    (OskAdminBranchOption branch) =>
+                                        DropdownMenuItem<String>(
+                                      value: branch.schoolId,
+                                      child: Text(
+                                        'Oddział: ${branch.city} (${branch.branchName})',
+                                        style: AppTypography.labelMedium.copyWith(
+                                          color: colors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(growable: false),
+                              onChanged: (String? value) {
+                                if (value != null) {
+                                  onBranchSelected!(value);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],

@@ -1276,7 +1276,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 67:** Szyfrowany Eksport / Import Pełnej Bazy Szkoły Jazdy Offline (`.oskbackup`) (`OskSchoolDatabaseBackupService`) — pełne bezpieczeństwo dokumentacji biura OSK bez internetu
 
 ### BLOK I: Wdrożenie Chmurowe, Landing Page B2B `/dla-szkol-jazdy`, Generator Ofert Handlowych A4 i Certyfikacja
-- [ ] **PROMPT 68:** Reguły Bezpieczeństwa i Repozytorium Chmurowe multi-tenant dla OSK (`OskCloudMultiTenantRepository`) — ścisła izolacja danych między szkołami jazdy (`schoolId`) z pełnym trybem lokalnym
+- [x] **PROMPT 68:** Reguły Bezpieczeństwa i Repozytorium Chmurowe multi-tenant dla OSK (`OskCloudMultiTenantRepository`) — ścisła izolacja danych między szkołami jazdy (`schoolId`) z pełnym trybem lokalnym
 - [ ] **PROMPT 69:** Publiczny Landing Page B2B `/dla-szkol-jazdy` (`OskB2bLandingPageScreen`) — strona sprzedażowa pod wysyłkę mailową/SMS do właścicieli OSK z żywym demo i odbiorem 10 kodów
 - [ ] **PROMPT 70:** Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`) — gotowy wydruk do wręczenia właścicielowi OSK na spotkaniu
 - [ ] **PROMPT 71:** Interaktywna Porównywarka Na Żywo „Stary Program OSK (2010) vs. Nauka Jazdy AI (2026)” (`OskCompetitorLiveComparisonModal`) na spotkania z kierownikami szkół
@@ -1669,7 +1669,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 68: Reguły Bezpieczeństwa i Repozytorium Chmurowe Multi-Tenant dla OSK (`OskCloudMultiTenantRepository`)
+### - [x] PROMPT 68: Reguły Bezpieczeństwa i Repozytorium Chmurowe Multi-Tenant dla OSK (`OskCloudMultiTenantRepository`)
 
 ```text
 ZADANIE:
