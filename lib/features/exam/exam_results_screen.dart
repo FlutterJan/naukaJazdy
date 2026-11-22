@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -2077,6 +2078,21 @@ class _ExamQuestionDetailsSheetState
                           correctAnswerLabel: rawCorrect,
                           explanationPl: explanationPl,
                           languageCode: widget.languageCode,
+                          localizedExplanation: model != null
+                              ? MultilingualQuestionExplanationService.instance
+                                  .localizedExplanationFor(
+                                  model,
+                                  AppLanguage.fromCode(widget.languageCode),
+                                )
+                              : MultilingualQuestionExplanationService.instance
+                                  .localizedExplanationFromText(
+                                  explanationPl: explanationPl,
+                                  language:
+                                      AppLanguage.fromCode(widget.languageCode),
+                                  questionTextPl: questionText,
+                                  correctAnswer: rawCorrect,
+                                  thematicCategory: categoryName,
+                                ),
                         ),
                         RelatedRoadSignsStrip.fromQuestionData(
                           questionText: questionText,

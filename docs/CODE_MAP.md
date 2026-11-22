@@ -43,6 +43,7 @@
 * `lib/core/theme/app_theme.dart` — definicje `AppTheme.lightTheme` i `AppTheme.darkTheme` (Material 3).
 * `lib/core/theme/adaptive_layout.dart` — breakpointy responsywne (`phone < 600`, `tablet >= 600`, `desktop >= 1024`), orientacje ekranu i siatki wielokolumnowe.
 * `lib/core/localization/app_localizations.dart` & `lib/core/localization/dictionaries/*_l10n.dart` — 16 plików słowników `[PL, EN, DE, UA]`.
+* `lib/core/localization/multilingual_question_explanation_service.dart` & `test/core/multilingual_question_explanation_test.dart` — `MultilingualQuestionExplanationService` (wielojęzyczny silnik wyjaśnień kodeksowych `PL/EN/DE/UA` ze znakami `road_signs_pl.json` i podstawą prawną PoRD 2026).
 * `lib/core/services/app_logger.dart` — strukturalny logger zdarzeń i błędów.
 * `lib/core/services/backup_service.dart` — eksport/import postępów użytkownika do JSON z sumą kontrolną SHA-256.
 * `lib/core/services/connectivity_service.dart` — monitor stanu połączenia sieciowego (`connectivity_plus`).

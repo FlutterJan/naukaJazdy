@@ -16,6 +16,7 @@ class ExamExplanationCard extends StatefulWidget {
   final String correctAnswerLabel;
   final String explanationPl;
   final String languageCode;
+  final String? localizedExplanation;
   final String? trapHighlightText;
 
   const ExamExplanationCard({
@@ -26,6 +27,7 @@ class ExamExplanationCard extends StatefulWidget {
     required this.correctAnswerLabel,
     required this.explanationPl,
     required this.languageCode,
+    this.localizedExplanation,
     this.trapHighlightText,
   });
 
@@ -39,6 +41,8 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
   int _requestGeneration = 0;
 
   bool get _needsTranslation =>
+      (widget.localizedExplanation == null ||
+          widget.localizedExplanation!.trim().isEmpty) &&
       widget.languageCode.trim().toLowerCase() != 'pl' &&
       widget.explanationPl.trim().isNotEmpty;
 
@@ -52,7 +56,8 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
   void didUpdateWidget(covariant ExamExplanationCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.explanationPl != widget.explanationPl ||
-        oldWidget.languageCode != widget.languageCode) {
+        oldWidget.languageCode != widget.languageCode ||
+        oldWidget.localizedExplanation != widget.localizedExplanation) {
       _syncTranslation();
     }
   }
@@ -154,9 +159,12 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
     final Color statusColor = widget.isCorrect ? colors.success : colors.error;
     final Color statusBg =
         widget.isCorrect ? colors.successSurface : colors.errorSurface;
-    final String bodyText = widget.explanationPl.trim().isEmpty
-        ? _emptyExplanationText()
-        : (_translatedText ?? widget.explanationPl);
+    final String? precomputed = widget.localizedExplanation?.trim();
+    final String bodyText = (precomputed != null && precomputed.isNotEmpty)
+        ? precomputed
+        : (widget.explanationPl.trim().isEmpty
+            ? _emptyExplanationText()
+            : (_translatedText ?? widget.explanationPl));
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 280),
@@ -282,6 +290,7 @@ Future<void> showQuestionHintSheet(
   required String explanationPl,
   required String languageCode,
   required int points,
+  String? localizedExplanation,
   String? trapHighlightText,
 }) {
   HapticService.lightImpact();
@@ -293,6 +302,7 @@ Future<void> showQuestionHintSheet(
       explanationPl: explanationPl,
       languageCode: languageCode,
       points: points,
+      localizedExplanation: localizedExplanation,
       trapHighlightText: trapHighlightText,
     ),
   );
@@ -302,12 +312,14 @@ class _HintBottomSheetBody extends StatefulWidget {
   final String explanationPl;
   final String languageCode;
   final int points;
+  final String? localizedExplanation;
   final String? trapHighlightText;
 
   const _HintBottomSheetBody({
     required this.explanationPl,
     required this.languageCode,
     required this.points,
+    this.localizedExplanation,
     this.trapHighlightText,
   });
 
@@ -326,7 +338,9 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
   }
 
   Future<void> _loadTranslation() async {
-    if (widget.languageCode.trim().toLowerCase() == 'pl' ||
+    if ((widget.localizedExplanation != null &&
+            widget.localizedExplanation!.trim().isNotEmpty) ||
+        widget.languageCode.trim().toLowerCase() == 'pl' ||
         widget.explanationPl.trim().isEmpty) {
       return;
     }
@@ -353,9 +367,12 @@ class _HintBottomSheetBodyState extends State<_HintBottomSheetBody> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final String text = widget.explanationPl.trim().isEmpty
-        ? 'Brak dodatkowej podpowiedzi dla tego pytania.'
-        : (_translated ?? widget.explanationPl);
+    final String? precomputed = widget.localizedExplanation?.trim();
+    final String text = (precomputed != null && precomputed.isNotEmpty)
+        ? precomputed
+        : (widget.explanationPl.trim().isEmpty
+            ? 'Brak dodatkowej podpowiedzi dla tego pytania.'
+            : (_translated ?? widget.explanationPl));
 
     return SafeArea(
       child: Center(

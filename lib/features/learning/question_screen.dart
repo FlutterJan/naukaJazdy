@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
@@ -631,6 +632,11 @@ class _QuestionScreenState extends State<QuestionScreen> {
           explanationPl: currentQuestion.explanationPl,
           languageCode: _currentLangCode,
           points: currentQuestion.points,
+          localizedExplanation: MultilingualQuestionExplanationService.instance
+              .localizedExplanationFor(
+            currentQuestion,
+            AppLanguage.fromCode(_currentLangCode),
+          ),
         );
 
     return ExamKeyboardListener(
@@ -1018,6 +1024,11 @@ class _QuestionPageBody extends StatelessWidget {
           correctAnswerLabel: question.correctAnswer,
           explanationPl: question.explanationPl,
           languageCode: languageCode,
+          localizedExplanation: MultilingualQuestionExplanationService.instance
+              .localizedExplanationFor(
+            question,
+            AppLanguage.fromCode(languageCode),
+          ),
         ),
         if (selectedValue != null)
           RelatedRoadSignsStrip.fromQuestion(

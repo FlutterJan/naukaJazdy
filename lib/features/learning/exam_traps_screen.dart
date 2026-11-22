@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
@@ -922,6 +923,12 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
               explanationPl: current.explanationPl,
               languageCode: _langCode,
               points: current.points,
+              localizedExplanation: MultilingualQuestionExplanationService
+                  .instance
+                  .localizedExplanationFor(
+                current,
+                AppLanguage.fromCode(_langCode),
+              ),
               trapHighlightText: currentEntry.trapReason,
             ),
             icon: const Icon(Icons.lightbulb_rounded, size: 21),
@@ -1034,6 +1041,12 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
                       correctAnswerLabel: q.correctAnswer,
                       explanationPl: q.explanationPl,
                       languageCode: _langCode,
+                      localizedExplanation:
+                          MultilingualQuestionExplanationService.instance
+                              .localizedExplanationFor(
+                        q,
+                        AppLanguage.fromCode(_langCode),
+                      ),
                       trapHighlightText: entry.trapReason,
                     ),
                     const SizedBox(height: 16),

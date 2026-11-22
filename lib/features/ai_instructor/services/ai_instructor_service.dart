@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
@@ -433,12 +434,30 @@ class OfflineRuleBasedAiInstructorService implements AiInstructorService {
   String? _resolveOfficialExplanation(AiQuestionContext ctx, AppLanguage lang) {
     final raw = ctx.explanationPl.trim();
     if (raw.isEmpty) return null;
-    if (lang == AppLanguage.pl) return raw;
+    if (lang == AppLanguage.pl) {
+      return MultilingualQuestionExplanationService.instance
+          .localizedExplanationFromText(
+        explanationPl: raw,
+        language: AppLanguage.pl,
+        questionTextPl: ctx.questionTextPl ?? ctx.questionText,
+        correctAnswer: ctx.correctAnswer,
+        thematicCategory: ctx.thematicCategory,
+        questionId: ctx.questionId,
+      );
+    }
     final cached = ExplanationTranslatorService.getCached(raw, lang.code);
     if (cached != null && cached.trim().isNotEmpty && cached.trim() != raw) {
       return cached.trim();
     }
-    return null;
+    return MultilingualQuestionExplanationService.instance
+        .localizedExplanationFromText(
+      explanationPl: raw,
+      language: lang,
+      questionTextPl: ctx.questionTextPl ?? ctx.questionText,
+      correctAnswer: ctx.correctAnswer,
+      thematicCategory: ctx.thematicCategory,
+      questionId: ctx.questionId,
+    );
   }
 
   void _appendSignInsights(
