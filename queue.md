@@ -621,7 +621,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 27:** Silnik Kodów Dostępowych i Voucherów OSK (`OskVoucherService` & `OskVoucherRedeemSheet`) — aktywacja kodu ze szkoły jazdy (`OSK-<SZKOŁA>-<KOD>`), automatyczne odblokowanie PRO na 90/180 dni i przypięcie do OSK
 - [x] **PROMPT 28:** System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`) — wyświetlanie logo, nazwy, miasta, nr rejestru OSK i kontaktu do instruktora w całej aplikacji kursanta
 - [x] **PROMPT 29:** Błyskawiczne Parowanie Telefon ↔ Laptop (`OskCrossDevicePairingService` & `OskDeviceSyncScreen`) — przenoszenie i synchronizacja pełnego postępu kursanta w 3 sekundy za pomocą 6-cyfrowego kodu parowania / kodu QR
-- [ ] **PROMPT 30:** Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`) — pełna zgodność z Apple App Store Guideline 3.1.3(a) i Google Play dla kodów szkoleniowych OSK
+- [x] **PROMPT 30:** Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`) — pełna zgodność z Apple App Store Guideline 3.1.3(a) i Google Play dla kodów szkoleniowych OSK
 - [ ] **PROMPT 31:** Wielojęzyczny Tryb Szkolenia Obcokrajowców w OSK (`OskForeignStudentBilingualHelper` — `PL + UA / EN / DE`) — dwujęzyczny podgląd wykładu i słownik 120 kluczowych pojęć egzaminacyjnych WORD
 - [ ] **PROMPT 32:** Elektroniczna Karta Przeprowadzonych Zajęć Teoretycznych i Praktycznych (`OskStudentTrainingCardScreen`) — cyfrowy odpowiednik urzędowej karty zajęć kursanta (30h teorii + 30h praktyki)
 - [ ] **PROMPT 33:** Cyfrowa „Przepustka do Auta” z Kodem Weryfikacyjnym dla Instruktora (`OskCarPassQrScreen`) — ekran weryfikacyjny z podpisem kryptograficznym pokazywany instruktorowi przed pierwszą jazdą w „L-ce”
@@ -757,7 +757,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 30: Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`)
+### - [x] PROMPT 30: Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`)
 
 ```text
 ZADANIE:

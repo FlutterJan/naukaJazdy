@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -153,6 +154,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ref.read(subscriptionProvider.notifier).refreshOfferings();
       }
     });
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (!ref.read(subscriptionProvider).isProUser) {
+          OskVoucherRedeemSheet.show(context);
+        }
+      });
+    }
   }
 
   void _dismiss() {
@@ -356,7 +365,21 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                         if (subscription.isProUser) ...[
                           _ActiveProStatusBanner(
                             activePlan: subscription.activePlan,
+                            entitlementSource: subscription.entitlementSource,
+                            activeOskSchoolName:
+                                subscription.activeOskSchoolName,
+                            oskVoucherExpiresAt:
+                                subscription.oskVoucherExpiresAt,
                             isDark: isDark,
+                          ),
+                          const SizedBox(height: 14),
+                        ] else if (subscription.oskVoucherExpiresAt != null) ...[
+                          _ExpiredOskVoucherBanner(
+                            schoolName: subscription.activeOskSchoolName,
+                            expiredAt: subscription.oskVoucherExpiresAt!,
+                            isDark: isDark,
+                            onRedeemNewCode: () =>
+                                OskVoucherRedeemSheet.show(context),
                           ),
                           const SizedBox(height: 14),
                         ] else if (widget.triggerReason != null &&
@@ -1250,7 +1273,7 @@ class _AppStoreComplianceFooter extends StatelessWidget {
               color: colors.primary,
             ),
             label: Text(
-              'Posiadasz kod ze szkoły jazdy OSK?',
+              T.t('Masz kod dostępu ze swojej szkoły jazdy OSK?'),
               textAlign: TextAlign.center,
               style: AppTypography.labelLarge.copyWith(
                 color: colors.primary,
@@ -1296,18 +1319,39 @@ class _AppStoreComplianceFooter extends StatelessWidget {
 
 class _ActiveProStatusBanner extends StatelessWidget {
   final PaywallPlan? activePlan;
+  final EntitlementSource entitlementSource;
+  final String? activeOskSchoolName;
+  final DateTime? oskVoucherExpiresAt;
   final bool isDark;
 
   const _ActiveProStatusBanner({
     required this.activePlan,
+    required this.entitlementSource,
+    required this.activeOskSchoolName,
+    required this.oskVoucherExpiresAt,
     required this.isDark,
   });
+
+  String _formatDate(DateTime date) {
+    final String d = date.day.toString().padLeft(2, '0');
+    final String m = date.month.toString().padLeft(2, '0');
+    return '$d.$m.${date.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final bool isOskVoucher =
+        entitlementSource == EntitlementSource.oskSchoolVoucher;
     final String planTitle =
         T.t((activePlan ?? PaywallPlan.quarterly).titleKey);
+    final String subtitle = isOskVoucher
+        ? (activeOskSchoolName != null && activeOskSchoolName!.isNotEmpty
+            ? 'Pakiet OSK: $activeOskSchoolName${oskVoucherExpiresAt != null ? ' • ważny do ${_formatDate(oskVoucherExpiresAt!)}' : ''}'
+            : 'Pakiet szkoleniowy OSK${oskVoucherExpiresAt != null ? ' • ważny do ${_formatDate(oskVoucherExpiresAt!)}' : ''}')
+        : T.tf('Aktywny plan: {plan}', <String, Object?>{
+            'plan': planTitle,
+          });
 
     return Container(
       key: const Key('paywall_active_pro_banner'),
@@ -1332,21 +1376,102 @@ class _ActiveProStatusBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  T.t('Aktywne PRO'),
+                  isOskVoucher ? T.t('Aktywne PRO (Kurs OSK)') : T.t('Aktywne PRO'),
                   style: AppTypography.titleSmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
-                  T.tf('Aktywny plan: {plan}', <String, Object?>{
-                    'plan': planTitle,
-                  }),
+                  subtitle,
                   style: AppTypography.bodySmall.copyWith(
                     color: colors.textSecondary,
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpiredOskVoucherBanner extends StatelessWidget {
+  final String? schoolName;
+  final DateTime expiredAt;
+  final bool isDark;
+  final VoidCallback onRedeemNewCode;
+
+  const _ExpiredOskVoucherBanner({
+    required this.schoolName,
+    required this.expiredAt,
+    required this.isDark,
+    required this.onRedeemNewCode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final String d = expiredAt.day.toString().padLeft(2, '0');
+    final String m = expiredAt.month.toString().padLeft(2, '0');
+    final String dateText = '$d.$m.${expiredAt.year}';
+
+    return Container(
+      key: const Key('paywall_expired_osk_voucher_banner'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.warningSurfaceDark
+            : AppColors.warningSurfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.warning.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                CupertinoIcons.clock_fill,
+                size: 20,
+                color: AppColors.warning,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  T.t('Twój pakiet OSK wygasł'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Dostęp z ${schoolName != null && schoolName!.isNotEmpty ? schoolName! : 'szkoły jazdy OSK'} wygasł $dateText. Przedłuż dostęp nowym kodem OSK lub wybierz plan PRO poniżej.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: onRedeemNewCode,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: const Size(48, 36),
+            ),
+            icon: Icon(Icons.qr_code_2_rounded, size: 16, color: colors.primary),
+            label: Text(
+              T.t('Wpisz nowy kod OSK'),
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

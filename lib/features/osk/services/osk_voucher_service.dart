@@ -749,6 +749,7 @@ class OskVoucherService extends ChangeNotifier {
         subscriptionService ?? SubscriptionService.instance;
     final DateTime proExpiresAt = await subService.activateOskVoucherEntitlement(
       durationDays: payload.durationDays,
+      schoolName: payload.schoolName,
       now: now,
     );
 

@@ -1073,11 +1073,22 @@ class StoreKitRevenueCatGatewayAdapter implements SubscriptionBillingGateway {
   }
 }
 
+/// Źródło aktywnych uprawnień PRO użytkownika (IAP ze sklepu vs Voucher B2B OSK).
+enum EntitlementSource {
+  none,
+  storeIap,
+  oskSchoolVoucher,
+  developerSimulation,
+}
+
 /// Niemodyfikowalny stan subskrypcji i limitów Freemium użytkownika.
 @immutable
 class SubscriptionState {
   final bool isProUser;
   final PaywallPlan? activePlan;
+  final EntitlementSource entitlementSource;
+  final String? activeOskSchoolName;
+  final DateTime? oskVoucherExpiresAt;
   final int dailyFreeExamsUsedToday;
   final String lastExamDateKey;
   final Map<ProTrialFeature, int> featureTrialsUsed;
@@ -1090,6 +1101,9 @@ class SubscriptionState {
   const SubscriptionState({
     this.isProUser = false,
     this.activePlan,
+    this.entitlementSource = EntitlementSource.none,
+    this.activeOskSchoolName,
+    this.oskVoucherExpiresAt,
     this.dailyFreeExamsUsedToday = 0,
     this.lastExamDateKey = '',
     this.featureTrialsUsed = const <ProTrialFeature, int>{},
@@ -1161,6 +1175,11 @@ class SubscriptionState {
     bool? isProUser,
     PaywallPlan? activePlan,
     bool clearActivePlan = false,
+    EntitlementSource? entitlementSource,
+    String? activeOskSchoolName,
+    bool clearActiveOskSchoolName = false,
+    DateTime? oskVoucherExpiresAt,
+    bool clearOskVoucherExpiresAt = false,
     int? dailyFreeExamsUsedToday,
     String? lastExamDateKey,
     Map<ProTrialFeature, int>? featureTrialsUsed,
@@ -1173,6 +1192,13 @@ class SubscriptionState {
     return SubscriptionState(
       isProUser: isProUser ?? this.isProUser,
       activePlan: clearActivePlan ? null : (activePlan ?? this.activePlan),
+      entitlementSource: entitlementSource ?? this.entitlementSource,
+      activeOskSchoolName: clearActiveOskSchoolName
+          ? null
+          : (activeOskSchoolName ?? this.activeOskSchoolName),
+      oskVoucherExpiresAt: clearOskVoucherExpiresAt
+          ? null
+          : (oskVoucherExpiresAt ?? this.oskVoucherExpiresAt),
       dailyFreeExamsUsedToday:
           dailyFreeExamsUsedToday ?? this.dailyFreeExamsUsedToday,
       lastExamDateKey: lastExamDateKey ?? this.lastExamDateKey,
@@ -1193,6 +1219,9 @@ class SubscriptionState {
     if (other is! SubscriptionState) return false;
     if (other.isProUser != isProUser ||
         other.activePlan != activePlan ||
+        other.entitlementSource != entitlementSource ||
+        other.activeOskSchoolName != activeOskSchoolName ||
+        other.oskVoucherExpiresAt != oskVoucherExpiresAt ||
         other.dailyFreeExamsUsedToday != dailyFreeExamsUsedToday ||
         other.lastExamDateKey != lastExamDateKey ||
         other.hasPendingPurchase != hasPendingPurchase ||
@@ -1234,6 +1263,9 @@ class SubscriptionState {
   int get hashCode => Object.hash(
         isProUser,
         activePlan,
+        entitlementSource,
+        activeOskSchoolName,
+        oskVoucherExpiresAt,
         dailyFreeExamsUsedToday,
         lastExamDateKey,
         hasPendingPurchase,
@@ -1252,6 +1284,14 @@ PaywallPlan? _parsePaywallPlan(String? name) {
   if (name == null || name.isEmpty) return null;
   for (final plan in PaywallPlan.values) {
     if (plan.name == name) return plan;
+  }
+  return null;
+}
+
+EntitlementSource? _parseEntitlementSource(String? name) {
+  if (name == null || name.isEmpty) return null;
+  for (final source in EntitlementSource.values) {
+    if (source.name == name) return source;
   }
   return null;
 }
@@ -1295,6 +1335,8 @@ final subscriptionProvider =
 class SubscriptionService extends ChangeNotifier {
   static const String keyIsProUser = 'sub_is_pro_user_v1';
   static const String keyActivePlan = 'sub_active_plan_v1';
+  static const String keyEntitlementSource = 'sub_entitlement_source_v1';
+  static const String keyActiveOskSchoolName = 'sub_active_osk_school_name_v1';
   static const String keyDailyExamDate = 'sub_daily_exam_date_v1';
   static const String keyDailyExamsUsed = 'sub_daily_exams_used_v1';
   static const String keyLockedCatPreviews = 'sub_locked_cat_preview_v1';
@@ -1383,6 +1425,8 @@ class SubscriptionService extends ChangeNotifier {
 
   /// Cicho synchronizuje uprawnienia PRO ze sklepem (start aplikacji / wznowienie).
   /// Gdy sklep jest nieosiągalny, zachowuje ważny stan offline.
+  /// Jeśli sklep zwraca brak zakupu IAP (`activePlan: null`), nie odbiera PRO
+  /// użytkownikowi z ważnym pakietem B2B `EntitlementSource.oskSchoolVoucher`.
   Future<void> syncEntitlementsFromStore() async {
     await _resolvePrefs();
     try {
@@ -1392,7 +1436,10 @@ class SubscriptionService extends ChangeNotifier {
       final prefs = _prefs;
       final PaywallPlan? plan = snap.activePlan;
       if (plan != null) {
-        await _activateProEntitlement(plan);
+        await _activateProEntitlement(
+          plan,
+          source: EntitlementSource.storeIap,
+        );
         if (prefs != null) {
           final DateTime? exp = snap.expiresAt;
           if (exp == null) {
@@ -1401,27 +1448,74 @@ class SubscriptionService extends ChangeNotifier {
             await prefs.setInt(keyProExpiresAtMs, exp.millisecondsSinceEpoch);
           }
         }
-      } else if (_state.isProUser && !_gateway.isSimulationMode) {
-        final int? voucherExp = prefs?.getInt(keyOskVoucherExpiresAtMs);
+      } else {
+        final int? voucherExpMs = prefs?.getInt(keyOskVoucherExpiresAtMs);
+        final DateTime? voucherExp = _state.oskVoucherExpiresAt ??
+            (voucherExpMs != null
+                ? DateTime.fromMillisecondsSinceEpoch(voucherExpMs)
+                : null);
         final bool hasActiveVoucher =
-            voucherExp != null && _clock().millisecondsSinceEpoch <= voucherExp;
-        if (!hasActiveVoucher) {
-          _setState(_state.copyWith(isProUser: false, clearActivePlan: true));
+            voucherExp != null && _clock().isBefore(voucherExp);
+
+        if (hasActiveVoucher) {
+          if (!_state.isProUser ||
+              _state.entitlementSource != EntitlementSource.oskSchoolVoucher) {
+            final PaywallPlan fallbackVoucherPlan =
+                _state.activePlan ?? PaywallPlan.quarterly;
+            _setState(
+              _state.copyWith(
+                isProUser: true,
+                activePlan: fallbackVoucherPlan,
+                entitlementSource: EntitlementSource.oskSchoolVoucher,
+                oskVoucherExpiresAt: voucherExp,
+              ),
+            );
+            if (prefs != null) {
+              await prefs.setBool(keyIsProUser, true);
+              await prefs.setString(keyActivePlan, fallbackVoucherPlan.name);
+              await prefs.setString(
+                keyEntitlementSource,
+                EntitlementSource.oskSchoolVoucher.name,
+              );
+            }
+          }
+        } else if (_state.isProUser &&
+            (_state.entitlementSource == EntitlementSource.oskSchoolVoucher ||
+                !_gateway.isSimulationMode)) {
+          _setState(
+            _state.copyWith(
+              isProUser: false,
+              clearActivePlan: true,
+              entitlementSource: EntitlementSource.none,
+            ),
+          );
           if (prefs != null) {
             await prefs.setBool(keyIsProUser, false);
             await prefs.remove(keyActivePlan);
             await prefs.remove(keyProExpiresAtMs);
+            await prefs.setString(
+              keyEntitlementSource,
+              EntitlementSource.none.name,
+            );
           }
         }
       }
     } catch (_) {}
   }
 
-  Future<void> _activateProEntitlement(PaywallPlan plan) async {
+  Future<void> _activateProEntitlement(
+    PaywallPlan plan, {
+    EntitlementSource source = EntitlementSource.storeIap,
+    String? activeOskSchoolName,
+    DateTime? oskVoucherExpiresAt,
+  }) async {
     _setState(
       _state.copyWith(
         isProUser: true,
         activePlan: plan,
+        entitlementSource: source,
+        activeOskSchoolName: activeOskSchoolName,
+        oskVoucherExpiresAt: oskVoucherExpiresAt,
         hasPendingPurchase: false,
         isProcessingBilling: false,
       ),
@@ -1430,12 +1524,17 @@ class SubscriptionService extends ChangeNotifier {
     if (prefs != null) {
       await prefs.setBool(keyIsProUser, true);
       await prefs.setString(keyActivePlan, plan.name);
+      await prefs.setString(keyEntitlementSource, source.name);
+      if (activeOskSchoolName != null && activeOskSchoolName.trim().isNotEmpty) {
+        await prefs.setString(keyActiveOskSchoolName, activeOskSchoolName.trim());
+      }
     }
   }
 
   /// Odblokowuje pełny dostęp PRO na określoną liczbę dni z tytułu aktywacji Vouchera OSK.
   Future<DateTime> activateOskVoucherEntitlement({
     required int durationDays,
+    String? schoolName,
     DateTime? now,
   }) async {
     await _resolvePrefs();
@@ -1445,12 +1544,40 @@ class SubscriptionService extends ChangeNotifier {
     final PaywallPlan plan = durationDays <= 31
         ? PaywallPlan.monthly
         : PaywallPlan.quarterly;
-    await _activateProEntitlement(plan);
+    final String? normalizedSchoolName =
+        schoolName != null && schoolName.trim().isNotEmpty
+            ? schoolName.trim()
+            : _state.activeOskSchoolName;
+
+    final bool keepStoreIap =
+        _state.isProUser && _state.entitlementSource == EntitlementSource.storeIap;
+
+    if (keepStoreIap) {
+      _setState(
+        _state.copyWith(
+          activeOskSchoolName: normalizedSchoolName,
+          oskVoucherExpiresAt: expiresAt,
+        ),
+      );
+    } else {
+      await _activateProEntitlement(
+        plan,
+        source: EntitlementSource.oskSchoolVoucher,
+        activeOskSchoolName: normalizedSchoolName,
+        oskVoucherExpiresAt: expiresAt,
+      );
+    }
+
     final prefs = _prefs;
     if (prefs != null) {
       final int expMs = expiresAt.millisecondsSinceEpoch;
-      await prefs.setInt(keyProExpiresAtMs, expMs);
+      if (!keepStoreIap) {
+        await prefs.setInt(keyProExpiresAtMs, expMs);
+      }
       await prefs.setInt(keyOskVoucherExpiresAtMs, expMs);
+      if (normalizedSchoolName != null) {
+        await prefs.setString(keyActiveOskSchoolName, normalizedSchoolName);
+      }
     }
     return expiresAt;
   }
@@ -1506,16 +1633,66 @@ class SubscriptionService extends ChangeNotifier {
     }
 
     bool isPro = prefs.getBool(keyIsProUser) ?? false;
-    final PaywallPlan? activePlan =
-        _parsePaywallPlan(prefs.getString(keyActivePlan));
+    PaywallPlan? activePlan = _parsePaywallPlan(prefs.getString(keyActivePlan));
+    final bool devSim = prefs.getBool(keyDevSimEnabled) ?? false;
     final int? expiresAtMs = prefs.getInt(keyProExpiresAtMs);
-    if (isPro &&
+    final int? oskVoucherExpiresAtMs = prefs.getInt(keyOskVoucherExpiresAtMs);
+    final DateTime? oskVoucherExpiresAt = oskVoucherExpiresAtMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(oskVoucherExpiresAtMs)
+        : null;
+    final String? activeOskSchoolName = prefs.getString(keyActiveOskSchoolName);
+    final DateTime now = _clock();
+    final bool hasValidOskVoucher =
+        oskVoucherExpiresAt != null && now.isBefore(oskVoucherExpiresAt);
+
+    EntitlementSource entitlementSource =
+        _parseEntitlementSource(prefs.getString(keyEntitlementSource)) ??
+            (isPro
+                ? (devSim
+                    ? EntitlementSource.developerSimulation
+                    : (oskVoucherExpiresAt != null
+                        ? EntitlementSource.oskSchoolVoucher
+                        : EntitlementSource.storeIap))
+                : EntitlementSource.none);
+
+    if (entitlementSource == EntitlementSource.oskSchoolVoucher) {
+      if (hasValidOskVoucher) {
+        isPro = true;
+      } else {
+        isPro = false;
+        activePlan = null;
+        entitlementSource = EntitlementSource.none;
+        unawaited(prefs.setBool(keyIsProUser, false));
+        unawaited(prefs.remove(keyActivePlan));
+        unawaited(
+          prefs.setString(keyEntitlementSource, EntitlementSource.none.name),
+        );
+      }
+    } else if (isPro &&
         activePlan != PaywallPlan.lifetime &&
         expiresAtMs != null &&
-        _clock().millisecondsSinceEpoch > expiresAtMs) {
-      // Lokalnie zapisana subskrypcja wygasła – cofnij PRO.
-      isPro = false;
-      unawaited(prefs.setBool(keyIsProUser, false));
+        now.millisecondsSinceEpoch > expiresAtMs) {
+      if (hasValidOskVoucher) {
+        isPro = true;
+        entitlementSource = EntitlementSource.oskSchoolVoucher;
+        unawaited(
+          prefs.setString(
+            keyEntitlementSource,
+            EntitlementSource.oskSchoolVoucher.name,
+          ),
+        );
+      } else {
+        // Lokalnie zapisana subskrypcja wygasła – cofnij PRO.
+        isPro = false;
+        activePlan = null;
+        entitlementSource = EntitlementSource.none;
+        unawaited(prefs.setBool(keyIsProUser, false));
+        unawaited(
+          prefs.setString(keyEntitlementSource, EntitlementSource.none.name),
+        );
+      }
+    } else if (!isPro) {
+      entitlementSource = EntitlementSource.none;
     }
 
     final String today = _todayKey();
@@ -1550,12 +1727,13 @@ class SubscriptionService extends ChangeNotifier {
       } catch (_) {}
     }
 
-    final bool devSim = prefs.getBool(keyDevSimEnabled) ?? false;
-
     _setState(
       SubscriptionState(
         isProUser: isPro,
         activePlan: activePlan,
+        entitlementSource: entitlementSource,
+        activeOskSchoolName: activeOskSchoolName,
+        oskVoucherExpiresAt: oskVoucherExpiresAt,
         dailyFreeExamsUsedToday: examsUsed,
         lastExamDateKey: storedDate == today ? storedDate : today,
         featureTrialsUsed: Map<ProTrialFeature, int>.unmodifiable(trials),
@@ -1761,11 +1939,15 @@ class SubscriptionService extends ChangeNotifier {
     PaywallPlan plan = PaywallPlan.quarterly,
   }) async {
     await _resolvePrefs();
+    final EntitlementSource nextSource = enabled
+        ? EntitlementSource.developerSimulation
+        : EntitlementSource.none;
     _setState(
       _state.copyWith(
         isProUser: enabled,
         activePlan: enabled ? plan : null,
         clearActivePlan: !enabled,
+        entitlementSource: nextSource,
         isDeveloperSimulationEnabled: true,
       ),
     );
@@ -1773,6 +1955,7 @@ class SubscriptionService extends ChangeNotifier {
     if (prefs != null) {
       await prefs.setBool(keyIsProUser, enabled);
       await prefs.setBool(keyDevSimEnabled, true);
+      await prefs.setString(keyEntitlementSource, nextSource.name);
       if (enabled) {
         await prefs.setString(keyActivePlan, plan.name);
       } else {
@@ -1789,6 +1972,9 @@ class SubscriptionService extends ChangeNotifier {
       SubscriptionState(
         isProUser: false,
         activePlan: null,
+        entitlementSource: EntitlementSource.none,
+        activeOskSchoolName: null,
+        oskVoucherExpiresAt: null,
         dailyFreeExamsUsedToday: 0,
         lastExamDateKey: today,
         featureTrialsUsed: const <ProTrialFeature, int>{},
@@ -1805,6 +1991,10 @@ class SubscriptionService extends ChangeNotifier {
     if (prefs != null) {
       await prefs.remove(keyIsProUser);
       await prefs.remove(keyActivePlan);
+      await prefs.remove(keyEntitlementSource);
+      await prefs.remove(keyActiveOskSchoolName);
+      await prefs.remove(keyProExpiresAtMs);
+      await prefs.remove(keyOskVoucherExpiresAtMs);
       await prefs.remove(keyDailyExamDate);
       await prefs.remove(keyDailyExamsUsed);
       await prefs.remove(keyLockedCatPreviews);
@@ -1881,10 +2071,12 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
 
   Future<DateTime> activateOskVoucherEntitlement({
     required int durationDays,
+    String? schoolName,
     DateTime? now,
   }) =>
       _service.activateOskVoucherEntitlement(
         durationDays: durationDays,
+        schoolName: schoolName,
         now: now,
       );
 }

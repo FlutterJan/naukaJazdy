@@ -113,7 +113,7 @@
 * **Paywall & Subskrypcje (`lib/features/paywall/`):**
   * `paywall_screen.dart` (oraz re-eksport `presentation/paywall_screen.dart`) — ekran *Nauka Jazdy PRO* z 3 planami, tabelą porównawczą Free vs PRO i stopką zgodności App Store / Google Play.
   * `constants/iap_products.dart` — ID produktów IAP (`prawko_pro_monthly`, `prawko_pro_quarterly`, `prawko_pro_lifetime`).
-  * `services/subscription_service.dart` — `SubscriptionService`, `SubscriptionNotifier`, `StoreKitRevenueCatGatewayAdapter`, `SubscriptionPaywallTriggers`.
+  * `services/subscription_service.dart` & `test/features/paywall/osk_voucher_entitlement_test.dart` — `SubscriptionService`, `SubscriptionNotifier`, `EntitlementSource` (`storeIap`, `oskSchoolVoucher`, `developerSimulation`), `StoreKitRevenueCatGatewayAdapter`, `SubscriptionPaywallTriggers`.
 * **Profil, Statystyki, Gamifikacja i Dokumenty Prawne (`lib/features/profile/`):**
   * `presentation/profile_screen.dart` — ustawienia kategorii, języka, motywu, dźwięków, powiadomień, trybu offline, kopii zapasowej i dokumentów prawnych.
   * `statistics_screen.dart`, `services/readiness_calculator.dart`, `gamification_service.dart`, `widgets/gamification_widgets.dart`, `widgets/offline_media_panel.dart`, `widgets/backup_restore_card.dart`.
