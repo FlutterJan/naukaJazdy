@@ -776,6 +776,12 @@ class _RoadmapHeaderCard extends StatelessWidget {
                 icon: const Icon(Icons.turn_right_rounded, size: 18),
                 label: const Text('Symulator Placu WORD'),
               ),
+              OutlinedButton.icon(
+                key: const Key('osk_open_pkk_guide_button'),
+                onPressed: () => context.push('/osk/pkk-guide'),
+                icon: const Icon(Icons.checklist_rtl_rounded, size: 18),
+                label: const Text('Przewodnik PKK 2026'),
+              ),
               if (isReadyForCar)
                 FilledButton.icon(
                   key: const Key('osk_download_protocol_button'),
