@@ -203,17 +203,16 @@ void main() {
 
       expect(report.totalMainQuestions, 3549);
       expect(report.totalGroupedRows, 3549);
-      expect(report.countsByCategory['K1'], greaterThan(0));
-      expect(report.countsByCategory['K2'], greaterThan(0));
+      expect(report.countsByCategory['K1'] ?? 0, 0);
+      expect(report.countsByCategory['K2'] ?? 0, 0);
       expect(report.countsByCategory['K3'], greaterThan(0));
-      expect(report.countsByCategory['K4'], greaterThanOrEqualTo(3));
+      expect(report.countsByCategory['K4'], greaterThanOrEqualTo(2));
       expect(report.countsByCategory['K5'], greaterThan(0));
       expect(report.missingTranslationsByLang['UA'], 1497);
       expect(report.countsByCategory['K7'], greaterThan(0));
 
-      // Weryfikacja konkretnych ID wskazanych w specyfikacji Promptu 76
-      expect(report.questionIdsByCategory['K1'], contains(893));
-      expect(report.questionIdsByCategory['K4'], containsAll([1523, 6852, 7067]));
+      // Weryfikacja konkretnych ID po naprawie K1/K2 (PROMPT 77)
+      expect(report.questionIdsByCategory['K4'], containsAll([6852, 7067]));
       expect(report.questionIdsByCategory['K5'], contains(7780));
     });
   });

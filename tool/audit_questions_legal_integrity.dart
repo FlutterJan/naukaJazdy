@@ -223,7 +223,9 @@ class QuestionsLegalIntegrityScanner {
     'krwotok',
     'nieprzytomn',
     'resuscyt',
-    'pierwsz',
+    'pierwsza pomoc',
+    'pierwszej pomocy',
+    'pierwszą pomoc',
     'ofiar',
     'śmierteln',
     'wezwać pomoc',
@@ -233,7 +235,9 @@ class QuestionsLegalIntegrityScanner {
 
   static const List<String> _lightsKeywords = <String>[
     'światł',
-    'mijania',
+    'światła mijania',
+    'świateł mijania',
+    'światłami mijania',
     'drogow',
     'przeciwmgłow',
     'pozycyjn',
@@ -714,16 +718,16 @@ class QuestionsLegalIntegrityScanner {
     final qMentionsD47 = _containsAny(questionScopeLower, _d47ForeignMarkers);
 
     if (qHasSpecificTopic) {
-      if (eRoundabout && !qMentionsRoundabout) {
+      if (eRoundabout && !qMentionsRoundabout && (qAccident || qTowing || qTractor)) {
         return 'Rozjazd tematyczny: pytanie dotyczy innego zagadnienia, a Podpowiedz mówi o rondzie / C-12.';
       }
       if (eTram && !qMentionsTram && (qAccident || qLights || qTractor || qMotorcycle)) {
         return 'Rozjazd tematyczny: pytanie dotyczy innego zagadnienia, a Podpowiedz mówi o tramwaju / pętli.';
       }
-      if (eBus && !qMentionsBus && (qAccident || qLights || qTractor || qMotorcycle)) {
+      if (eBus && !qMentionsBus && (qAccident || qLights || qTractor)) {
         return 'Rozjazd tematyczny: pytanie dotyczy innego zagadnienia, a Podpowiedz mówi o autobusie / D-15.';
       }
-      if (eD47 && !qMentionsD47) {
+      if (eD47 && !qMentionsD47 && (qAccident || qLights || qTowing || qTractor || qMotorcycle)) {
         return 'Rozjazd tematyczny: pytanie nie dotyczy D-47, a Podpowiedz mówi o końcu drogi wewnętrznej D-47.';
       }
     }

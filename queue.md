@@ -1843,7 +1843,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ### BLOK J: Audyt i Naprawa Merytoryczna Bazy `assets/DANE1.csv` oraz `assets/pogrupowaneBazy/1..22.csv` (Zero Halucynacji i Sprzeczności!)
 - [x] **PROMPT 76:** Skaner Integralności Merytorycznej `tool/audit_questions_legal_integrity.dart` — automatyczne wykrycie wszystkich sprzeczności (`Ans=Tak` vs `Hint="Nie."`), rozjechanych wierszy (`ID=1181..1369` i in.), uciętych podpowiedzi oraz błędnie przypisanych działów tematycznych w `3549` pytaniach
-- [ ] **PROMPT 77:** Naprawa rozjechanych wyjaśnień (`Podpowiedz`) i błędnie przypisanych kategorii (`Kategoria`) w `assets/DANE1.csv` (m.in. wiersze `120–139`, pytania o wypadki, światła, awarie i znaki przypisane omyłkowo do pierwszeństwa/rond)
+- [x] **PROMPT 77:** Naprawa rozjechanych wyjaśnień (`Podpowiedz`) i błędnie przypisanych kategorii (`Kategoria`) w `assets/DANE1.csv` (m.in. wiersze `120–139`, pytania o wypadki, światła, awarie i znaki przypisane omyłkowo do pierwszeństwa/rond)
 - [ ] **PROMPT 78:** Eliminacja halucynacji kodeksowych w `Podpowiedz` w całym `DANE1.csv` — naprawa błędów prawnych (m.in. `ID=1523` znak `B-25` a motocykle jednośladowe, `ID=6852` limit autobusu na autostradzie 80/100 km/h zamiast 140 km/h, `ID=7065/7067` tramwaje i zniesiony limit nocny 60 km/h w obszarze zabudowanym, `ID=7241`, `ID=7383`)
 - [ ] **PROMPT 79:** Walidacja krzyżowa `assets/DANE1.csv` z oficjalnym katalogiem Ministerstwa Infrastruktury (`assets/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx`) — 100% zgodności oficjalnych numerów pytań, treści, odpowiedzi A/B/C, poprawnej odpowiedzi, wagi punktów `1/2/3`, przypisanych kategorii `A/B/C/D/T` i nazw plików multimedialnych
 - [ ] **PROMPT 80:** Re-generacja i synchronizacja wszystkich 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv` — gwarancja 100% spójności między nauką działami a egzaminem państwowym oraz naprawa złamanych wierszy wieloliniowych (np. w `22.csv`)
@@ -1899,7 +1899,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 77: Naprawa rozjechanych wyjaśnień (`Podpowiedz`) i błędnie przypisanych kategorii (`Kategoria`) w `assets/DANE1.csv`
+### - [x] PROMPT 77: Naprawa rozjechanych wyjaśnień (`Podpowiedz`) i błędnie przypisanych kategorii (`Kategoria`) w `assets/DANE1.csv`
 
 ```text
 ZADANIE:

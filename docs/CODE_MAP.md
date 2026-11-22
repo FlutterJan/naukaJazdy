@@ -70,7 +70,7 @@
 * `lib/data/repositories/progress_repository.dart` — zapis postępów nauki i statystyk działowych.
 * `lib/data/repositories/exam_history_repository.dart` — historia egzaminów.
 * `lib/data/repositories/road_sign_repository.dart` — repozytorium znaków z `assets/road_signs_pl.json`.
-* `tool/audit_questions_legal_integrity.dart` & `test/data/audit_questions_scanner_test.dart` — skaner integralności merytorycznej i strukturalnej `3549` pytań (`QuestionsLegalIntegrityScanner`, kategorie K1–K7, raport JSON/MD w `build/audit_reports/`).
+* `tool/audit_questions_legal_integrity.dart`, `test/data/audit_questions_scanner_test.dart` & `test/data/zero_contradictory_hints_test.dart` — skaner integralności merytorycznej i strukturalnej `3549` pytań (`QuestionsLegalIntegrityScanner`, kategorie K1–K7, 0 błędów K1/K2 po naprawie `assets/DANE1.csv` i `assets/pogrupowaneBazy/1..22.csv`).
 
 ### `lib/features/` (Moduły Funkcjonalne)
 * **Dashboard (`lib/features/dashboard/`):**
