@@ -14,7 +14,7 @@ void main() {
 
   OskStudentCourseProgress buildSampleProgress() {
     final Map<int, int> quizScores = <int, int>{
-      for (int i = 1; i <= 15; i++) i: i == 3 ? 82 : 95,
+      for (int i = 1; i <= 22; i++) i: i == 3 ? 82 : 95,
     };
     return OskStudentCourseProgress(
       studentFullName: 'Jan Kowalski',
@@ -142,8 +142,8 @@ void main() {
       expect(doc.licenseCategoryCode, 'B');
 
       // Sekcja II
-      expect(doc.completedModulesCount, 15);
-      expect(doc.totalModulesCount, 15);
+      expect(doc.completedModulesCount, 22);
+      expect(doc.totalModulesCount, 22);
       expect(doc.completedLegalHours, 30);
       expect(doc.requiredLegalHours, 30);
       expect(doc.averageQuizScorePercent, greaterThan(80));

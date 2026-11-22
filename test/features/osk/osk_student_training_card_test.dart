@@ -34,8 +34,8 @@ void main() {
     );
     await oskRepo.addActiveStudySeconds(1, 5400); // 1h 30m
     await oskRepo.recordModuleQuizScore(1, 90);
-    await oskRepo.addActiveStudySeconds(13, 3600);
-    await oskRepo.recordModuleQuizScore(13, 100);
+    await oskRepo.addActiveStudySeconds(21, 3600);
+    await oskRepo.recordModuleQuizScore(21, 100);
     await oskRepo.recordInternalExamAttempt(
       OskInternalExamAttemptRecord(
         attemptId: 'att-1',
@@ -136,8 +136,10 @@ void main() {
       expect(find.text('OSK Wzorcowy'), findsOneWidget);
       expect(find.text('01.05.2026'), findsOneWidget);
 
-      // Część I: 15 modułów teorii
+      // Część I: 22 moduły teorii (30h)
       expect(find.byKey(const Key('osk_training_card_part1_theory')), findsOneWidget);
+      expect(find.textContaining('22 modułów • 30 godzin lekcyjnych'), findsOneWidget);
+      expect(find.text('22'), findsOneWidget);
       expect(find.text('90%'), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
       expect(find.text('1h 30m'), findsOneWidget);

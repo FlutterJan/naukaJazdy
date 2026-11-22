@@ -405,7 +405,7 @@ class _OskAdminStudentsRosterViewState
         FilterChip(
           key: const Key('osk_roster_chip_ready_exam'),
           label: Text(
-            '🎯 Gotowi do Egzaminu Wewnętrznego (15/15 modułów) ($readyForExamCount)',
+            '🎯 Gotowi do Egzaminu Wewnętrznego (22/22 modułów) ($readyForExamCount)',
           ),
           selected: !hasExternalFilter &&
               _quickFilter == OskRosterQuickFilter.readyForInternalExam,

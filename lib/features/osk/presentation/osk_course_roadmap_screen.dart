@@ -210,6 +210,7 @@ class _OskCourseRoadmapScreenState
         ? _formatDateTime(bestPassed.attemptedAt)
         : _formatDateTime(DateTime.now());
 
+    final int modulesCount = _curriculum.modules.length;
     final String plainProtocol = '''
 PROTOKÓŁ EGZAMINU WEWNĘTRZNEGO TEORETYCZNEGO OSK
 ================================================
@@ -217,7 +218,7 @@ Kursant: $studentName
 Numer PKK: $pkk
 Szkoła Jazdy (OSK): $schoolName ($code)
 Łączny czas e-wykładów: ${_formatStudyTime(progress.totalActiveStudySeconds)}
-Moduły teoretyczne: 15/15 zaliczonych (min. 80%)
+Moduły teoretyczne: $modulesCount/$modulesCount zaliczonych (min. 80%)
 Wynik egzaminu wewnętrznego: $examScoreText
 Data zaliczenia: $examDateText
 Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
@@ -564,6 +565,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                           showConnector: false,
                           child: _Stage4InternalExamCard(
                             prerequisitesMet: stage4PrerequisitesMet,
+                            totalModulesCount: _curriculum.modules.length,
                             attempts: progress.internalExamAttempts,
                             hasPassed: progress.hasPassedInternalExam,
                             onStartExam: () => _handleStartInternalExam(
@@ -929,7 +931,60 @@ class _StageStepperContainer extends StatelessWidget {
   }
 }
 
-class _Stage1ModulesCard extends StatelessWidget {
+class _RoadmapBlockSpec {
+  final int blockNumber;
+  final String romanNumeral;
+  final int startModule;
+  final int endModule;
+  final String descriptionPl;
+
+  const _RoadmapBlockSpec({
+    required this.blockNumber,
+    required this.romanNumeral,
+    required this.startModule,
+    required this.endModule,
+    required this.descriptionPl,
+  });
+
+  bool containsModule(int moduleNumber) =>
+      moduleNumber >= startModule && moduleNumber <= endModule;
+}
+
+const List<_RoadmapBlockSpec> _kRoadmapBlockSpecs = <_RoadmapBlockSpec>[
+  _RoadmapBlockSpec(
+    blockNumber: 1,
+    romanNumeral: 'I',
+    startModule: 1,
+    endModule: 8,
+    descriptionPl: 'Fundamenty PoRD, Hierarchia i Znaki Drogowe',
+  ),
+  _RoadmapBlockSpec(
+    blockNumber: 2,
+    romanNumeral: 'II',
+    startModule: 9,
+    endModule: 14,
+    descriptionPl:
+        'Skrzyżowania, Pierwszeństwo, Prędkość, Manewry i Parkowanie',
+  ),
+  _RoadmapBlockSpec(
+    blockNumber: 3,
+    romanNumeral: 'III',
+    startModule: 15,
+    endModule: 19,
+    descriptionPl:
+        'Piesi, Rowerzyści, Kolej, Autostrady, Światła i Przyczepy',
+  ),
+  _RoadmapBlockSpec(
+    blockNumber: 4,
+    romanNumeral: 'IV',
+    startModule: 20,
+    endModule: 22,
+    descriptionPl:
+        'Budowa Auta, ADAS/EV, Pierwsza Pomoc RKO/AED, Prawo i Egzamin WORD',
+  ),
+];
+
+class _Stage1ModulesCard extends StatefulWidget {
   final List<OskModule> modules;
   final OskStudentCourseProgress progress;
   final OskCourseCurriculumModel curriculum;
@@ -949,10 +1004,69 @@ class _Stage1ModulesCard extends StatelessWidget {
   });
 
   @override
+  State<_Stage1ModulesCard> createState() => _Stage1ModulesCardState();
+}
+
+class _Stage1ModulesCardState extends State<_Stage1ModulesCard> {
+  late Set<int> _expandedBlocks;
+  late int _lastActiveBlockNumber;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastActiveBlockNumber = _resolveActiveBlockNumber();
+    _expandedBlocks = <int>{_lastActiveBlockNumber};
+  }
+
+  @override
+  void didUpdateWidget(covariant _Stage1ModulesCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int activeBlockNumber = _resolveActiveBlockNumber();
+    if (activeBlockNumber != _lastActiveBlockNumber) {
+      _lastActiveBlockNumber = activeBlockNumber;
+      _expandedBlocks.add(activeBlockNumber);
+    }
+  }
+
+  int _resolveActiveBlockNumber() {
+    for (final OskModule module in widget.modules) {
+      final int bestScore =
+          widget.progress.moduleQuizBestScores[module.moduleNumber] ?? 0;
+      final bool passed = bestScore >= module.passingQuizScorePercent;
+      if (!passed) {
+        for (final _RoadmapBlockSpec spec in _kRoadmapBlockSpecs) {
+          if (spec.containsModule(module.moduleNumber)) {
+            return spec.blockNumber;
+          }
+        }
+      }
+    }
+    return _kRoadmapBlockSpecs.first.blockNumber;
+  }
+
+  void _toggleBlock(int blockNumber) {
+    setState(() {
+      if (_expandedBlocks.contains(blockNumber)) {
+        _expandedBlocks.remove(blockNumber);
+      } else {
+        _expandedBlocks.add(blockNumber);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
-    final double ratio =
-        modules.isEmpty ? 0.0 : (passedModulesCount / modules.length).clamp(0.0, 1.0);
+    final List<OskModule> modules = widget.modules;
+    final int passedModulesCount = widget.passedModulesCount;
+    final int totalHours = modules.fold<int>(
+      0,
+      (int sum, OskModule m) => sum + m.legalHoursCount,
+    );
+    final double ratio = modules.isEmpty
+        ? 0.0
+        : (passedModulesCount / modules.length).clamp(0.0, 1.0);
+    final int activeBlockNumber = _resolveActiveBlockNumber();
 
     return Container(
       key: const Key('osk_stage_1_card'),
@@ -972,14 +1086,14 @@ class _Stage1ModulesCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ETAP 1: 15 Modułów E-Wykładów (30 godzin lekcyjnych)',
+                      'ETAP 1: ${modules.length} Modułów E-Wykładów ($totalHours godzin lekcyjnych)',
                       style: AppTypography.titleMedium.copyWith(
                         color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Przejdź wszystkie slajdy i zalicz test kontrolny każdego modułu na min. 80%.',
+                      'Przejdź wszystkie slajdy w 4 blokach tematycznych i zalicz test każdego modułu na min. 80%.',
                       style: AppTypography.bodySmall.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -1025,114 +1139,299 @@ class _Stage1ModulesCard extends StatelessWidget {
           const SizedBox(height: 14),
           Column(
             children: [
-              for (int index = 0; index < modules.length; index++) ...[
-                if (index > 0) const SizedBox(height: 8),
-                Builder(
-                  builder: (BuildContext context) {
-                    final OskModule module = modules[index];
-                    final bool unlocked = progress.isModuleUnlocked(
-                      module.moduleNumber,
-                      curriculum: curriculum,
-                    );
-                    final int bestScore =
-                        progress.moduleQuizBestScores[module.moduleNumber] ?? 0;
-                    final bool passed =
-                        bestScore >= module.passingQuizScorePercent;
-                    final int doneSlides = module.slides
-                        .where(
-                          (OskLessonSlide s) =>
-                              progress.completedSlideIds.contains(s.id),
-                        )
-                        .length;
-
-                    final IconData statusIcon = !unlocked
-                        ? Icons.lock_outline_rounded
-                        : (passed
-                            ? Icons.check_circle_rounded
-                            : Icons.schedule_rounded);
-                    final Color iconColor = !unlocked
-                        ? colors.textSecondary
-                        : (passed ? colors.success : colors.warning);
-                    final String subtitleText = !unlocked
-                        ? 'Zablokowany • Zalicz Moduł ${module.moduleNumber - 1} na min. 80%'
-                        : (passed
-                            ? 'Zaliczony • Quiz: $bestScore%'
-                            : 'W trakcie • Slajdy: $doneSlides/${module.slides.length} • ${module.legalHoursCount}h lekcyjne');
-
-                    return Material(
-                      color: unlocked
-                          ? colors.surfaceElevated.withValues(alpha: 0.65)
-                          : colors.surfaceElevated.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        key: Key('osk_module_tile_${module.moduleNumber}'),
-                        onTap: () => onModuleTap(module),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: passed
-                                  ? colors.success.withValues(alpha: 0.35)
-                                  : colors.border,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(statusIcon, color: iconColor, size: 22),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Moduł ${module.moduleNumber.toString().padLeft(2, '0')}: ${module.titlePl}',
-                                      style: AppTypography.titleSmall.copyWith(
-                                        color: unlocked
-                                            ? colors.textPrimary
-                                            : colors.textSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      subtitleText,
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: passed
-                                            ? colors.success
-                                            : colors.textSecondary,
-                                        fontWeight: passed
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (unlocked) ...[
-                                const SizedBox(width: 8),
-                                TextButton(
-                                  key: Key(
-                                    'osk_module_quiz_btn_${module.moduleNumber}',
-                                  ),
-                                  onPressed: () => onModuleQuizTap(module),
-                                  child: Text(passed ? 'Popraw quiz' : 'Quiz'),
-                                ),
-                              ],
-                            ],
-                          ),
+              for (int bIdx = 0; bIdx < _kRoadmapBlockSpecs.length; bIdx++) ...[
+                if (bIdx > 0) const SizedBox(height: 10),
+                _buildBlockSection(
+                  context: context,
+                  colors: colors,
+                  spec: _kRoadmapBlockSpecs[bIdx],
+                  blockModules: modules
+                      .where(
+                        (OskModule m) =>
+                            _kRoadmapBlockSpecs[bIdx].containsModule(
+                          m.moduleNumber,
                         ),
-                      ),
-                    );
-                  },
+                      )
+                      .toList(growable: false),
+                  isActiveBlock:
+                      _kRoadmapBlockSpecs[bIdx].blockNumber == activeBlockNumber,
                 ),
               ],
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBlockSection({
+    required BuildContext context,
+    required AppColorExtension colors,
+    required _RoadmapBlockSpec spec,
+    required List<OskModule> blockModules,
+    required bool isActiveBlock,
+  }) {
+    if (blockModules.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final bool isExpanded = _expandedBlocks.contains(spec.blockNumber);
+    final int blockHours = blockModules.fold<int>(
+      0,
+      (int sum, OskModule m) => sum + m.legalHoursCount,
+    );
+    final int passedInBlock = blockModules.where((OskModule m) {
+      final int bestScore =
+          widget.progress.moduleQuizBestScores[m.moduleNumber] ?? 0;
+      return bestScore >= m.passingQuizScorePercent;
+    }).length;
+    final bool allPassed = passedInBlock >= blockModules.length;
+    final String startPad = spec.startModule.toString().padLeft(2, '0');
+    final String endPad = spec.endModule.toString().padLeft(2, '0');
+
+    return Container(
+      key: Key('osk_module_block_${spec.blockNumber}'),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: allPassed
+              ? colors.success.withValues(alpha: 0.4)
+              : (isActiveBlock
+                  ? colors.primary.withValues(alpha: 0.45)
+                  : colors.border),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            expanded: isExpanded,
+            label:
+                'Blok ${spec.romanNumeral} Moduły $startPad–$endPad, $blockHours godzin, ${spec.descriptionPl}',
+            child: InkWell(
+              key: Key('osk_module_block_header_${spec.blockNumber}'),
+              onTap: () => _toggleBlock(spec.blockNumber),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: allPassed
+                            ? colors.successSurface
+                            : (isActiveBlock
+                                ? colors.primary.withValues(alpha: 0.14)
+                                : colors.card),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: allPassed
+                              ? colors.success.withValues(alpha: 0.4)
+                              : (isActiveBlock
+                                  ? colors.primary.withValues(alpha: 0.4)
+                                  : colors.border),
+                        ),
+                      ),
+                      child: Text(
+                        spec.romanNumeral,
+                        style: AppTypography.labelLarge.copyWith(
+                          color: allPassed
+                              ? colors.success
+                              : (isActiveBlock
+                                  ? colors.primary
+                                  : colors.textPrimary),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Blok ${spec.romanNumeral} (Moduły $startPad–$endPad • ${blockHours}h)',
+                            style: AppTypography.titleSmall.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            spec.descriptionPl,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: allPassed
+                            ? colors.successSurface
+                            : colors.card,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: allPassed
+                              ? colors.success.withValues(alpha: 0.35)
+                              : colors.border,
+                        ),
+                      ),
+                      child: Text(
+                        '$passedInBlock/${blockModules.length}',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: allPassed
+                              ? colors.success
+                              : colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: isExpanded ? 0.5 : 0.0,
+                      duration: widget.animDuration,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: colors.textSecondary,
+                        size: 22,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: widget.animDuration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: isExpanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Column(
+                      children: [
+                        for (int index = 0;
+                            index < blockModules.length;
+                            index++) ...[
+                          if (index > 0) const SizedBox(height: 8),
+                          _buildModuleTile(
+                            context: context,
+                            colors: colors,
+                            module: blockModules[index],
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity, height: 0),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModuleTile({
+    required BuildContext context,
+    required AppColorExtension colors,
+    required OskModule module,
+  }) {
+    final bool unlocked = widget.progress.isModuleUnlocked(
+      module.moduleNumber,
+      curriculum: widget.curriculum,
+    );
+    final int bestScore =
+        widget.progress.moduleQuizBestScores[module.moduleNumber] ?? 0;
+    final bool passed = bestScore >= module.passingQuizScorePercent;
+    final int doneSlides = module.slides
+        .where(
+          (OskLessonSlide s) =>
+              widget.progress.completedSlideIds.contains(s.id),
+        )
+        .length;
+
+    final IconData statusIcon = !unlocked
+        ? Icons.lock_outline_rounded
+        : (passed ? Icons.check_circle_rounded : Icons.schedule_rounded);
+    final Color iconColor = !unlocked
+        ? colors.textSecondary
+        : (passed ? colors.success : colors.warning);
+    final String subtitleText = !unlocked
+        ? 'Zablokowany • Zalicz Moduł ${module.moduleNumber - 1} na min. 80%'
+        : (passed
+            ? 'Zaliczony • Quiz: $bestScore% • ${module.legalHoursCount}h'
+            : 'W trakcie • Slajdy: $doneSlides/${module.slides.length} • ${module.legalHoursCount}h lekcyjne');
+
+    return Material(
+      color: unlocked ? colors.card : colors.card.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: Key('osk_module_tile_${module.moduleNumber}'),
+        onTap: () => widget.onModuleTap(module),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: passed
+                  ? colors.success.withValues(alpha: 0.35)
+                  : colors.border,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(statusIcon, color: iconColor, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Moduł ${module.moduleNumber.toString().padLeft(2, '0')}: ${module.titlePl}',
+                      style: AppTypography.titleSmall.copyWith(
+                        color:
+                            unlocked ? colors.textPrimary : colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitleText,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: passed ? colors.success : colors.textSecondary,
+                        fontWeight: passed ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (unlocked) ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  key: Key('osk_module_quiz_btn_${module.moduleNumber}'),
+                  onPressed: () => widget.onModuleQuizTap(module),
+                  child: Text(passed ? 'Popraw quiz' : 'Quiz'),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1338,6 +1637,7 @@ class _Stage3MistakesCard extends StatelessWidget {
 
 class _Stage4InternalExamCard extends StatelessWidget {
   final bool prerequisitesMet;
+  final int totalModulesCount;
   final List<OskInternalExamAttemptRecord> attempts;
   final bool hasPassed;
   final VoidCallback onStartExam;
@@ -1345,6 +1645,7 @@ class _Stage4InternalExamCard extends StatelessWidget {
 
   const _Stage4InternalExamCard({
     required this.prerequisitesMet,
+    required this.totalModulesCount,
     required this.attempts,
     required this.hasPassed,
     required this.onStartExam,
@@ -1380,7 +1681,7 @@ class _Stage4InternalExamCard extends StatelessWidget {
           Text(
             prerequisitesMet
                 ? 'Wszystkie etapy przygotowawcze ukończone. Możesz przystąpić do egzaminu wewnętrznego (32 pytania, rygor państwowy WORD).'
-                : 'Zablokowany do czasu ukończenia Etapów 1–3 (15 modułów, min. 80 pułapek i 0 błędów).',
+                : 'Zablokowany do czasu ukończenia Etapów 1–3 ($totalModulesCount modułów, min. 80 pułapek i 0 błędów).',
             style: AppTypography.bodySmall.copyWith(
               color: colors.textSecondary,
             ),

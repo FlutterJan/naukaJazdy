@@ -16,7 +16,7 @@
 - [x] **PROMPT 03:** Przebudowa odtwarzacza `OskLecturePlayerScreen` na interaktywną lekcję 2.0 (Karty Porównawcze „Wolno vs Nie wolno”, Podstawa prawna, Mnemotechnika 5s, Przykład z trasy WORD oraz Mikro-Pytanie Kontrolne na slajdzie)
 - [x] **PROMPT 04:** Precyzyjny dobór pytań w `OskModuleCheckpointQuizScreen` — filtrowanie pytań z bazy Ministerstwa po słowach kluczowych i kodach znaków danego modułu + raport luk wiedzy modułu
 - [x] **PROMPT 05:** Rozszerzenie struktury kursu z 15 do **22 pełnych Modułów Wykładowych (30 godzin lekcyjnych)** z bezpieczną migracją zapisanego postępu kursantów w `OskCourseRepository`
-- [ ] **PROMPT 06:** Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły pogrupowane w 4 bloki tematyczne (*Przepisy i Znaki*, *Manewry i Bezpieczeństwo*, *Pojazd i Technika*, *Ratownictwo i Prawo*)
+- [x] **PROMPT 06:** Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły pogrupowane w 4 bloki tematyczne (*Przepisy i Znaki*, *Manewry i Bezpieczeństwo*, *Pojazd i Technika*, *Ratownictwo i Prawo*)
 
 ### BLOK M2: Kompletna Encyklopedyczna Treść Wszystkich 22 Modułów Wykładowych (Po 10–12 Bogatych Slajdów na Moduł)
 - [ ] **PROMPT 07:** **Moduł 01 (2h):** Podstawowe pojęcia PoRD (art. 2), rodzaje dróg, skrzyżowania vs wyjazdy, zasada ostrożności i hierarchia norm (art. 3–5) — 10 głębokich slajdów
@@ -171,7 +171,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 06: Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły w 4 blokach
+### - [x] PROMPT 06: Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły w 4 blokach
 
 ```text
 ZADANIE:

@@ -200,7 +200,7 @@ class OskExamProtocolGenerator {
       Duration(seconds: safeDuration),
     );
 
-    // Sekcja II: Statystyki 15 modułów (30h lekcyjnych)
+    // Sekcja II: Statystyki ${modules.length} modułów (30h lekcyjnych)
     int completedModulesCount = 0;
     int completedLegalHours = 0;
     int quizScoreSum = 0;

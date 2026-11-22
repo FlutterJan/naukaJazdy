@@ -21,7 +21,7 @@ import 'package:share_plus/share_plus.dart';
 ///
 /// Odwzorowuje urzędową strukturę Karty Przeprowadzonych Zajęć OSK w Polsce:
 /// - Dane nagłówkowe (kursant, PKK, kategoria, OSK, data rozpoczęcia),
-/// - Część I: Zajęcia Teoretyczne (15 modułów = 30h lekcyjnych po 45 min),
+/// - Część I: Zajęcia Teoretyczne (22 moduły = 30h lekcyjnych po 45 min),
 /// - Część II: Nauka Udzielania Pierwszej Pomocy (4h lekcyjne + RKO 30:2),
 /// - Część III: Zajęcia Praktyczne (30h zegarowych z `DrivingLessonsRepository`),
 /// - Część IV: Egzamin Wewnętrzny (teoretyczny `XX / 74 pkt` i praktyczny) + eksport A4.
@@ -89,7 +89,7 @@ class _OskStudentTrainingCardScreenState
     final String schoolName = _resolveSchoolName(progress);
     final DateTime? startedAt = _resolveStartDate(progress, lessons);
 
-    // Część I: 15 modułów teoretycznych
+    // Część I: 22 moduły teoretyczne (30h lekcyjnych)
     final List<_ModuleRowData> moduleRows = <_ModuleRowData>[];
     int completedTheoryHours = 0;
     for (final OskModule module in _curriculum.modules) {
@@ -120,9 +120,9 @@ class _OskStudentTrainingCardScreenState
       );
     }
 
-    // Część II: Pierwsza pomoc (Moduł 13 + RKO 30:2)
-    final OskModule? firstAidModule = _curriculum.moduleByNumber(13);
-    final int firstAidScore = progress.moduleQuizBestScores[13] ?? 0;
+    // Część II: Pierwsza pomoc (Moduł 21 + RKO 30:2)
+    final OskModule? firstAidModule = _curriculum.moduleByNumber(21);
+    final int firstAidScore = progress.moduleQuizBestScores[21] ?? 0;
     final bool firstAidTheoryPassed = firstAidModule != null
         ? firstAidScore >= firstAidModule.passingQuizScorePercent
         : firstAidScore >= OskCourseCurriculumModel.defaultPassingQuizPercent;
@@ -200,7 +200,7 @@ class _OskStudentTrainingCardScreenState
       totalActiveStudySeconds: progress.totalActiveStudySeconds,
       firstAidTheoryPassed: firstAidTheoryPassed,
       firstAidPracticalRkoPassed: firstAidPracticalPassed,
-      firstAidQuizScore: progress.moduleQuizBestScores[13],
+      firstAidQuizScore: progress.moduleQuizBestScores[21],
       practicalCourseHours: drivingSummary.courseHours,
       practicalExtraHours: drivingSummary.extraHours,
       practicalTargetHours: math.max(
@@ -533,7 +533,8 @@ class _OskStudentTrainingCardScreenState
         children: <Widget>[
           _SectionTitleRow(
             partBadge: 'CZĘŚĆ I',
-            title: 'Zajęcia Teoretyczne (30 godzin lekcyjnych po 45 min)',
+            title:
+                'Zajęcia Teoretyczne (${snapshot.moduleRows.length} modułów • ${snapshot.totalTheoryHours} godzin lekcyjnych po 45 min)',
             trailingText:
                 '${snapshot.completedTheoryHours} / ${snapshot.totalTheoryHours} h • ${_formatDuration(snapshot.totalActiveStudySeconds)}',
             colors: colors,
@@ -648,7 +649,7 @@ class _OskStudentTrainingCardScreenState
             trailingText:
                 snapshot.firstAidQuizScore != null
                     ? 'Test: ${snapshot.firstAidQuizScore}%'
-                    : 'Moduł 13 + RKO 30:2',
+                    : 'Moduł 21 + RKO 30:2',
             colors: colors,
           ),
           const SizedBox(height: 14),

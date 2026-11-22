@@ -63,7 +63,7 @@ void main() {
 
   group('OskCourseRoadmapScreen', () {
     testWidgets(
-      'wyświetla kartę nagłówkową w trakcie szkolenia, 15 modułów i 4 etapy lejka',
+      'wyświetla kartę nagłówkową w trakcie szkolenia, 22 moduły w 4 blokach i 4 etapy lejka',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1280, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -104,11 +104,29 @@ void main() {
         expect(find.byKey(const Key('osk_stage_3_card')), findsOneWidget);
         expect(find.byKey(const Key('osk_stage_4_card')), findsOneWidget);
 
-        // Moduł 1 jest odblokowany (zegar), Moduł 2 jest zablokowany (kłódka).
+        expect(
+          find.text('ETAP 1: 22 Modułów E-Wykładów (30 godzin lekcyjnych)'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('osk_module_block_1')), findsOneWidget);
+        expect(find.byKey(const Key('osk_module_block_2')), findsOneWidget);
+        expect(find.byKey(const Key('osk_module_block_3')), findsOneWidget);
+        expect(find.byKey(const Key('osk_module_block_4')), findsOneWidget);
+
+        // Aktywny Blok I otwiera się automatycznie: Moduł 1 odblokowany, Moduł 2 zablokowany.
         expect(find.byKey(const Key('osk_module_tile_1')), findsOneWidget);
         expect(find.byKey(const Key('osk_module_tile_2')), findsOneWidget);
+        expect(find.byKey(const Key('osk_module_tile_9')), findsNothing);
         expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
         expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets);
+
+        // Kliknięcie nagłówka Bloku II rozwija Moduły 09-14.
+        await tester.ensureVisible(
+          find.byKey(const Key('osk_module_block_header_2')),
+        );
+        await tester.tap(find.byKey(const Key('osk_module_block_header_2')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('osk_module_tile_9')), findsOneWidget);
 
         expect(find.text('24 / 100 (wymagane min. 80)'), findsOneWidget);
         expect(
@@ -182,7 +200,7 @@ void main() {
             .expand((OskModule m) => m.slides.map((OskLessonSlide s) => s.id))
             .toSet();
         final Map<int, int> allScores = <int, int>{
-          for (int i = 1; i <= 15; i++) i: 90,
+          for (int i = 1; i <= 22; i++) i: 90,
         };
 
         await oskRepository.replaceProgress(
@@ -222,7 +240,8 @@ void main() {
           find.byKey(const Key('osk_download_protocol_button')),
           findsOneWidget,
         );
-        expect(find.text('Zaliczony • Quiz: 90%'), findsNWidgets(15));
+        expect(find.text('22 / 22'), findsOneWidget);
+        expect(find.text('Zaliczony • Quiz: 90% • 2h'), findsWidgets);
         expect(find.text('1 h 30 min / 30 h lekcyjnych'), findsOneWidget);
 
         await tester.scrollUntilVisible(
@@ -266,7 +285,7 @@ void main() {
             .expand((OskModule m) => m.slides.map((OskLessonSlide s) => s.id))
             .toSet();
         final Map<int, int> allScores = <int, int>{
-          for (int i = 1; i <= 15; i++) i: 85,
+          for (int i = 1; i <= 22; i++) i: 85,
         };
 
         await oskRepository.replaceProgress(
@@ -320,6 +339,33 @@ void main() {
         );
         await tester.pump();
         expect(examStarted, isTrue);
+      },
+    );
+
+    testWidgets(
+      'automatycznie otwiera aktywny blok (np. Blok II po zaliczeniu Modułów 01-08)',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await oskRepository.replaceProgress(
+          OskStudentCourseProgress(
+            moduleQuizBestScores: <int, int>{
+              for (int i = 1; i <= 8; i++) i: 85,
+            },
+          ),
+        );
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Blok I jest zwinięty, a Blok II (Moduł 9) otwiera się automatycznie.
+        expect(find.byKey(const Key('osk_module_tile_1')), findsNothing);
+        expect(find.byKey(const Key('osk_module_tile_9')), findsOneWidget);
+        expect(find.text('8/8'), findsOneWidget);
+        expect(find.text('8 / 22'), findsOneWidget);
       },
     );
   });

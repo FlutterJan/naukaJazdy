@@ -241,7 +241,7 @@ class OskAdminStudentDetailDrawer extends StatefulWidget {
     );
   }
 
-  /// Buduje szczegółowy wykaz wszystkich 15 modułów e-wykładów kursanta.
+  /// Buduje szczegółowy wykaz wszystkich 22 modułów e-wykładów kursanta.
   static List<OskStudentModuleProgressItem> buildModuleBreakdown(
     OskAdminStudentRecord student,
   ) {

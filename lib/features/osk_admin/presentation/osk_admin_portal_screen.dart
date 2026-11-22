@@ -1590,7 +1590,7 @@ class _BrandingTabViewState extends ConsumerState<_BrandingTabView> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Eksportuje branding szkoły, wszystkich kursantów (15 modułów, czas nauki, wyniki), '
+            'Eksportuje branding szkoły, wszystkich kursantów (22 moduły, czas nauki, wyniki), '
             'kody dostępowe, grupy kursowe, ogłoszenia, grafik jazd i protokoły dla Starostwa '
             'z weryfikacją integralności SHA-256.',
             style: AppTypography.bodyMedium.copyWith(
