@@ -32,6 +32,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_first_aid_interactive_
 import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -1067,6 +1068,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskAdminPortalScreen(),
+        ),
+      ),
+
+      // Oferta Partnerska B2B dla Właścicieli Szkół Jazdy + Kalkulator Oszczędności
+      GoRoute(
+        path: '/osk-b2b',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskB2bSalesPitchDemoScreen(),
         ),
       ),
     ],
