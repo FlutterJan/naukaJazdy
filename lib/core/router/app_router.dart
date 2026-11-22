@@ -39,6 +39,7 @@ import 'package:nauka_jazdy/core/services/spaced_repetition_service.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/kategorie.dart';
+import 'package:nauka_jazdy/shared/layout/desktop_app_scaffold.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 int _parseSavedTabIndex(String? tab) {
@@ -1008,6 +1009,115 @@ class _AppShellScaffold extends ConsumerWidget {
     );
   }
 
+  DesktopNavDestination _resolveActiveDestination(BuildContext context) {
+    final String location = GoRouterState.of(context).matchedLocation;
+    if (location.startsWith('/learn/saved') ||
+        location.startsWith('/learn/traps')) {
+      return DesktopNavDestination.review;
+    }
+    return switch (navigationShell.currentIndex) {
+      0 => DesktopNavDestination.dashboard,
+      1 => DesktopNavDestination.learn,
+      2 => DesktopNavDestination.exam,
+      3 => DesktopNavDestination.signs,
+      4 => DesktopNavDestination.profile,
+      _ => DesktopNavDestination.dashboard,
+    };
+  }
+
+  void _handleDesktopDestinationSelected(
+    BuildContext context,
+    WidgetRef ref,
+    DesktopNavDestination destination,
+  ) {
+    switch (destination) {
+      case DesktopNavDestination.dashboard:
+        _onSelectBranch(ref, 0);
+      case DesktopNavDestination.oskCourse:
+        _showOskCourseOverviewDialog(context, ref);
+      case DesktopNavDestination.learn:
+        _onSelectBranch(ref, 1);
+      case DesktopNavDestination.exam:
+        _onSelectBranch(ref, 2);
+      case DesktopNavDestination.signs:
+        _onSelectBranch(ref, 3);
+      case DesktopNavDestination.review:
+        ref.read(progressRevisionProvider.notifier).bump();
+        context.go('/learn/saved');
+      case DesktopNavDestination.profile:
+        _onSelectBranch(ref, 4);
+    }
+  }
+
+  Future<void> _showOskCourseOverviewDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final colors = context.appColors;
+    final category = ref.read(appSettingsProvider).licenseCategory;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: colors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: colors.border),
+          ),
+          title: Row(
+            children: [
+              Icon(CupertinoIcons.rosette, color: colors.primary),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('Twój Kurs OSK — Przepustka do Auta'),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ścieżka szkoleniowa dla kategorii ${category.code} zgodnie z programem 30 godzin teorii OSK:',
+                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '1. Przerób 22 działy tematyczne z bazy pytań WORD.\n'
+                  '2. Powtórz trudne pytania w Centrum Powtórek & Pułapki.\n'
+                  '3. Zdaj Egzamin Państwowy WORD (min. 68/74 pkt), aby uzyskać gotowość do jazd w aucie.',
+                  style: TextStyle(color: colors.textPrimary, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Zamknij'),
+            ),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _onSelectBranch(ref, 1);
+              },
+              child: const Text('Nauka Działami'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _onSelectBranch(ref, 2);
+              },
+              child: const Text('Egzamin WORD'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
@@ -1019,65 +1129,52 @@ class _AppShellScaffold extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool useRail =
+        final bool useRail = constraints.maxWidth < DesktopAppScaffold.desktopBreakpoint &&
             AdaptiveLayout.useNavigationRail(context, constraints);
 
-        if (useRail) {
-          return Scaffold(
-            body: Row(
-              children: [
-                SafeArea(
-                  right: false,
-                  child: NavigationRail(
-                    key: const Key('app_navigation_rail'),
-                    selectedIndex: navigationShell.currentIndex,
-                    onDestinationSelected: (index) => _onSelectBranch(ref, index),
-                    labelType: NavigationRailLabelType.all,
-                    backgroundColor: navSurface,
-                    destinations: [
-                      NavigationRailDestination(
-                        icon: const Icon(CupertinoIcons.house),
-                        selectedIcon: const Icon(CupertinoIcons.house_fill),
-                        label: Text(T.t('Start')),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(CupertinoIcons.book),
-                        selectedIcon: const Icon(CupertinoIcons.book_fill),
-                        label: Text(T.t('Nauka')),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(CupertinoIcons.doc_checkmark),
-                        selectedIcon:
-                            const Icon(CupertinoIcons.doc_checkmark_fill),
-                        label: Text(T.t('Testy')),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(CupertinoIcons.compass),
-                        selectedIcon: const Icon(CupertinoIcons.compass_fill),
-                        label: Text(T.t('Wiedza')),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(CupertinoIcons.person),
-                        selectedIcon: const Icon(CupertinoIcons.person_fill),
-                        label: Text(T.t('Profil')),
-                      ),
-                    ],
-                  ),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                ),
-                Expanded(child: navigationShell),
-              ],
-            ),
-          );
-        }
-
-        return Scaffold(
+        return DesktopAppScaffold(
           body: navigationShell,
-          bottomNavigationBar: NavigationBar(
+          activeDestination: _resolveActiveDestination(context),
+          onDestinationSelected: (dest) =>
+              _handleDesktopDestinationSelected(context, ref, dest),
+          mobileNavigationRail: useRail
+              ? NavigationRail(
+                  key: const Key('app_navigation_rail'),
+                  selectedIndex: navigationShell.currentIndex,
+                  onDestinationSelected: (index) => _onSelectBranch(ref, index),
+                  labelType: NavigationRailLabelType.all,
+                  backgroundColor: navSurface,
+                  destinations: [
+                    NavigationRailDestination(
+                      icon: const Icon(CupertinoIcons.house),
+                      selectedIcon: const Icon(CupertinoIcons.house_fill),
+                      label: Text(T.t('Start')),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(CupertinoIcons.book),
+                      selectedIcon: const Icon(CupertinoIcons.book_fill),
+                      label: Text(T.t('Nauka')),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(CupertinoIcons.doc_checkmark),
+                      selectedIcon:
+                          const Icon(CupertinoIcons.doc_checkmark_fill),
+                      label: Text(T.t('Testy')),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(CupertinoIcons.compass),
+                      selectedIcon: const Icon(CupertinoIcons.compass_fill),
+                      label: Text(T.t('Wiedza')),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(CupertinoIcons.person),
+                      selectedIcon: const Icon(CupertinoIcons.person_fill),
+                      label: Text(T.t('Profil')),
+                    ),
+                  ],
+                )
+              : null,
+          mobileBottomNavigationBar: NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: (index) => _onSelectBranch(ref, index),
             backgroundColor: navSurface,
