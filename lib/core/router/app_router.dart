@@ -25,6 +25,7 @@ import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_ai_mistake_clinic_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_braking_distance_physics_lab_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_car_pass_qr_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
@@ -1093,6 +1094,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskBrakingDistancePhysicsLabScreen(),
+        ),
+      ),
+
+      // Klinika Błędów AI (Diagnoza Luk Wiedzy i 3-min Terapia Naprawcza)
+      GoRoute(
+        path: '/osk/mistake-clinic',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskAiMistakeClinicScreen(),
         ),
       ),
 

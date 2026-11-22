@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_ai_mistake_clinic_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_module_checkpoint_quiz_screen.dart';
@@ -373,6 +374,20 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
     context.push('/learn/saved?tab=mistakes');
   }
 
+  void _handleOpenMistakeClinic() {
+    HapticService.lightImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/osk/mistake-clinic');
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const OskAiMistakeClinicScreen(),
+      ),
+    );
+  }
+
   void _handleStartInternalExam({required bool prerequisitesMet}) {
     HapticService.lightImpact();
     if (widget.onStartInternalExam != null) {
@@ -538,6 +553,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                           child: _Stage3MistakesCard(
                             unresolvedMistakes: metrics.unresolvedMistakes,
                             onClearMistakes: _handleOpenReviewMistakes,
+                            onOpenMistakeClinic: _handleOpenMistakeClinic,
                           ),
                         ),
                         _StageStepperContainer(
@@ -1183,10 +1199,12 @@ class _Stage2TopTrapsCard extends StatelessWidget {
 class _Stage3MistakesCard extends StatelessWidget {
   final int unresolvedMistakes;
   final VoidCallback onClearMistakes;
+  final VoidCallback onOpenMistakeClinic;
 
   const _Stage3MistakesCard({
     required this.unresolvedMistakes,
     required this.onClearMistakes,
+    required this.onOpenMistakeClinic,
   });
 
   @override
@@ -1261,6 +1279,17 @@ class _Stage3MistakesCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.cleaning_services_outlined, size: 18),
             label: const Text('Wyczyść błędy przed egzaminem wewnętrznym'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('osk_open_mistake_clinic_button'),
+            onPressed: onOpenMistakeClinic,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colors.primary,
+              side: BorderSide(color: colors.primary.withValues(alpha: 0.45)),
+            ),
+            icon: const Icon(Icons.medical_services_outlined, size: 18),
+            label: const Text('Klinika Błędów AI (3-min Terapia Luk)'),
           ),
         ],
       ),

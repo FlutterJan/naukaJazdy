@@ -15,6 +15,7 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_ai_mistake_clinic_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -659,6 +660,38 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                         'Trenuj moje błędy ({count})',
                         {'count': questionsList.length},
                       ),
+                style: AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('review_open_mistake_clinic_button'),
+              onPressed: () {
+                HapticService.lightImpact();
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  router.push('/osk/mistake-clinic');
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OskAiMistakeClinicScreen(),
+                    ),
+                  );
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 48),
+                foregroundColor: colors.primary,
+                side: BorderSide(color: colors.primary.withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.medical_services_outlined),
+              label: Text(
+                'Klinika Błędów AI — Diagnoza Luk Wiedzy',
                 style: AppTypography.labelLarge.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
