@@ -21,6 +21,7 @@ import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_daily_study_plan_card.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_announcement_banner.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
@@ -571,6 +572,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     padding: EdgeInsets.fromLTRB(24, 14, 24, 0),
                     child: OskSchoolHeaderBanner(),
                   ),
+                  const OskSchoolAnnouncementBanner(
+                    margin: EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  ),
                   const OskAssignedHomeworkCard(
                     margin: EdgeInsets.fromLTRB(24, 12, 24, 0),
                   ),
@@ -649,6 +653,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       topBar,
                       const SizedBox(height: 12),
                       const OskSchoolHeaderBanner(),
+                      const OskSchoolAnnouncementBanner(
+                        margin: EdgeInsets.only(top: 12),
+                      ),
                       const OskAssignedHomeworkCard(
                         margin: EdgeInsets.only(top: 12),
                       ),

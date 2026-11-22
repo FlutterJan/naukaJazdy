@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_announcements_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
@@ -751,6 +752,11 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
             );
           },
         );
+      case OskAdminTab.announcements:
+        return OskAdminAnnouncementsView(
+          key: const ValueKey<String>('tab_announcements'),
+          adminState: adminState,
+        );
     }
   }
 }
@@ -1208,6 +1214,7 @@ class _OskAdminTabBar extends StatelessWidget {
       OskAdminTab.analytics => const Key('osk_admin_tab_analytics'),
       OskAdminTab.documents => const Key('osk_admin_tab_documents'),
       OskAdminTab.branding => const Key('osk_admin_tab_branding'),
+      OskAdminTab.announcements => const Key('osk_admin_tab_announcements'),
     };
   }
 

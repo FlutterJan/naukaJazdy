@@ -37,6 +37,10 @@ enum OskAdminTab {
   branding(
     label: '6. Ustawienia Brandingu Szkoły (White-Label)',
     shortLabel: '6. Branding',
+  ),
+  announcements(
+    label: '7. Ogłoszenia & Komunikaty',
+    shortLabel: '7. Ogłoszenia',
   );
 
   final String label;
