@@ -21,6 +21,7 @@ import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repo
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/broken_priority_simulator.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -185,6 +186,15 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         });
       }
     } catch (_) {}
+  }
+
+  void _openBrokenPrioritySimulator() {
+    HapticService.mediumImpact();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const BrokenPrioritySimulatorScreen(),
+      ),
+    );
   }
 
   Future<void> _openIntersectionsGuide() async {
@@ -674,6 +684,27 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
             child: _QuizEntryCard(
               bestScore: _bestQuizScore,
               onTap: _openQuiz,
+            ),
+          ),
+          // 2a. Interaktywny Symulator Łamanego Pierwszeństwa (D-1/A-7/T-6a/C-12)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              uiWidth * 0.045,
+              0,
+              uiWidth * 0.045,
+              10,
+            ),
+            child: _KnowledgeModuleCard(
+              buttonKey: const Key('knowledge_broken_priority_simulator_button'),
+              icon: Icons.compare_arrows_rounded,
+              iconColor: colors.primary,
+              iconBg: colors.primary.withValues(alpha: 0.14),
+              title: T.t('Symulator Łamanego Pierwszeństwa'),
+              subtitle: T.t(
+                'Animacja 2D: D-1 + T-6a, A-7 + T-6c, A-5 i rondo z tramwajem',
+              ),
+              badgeLabel: T.t('2D'),
+              onTap: _openBrokenPrioritySimulator,
             ),
           ),
           // 2b. Wykłady o Skrzyżowaniach i Pierwszeństwie

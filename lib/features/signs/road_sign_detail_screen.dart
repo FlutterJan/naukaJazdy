@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/broken_priority_simulator.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -374,6 +375,12 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                         languageIndex: _resolvedLanguageIndex,
                         onSelectContrastSign: _openContrastSign,
                       ),
+                      if (supportsBrokenPrioritySimulator(sign.code)) ...[
+                        const SizedBox(height: 14),
+                        BrokenPriorityIntersectionSimulator(
+                          signCode: sign.code,
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       _RelatedQuestionsHeader(
                         count: _relatedQuestions.length,
