@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,7 +8,6 @@ import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
-import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
@@ -19,6 +17,8 @@ import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_module_quiz_selector.dart';
+import 'package:nauka_jazdy/features/signs/services/question_sign_linker_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 
@@ -42,114 +42,37 @@ class OskCheckpointAnswerRecord {
   });
 }
 
-/// Serwis doboru 10 pytań z oficjalnej bazy Ministerstwa (`QuestionRepository`)
-/// dla testu kontrolnego modułu OSK.
-///
-/// Priorytetyzuje:
-/// 1. pytania z wcześniejszymi błędami kursanta,
-/// 2. pytania jeszcze nierozwiązywane (`unseen`),
-/// 3. pozostałe pytania z działów przypisanych do modułu.
+/// Fasada kompatybilności delegująca dobór 12 pytań modułowych do [OskModuleQuizSelector].
 class OskCheckpointQuizSelector {
   const OskCheckpointQuizSelector._();
 
-  static const int defaultQuestionCount = 10;
+  static const int defaultQuestionCount =
+      OskModuleQuizSelector.defaultQuestionCount;
 
   static List<QuestionModel> selectQuestionsForModule({
     required OskModule module,
     required QuestionRepository questionRepository,
     required ProgressRepository progressRepository,
     required String licenseCode,
+    QuestionSignLinkerService? signLinkerService,
     int count = defaultQuestionCount,
     Set<int> excludeQuestionIds = const <int>{},
     math.Random? random,
   }) {
-    if (count <= 0) {
-      return const <QuestionModel>[];
-    }
-
-    final math.Random rng = random ?? math.Random();
-    final LinkedHashMap<int, QuestionModel> poolById =
-        LinkedHashMap<int, QuestionModel>();
-
-    void addAllUnique(Iterable<QuestionModel> items) {
-      for (final QuestionModel item in items) {
-        poolById.putIfAbsent(item.id, () => item);
-      }
-    }
-
-    for (final int categoryIndex in module.relatedThematicCategoryIndices) {
-      addAllUnique(
-        questionRepository.getQuestionsForThematicCategory(
-          categoryIndex,
-          licenseCode,
-        ),
-      );
-    }
-
-    if (poolById.length < count) {
-      for (final int categoryIndex in module.relatedThematicCategoryIndices) {
-        addAllUnique(
-          questionRepository.getAllQuestionsForThematicCategory(categoryIndex),
-        );
-      }
-    }
-
-    if (poolById.length < count) {
-      addAllUnique(questionRepository.getAllQuestionsForLicense(licenseCode));
-    }
-
-    if (poolById.length < count) {
-      addAllUnique(questionRepository.allQuestions);
-    }
-
-    final List<QuestionModel> wrongFresh = <QuestionModel>[];
-    final List<QuestionModel> wrongRepeated = <QuestionModel>[];
-    final List<QuestionModel> unseenFresh = <QuestionModel>[];
-    final List<QuestionModel> unseenRepeated = <QuestionModel>[];
-    final List<QuestionModel> correctFresh = <QuestionModel>[];
-    final List<QuestionModel> correctRepeated = <QuestionModel>[];
-
-    for (final QuestionModel question in poolById.values) {
-      final QuestionProgress progress = progressRepository.getQuestionProgress(
-        licenseCode,
-        question.id,
-      );
-      final bool isExcluded = excludeQuestionIds.contains(question.id);
-      final bool hasErrorHistory = progress.status == QuestionStatus.wrong ||
-          progress.mistakeCount > 0;
-
-      if (hasErrorHistory) {
-        (isExcluded ? wrongRepeated : wrongFresh).add(question);
-      } else if (progress.status == QuestionStatus.unseen) {
-        (isExcluded ? unseenRepeated : unseenFresh).add(question);
-      } else {
-        (isExcluded ? correctRepeated : correctFresh).add(question);
-      }
-    }
-
-    final List<List<QuestionModel>> buckets = <List<QuestionModel>>[
-      wrongFresh,
-      unseenFresh,
-      correctFresh,
-      wrongRepeated,
-      unseenRepeated,
-      correctRepeated,
-    ];
-
-    final List<QuestionModel> selected = <QuestionModel>[];
-    for (final List<QuestionModel> bucket in buckets) {
-      if (selected.length >= count) break;
-      if (bucket.isEmpty) continue;
-      bucket.shuffle(rng);
-      final int remaining = count - selected.length;
-      selected.addAll(bucket.take(remaining));
-    }
-
-    return List<QuestionModel>.unmodifiable(selected);
+    return OskModuleQuizSelector.selectQuestionsForModule(
+      module: module,
+      questionRepository: questionRepository,
+      progressRepository: progressRepository,
+      licenseCode: licenseCode,
+      signLinkerService: signLinkerService,
+      count: count,
+      excludeQuestionIds: excludeQuestionIds,
+      random: random,
+    );
   }
 }
 
-/// Ekran Testu Kontrolnego Modułu OSK (10 pytań, próg zaliczenia min. 80%).
+/// Ekran Testu Kontrolnego Modułu OSK (12 pytań, próg zaliczenia min. 80%, czyli min. 10/12).
 ///
 /// Po zaliczeniu zapisuje wynik w [OskCourseRepository], odblokowuje kolejny moduł
 /// i umożliwia bezpośrednie przejście do następnego wykładu.
@@ -164,6 +87,7 @@ class OskModuleCheckpointQuizScreen extends ConsumerStatefulWidget {
   final int questionCount;
   final ValueChanged<OskModule>? onOpenNextModule;
   final VoidCallback? onBackToLectureSlides;
+  final ValueChanged<int>? onBackToSlideIndex;
   final math.Random? random;
 
   const OskModuleCheckpointQuizScreen({
@@ -175,9 +99,10 @@ class OskModuleCheckpointQuizScreen extends ConsumerStatefulWidget {
     this.progressRepository,
     this.roadSignRepository,
     this.overrideQuestions,
-    this.questionCount = OskCheckpointQuizSelector.defaultQuestionCount,
+    this.questionCount = OskModuleQuizSelector.defaultQuestionCount,
     this.onOpenNextModule,
     this.onBackToLectureSlides,
+    this.onBackToSlideIndex,
     this.random,
   });
 
@@ -319,11 +244,13 @@ class _OskModuleCheckpointQuizScreenState
       }
 
       final List<QuestionModel> picked =
-          OskCheckpointQuizSelector.selectQuestionsForModule(
+          OskModuleQuizSelector.selectQuestionsForModule(
         module: widget.module,
         questionRepository: _questionRepository,
         progressRepository: _progressRepository,
         licenseCode: _activeLicenseCode,
+        signLinkerService:
+            QuestionSignLinkerService.withRepository(_roadSignRepository),
         count: widget.questionCount,
         excludeQuestionIds:
             isRetry ? _previousAttemptQuestionIds : const <int>{},
@@ -548,6 +475,26 @@ class _OskModuleCheckpointQuizScreenState
       return;
     }
     Navigator.of(context).maybePop(false);
+  }
+
+  void _handleBackToTopicSlide(int slideIndex) {
+    HapticService.selectionClick();
+    if (widget.onBackToSlideIndex != null) {
+      widget.onBackToSlideIndex!.call(slideIndex);
+      return;
+    }
+    final int safeIndex = widget.module.slides.isEmpty
+        ? 0
+        : slideIndex.clamp(0, widget.module.slides.length - 1);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => OskLecturePlayerScreen(
+          module: widget.module,
+          initialSlideIndex: safeIndex,
+          repository: _oskCourseRepository,
+        ),
+      ),
+    );
   }
 
   void _handleOpenNextModule(OskModule nextModule) {
@@ -1076,6 +1023,16 @@ class _OskModuleCheckpointQuizScreenState
     final List<OskCheckpointAnswerRecord> wrongRecords = _answerRecords
         .where((OskCheckpointAnswerRecord r) => !r.isCorrect)
         .toList(growable: false);
+    final QuestionSignLinkerService signLinker =
+        QuestionSignLinkerService.withRepository(_roadSignRepository);
+    final List<OskMistakeTopicGroup> mistakeBreakdown =
+        OskModuleQuizSelector.buildMistakeTopicBreakdown(
+      module: widget.module,
+      wrongQuestions: wrongRecords
+          .map((OskCheckpointAnswerRecord r) => r.question)
+          .toList(growable: false),
+      signLinkerService: signLinker,
+    );
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(isDesktop ? 32 : 16),
@@ -1197,8 +1154,16 @@ class _OskModuleCheckpointQuizScreenState
                   ],
                 ),
               ),
-              if (!passed && wrongRecords.isNotEmpty) ...[
+              if (wrongRecords.isNotEmpty) ...[
                 const SizedBox(height: 24),
+                if (mistakeBreakdown.isNotEmpty) ...[
+                  _MistakeTopicBreakdownCard(
+                    groups: mistakeBreakdown,
+                    totalWrongCount: wrongRecords.length,
+                    onBackToSlide: _handleBackToTopicSlide,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 Text(
                   'Pytania wymagające powtórzenia (${wrongRecords.length})',
                   style: AppTypography.titleLarge.copyWith(
@@ -1208,18 +1173,35 @@ class _OskModuleCheckpointQuizScreenState
                 ),
                 const SizedBox(height: 12),
                 for (final OskCheckpointAnswerRecord record in wrongRecords) ...[
-                  _WrongAnswerReviewCard(
-                    record: record,
-                    languageCode: _activeLanguageCode,
-                    roadSignRepository: _roadSignRepository,
-                    onAskAi: () => _openAiInstructorForQuestion(
-                      record.question,
-                      userAnswer: _rawAnswerCodeForOption(
+                  () {
+                    final int matchedSlideIndex =
+                        OskModuleQuizSelector.findBestMatchingSlideIndex(
+                      module: widget.module,
+                      question: record.question,
+                      signLinkerService: signLinker,
+                    );
+                    final OskLessonSlide? matchedSlide =
+                        widget.module.slides.isEmpty
+                            ? null
+                            : widget.module.slides[matchedSlideIndex];
+                    return _WrongAnswerReviewCard(
+                      record: record,
+                      languageCode: _activeLanguageCode,
+                      roadSignRepository: _roadSignRepository,
+                      matchedSlideIndex: matchedSlideIndex,
+                      matchedSlideTitle: matchedSlide?.titlePl,
+                      onBackToTopicSlide: matchedSlide == null
+                          ? null
+                          : () => _handleBackToTopicSlide(matchedSlideIndex),
+                      onAskAi: () => _openAiInstructorForQuestion(
                         record.question,
-                        record.selectedOption,
+                        userAnswer: _rawAnswerCodeForOption(
+                          record.question,
+                          record.selectedOption,
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  }(),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -1344,16 +1326,115 @@ class _AnswerOptionTileState extends State<_AnswerOptionTile> {
   }
 }
 
+class _MistakeTopicBreakdownCard extends StatelessWidget {
+  final List<OskMistakeTopicGroup> groups;
+  final int totalWrongCount;
+  final ValueChanged<int> onBackToSlide;
+
+  const _MistakeTopicBreakdownCard({
+    required this.groups,
+    required this.totalWrongCount,
+    required this.onBackToSlide,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return Container(
+      key: const Key('checkpoint_mistake_breakdown_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.warning.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.analytics_outlined, color: colors.warning, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Rozkład błędnych pytań według tematów modułu ($totalWrongCount)',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < groups.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Slajd ${groups[i].slideIndex + 1}: ${groups[i].slide.titlePl}',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Błędnych pytań: ${groups[i].questions.length} z $totalWrongCount',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    key: Key(
+                      'checkpoint_breakdown_slide_button_${groups[i].slideIndex}',
+                    ),
+                    onPressed: () => onBackToSlide(groups[i].slideIndex),
+                    icon: const Icon(Icons.menu_book_rounded, size: 18),
+                    label: const Text('Wróć do konkretnego slajdu z tym tematem'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _WrongAnswerReviewCard extends StatelessWidget {
   final OskCheckpointAnswerRecord record;
   final String languageCode;
   final RoadSignRepository roadSignRepository;
+  final int? matchedSlideIndex;
+  final String? matchedSlideTitle;
+  final VoidCallback? onBackToTopicSlide;
   final VoidCallback onAskAi;
 
   const _WrongAnswerReviewCard({
     required this.record,
     required this.languageCode,
     required this.roadSignRepository,
+    this.matchedSlideIndex,
+    this.matchedSlideTitle,
+    this.onBackToTopicSlide,
     required this.onAskAi,
   });
 
@@ -1432,7 +1513,27 @@ class _WrongAnswerReviewCard extends StatelessWidget {
             repository: roadSignRepository,
           ),
           const SizedBox(height: 10),
-          AskAiInstructorButton.compact(onPressed: onAskAi),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AskAiInstructorButton.compact(onPressed: onAskAi),
+              if (onBackToTopicSlide != null)
+                OutlinedButton.icon(
+                  key: Key(
+                    'checkpoint_back_to_topic_slide_${record.question.id}',
+                  ),
+                  onPressed: onBackToTopicSlide,
+                  icon: const Icon(Icons.slideshow_rounded, size: 18),
+                  label: Text(
+                    matchedSlideIndex != null && matchedSlideTitle != null
+                        ? 'Wróć do konkretnego slajdu z tym tematem (${matchedSlideIndex! + 1})'
+                        : 'Wróć do konkretnego slajdu z tym tematem',
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

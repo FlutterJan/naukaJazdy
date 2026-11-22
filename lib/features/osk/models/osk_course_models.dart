@@ -304,6 +304,7 @@ class OskModule {
   final String subtitlePl;
   final int legalHoursCount;
   final List<int> relatedThematicCategoryIndices;
+  final List<String> topicKeywordsPl;
   final List<OskLessonSlide> slides;
   final int passingQuizScorePercent;
   final OskModuleBlock block;
@@ -315,11 +316,27 @@ class OskModule {
     required this.subtitlePl,
     required this.legalHoursCount,
     this.relatedThematicCategoryIndices = const <int>[],
+    this.topicKeywordsPl = const <String>[],
     this.slides = const <OskLessonSlide>[],
     this.passingQuizScorePercent =
         OskCourseCurriculumModel.defaultPassingQuizPercent,
     this.block = OskModuleBlock.rulesAndSigns,
   });
+
+  /// Unikalne, znormalizowane kody znaków drogowych zebrane ze wszystkich slajdów modułu.
+  List<String> get relatedSignCodes {
+    final Set<String> seen = <String>{};
+    final List<String> result = <String>[];
+    for (final OskLessonSlide slide in slides) {
+      for (final String rawCode in slide.relatedSignCodes) {
+        final String normalized = rawCode.trim().toUpperCase();
+        if (normalized.isNotEmpty && seen.add(normalized)) {
+          result.add(normalized);
+        }
+      }
+    }
+    return List<String>.unmodifiable(result);
+  }
 
   /// Wymiar czasu w minutach zegarowych (1 godzina lekcyjna = 45 minut).
   int get legalMinutesCount =>
@@ -338,6 +355,7 @@ class OskModule {
     String? subtitlePl,
     int? legalHoursCount,
     List<int>? relatedThematicCategoryIndices,
+    List<String>? topicKeywordsPl,
     List<OskLessonSlide>? slides,
     int? passingQuizScorePercent,
     OskModuleBlock? block,
@@ -350,6 +368,7 @@ class OskModule {
       legalHoursCount: legalHoursCount ?? this.legalHoursCount,
       relatedThematicCategoryIndices:
           relatedThematicCategoryIndices ?? this.relatedThematicCategoryIndices,
+      topicKeywordsPl: topicKeywordsPl ?? this.topicKeywordsPl,
       slides: slides ?? this.slides,
       passingQuizScorePercent:
           passingQuizScorePercent ?? this.passingQuizScorePercent,
@@ -364,6 +383,7 @@ class OskModule {
         'subtitlePl': subtitlePl,
         'legalHoursCount': legalHoursCount,
         'relatedThematicCategoryIndices': relatedThematicCategoryIndices,
+        'topicKeywordsPl': topicKeywordsPl,
         'slides': slides.map((OskLessonSlide s) => s.toJson()).toList(),
         'passingQuizScorePercent': passingQuizScorePercent,
         'block': block.name,
@@ -383,6 +403,11 @@ class OskModule {
                   const <dynamic>[])
               .whereType<num>()
               .map((num e) => e.toInt())
+              .toList(growable: false),
+      topicKeywordsPl:
+          ((json['topicKeywordsPl'] as List<dynamic>?) ?? const <dynamic>[])
+              .map((dynamic e) => e.toString())
+              .where((String e) => e.trim().isNotEmpty)
               .toList(growable: false),
       slides: rawSlides
           .whereType<Map<String, dynamic>>()
@@ -417,6 +442,7 @@ class OskModule {
           other.relatedThematicCategoryIndices,
           relatedThematicCategoryIndices,
         ) &&
+        listEquals(other.topicKeywordsPl, topicKeywordsPl) &&
         listEquals(other.slides, slides) &&
         other.passingQuizScorePercent == passingQuizScorePercent &&
         other.block == block;
@@ -430,6 +456,7 @@ class OskModule {
         subtitlePl,
         legalHoursCount,
         Object.hashAll(relatedThematicCategoryIndices),
+        Object.hashAll(topicKeywordsPl),
         Object.hashAll(slides),
         passingQuizScorePercent,
         block,

@@ -14,7 +14,7 @@
 - [x] **PROMPT 01:** Rozbudowa modeli `OskLessonSlide` i `OskModule` (`legalBasisPl`, `mnemonicTipPl`, `practicalExamplePl`, `comparisonRows`, `visualDiagramId`, `inlineCheckQuestion`) z zachowaniem pełnej kompatybilności JSON
 - [x] **PROMPT 02:** Silnik wektorowych diagramów dydaktycznych w wykładach (`OskSlideVisualDiagramPainter`) — 14 schematów sytuacyjnych 1:1 (6 postaw policjanta, suwak, korytarz życia, odwoływanie zakazów, parkowanie `10/15/1,5m`, trójkąt, martwe pole, wyprzedzanie `2 vs 3` pasy)
 - [x] **PROMPT 03:** Przebudowa odtwarzacza `OskLecturePlayerScreen` na interaktywną lekcję 2.0 (Karty Porównawcze „Wolno vs Nie wolno”, Podstawa prawna, Mnemotechnika 5s, Przykład z trasy WORD oraz Mikro-Pytanie Kontrolne na slajdzie)
-- [ ] **PROMPT 04:** Precyzyjny dobór pytań w `OskModuleCheckpointQuizScreen` — filtrowanie pytań z bazy Ministerstwa po słowach kluczowych i kodach znaków danego modułu + raport luk wiedzy modułu
+- [x] **PROMPT 04:** Precyzyjny dobór pytań w `OskModuleCheckpointQuizScreen` — filtrowanie pytań z bazy Ministerstwa po słowach kluczowych i kodach znaków danego modułu + raport luk wiedzy modułu
 - [ ] **PROMPT 05:** Rozszerzenie struktury kursu z 15 do **22 pełnych Modułów Wykładowych (30 godzin lekcyjnych)** z bezpieczną migracją zapisanego postępu kursantów w `OskCourseRepository`
 - [ ] **PROMPT 06:** Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły pogrupowane w 4 bloki tematyczne (*Przepisy i Znaki*, *Manewry i Bezpieczeństwo*, *Pojazd i Technika*, *Ratownictwo i Prawo*)
 
@@ -129,7 +129,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 04: Precyzyjny dobór pytań do testów modułowych w `OskModuleCheckpointQuizScreen`
+### - [x] PROMPT 04: Precyzyjny dobór pytań do testów modułowych w `OskModuleCheckpointQuizScreen`
 
 ```text
 ZADANIE:

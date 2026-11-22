@@ -30,6 +30,16 @@ abstract final class OskCurriculumPart2Data {
         'Kategorie przejazdów, słupki wskaźnikowe G-1a..c, krzyż św. Andrzeja oraz zasady pierwszeństwa tramwajów',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[14],
+    topicKeywordsPl: <String>[
+      'przejazd kolejowy',
+      'rogatki',
+      'zapory',
+      'krzyż św. andrzeja',
+      'słupki wskaźnikowe',
+      'tramwaj',
+      'torowisko',
+      'pojazd szynowy',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m09_s01',
@@ -151,6 +161,16 @@ abstract final class OskCurriculumPart2Data {
         'Zasady wjazdu na D-9 i D-7, korytarz życia, zakaz holowania, trójkąt ostrzegawczy i jazda w tunelu D-37',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[15],
+    topicKeywordsPl: <String>[
+      'autostrada',
+      'droga ekspresowa',
+      'tunel',
+      'korytarz życia',
+      'pas awaryjny',
+      'trójkąt ostrzegawczy',
+      'kamizelka',
+      'awaria',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m10_s01',
@@ -256,6 +276,16 @@ abstract final class OskCurriculumPart2Data {
         'Kiedy używać świateł dziennych, mijania, drogowych i przeciwmgłowych (< 50 m) oraz zasady holowania',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[16],
+    topicKeywordsPl: <String>[
+      'światła mijania',
+      'światła dzienne',
+      'światła drogowe',
+      'przeciwmgłowe',
+      'mgła',
+      'holowanie',
+      'linka holownicza',
+      'zmniejszona przejrzystość',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m11_s01',
@@ -361,6 +391,17 @@ abstract final class OskCurriculumPart2Data {
         'Przebieg 1. zadania na placu manewrowym WORD: płyny pod maską, klakson, 9 rodzajów świateł, opony i wyposażenie',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[17, 18],
+    topicKeywordsPl: <String>[
+      'płyn chłodniczy',
+      'płyn hamulcowy',
+      'olej silnikowy',
+      'spryskiwacze',
+      'światła stop',
+      'kierunkowskazy',
+      'bieżnik',
+      'opony',
+      'sygnał dźwiękowy',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m12_s01',
@@ -466,6 +507,17 @@ abstract final class OskCurriculumPart2Data {
         'Bezpieczeństwo ratownika, 112/999, ocena oddechu 10 s, RKO 30:2 (5–6 cm, 100–120/min), pozycja bezpieczna i krwotoki',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[19],
+    topicKeywordsPl: <String>[
+      'pierwsza pomoc',
+      'rko',
+      'oddech',
+      'uciśnięcia',
+      'pozycja bezpieczna',
+      'krwotok',
+      'opatrunek',
+      '112',
+      'nieprzytomny',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m13_s01',
@@ -571,6 +623,17 @@ abstract final class OskCurriculumPart2Data {
         'Hamowanie z ABS, podsterowność vs nadsterowność, aquaplaning, martwe pole i hamowanie silnikiem (0,0 l/100 km)',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[20],
+    topicKeywordsPl: <String>[
+      'abs',
+      'esp',
+      'podsterowność',
+      'nadsterowność',
+      'aquaplaning',
+      'martwe pole',
+      'hamowanie silnikiem',
+      'eco-driving',
+      'poślizg',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m14_s01',
@@ -676,6 +739,17 @@ abstract final class OskCurriculumPart2Data {
         'Progi 0,2‰ i 0,5‰, okresy badań (3->2->1), OC, młody kierowca (20 pkt vs 24 pkt) i zatrzymanie prawa jazdy',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[21],
+    topicKeywordsPl: <String>[
+      'prawo jazdy',
+      'dowód rejestracyjny',
+      'badanie techniczne',
+      'polisa oc',
+      'alkohol',
+      'promil',
+      'punkty karne',
+      'zatrzymanie prawa jazdy',
+      'cepik',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m15_s01',

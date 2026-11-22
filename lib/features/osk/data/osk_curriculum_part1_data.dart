@@ -29,6 +29,17 @@ abstract final class OskCurriculumPart1Data {
         'Uczestnicy ruchu, rodzaje dróg i obszarów, zasada ograniczonego zaufania oraz 4-stopniowa hierarchia norm',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[0, 1],
+    topicKeywordsPl: <String>[
+      'obszar zabudowany',
+      'strefa zamieszkania',
+      'strefa ruchu',
+      'droga wewnętrzna',
+      'droga gruntowa',
+      'ograniczonego zaufania',
+      'hierarchia',
+      'uczestnik ruchu',
+      'włączanie się do ruchu',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m01_s01',
@@ -134,6 +145,17 @@ abstract final class OskCurriculumPart1Data {
         'Odległości ustawiania znaków A, odwoływanie zakazów przez skrzyżowanie oraz kluczowe różnice B-35/B-36, B-21/B-23 i B-25',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[2, 3],
+    topicKeywordsPl: <String>[
+      'ostrzegawczy',
+      'zakazu',
+      'odległość',
+      'odwołuje',
+      'skrzyżowanie',
+      'zatrzymywania',
+      'postoju',
+      'wyprzedzania',
+      'prędkości',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m02_s01',
@@ -239,6 +261,17 @@ abstract final class OskCurriculumPart1Data {
         'Obowiązki przy znakach C-1..C-16, linie na jezdni P-1..P-21, tabliczki T-6a/c i T-25a/b/c oraz znaki D i E',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[4, 5],
+    topicKeywordsPl: <String>[
+      'nakazu',
+      'informacyjny',
+      'poziome',
+      'linia ciągła',
+      'linia przerywana',
+      'strzałka',
+      'kierunku',
+      'tabliczka',
+      'jednokierunkowa',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m03_s01',
@@ -343,6 +376,17 @@ abstract final class OskCurriculumPart1Data {
         'Reguła prawej ręki, pierwszeństwo tramwaju, łamane pierwszeństwo D-1 + T-6a oraz ruch okrężny C-12',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[6, 7],
+    topicKeywordsPl: <String>[
+      'równorzędne',
+      'prawa strona',
+      'prawej strony',
+      'pierwszeństwo',
+      'łamane pierwszeństwo',
+      'rondo',
+      'ruch okrężny',
+      'skręt w lewo',
+      'tramwaj',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m04_s01',
@@ -448,6 +492,17 @@ abstract final class OskCurriculumPart1Data {
         'Sygnalizator ogólny S-1 vs kierunkowy S-3, warunkowy skręt S-2 oraz postawa i gesty osoby kierującej ruchem',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[8],
+    topicKeywordsPl: <String>[
+      'sygnalizator',
+      'sygnalizacja',
+      'światło zielone',
+      'światło żółte',
+      'światło czerwone',
+      'strzałka warunkowa',
+      'kierujący ruchem',
+      'policjant',
+      'postawa',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m05_s01',
@@ -552,6 +607,16 @@ abstract final class OskCurriculumPart1Data {
         'Wszystkie limity prędkości w Polsce (Kat. B, przyczepy, ciężarowe), odstęp 1/2 prędkości oraz droga reakcji i hamowania',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[9],
+    topicKeywordsPl: <String>[
+      'prędkość',
+      'km/h',
+      'odstęp',
+      'hamowanie',
+      'droga zatrzymania',
+      'droga reakcji',
+      'przyczepa',
+      'ograniczenie prędkości',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m06_s01',
@@ -657,6 +722,16 @@ abstract final class OskCurriculumPart1Data {
         'Wyprzedzanie (w tym z prawej strony), omijanie, wymijanie, zakazy cofania oraz zawracania',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[10, 11],
+    topicKeywordsPl: <String>[
+      'wyprzedzanie',
+      'omijanie',
+      'wymijanie',
+      'cofanie',
+      'zawracanie',
+      'zmiana pasa',
+      'z prawej strony',
+      'suwak',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m07_s01',
@@ -762,6 +837,17 @@ abstract final class OskCurriculumPart1Data {
         'Obowiązki przed przejściem D-6, pieszy wchodzący, wyprzedzanie roweru z odstępem 1 m, przejazd D-6a i przepisy dla hulajnóg',
     legalHoursCount: 2,
     relatedThematicCategoryIndices: <int>[12, 13],
+    topicKeywordsPl: <String>[
+      'pieszy',
+      'przejście dla pieszych',
+      'rower',
+      'rowerzysta',
+      'hulajnoga',
+      'uto',
+      'chodnik',
+      'odstęp 1 m',
+      'śluza rowerowa',
+    ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m08_s01',
