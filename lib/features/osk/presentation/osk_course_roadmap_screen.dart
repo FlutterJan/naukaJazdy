@@ -716,6 +716,12 @@ class _RoadmapHeaderCard extends StatelessWidget {
                 icon: const Icon(Icons.qr_code_2_rounded, size: 18),
                 label: const Text('Cyfrowa Przepustka QR'),
               ),
+              OutlinedButton.icon(
+                key: const Key('osk_open_yard_simulator_button'),
+                onPressed: () => context.push('/osk/yard-simulator'),
+                icon: const Icon(Icons.turn_right_rounded, size: 18),
+                label: const Text('Symulator Placu WORD'),
+              ),
               if (isReadyForCar)
                 FilledButton.icon(
                   key: const Key('osk_download_protocol_button'),

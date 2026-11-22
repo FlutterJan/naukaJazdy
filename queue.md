@@ -638,7 +638,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 42:** Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`) — zbiorczy eksport protokołów egzaminów wewnętrznych, rejestru godzin e-learningu i kart zajęć za wybrany okres
 
 ### BLOK F: Moduły Praktyczne B2B (Plac WORD, Pierwsza Pomoc, Sprzedaż Samoobsługowa B2B dla Szkół i Testy E2E)
-- [ ] **PROMPT 43:** Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`) — wizualny trening „Rękawa” (łuku), wzniesienia („górki”), punktów odniesienia w lusterkach oraz Tabeli 12 błędów przerywających egzamin
+- [x] **PROMPT 43:** Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`) — wizualny trening „Rękawa” (łuku), wzniesienia („górki”), punktów odniesienia w lusterkach oraz Tabeli 12 błędów przerywających egzamin
 - [ ] **PROMPT 44:** Interaktywny Trener Pierwszej Pomocy Przedmedycznej i Metronom RKO 30:2 (`OskFirstAidInteractiveTrainerScreen`) — symulator wypadku drogowego i metronom 110 BPM do ćwiczeń na fantomie w sali OSK
 - [ ] **PROMPT 45:** Integracja Dziennika 30 Godzin Jazd Praktycznych z Panelem Instruktora (`OskPracticalLessonsChecklistService`) — ocena opanowania 20 obowiązkowych zadań egzaminacyjnych w ruchu miejskim i egzamin wewnętrzny praktyczny
 - [ ] **PROMPT 46:** Ekran Prezentacji B2B dla Właścicieli Szkół Jazdy + Kalkulator Oszczędności OSK (`OskB2bSalesPitchDemoScreen`) — porównanie kosztów z konkurencją i odbiór 10 darmowych kodów testowych przez szkołę
@@ -1070,7 +1070,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 43: Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`)
+### - [x] PROMPT 43: Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`)
 
 ```text
 ZADANIE:

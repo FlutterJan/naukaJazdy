@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/models/practical_exam_model.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_maneuvering_yard_simulator_screen.dart';
 import 'package:nauka_jazdy/features/practical/widgets/engine_bay_interactive_diagram.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
@@ -281,6 +282,58 @@ class _PracticalExamScreenState extends State<PracticalExamScreen> {
             selectedCar: _selectedCar,
             currentDraw: _currentDraw,
             onDrawPressed: _runWordYardDraw,
+          ),
+          const SizedBox(height: 12),
+
+          // Baner otwierający pełny Interaktywny Symulator Placu Manewrowego WORD (Łuk 2D, Górka, 12 Błędów)
+          AppCard(
+            key: const Key('practical_open_yard_simulator_card'),
+            onTap: () {
+              HapticService.lightImpact();
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.push('/osk/yard-simulator');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OskManeuveringYardSimulatorScreen(
+                      initialCar: _selectedCar,
+                    ),
+                  ),
+                );
+              }
+            },
+            padding: const EdgeInsets.all(14),
+            borderColor: colors.primary.withValues(alpha: 0.4),
+            backgroundColor: colors.primary.withValues(alpha: 0.06),
+            child: Row(
+              children: [
+                Icon(Icons.turn_right_rounded, color: colors.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Interaktywny Symulator Placu WORD 2D',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Zegar 5 min • 5 kroków przygotowania • Łuk 2D z suwakiem • Górka i 12 błędów',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.arrow_forward_ios_rounded,
+                    size: 16, color: colors.primary),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 
