@@ -90,7 +90,7 @@
   * `session_summary_screen.dart` — podsumowanie sesji nauki działu.
 * **Znaki Drogowe (`lib/features/signs/`):**
   * `road_signs_home_screen.dart`, `road_signs_list_screen.dart`, `road_sign_detail_screen.dart`, `road_sign_quiz_screen.dart`.
-  * `widgets/road_sign_badge.dart` — widżet renderujący tarcze znaków drogowych.
+  * `widgets/road_sign_badge.dart` — widżet `RoadSignBadge` w architekturze 1:1 (`assets/signs_svg/` + `PolishOfficialSignCanvas`, opcjonalny `CachedNetworkImage`, modal powiększenia i wysokiego kontrastu `interactiveZoomOnTap`).
   * `widgets/polish_official_sign_canvas.dart` & `test/features/signs/polish_official_sign_canvas_test.dart` — precyzyjny silnik geometryczny `PolishOfficialSignCanvas` / `PolishOfficialSignPainter` (CustomPainter 1:1 wg Czerwonej Księgi dla 359 znaków `A..G`, `T-*`, `P-*`, `S-*`, `AT/BT`).
   * `services/road_sign_insights_service.dart` — wskazówki prawne i egzaminacyjne dla znaków.
 * **Kompendium Wiedzy (`lib/features/knowledge/`):**

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
@@ -214,11 +215,54 @@ void main() {
         ),
       );
 
+      await tester.pump();
+      expect(find.byType(Icon), findsNothing);
+      expect(find.byType(SvgPicture), findsNWidgets(12));
       expect(find.text('A-1'), findsOneWidget);
       expect(find.text('B-20'), findsOneWidget);
-      expect(find.text('STOP'), findsOneWidget);
       expect(find.text('T-6a'), findsOneWidget);
       expect(find.text('G-3'), findsOneWidget);
+    });
+
+    testWidgets(
+        'RoadSignBadge interactiveZoomOnTap opens 1:1 modal with high-contrast toggle',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: RoadSignBadge(
+                code: 'B-20',
+                category: 'prohibition',
+                size: 120,
+                showCodeLabel: false,
+                interactiveZoomOnTap: true,
+                signName: 'STOP',
+                legalRule: 'Zatrzymaj pojazd przed linią zatrzymania lub skrzyżowaniem.',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('road_sign_zoom_trigger_B-20')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('road_sign_zoom_modal')), findsOneWidget);
+      expect(find.text('B-20'), findsOneWidget);
+      expect(find.text('STOP'), findsOneWidget);
+      expect(
+        find.text('Zatrzymaj pojazd przed linią zatrzymania lub skrzyżowaniem.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('road_sign_zoom_contrast_toggle')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('road_sign_zoom_close_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('road_sign_zoom_modal')), findsNothing);
     });
 
     testWidgets(

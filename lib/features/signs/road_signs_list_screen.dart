@@ -382,6 +382,8 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                                               category: sign.category,
                                               svgOrIconType: sign.svgOrIconType,
                                               imageUrl: sign.imageUrl,
+                                              officialAssetPath:
+                                                  sign.officialAssetPath,
                                               size: uiWidth * 0.17,
                                               showCodeLabel: true,
                                             ),

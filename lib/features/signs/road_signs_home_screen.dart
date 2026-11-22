@@ -583,6 +583,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                                 category: sign.category,
                                 svgOrIconType: sign.svgOrIconType,
                                 imageUrl: sign.imageUrl,
+                                officialAssetPath: sign.officialAssetPath,
                                 size: 56,
                                 showCodeLabel: true,
                               ),

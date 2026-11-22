@@ -537,8 +537,14 @@ class _SignHeroCard extends StatelessWidget {
               category: sign.category,
               svgOrIconType: sign.svgOrIconType,
               imageUrl: sign.imageUrl,
+              officialAssetPath: sign.officialAssetPath,
               size: 152,
               showCodeLabel: false,
+              interactiveZoomOnTap: true,
+              signName: sign.getLocalizedName(languageIndex),
+              legalRule: sign.legalRule.isNotEmpty
+                  ? sign.legalRule
+                  : sign.descriptionPl,
             ),
           ),
           const SizedBox(height: 16),
@@ -788,6 +794,7 @@ class _WordInsightCard extends StatelessWidget {
                                 category: other.category,
                                 svgOrIconType: other.svgOrIconType,
                                 imageUrl: other.imageUrl,
+                                officialAssetPath: other.officialAssetPath,
                                 size: 28,
                                 showCodeLabel: false,
                               ),
