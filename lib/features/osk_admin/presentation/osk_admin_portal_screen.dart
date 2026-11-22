@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
@@ -651,10 +652,28 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           },
         );
       case OskAdminTab.groups:
-        return _GroupsTabView(
+        return OskAdminCourseGroupsView(
           key: const ValueKey<String>('tab_groups'),
           students: adminState.students,
+          school: adminState.school,
           onStudentTap: _showStudentDetailsDialog,
+          onGenerateGroupVouchers: (OskCourseGroupModel group) {
+            final int count =
+                group.studentIds.isEmpty ? 1 : group.studentIds.length;
+            final OskInstructorAuthController notifier =
+                ref.read(oskAdminStateProvider.notifier);
+            final List<OskAdminVoucherRecord> created =
+                notifier.generateStudentVouchers(
+              count: count,
+              category: group.licenseCategory,
+              durationDays: 90,
+              groupName: group.groupName,
+            );
+            notifier.selectTab(OskAdminTab.groups);
+            return created
+                .map((OskAdminVoucherRecord v) => v.code)
+                .toList(growable: false);
+          },
         );
       case OskAdminTab.analytics:
         return OskAdminPassRateAnalyticsView(
@@ -1196,133 +1215,6 @@ class _OskAdminTabBar extends StatelessWidget {
           );
         }).toList(),
       ),
-    );
-  }
-}
-
-class _GroupsTabView extends StatelessWidget {
-  final List<OskAdminStudentRecord> students;
-  final ValueChanged<OskAdminStudentRecord> onStudentTap;
-
-  const _GroupsTabView({
-    super.key,
-    required this.students,
-    required this.onStudentTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final Map<String, List<OskAdminStudentRecord>> grouped =
-        <String, List<OskAdminStudentRecord>>{};
-    for (final OskAdminStudentRecord student in students) {
-      grouped.putIfAbsent(student.groupName, () => <OskAdminStudentRecord>[]).add(student);
-    }
-    final List<OskAdminStudentRecord> tomorrowDrives = students
-        .where((OskAdminStudentRecord s) => s.firstDriveTomorrow)
-        .toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: grouped.entries.map((
-            MapEntry<String, List<OskAdminStudentRecord>> entry,
-          ) {
-            final int readyCount = entry.value
-                .where((OskAdminStudentRecord s) => s.isTheoryPassed)
-                .length;
-            final double avgProgress = entry.value.isEmpty
-                ? 0
-                : entry.value
-                        .map((OskAdminStudentRecord s) => s.progressRatio)
-                        .reduce((double a, double b) => a + b) /
-                    entry.value.length;
-
-            return Container(
-              width: 340,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: colors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    entry.key,
-                    style: AppTypography.titleMedium.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Kursanci: ${entry.value.length} • Gotowi do auta: $readyCount',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: avgProgress,
-                      minHeight: 8,
-                      backgroundColor: colors.surfaceElevated,
-                      valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Jutrzejsze pierwsze jazdy praktyczne (${tomorrowDrives.length})',
-                style: AppTypography.titleMedium.copyWith(
-                  color: colors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (tomorrowDrives.isEmpty)
-                Text(
-                  'Brak zaplanowanych pierwszych jazd na jutro.',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                )
-              else
-                ...tomorrowDrives.map(
-                  (OskAdminStudentRecord s) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.directions_car_rounded, color: colors.success),
-                    title: Text('${s.fullName} (Kat. ${s.category})'),
-                    subtitle: Text(
-                      'Instruktor: ${s.assignedInstructor} • Egzamin wewn.: ${s.internalExamScore}/74 pkt',
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => onStudentTap(s),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

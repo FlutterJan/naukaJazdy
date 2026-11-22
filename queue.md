@@ -633,7 +633,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 37:** Generator i Menedżer Pakietów Kodów dla Kursantów (`OskAdminVoucherGeneratorView`) — hurtowe generowanie paczek kodów (10/30/50/100 szt.), przypisywanie kategorii `A/B/C/D/T` i śledzenie aktywacji
 - [x] **PROMPT 38:** Generator Wizytówek / Kart Startowych z Kodem QR do Druku A4 w Biurze OSK (`OskVoucherPrintSheetGenerator`) — gotowy arkusz A4 (8 kart na stronę) do wręczenia kursantom przy zapisie na kurs
 - [x] **PROMPT 39:** Analityka Zdawalności Szkoły Jazdy i Symulator Rankingu Starostwa (`OskAdminPassRateAnalyticsView`) — mapa cieplna najtrudniejszych działów w szkole i prognoza oficjalnej zdawalności WORD
-- [ ] **PROMPT 40:** Zarządzanie Grupami Kursowymi i Harmonogramem Wykładów (`OskAdminCourseGroupsView`) — ewidencja grup szkoleniowych i harmonogramu zajęć wymagana przez przepisy o nadzorze nad OSK
+- [x] **PROMPT 40:** Zarządzanie Grupami Kursowymi i Harmonogramem Wykładów (`OskAdminCourseGroupsView`) — ewidencja grup szkoleniowych i harmonogramu zajęć wymagana przez przepisy o nadzorze nad OSK
 - [ ] **PROMPT 41:** System Zdalnych Zadań Domowych od Instruktora (`OskInstructorAssignmentsService`) — zlecanie kursantowi celowanych pakietów pytań (np. „25 pytań z rond i łamanego pierwszeństwa przed jutrzejszą jazdą”)
 - [ ] **PROMPT 42:** Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`) — zbiorczy eksport protokołów egzaminów wewnętrznych, rejestru godzin e-learningu i kart zajęć za wybrany okres
 
@@ -1002,7 +1002,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 40: Zarządzanie Grupami Kursowymi i Harmonogramem Wykładów (`OskAdminCourseGroupsView`)
+### - [x] PROMPT 40: Zarządzanie Grupami Kursowymi i Harmonogramem Wykładów (`OskAdminCourseGroupsView`)
 
 ```text
 ZADANIE:
