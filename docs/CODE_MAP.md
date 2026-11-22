@@ -48,6 +48,7 @@
 * `lib/core/services/backup_service.dart` — eksport/import postępów użytkownika do JSON z sumą kontrolną SHA-256.
 * `lib/core/services/connectivity_service.dart` — monitor stanu połączenia sieciowego (`connectivity_plus`).
 * `lib/core/services/data_migration_service.dart` — migracje schematu `SharedPreferences`.
+* `lib/core/services/database_startup_self_check_service.dart` & `test/core/database_startup_self_check_test.dart` — autodiagnostyka i samonaprawa `SharedPreferences` przy starcie (`DatabaseStartupSelfCheckService`, `StartupSelfCheckReport`).
 * `lib/core/services/explanation_translator_service.dart` — pomocnik tłumaczenia wyjaśnień pytań.
 * `lib/core/services/haptic_service.dart` — wibracje haptyczne respektujące ustawienia użytkownika.
 * `lib/core/services/media_preloader_service.dart` — buforowanie zdjęć i wideo pytań z CDN (`https://srv75229.seohost.com.pl/`).

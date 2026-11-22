@@ -1865,7 +1865,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 92:** Tryb „Egzamin Celowany z Wybranych Działów / Tylko Pytania za 3 Punkty” (`CustomExamBuilderScreen` w `lib/features/exam/`) — możliwość ułożenia własnego egzaminu (np. *„Tylko pytania za 3 punkty – o najwyższym ryzyku oblania w WORD”* albo *„Egzamin tylko ze Skrzyżowań i Znaków”*)
 - [x] **PROMPT 93:** Statystyki Predykcyjne Zdania Egzaminu Państwowego w WORD (`WordPassProbabilityCalculator` w `lib/features/profile/`) — matematyczny wskaźnik gotowości (`0..100% Szans na Zdanie za 1. Razem`) oparty na wynikach z 22 działów, wadze pytań 3-punktowych i stabilności ostatnich 5 symulacji WORD
 - [x] **PROMPT 94:** Tryb „Symulacja Stresu Egzaminacyjnego WORD (Hardcore Exam Mode)” — realistyczne odgłosy sali egzaminacyjnej WORD, brak możliwości wcześniejszego zakończenia przed 32. pytaniem, losowanie najtrudniejszych wariantów pytań 3-punktowych z *Top 100 Pułapek*
-- [ ] **PROMPT 95:** Automatyczny Strażnik Spójności Danych przy Starcie (`DatabaseStartupSelfCheckService`) — mikro-walidacja spójności `QuestionRepository`, `ProgressRepository`, `OskCourseRepository` i `SubscriptionService` chroniąca przed uszkodzeniem pamięci `SharedPreferences` / `IndexedDB`
+- [x] **PROMPT 95:** Automatyczny Strażnik Spójności Danych przy Starcie (`DatabaseStartupSelfCheckService`) — mikro-walidacja spójności `QuestionRepository`, `ProgressRepository`, `OskCourseRepository` i `SubscriptionService` chroniąca przed uszkodzeniem pamięci `SharedPreferences` / `IndexedDB`
 - [ ] **PROMPT 96:** Odchudzenie Paczki Produkcyjnej i Czyszczenie Niepotrzebnych Zasobów (`AssetBundleSizeOptimizer`) — wykluczenie surowych plików roboczych `.xlsx` z bundla produkcyjnego aplikacji (oszczędność ~4 MB w APK/IPA/Web) przy zachowaniu ich w katalogu `tool/reference_data/`
 - [ ] **PROMPT 97:** Kompleksowy Test Automatyczny Poprawności Merytorycznej Wszystkich 3549 Pytań (`test/data/questions_legal_and_linguistic_audit_test.dart`) — strażnik CI/CD blokujący jakąkolwiek sprzeczność `Tak/Nie`, puste tłumaczenie `PL/EN/DE/UA`, brakujący plik znaku SVG lub niezgodność z tablicą prędkości PoRD 2026
 - [ ] **PROMPT 98:** Pełny Audyt UX/UI na 5 Rozdzielczościach (`iPhone SE`, `iPhone 16 Pro Max`, `Android 1080x1920`, `iPad Pro 13"`, `Laptop 1440x900 16:9`) — automatyczny test wykrywający jakiekolwiek błędy `RenderFlex overflowed` na wszystkich ekranach aplikacji
@@ -2282,7 +2282,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 95: Automatyczny Strażnik Spójności Danych przy Starcie (`DatabaseStartupSelfCheckService`)
+### - [x] PROMPT 95: Automatyczny Strażnik Spójności Danych przy Starcie (`DatabaseStartupSelfCheckService`)
 
 ```text
 ZADANIE:

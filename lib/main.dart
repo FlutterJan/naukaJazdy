@@ -11,6 +11,7 @@ import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/connectivity_service.dart';
 import 'package:nauka_jazdy/core/services/data_migration_service.dart';
+import 'package:nauka_jazdy/core/services/database_startup_self_check_service.dart';
 import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
 import 'package:nauka_jazdy/core/services/quick_actions_service.dart';
@@ -99,6 +100,7 @@ Future<void> main() async {
   AppLogger.instance.info('AppBoot', 'App initialized');
 
   final prefs = await SharedPreferences.getInstance();
+  await DatabaseStartupSelfCheckService.verifyAndHeal(prefs);
   await DataMigrationService.instance.migrateIfNeeded(prefs: prefs);
   await ReviewPromptService.instance.recordAppSession(prefs: prefs);
   SubscriptionService.instance.configure(
