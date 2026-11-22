@@ -270,12 +270,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ProfileScreen), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('profile_streak_card')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('profile_streak_card')),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('profile_streak_card')), findsOneWidget);
 
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byKey(const Key('profile_achievements_card')),
+        300,
+        scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
       expect(

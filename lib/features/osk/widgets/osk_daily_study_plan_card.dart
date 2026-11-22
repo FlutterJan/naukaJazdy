@@ -291,49 +291,13 @@ class OskDailyStudyPlanCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  isEmergency
-                      ? CupertinoIcons.exclamationmark_triangle_fill
-                      : CupertinoIcons.sparkles,
-                  color: accentColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      plan.headlinePl,
-                      key: const Key('osk_daily_plan_headline'),
-                      style: AppTypography.titleMedium.copyWith(
-                        color: isEmergency ? colors.error : colors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      plan.summaryPl,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double textScale =
+                  MediaQuery.textScalerOf(context).scale(1.0);
+              final bool stackHeaderButton =
+                  constraints.maxWidth < 340 || textScale >= 1.4;
+              final Widget examDateButton = Semantics(
                 button: true,
                 label: hasExamDate
                     ? 'Zmień datę egzaminu'
@@ -369,8 +333,74 @@ class OskDailyStudyPlanCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ),
-            ],
+              );
+
+              final Widget titleBlock = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    plan.headlinePl,
+                    key: const Key('osk_daily_plan_headline'),
+                    style: AppTypography.titleMedium.copyWith(
+                      color: isEmergency ? colors.error : colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    plan.summaryPl,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              );
+
+              final Widget badgeIcon = Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  isEmergency
+                      ? CupertinoIcons.exclamationmark_triangle_fill
+                      : CupertinoIcons.sparkles,
+                  color: accentColor,
+                  size: 22,
+                ),
+              );
+
+              if (stackHeaderButton) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        badgeIcon,
+                        const SizedBox(width: 12),
+                        Expanded(child: titleBlock),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    examDateButton,
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  badgeIcon,
+                  const SizedBox(width: 12),
+                  Expanded(child: titleBlock),
+                  const SizedBox(width: 8),
+                  examDateButton,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -446,11 +476,13 @@ class _MetricChip extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTypography.labelSmall.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

@@ -72,11 +72,14 @@ void main() {
         // Wyłączenie bramki obniża przewidywaną zdawalność do poziomu bazowego (~54%)
         final Finder gateSwitch = find.byKey(const Key('osk_analytics_gate_switch'));
         await tester.ensureVisible(gateSwitch);
+        await tester.pumpAndSettle();
         await tester.tap(gateSwitch);
         await tester.pumpAndSettle();
         expect(find.textContaining('Włącz bramkę, aby podnieść wynik >86%'), findsOneWidget);
 
         // Ponowne włączenie i podniesienie progu na 70/74 pkt
+        await tester.ensureVisible(gateSwitch);
+        await tester.pumpAndSettle();
         await tester.tap(gateSwitch);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('osk_analytics_threshold_70')));

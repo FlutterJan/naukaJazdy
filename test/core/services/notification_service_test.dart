@@ -490,7 +490,11 @@ void main() {
         const Key('profile_enable_notifications_button'),
       );
       await tester.scrollUntilVisible(enableBtn, 300);
-      await tester.ensureVisible(enableBtn);
+      await Scrollable.ensureVisible(
+        tester.element(enableBtn),
+        alignment: 0.4,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(enableBtn);
       await tester.pumpAndSettle();
 

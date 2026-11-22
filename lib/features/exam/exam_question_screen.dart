@@ -1550,11 +1550,14 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      T.t('Następne pytanie'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                    Flexible(
+                      child: Text(
+                        T.t('Następne pytanie'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                     if (isWideDesktop) ...[

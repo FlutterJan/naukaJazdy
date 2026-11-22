@@ -291,7 +291,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. Otwarcie przez Dashboard gauge -> /profile/statistics
-      await tester.tap(find.byKey(const Key('dashboard_open_statistics_gauge')));
+      final Finder gaugeFinder = find.byKey(
+        const Key('dashboard_open_statistics_gauge'),
+      );
+      await tester.ensureVisible(gaugeFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(gaugeFinder);
       await tester.pumpAndSettle();
 
       expect(find.byType(StatisticsScreen), findsOneWidget);

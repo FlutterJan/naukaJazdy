@@ -1283,7 +1283,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 72:** Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`) + optymalizacja assetów i pamięci podręcznej przeglądarki
 - [x] **PROMPT 73:** Testy Obciążeniowe Dużego Ośrodka Szkolenia (`test/features/osk_admin/osk_large_school_stress_test.dart`) — symulacja 500 kursantów, 500 kodów i 15 000 odpowiedzi w Panelu OSK
 - [x] **PROMPT 74:** Test Integracyjny E2E Modułów Specjalistycznych, Symulatora Skrzyżowań 2D i Rezerwacji Jazd (`test/e2e/osk_practical_and_booking_e2e_test.dart`)
-- [ ] **PROMPT 75:** Master Release Certification (Prompty 01–75 Complete Audit) — pełna weryfikacja `flutter analyze`, 100% testów oraz gotowości paczek Web, Android `.aab` i iOS
+- [x] **PROMPT 75:** Master Release Certification (Prompty 01–75 Complete Audit) — pełna weryfikacja `flutter analyze`, 100% testów oraz gotowości paczek Web, Android `.aab` i iOS
 
 ---
 
@@ -1818,7 +1818,7 @@ Test E2E musi zweryfikować:
 
 ---
 
-### - [ ] PROMPT 75: Master Release Certification (Prompty 01–75 Complete Audit)
+### - [x] PROMPT 75: Master Release Certification (Prompty 01–75 Complete Audit)
 
 ```text
 ZADANIE:

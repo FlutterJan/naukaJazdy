@@ -102,7 +102,7 @@ void main() {
         await RoadSignRepository.instance.ensureInitialized();
       });
 
-      await tester.binding.setSurfaceSize(const Size(1180, 820));
+      await tester.binding.setSurfaceSize(const Size(960, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
@@ -253,7 +253,7 @@ void main() {
       expect(yesNoRowIndex, greaterThan(0));
       expect(abcRowIndex, greaterThan(0));
 
-      await tester.binding.setSurfaceSize(const Size(1180, 820));
+      await tester.binding.setSurfaceSize(const Size(960, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       Future<void> pumpExamLoaded() async {

@@ -310,7 +310,10 @@ void main() {
       final Finder cityField = find.widgetWithText(TextField, 'Miasto');
       await tester.enterText(nameField, 'OSK Auto-Start Wrocław');
       await tester.enterText(cityField, 'Wrocław');
-      await tester.tap(find.text('Zapisz branding White-Label'));
+      final Finder saveBrandingBtn = find.text('Zapisz branding White-Label');
+      await tester.ensureVisible(saveBrandingBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(saveBrandingBtn);
       await tester.pumpAndSettle();
 
       expect(
@@ -330,25 +333,26 @@ void main() {
       );
 
       // Zakładka 2: Wygenerowanie kodu OSK-AUTO... na Kat. B (90 dni)
-      await tester.tap(find.byKey(const Key('osk_admin_tab_vouchers')));
+      final Finder vouchersTab = find.byKey(const Key('osk_admin_tab_vouchers'));
+      await Scrollable.ensureVisible(tester.element(vouchersTab), alignment: 0.4);
+      await tester.pumpAndSettle();
+      await tester.tap(vouchersTab);
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('voucher_category_chip_B')),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byKey(const Key('voucher_category_chip_B')));
+      final Finder catChipB = find.byKey(const Key('voucher_category_chip_B'));
+      await Scrollable.ensureVisible(tester.element(catChipB), alignment: 0.4);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voucher_duration_chip_90')));
+      await tester.tap(catChipB);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('voucher_generate_batch_button')),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final Finder durChip90 = find.byKey(const Key('voucher_duration_chip_90'));
+      await Scrollable.ensureVisible(tester.element(durChip90), alignment: 0.4);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voucher_generate_batch_button')));
+      await tester.tap(durChip90);
+      await tester.pumpAndSettle();
+      final Finder genBtn = find.byKey(const Key('voucher_generate_batch_button'));
+      await Scrollable.ensureVisible(tester.element(genBtn), alignment: 0.4);
+      await tester.pumpAndSettle();
+      await tester.tap(genBtn);
       await tester.pumpAndSettle();
 
       final List<OskAdminVoucherRecord> vouchers =

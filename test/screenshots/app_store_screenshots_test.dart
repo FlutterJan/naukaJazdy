@@ -3137,10 +3137,17 @@ void main() {
             await tester.tap(find.byKey(ValueKey('yes_no_option_$optionVal')));
             await _pumpFrames(tester, count: 3);
 
-            expect(
-              find.textContaining(' / 32'),
-              findsOneWidget,
-            );
+            if (device.appViewportLogicalSize.width >= 1024) {
+              expect(
+                find.byKey(const Key('desktop_word_exam_station_layout')),
+                findsOneWidget,
+              );
+            } else {
+              expect(
+                find.textContaining(' / 32'),
+                findsOneWidget,
+              );
+            }
 
             await captureBoundaryToFile(
               tester: tester,

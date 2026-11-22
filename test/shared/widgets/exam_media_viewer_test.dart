@@ -313,6 +313,11 @@ void main() {
 
         await tester.tap(speedButton);
         await tester.pump();
+        expect(find.text('0.5x'), findsOneWidget);
+        expect(controller.playbackSpeedCalls.last, 0.5);
+
+        await tester.tap(speedButton);
+        await tester.pump();
         expect(find.text('0.75x'), findsOneWidget);
         expect(controller.playbackSpeedCalls.last, 0.75);
 

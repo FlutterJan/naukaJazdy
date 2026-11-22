@@ -75,7 +75,10 @@ void main() {
         );
 
         // Przełączenie na kalendarz tygodniowy
-        await tester.tap(find.byKey(const Key('osk_schedule_mode_week')));
+        final Finder weekMode = find.byKey(const Key('osk_schedule_mode_week'));
+        await tester.ensureVisible(weekMode);
+        await tester.pumpAndSettle();
+        await tester.tap(weekMode);
         await tester.pumpAndSettle();
 
         expect(find.textContaining('bloków)'), findsWidgets);

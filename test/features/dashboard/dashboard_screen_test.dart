@@ -250,6 +250,8 @@ void main() {
           find.text('Kontynuuj naukę (Dział: Pierwszeństwo przejazdu)');
       expect(ctaFinder, findsOneWidget);
 
+      await tester.ensureVisible(ctaFinder);
+      await tester.pumpAndSettle();
       await tester.tap(ctaFinder);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -263,6 +265,8 @@ void main() {
       expect(find.byType(DashboardScreen), findsOneWidget);
 
       // Przejście do Paywall przez odznakę PRO
+      await tester.ensureVisible(find.text('PRO'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('PRO'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallScreen), findsOneWidget);

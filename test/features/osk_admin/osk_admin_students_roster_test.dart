@@ -48,30 +48,42 @@ void main() {
         );
 
         // 1. Filtr: Kursanci obcojęzyczni (UA/EN/DE)
-        await tester.tap(find.byKey(const Key('osk_roster_chip_foreign')));
+        final Finder foreignChip = find.byKey(const Key('osk_roster_chip_foreign'));
+        await Scrollable.ensureVisible(tester.element(foreignChip), alignment: 0.4);
+        await tester.pumpAndSettle();
+        await tester.tap(foreignChip);
         await tester.pumpAndSettle();
 
         expect(find.text('Dmytro Shevchenko'), findsOneWidget);
         expect(find.text('Zuzanna Kowalczyk'), findsNothing);
 
         // 2. Filtr: Brak aktywności > 7 dni
-        await tester.tap(find.byKey(const Key('osk_roster_chip_inactive')));
+        final Finder inactiveChip = find.byKey(const Key('osk_roster_chip_inactive'));
+        await Scrollable.ensureVisible(tester.element(inactiveChip), alignment: 0.4);
+        await tester.pumpAndSettle();
+        await tester.tap(inactiveChip);
         await tester.pumpAndSettle();
 
         expect(find.text('Mateusz Grabowski'), findsOneWidget);
         expect(find.text('Zuzanna Kowalczyk'), findsNothing);
 
         // 3. Filtr: Dopuszczony do jazd (Teoria zdana)
-        await tester.tap(
-          find.byKey(const Key('osk_roster_chip_theory_passed')),
+        final Finder theoryChip = find.byKey(
+          const Key('osk_roster_chip_theory_passed'),
         );
+        await Scrollable.ensureVisible(tester.element(theoryChip), alignment: 0.4);
+        await tester.pumpAndSettle();
+        await tester.tap(theoryChip);
         await tester.pumpAndSettle();
 
         expect(find.text('Zuzanna Kowalczyk'), findsOneWidget);
         expect(find.textContaining('🟢 MOŻE WSIĄŚĆ DO AUTA'), findsWidgets);
 
         // 4. Powrót do Wszyscy (25)
-        await tester.tap(find.byKey(const Key('osk_roster_chip_all')));
+        final Finder allChip = find.byKey(const Key('osk_roster_chip_all'));
+        await Scrollable.ensureVisible(tester.element(allChip), alignment: 0.4);
+        await tester.pumpAndSettle();
+        await tester.tap(allChip);
         await tester.pumpAndSettle();
 
         // Wyszukiwanie po nazwisku

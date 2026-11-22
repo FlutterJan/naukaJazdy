@@ -415,7 +415,12 @@ void main() {
       expect(find.text('2 s'), findsOneWidget);
 
       // Klikamy poprawną odpowiedź.
-      await tester.tap(find.byKey(Key('sign_quiz_option_${q1.correctIndex}')));
+      final Finder optionFinder = find.byKey(
+        Key('sign_quiz_option_${q1.correctIndex}'),
+      );
+      await tester.ensureVisible(optionFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(optionFinder);
       await tester.pumpAndSettle();
 
       expect(find.text(q1.targetSign.code), findsWidgets);
