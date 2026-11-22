@@ -14,7 +14,7 @@
 ### BLOK A: Oficjalne Polskie Znaki Drogowe 1:1 (Zero Zmyślonych Znaków) & Tablica Wykładowcy OSK
 - [x] **PROMPT 01:** Audyt merytoryczny i rozbudowa `assets/road_signs_pl.json` (359+ znaków) wg Rozporządzenia („Czerwona Księga” Dz.U. 2019 poz. 2310) + powiązania z taryfikatorem i pułapkami WORD
 - [x] **PROMPT 02:** Narzędzie `tool/fetch_official_polish_signs_svg.dart` + lokalna baza oficjalnych wektorów SVG (Public Domain, krój *Drogowskaz*) w `assets/signs_svg/`
-- [ ] **PROMPT 03:** Precyzyjny silnik geometryczny `PolishOfficialSignCanvas` (`CustomPainter` 1:1 wg *Czerwonej Księgi* dla tabliczek `T-*`, znaków z parametrami `B-33/B-18/B-15/B-16`, znaków poziomych `P-*` i sygnalizatorów `S-1..S-7`)
+- [x] **PROMPT 03:** Precyzyjny silnik geometryczny `PolishOfficialSignCanvas` (`CustomPainter` 1:1 wg *Czerwonej Księgi* dla tabliczek `T-*`, znaków z parametrami `B-33/B-18/B-15/B-16`, znaków poziomych `P-*` i sygnalizatorów `S-1..S-7`)
 - [ ] **PROMPT 04:** Przebudowa `RoadSignBadge` (`lib/features/signs/widgets/road_sign_badge.dart`) — architektura Official SVG + Red-Book Canvas 1:1, całkowite usunięcie zmyślonych fallbacków `Icons.*`
 - [ ] **PROMPT 05:** `QuestionSignLinkerService` — automatyczne rozpoznawanie i wyświetlanie klikalnych oficjalnych tarcz znaków pod każdym pytaniem egzaminacyjnym WORD i wyjaśnieniem AI Instruktora
 - [ ] **PROMPT 06:** Interaktywny Symulator Skrzyżowań z Łamanym Pierwszeństwem (`D-1` / `A-7` / `B-20` + tabliczki `T-6a` / `T-6c`) na ekranie szczegółów znaku (`road_sign_detail_screen.dart`)
@@ -96,7 +96,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 03: Precyzyjny silnik geometryczny `PolishOfficialSignCanvas` (`CustomPainter` 1:1 wg *Czerwonej Księgi*)
+### - [x] PROMPT 03: Precyzyjny silnik geometryczny `PolishOfficialSignCanvas` (`CustomPainter` 1:1 wg *Czerwonej Księgi*)
 
 ```text
 ZADANIE:
