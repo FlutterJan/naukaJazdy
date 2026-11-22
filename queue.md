@@ -1261,7 +1261,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 54:** AI Egzaminator Głosowy na Placu Manewrowym (`OskVoiceExaminerSimulatorScreen`) — symulacja losowych poleceń głosowych egzaminatora WORD (TTS) pod maską i w kabinie z limitem czasu
 - [x] **PROMPT 55:** Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`) — automatyczny dzienny rozkład modułów i powtórek dopasowany do daty egzaminu kursanta
 - [x] **PROMPT 56:** „Klinika Błędów AI” (`OskAiMistakeClinicService` & `OskAiMistakeClinicScreen`) — automatyczne wykrywanie 3 głównych luk wiedzy kursanta i generowanie 5-minutowych mikrowykładów naprawczych
-- [ ] **PROMPT 57:** Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek Deski Rozdzielczej (`OskDashboardWarningLightsSimulatorScreen`) z podziałem Czerwone (STOP) / Żółte / Zielone / Niebieskie
+- [x] **PROMPT 57:** Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek Deski Rozdzielczej (`OskDashboardWarningLightsSimulatorScreen`) z podziałem Czerwone (STOP) / Żółte / Zielone / Niebieskie
 - [ ] **PROMPT 58:** Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`) — dokładne schematy pod maską i włączników świateł dla `Toyota Yaris IV`, `Hyundai i20`, `Suzuki Swift`, `Skoda Fabia IV`, `Kia Rio`
 
 ### BLOK H: Specjalistyczne Kategorie Zawodowe (`A / C / D / T`), Kalendarz Rezerwacji Jazd i Narzędzia Retencji OSK
@@ -1427,7 +1427,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 57: Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek (`OskDashboardWarningLightsSimulatorScreen`)
+### - [x] PROMPT 57: Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek (`OskDashboardWarningLightsSimulatorScreen`)
 
 ```text
 ZADANIE:

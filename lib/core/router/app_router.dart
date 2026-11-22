@@ -41,6 +41,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_b2b_order_
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_dashboard_warning_lights_simulator_screen.dart';
 import 'package:nauka_jazdy/features/practical/presentation/osk_maneuvering_yard_simulator_screen.dart';
 import 'package:nauka_jazdy/features/practical/presentation/osk_voice_examiner_simulator_screen.dart';
 import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
@@ -1064,6 +1065,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskVoiceExaminerSimulatorScreen(),
+        ),
+      ),
+
+      // Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek
+      GoRoute(
+        path: '/osk/dashboard-lights',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskDashboardWarningLightsSimulatorScreen(),
         ),
       ),
 
