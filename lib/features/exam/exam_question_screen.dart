@@ -20,6 +20,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
+import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
@@ -571,14 +572,30 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       }
     }
     if (!mounted) return;
-    final QuestionModel? nextQuestion =
-        QuestionRepository.instance.getQuestionByCsvRow(widget.index[nextPos]);
-    if (nextQuestion != null) {
-      await _effectivePreloader.preloadQuestionMedia(
-        context,
-        question: nextQuestion,
-      );
+    if (widget.preloader != null) {
+      for (int offset = 1; offset <= 2; offset++) {
+        final int targetPos = widget.akutlanyIndexPyt + offset;
+        if (targetPos >= widget.index.length || !mounted) break;
+        final QuestionModel? upcoming =
+            QuestionRepository.instance.getQuestionByCsvRow(
+          widget.index[targetPos],
+        );
+        if (upcoming != null) {
+          await _effectivePreloader.preloadQuestionMedia(
+            context,
+            question: upcoming,
+          );
+        }
+      }
+      return;
     }
+
+    await ExamMediaPreloaderService.instance.preloadUpcomingByCsvRows(
+      context,
+      csvRows: widget.index,
+      currentIndex: widget.akutlanyIndexPyt,
+      questionResolver: QuestionRepository.instance.getQuestionByCsvRow,
+    );
   }
 
   void _syncTimerAndPulse() {

@@ -17,6 +17,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
@@ -136,7 +137,15 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (_questions.isEmpty || currentIndex + 1 >= _questions.length) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _effectivePreloader.preloadNextFromList(
+      if (widget.preloader != null) {
+        _effectivePreloader.preloadNextFromList(
+          context,
+          questions: _questions,
+          currentIndex: currentIndex,
+        );
+        return;
+      }
+      ExamMediaPreloaderService.instance.preloadUpcoming(
         context,
         questions: _questions,
         currentIndex: currentIndex,

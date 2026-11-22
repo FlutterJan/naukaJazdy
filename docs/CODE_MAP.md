@@ -82,7 +82,7 @@
   * `exam_hub_screen.dart` — centrum startowe egzaminów (losowy egzamin WORD 32 pytania, zestawy predefiniowane, historia).
   * `exam_question_screen.dart` — symulator egzaminu państwowego 1:1 (20 pytań podstawowych TAK/NIE: 20s na przeczytanie + 15s na odpowiedź; 12 pytań specjalistycznych A/B/C: 50s na odpowiedź; max 74 pkt, próg zdania 68 pkt).
   * `exam_results_screen.dart` — podsumowanie wyniku `XX / 74 pkt`, przegląd wszystkich 32 pytań z wyjaśnieniami i udostępnianiem karty wyniku (`widgets/shareable_result_card.dart`).
-  * `exam_history_screen.dart`, `screens/exam_center_screen.dart`, `services/word_exam_generator.dart`, `widgets/word_exam_offline_guard.dart`.
+  * `exam_history_screen.dart`, `screens/exam_center_screen.dart`, `services/word_exam_generator.dart`, `services/exam_media_preloader_service.dart` (`ExamMediaPreloaderService`, `ExamMediaWebController`, `ExamMediaWebLoadState` + `test/features/exam/exam_media_preloader_test.dart`), `widgets/word_exam_offline_guard.dart`.
 * **Nauka, Pułapki i Fiszki (`lib/features/learning/`):**
   * `question_screen.dart` — główny ekran nauki pytań z natychmiastową weryfikacją odpowiedzi, wyjaśnieniem, przyciskiem AI Instruktora i limitem 5 darmowych pytań w działach PRO `4..22`.
   * `exam_traps_screen.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”*.

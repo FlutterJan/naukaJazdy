@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/platform/platform_io.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -115,14 +116,15 @@ class ExamMediaViewer extends StatefulWidget {
 
 class _ExamMediaViewerState extends State<ExamMediaViewer>
     with WidgetsBindingObserver {
-  static const List<double> _speedOptions = <double>[1.0, 0.75, 1.25];
+  static const List<double> _speedOptions = <double>[1.0, 0.5, 0.75, 1.25];
 
   final TransformationController _zoomController = TransformationController();
 
   VideoPlayerController? _ownedController;
   VideoPlayerController? _listenedController;
 
-  bool _isMuted = false;
+  // W przeglądarkach (Chrome/Safari/Edge) polityka Autoplay wymaga wyciszenia na starcie.
+  bool _isMuted = kIsWeb;
   bool _hasVideoError = false;
   bool _notifiedInitialized = false;
   bool _isFinished = false;
@@ -775,6 +777,22 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     await controller.play();
   }
 
+  /// Odtwarza wideo od początku w zwolnionym tempie `0.5x`, aby kursant lub
+  /// wykładowca OSK mógł przeanalizować skrzyżowanie i zatrzymać klatkę ze znakiem.
+  Future<void> _replayInSlowMotion(VideoPlayerController controller) async {
+    HapticService.lightImpact();
+    try {
+      await controller.setPlaybackSpeed(0.5);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _playbackSpeed = 0.5;
+      _isFinished = false;
+    });
+    await controller.seekTo(Duration.zero);
+    await controller.play();
+  }
+
   Future<void> _toggleMute(VideoPlayerController controller) async {
     HapticService.selectionClick();
     final nextMuted = !_isMuted;
@@ -1151,20 +1169,50 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
                     ),
                   ),
                 if (showReplay && !widget.examMode)
-                  FilledButton.icon(
-                    key: const Key('media_replay_button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.black.withValues(alpha: 0.72),
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 12,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('media_replay_button'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Colors.black.withValues(alpha: 0.72),
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                          ),
+                          onPressed: () => _replayVideo(controller),
+                          icon: const Icon(Icons.replay_rounded, size: 18),
+                          label: Text(T.t('Odtwórz ponownie')),
+                        ),
+                        FilledButton.icon(
+                          key: const Key('media_replay_slow_motion_button'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                context.appColors.primary.withValues(alpha: 0.9),
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                          ),
+                          onPressed: () => _replayInSlowMotion(controller),
+                          icon: const Icon(Icons.slow_motion_video_rounded,
+                              size: 18),
+                          label: Text(
+                            T.t('🔁 Odtwórz ponownie / Zwolnione tempo 0.5x'),
+                          ),
+                        ),
+                      ],
                     ),
-                    onPressed: () => _replayVideo(controller),
-                    icon: const Icon(Icons.replay_rounded, size: 20),
-                    label: Text(T.t('Odtwórz ponownie')),
                   )
                 else if (showReplay && widget.examMode)
                   Container(
@@ -1223,6 +1271,9 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
                         : () => _togglePlayPause(controller),
                     onReplay:
                         widget.examMode ? () {} : () => _replayVideo(controller),
+                    onReplaySlowMotion: widget.examMode
+                        ? null
+                        : () => _replayInSlowMotion(controller),
                     onCycleSpeed: widget.examMode
                         ? null
                         : () => _cyclePlaybackSpeed(controller),
@@ -1253,6 +1304,7 @@ class _VideoControlBar extends StatelessWidget {
   final bool examMode;
   final VoidCallback onTogglePlay;
   final VoidCallback onReplay;
+  final VoidCallback? onReplaySlowMotion;
   final VoidCallback? onCycleSpeed;
   final VoidCallback? onToggleLoop;
   final VoidCallback onToggleMute;
@@ -1267,6 +1319,7 @@ class _VideoControlBar extends StatelessWidget {
     this.examMode = false,
     required this.onTogglePlay,
     required this.onReplay,
+    this.onReplaySlowMotion,
     this.onCycleSpeed,
     this.onToggleLoop,
     required this.onToggleMute,
@@ -1281,6 +1334,7 @@ class _VideoControlBar extends StatelessWidget {
   }
 
   static String _formatSpeed(double speed) {
+    if (speed == 0.5) return '0.5x';
     if (speed == 0.75) return '0.75x';
     if (speed == 1.25) return '1.25x';
     return '1.0x';
@@ -1312,6 +1366,16 @@ class _VideoControlBar extends StatelessWidget {
         );
 
         final List<Widget> trailingControls = <Widget>[
+          if (!examMode && onReplaySlowMotion != null)
+            _BarIconButton(
+              key: const Key('media_slow_motion_replay_bar_button'),
+              compact: isCompact,
+              icon: Icons.slow_motion_video_rounded,
+              iconColor: playbackSpeed == 0.5 ? colors.primary : Colors.white,
+              isSelected: playbackSpeed == 0.5,
+              tooltip: T.t('🔁 Odtwórz ponownie / Zwolnione tempo 0.5x'),
+              onPressed: onReplaySlowMotion!,
+            ),
           if (!examMode && onCycleSpeed != null)
             _SpeedToggleButton(
               speedLabel: _formatSpeed(playbackSpeed),
@@ -1771,7 +1835,7 @@ class _FullscreenMediaDialog extends StatefulWidget {
 }
 
 class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
-  static const List<double> _speedOptions = <double>[1.0, 0.75, 1.25];
+  static const List<double> _speedOptions = <double>[1.0, 0.5, 0.75, 1.25];
 
   late bool _muted = widget.isMuted;
   late double _playbackSpeed = widget.playbackSpeed;
