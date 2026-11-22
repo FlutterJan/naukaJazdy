@@ -192,6 +192,7 @@
   * `test/features/osk_admin/osk_large_school_stress_test.dart` — Testy obciążeniowe i wydajnościowe SuperOSK (500 kursantów w 10 grupach i 4 językach, 500 voucherów w 3 stanach, 500 protokołów / 16 000 odpowiedzi, filtrowanie `< 50 ms`, analityka 22 działów `< 100 ms`, Teczka Starostwa i backup `.oskbackup` SHA-256).
   * `test/e2e/osk_b2b_journey_test.dart` — Kompletny test integracyjny E2E ścieżki B2B OSK na desktopie `1440x900` (Panel OSK, Co-Branding & Voucher, slajdy + quiz + egzamin wewnętrzny z klawiatury, `OskCarPassQrScreen`, `OskExamProtocolScreen` A4 i `OskAdminStudentsRosterView`).
   * `test/e2e/osk_practical_and_booking_e2e_test.dart` — Test E2E Paczki 3 na desktopie `1440x900` (Skrzyżowania 2D `D-1+T-6a`, Wirtualny Kokpit, Moduły `Kat. A/C+D/T`, Atlas Aut WORD, bramka i rezerwacja jazd, zatwierdzenie w `OskInstructorScheduleView`, Karta Zajęć i oferta A4 `OskSalesProposalGeneratorScreen`).
+  * `test/e2e/multi_resolution_zero_overflow_test.dart` — Pełny Audyt UX/UI Zero-Overflow na 5 rozdzielczościach (`375x667`, `393x852`, `820x1180`, `1366x768`, `1920x1080`) dla 9 kluczowych ekranów aplikacji.
   * `test/release_readiness_audit_test.dart` — Finalny audyt gotowości produkcyjnej (kompletność 16 słowników PL/EN/DE/UA w `app_localizations.dart` + `signs_l10n.dart` oraz `FocusTraversalGroup` na desktopowych ekranach `1440x900`).
 
 ### `lib/shared/widgets/` (Współdzielone Komponenty UI)

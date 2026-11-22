@@ -566,19 +566,40 @@ class _ClassroomBoardScreenState extends State<ClassroomBoardScreen> {
         key: const Key('classroom_board_screen'),
         backgroundColor: palette.background,
         body: SafeArea(
-          child: Column(
-            children: [
-              _buildTopControlBar(palette),
-              if (_statusBannerText != null) _buildStatusBanner(palette),
-              Expanded(
-                child: _isLoading
-                    ? Center(
-                        child: CircularProgressIndicator(color: palette.accent),
-                      )
-                    : _buildBoardWithAnnotations(palette),
-              ),
-              _buildBottomToolbar(palette),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final Widget boardContent = _isLoading
+                  ? Center(
+                      child: CircularProgressIndicator(color: palette.accent),
+                    )
+                  : _buildBoardWithAnnotations(palette);
+
+              if (constraints.maxWidth < 600 || constraints.maxHeight < 700) {
+                return SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildTopControlBar(palette),
+                      if (_statusBannerText != null) _buildStatusBanner(palette),
+                      SizedBox(
+                        height: (constraints.maxHeight * 0.55).clamp(280.0, 520.0),
+                        child: boardContent,
+                      ),
+                      _buildBottomToolbar(palette),
+                    ],
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  _buildTopControlBar(palette),
+                  if (_statusBannerText != null) _buildStatusBanner(palette),
+                  Expanded(child: boardContent),
+                  _buildBottomToolbar(palette),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -602,55 +623,62 @@ class _ClassroomBoardScreenState extends State<ClassroomBoardScreen> {
         crossAxisAlignment: WrapCrossAlignment.center,
         alignment: WrapAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                button: true,
-                label: T.t('Wróć'),
-                child: IconButton(
-                  key: const Key('classroom_back_button'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(Icons.arrow_back_rounded, color: palette.textPrimary),
-                  tooltip: T.t('Wróć'),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: palette.accent, width: 1.5),
-                ),
-                child: Icon(
-                  Icons.cast_for_education_rounded,
-                  color: palette.accent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    T.t('Tablica Wykładowcy OSK'),
-                    style: AppTypography.titleMedium.copyWith(
-                      color: palette.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: (MediaQuery.sizeOf(context).width - 32).clamp(200.0, 640.0),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  button: true,
+                  label: T.t('Wróć'),
+                  child: IconButton(
+                    key: const Key('classroom_back_button'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(Icons.arrow_back_rounded, color: palette.textPrimary),
+                    tooltip: T.t('Wróć'),
                   ),
-                  Text(
-                    T.t('Tryb Rzutnika 16:9 • Wpisz kod z klawiatury (np. B20, D40)'),
-                    style: AppTypography.bodySmall.copyWith(
-                      color: palette.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: palette.accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.accent, width: 1.5),
                   ),
-                ],
-              ),
-            ],
+                  child: Icon(
+                    Icons.cast_for_education_rounded,
+                    color: palette.accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        T.t('Tablica Wykładowcy OSK'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: palette.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        T.t('Tryb Rzutnika 16:9 • Wpisz kod z klawiatury (np. B20, D40)'),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: palette.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           // Liczba znaków Split-Screen (1–4)
           Container(

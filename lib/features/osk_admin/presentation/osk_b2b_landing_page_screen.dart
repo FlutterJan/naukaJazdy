@@ -399,66 +399,78 @@ class _TopB2bNavBar extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (isDesktop) ...[
-                    _NavJumpLink(
-                      key: const Key('b2b_landing_nav_features'),
-                      label: 'Funkcje dla OSK',
-                      onPressed: onScrollToFeatures,
-                    ),
-                    _NavJumpLink(
-                      key: const Key('b2b_landing_nav_calculator'),
-                      label: 'Kalkulator Oszczędności',
-                      onPressed: onScrollToCalculator,
-                    ),
-                    _NavJumpLink(
-                      key: const Key('b2b_landing_nav_protocols'),
-                      label: 'Protokoły dla Starostwa',
-                      onPressed: onScrollToProtocols,
-                    ),
-                    _NavJumpLink(
-                      key: const Key('b2b_landing_nav_pricing'),
-                      label: 'Cennik Hurtowy Kodów',
-                      onPressed: onScrollToPricing,
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      key: const Key('b2b_landing_login_button'),
-                      onPressed: onOpenAdminLogin,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, 44),
-                        foregroundColor: colors.textPrimary,
-                        side: BorderSide(color: colors.border),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text('Zaloguj do Panelu OSK'),
-                    ),
-                    const SizedBox(width: 10),
-                    FilledButton.icon(
-                      key: const Key('b2b_landing_live_demo_button'),
-                      onPressed: isOpeningDemo ? null : onOpenLiveDemo,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 44),
-                        backgroundColor: colors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: isOpeningDemo
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                  if (isDesktop)
+                    Flexible(
+                      flex: 2,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            _NavJumpLink(
+                              key: const Key('b2b_landing_nav_features'),
+                              label: 'Funkcje dla OSK',
+                              onPressed: onScrollToFeatures,
+                            ),
+                            _NavJumpLink(
+                              key: const Key('b2b_landing_nav_calculator'),
+                              label: 'Kalkulator Oszczędności',
+                              onPressed: onScrollToCalculator,
+                            ),
+                            _NavJumpLink(
+                              key: const Key('b2b_landing_nav_protocols'),
+                              label: 'Protokoły dla Starostwa',
+                              onPressed: onScrollToProtocols,
+                            ),
+                            _NavJumpLink(
+                              key: const Key('b2b_landing_nav_pricing'),
+                              label: 'Cennik Hurtowy Kodów',
+                              onPressed: onScrollToPricing,
+                            ),
+                            OutlinedButton(
+                              key: const Key('b2b_landing_login_button'),
+                              onPressed: onOpenAdminLogin,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(48, 44),
+                                foregroundColor: colors.textPrimary,
+                                side: BorderSide(color: colors.border),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
-                            )
-                          : const Icon(Icons.play_circle_fill_rounded, size: 18),
-                      label: const Text('Otwórz Żywe Demo'),
+                              child: const Text('Zaloguj do Panelu OSK'),
+                            ),
+                            FilledButton.icon(
+                              key: const Key('b2b_landing_live_demo_button'),
+                              onPressed: isOpeningDemo ? null : onOpenLiveDemo,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(48, 44),
+                                backgroundColor: colors.primary,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: isOpeningDemo
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.play_circle_fill_rounded,
+                                      size: 18),
+                              label: const Text('Otwórz Żywe Demo'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ],
                 ],
               ),
               if (!isDesktop) ...[

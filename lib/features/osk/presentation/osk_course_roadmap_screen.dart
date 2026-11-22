@@ -795,17 +795,23 @@ class _RoadmapHeaderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Łączny czas nauki e-wykładów',
-                style: AppTypography.labelLarge.copyWith(
-                  color: colors.textSecondary,
+              Expanded(
+                child: Text(
+                  'Łączny czas nauki e-wykładów',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
-              Text(
-                formattedStudyTime,
-                key: const Key('osk_total_study_time_text'),
-                style: AppTypography.titleSmall.copyWith(
-                  color: colors.textPrimary,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  formattedStudyTime,
+                  key: const Key('osk_total_study_time_text'),
+                  textAlign: TextAlign.end,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -1181,17 +1187,23 @@ class _Stage2TopTrapsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Postęp pułapek WORD',
-                style: AppTypography.labelMedium.copyWith(
-                  color: colors.textSecondary,
+              Expanded(
+                child: Text(
+                  'Postęp pułapek WORD',
+                  style: AppTypography.labelMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
-              Text(
-                '$masteredCount / 100 (wymagane min. $requiredCount)',
-                key: const Key('osk_traps_progress_text'),
-                style: AppTypography.titleSmall.copyWith(
-                  color: isDone ? colors.success : colors.textPrimary,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '$masteredCount / 100 (wymagane min. $requiredCount)',
+                  key: const Key('osk_traps_progress_text'),
+                  textAlign: TextAlign.end,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: isDone ? colors.success : colors.textPrimary,
+                  ),
                 ),
               ),
             ],
