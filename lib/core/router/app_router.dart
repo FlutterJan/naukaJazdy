@@ -34,6 +34,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.d
 import 'package:nauka_jazdy/features/osk/presentation/osk_first_aid_interactive_trainer_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_interactive_intersection_lab_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_student_booking_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_motorcycle_specialist_module_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_professional_truck_bus_module_screen.dart';
@@ -1159,6 +1160,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskTractorTrailerModuleScreen(),
+        ),
+      ),
+
+      // Rezerwacja Jazd Praktycznych OSK („Przepustka do Auta”)
+      GoRoute(
+        path: '/osk/booking',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskStudentBookingScreen(),
         ),
       ),
 
