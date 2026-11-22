@@ -23,6 +23,7 @@ import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/desktop_word_exam_station_layout.dart';
+import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
@@ -1447,6 +1448,25 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       );
     }
 
+    Future<void> openTrainingAiInstructor() async {
+      _ttsService.stop();
+      final bool allowed = await SubscriptionPaywallTriggers.guardFeatureTrial(
+        context,
+        ProTrialFeature.aiInstructor,
+      );
+      if (!allowed || !context.mounted) return;
+      showAiInstructorSheet(
+        context,
+        questionContext: _buildTrainingAiContext(
+          questionText: pytanie,
+          answer1: odpowiedz1,
+          answer2: odpowiedz2,
+          answer3: odpowiedz3,
+          points: pkt,
+        ),
+      );
+    }
+
     Widget buildTrainingFeedbackSection() {
       if (evaluation == null) return const SizedBox.shrink();
       return Column(
@@ -1463,31 +1483,15 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           const SizedBox(height: 10),
           AskAiInstructorButton(
             key: const Key('exam_training_ask_ai_button'),
-            onPressed: () async {
-              _ttsService.stop();
-              final bool allowed =
-                  await SubscriptionPaywallTriggers.guardFeatureTrial(
-                context,
-                ProTrialFeature.aiInstructor,
-              );
-              if (!allowed || !context.mounted) return;
-              showAiInstructorSheet(
-                context,
-                questionContext: _buildTrainingAiContext(
-                  questionText: pytanie,
-                  answer1: odpowiedz1,
-                  answer2: odpowiedz2,
-                  answer3: odpowiedz3,
-                  points: pkt,
-                ),
-              );
-            },
+            onPressed: openTrainingAiInstructor,
           ),
         ],
       );
     }
 
     Widget buildPrimaryActionButton() {
+      final bool isWideDesktop = MediaQuery.sizeOf(context).width >=
+          ExamKeyboardShortcutsController.wideScreenBreakpoint;
       return SizedBox(
         width: double.infinity,
         child: (_isTrainingMode && !_hasConfirmedTrainingAnswer)
@@ -1523,12 +1527,25 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                   ),
                 ),
                 icon: const Icon(Icons.arrow_forward),
-                label: Text(
-                  T.t('Następne pytanie'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      T.t('Następne pytanie'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (isWideDesktop) ...[
+                      const SizedBox(width: 8),
+                      KeyboardShortcutKeyBadge(
+                        key: const Key('key_hint_space'),
+                        label: '${T.t('Spacja')} ➔',
+                        inverted: true,
+                      ),
+                    ],
+                  ],
                 ),
               ),
       );
@@ -1613,11 +1630,16 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                     'total': totalQuestions,
                   });
 
-    return QuestionKeyboardShortcuts(
+    return ExamKeyboardListener(
       isYesNo: isYesNot,
       canSelectAnswer: !_hasConfirmedTrainingAnswer && !_isExitingQuestion,
+      isStudyMode: _isTrainingMode,
       onSelectOption: handleSelectOption,
       onAdvanceOrSubmit: handleKeyboardAdvance,
+      onToggleAiInstructor: _isTrainingMode ? openTrainingAiInstructor : null,
+      onReplayVideo: (_isTrainingMode && _mediaType == MediaType.video)
+          ? () => setState(() => _playTrigger++)
+          : null,
       onHintRequested: _isTrainingMode
           ? () => showQuestionHintSheet(
                 context,

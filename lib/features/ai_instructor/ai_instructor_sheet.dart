@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -295,8 +296,23 @@ class _AiInstructorSheetState extends State<AiInstructorSheet> {
     final bool isKeyboardOpen = bottomInset > 80;
     final bool isGeminiConfigured = widget.service is GeminiAiInstructorService;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.keyI &&
+            !HardwareKeyboard.instance.isControlPressed &&
+            !HardwareKeyboard.instance.isMetaPressed &&
+            !HardwareKeyboard.instance.isAltPressed &&
+            FocusManager.instance.primaryFocus?.context?.widget
+                is! EditableText) {
+          Navigator.of(context).maybePop();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
       child: FractionallySizedBox(
         heightFactor: 0.90,
         child: Center(
@@ -392,6 +408,7 @@ class _AiInstructorSheetState extends State<AiInstructorSheet> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

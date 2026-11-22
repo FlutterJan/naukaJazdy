@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
+import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
@@ -96,6 +97,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   bool _completedCategory = false;
   bool _isPjmPipOpen = false;
   int _selectedPjmClipIndex = 0;
+  int _videoReplayTrigger = 0;
 
   String get _licenseCode =>
       UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
@@ -280,6 +282,26 @@ class _QuestionScreenState extends State<QuestionScreen> {
       explanationHint: question.explanationPl,
     );
     _notifyProgressChanged();
+  }
+
+  Future<void> _openAiInstructorFor(QuestionModel question) async {
+    _ttsService.stop();
+    final bool allowed = await SubscriptionPaywallTriggers.guardFeatureTrial(
+      context,
+      ProTrialFeature.aiInstructor,
+    );
+    if (!allowed || !mounted) return;
+    final int? selectedValue = _sessionSelections[question.id];
+    showAiInstructorSheet(
+      context,
+      questionContext: AiQuestionContext.fromQuestionModel(
+        question,
+        languageCode: _currentLangCode,
+        userAnswer: _selectedAnswerLabel(question, selectedValue),
+        licenseCode: _licenseCode,
+      ),
+      service: widget.aiInstructorService,
+    );
   }
 
   Future<void> _handleAnswerSelection(
@@ -611,11 +633,16 @@ class _QuestionScreenState extends State<QuestionScreen> {
           points: currentQuestion.points,
         );
 
-    return QuestionKeyboardShortcuts(
+    return ExamKeyboardListener(
       isYesNo: currentQuestion.isYesNo,
+      isStudyMode: true,
       onSelectOption: (choice) =>
           _handleAnswerSelection(currentQuestion, choice),
       onAdvanceOrSubmit: _goToNext,
+      onToggleAiInstructor: () => _openAiInstructorFor(currentQuestion),
+      onReplayVideo: currentQuestion.mediaType == MediaType.video
+          ? () => setState(() => _videoReplayTrigger++)
+          : null,
       onHintRequested: openCurrentHint,
       child: Scaffold(
         backgroundColor: colors.background,
@@ -747,25 +774,8 @@ class _QuestionScreenState extends State<QuestionScreen> {
                         });
                       }
                     : null,
-                onAskAiInstructor: () async {
-                  _ttsService.stop();
-                  final bool allowed =
-                      await SubscriptionPaywallTriggers.guardFeatureTrial(
-                    context,
-                    ProTrialFeature.aiInstructor,
-                  );
-                  if (!allowed || !context.mounted) return;
-                  showAiInstructorSheet(
-                    context,
-                    questionContext: AiQuestionContext.fromQuestionModel(
-                      question,
-                      languageCode: _currentLangCode,
-                      userAnswer: _selectedAnswerLabel(question, selectedValue),
-                      licenseCode: _licenseCode,
-                    ),
-                    service: widget.aiInstructorService,
-                  );
-                },
+                onAskAiInstructor: () => _openAiInstructorFor(question),
+                videoReplayTrigger: _videoReplayTrigger,
                 onAnswerSelected: (choice) =>
                     _handleAnswerSelection(question, choice),
                 onReportIssue: () => showQuestionReportSheet(
@@ -930,6 +940,7 @@ class _QuestionPageBody extends StatelessWidget {
   final VoidCallback onAskAiInstructor;
   final ValueChanged<int> onAnswerSelected;
   final VoidCallback onReportIssue;
+  final int videoReplayTrigger;
 
   const _QuestionPageBody({
     required this.question,
@@ -945,6 +956,7 @@ class _QuestionPageBody extends StatelessWidget {
     required this.onAskAiInstructor,
     required this.onAnswerSelected,
     required this.onReportIssue,
+    this.videoReplayTrigger = 0,
   });
 
   Widget _buildAnswerOptions(List<String> answers) {
@@ -1052,6 +1064,7 @@ class _QuestionPageBody extends StatelessWidget {
                               key: ValueKey('media_${question.id}'),
                               mediaFileName: question.mediaFileName,
                               mediaType: question.mediaType,
+                              playTrigger: videoReplayTrigger,
                               preloader: preloader,
                               photoProviderBuilder: photoProviderBuilder,
                             ),
@@ -1133,6 +1146,7 @@ class _QuestionPageBody extends StatelessWidget {
                     key: ValueKey('media_${question.id}'),
                     mediaFileName: question.mediaFileName,
                     mediaType: question.mediaType,
+                    playTrigger: videoReplayTrigger,
                     preloader: preloader,
                     photoProviderBuilder: photoProviderBuilder,
                   ),
@@ -1416,6 +1430,16 @@ class _QuestionBottomBar extends StatelessWidget {
                                       : colors.textPrimary,
                                 ),
                               ),
+                              if (MediaQuery.sizeOf(context).width >=
+                                  ExamKeyboardShortcutsController
+                                      .wideScreenBreakpoint) ...[
+                                const SizedBox(width: 6),
+                                KeyboardShortcutKeyBadge(
+                                  key: const Key('key_hint_space'),
+                                  label: '${T.t('Spacja')} ➔',
+                                  inverted: hasAnswered,
+                                ),
+                              ],
                               const SizedBox(width: 6),
                               Icon(
                                 hasAnswered && isLastQuestion

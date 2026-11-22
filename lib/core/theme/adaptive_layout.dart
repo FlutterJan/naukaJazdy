@@ -226,11 +226,13 @@ class KeyboardShortcutsStrip extends StatelessWidget {
             ],
           ),
           if (isYesNo)
-            _ShortcutItem(keyCap: 'T / N', label: T.t('Tak / Nie'))
+            _ShortcutItem(keyCap: 'T / 1 / ←  |  N / 2 / →', label: T.t('Tak / Nie'))
           else
-            _ShortcutItem(keyCap: '1 / 2 / 3', label: T.t('Odpowiedzi A/B/C')),
-          if (showHintShortcut)
-            _ShortcutItem(keyCap: 'H', label: T.t('Podpowiedź')),
+            _ShortcutItem(keyCap: 'A / B / C (1–3)', label: T.t('Odpowiedzi A/B/C')),
+          if (showHintShortcut) ...[
+            _ShortcutItem(keyCap: 'I', label: T.t('AI Instruktor')),
+            _ShortcutItem(keyCap: 'R', label: T.t('Powtórz wideo')),
+          ],
           _ShortcutItem(
             keyCap: 'Enter / ${T.t('Spacja')}',
             label: T.t('Dalej'),

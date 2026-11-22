@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
@@ -139,6 +140,7 @@ class YesNoAnswerBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final bool enableHaptics;
   final bool enabled;
+  final bool? showKeyboardHints;
 
   const YesNoAnswerBar({
     super.key,
@@ -148,6 +150,7 @@ class YesNoAnswerBar extends StatelessWidget {
     required this.onSelected,
     this.enableHaptics = true,
     this.enabled = true,
+    this.showKeyboardHints,
   });
 
   _OptionStyleSpec _styleForOption(
@@ -220,6 +223,13 @@ class YesNoAnswerBar extends StatelessWidget {
 
     final bool isSelected = _isOptionSelected(visualState);
     final String? statusValue = _semanticStatusValue(visualState);
+    final bool showHintBadge = showKeyboardHints ??
+        (MediaQuery.sizeOf(context).width >=
+            ExamKeyboardShortcutsController.wideScreenBreakpoint);
+    final String keyHint = optionValue == 2 ? 'T' : 'N';
+    final bool invertedBadge = visualState == _OptionVisualState.examSelected ||
+        visualState == _OptionVisualState.studyCorrectSelected ||
+        visualState == _OptionVisualState.studyWrongSelected;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 64),
@@ -269,6 +279,14 @@ class YesNoAnswerBar extends StatelessWidget {
                 ),
               ),
             ),
+            if (showHintBadge) ...[
+              const SizedBox(width: 8),
+              KeyboardShortcutKeyBadge(
+                key: Key('key_hint_$keyHint'),
+                label: keyHint,
+                inverted: invertedBadge,
+              ),
+            ],
           ],
         ),
       ),
@@ -320,6 +338,7 @@ class AbcAnswerList extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final bool enableHaptics;
   final bool enabled;
+  final bool? showKeyboardHints;
 
   const AbcAnswerList({
     super.key,
@@ -330,12 +349,16 @@ class AbcAnswerList extends StatelessWidget {
     required this.onSelected,
     this.enableHaptics = true,
     this.enabled = true,
+    this.showKeyboardHints,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final int? correctValue = _normalizeAbcCorrect(correctAnswer);
+    final bool showHintBadge = showKeyboardHints ??
+        (MediaQuery.sizeOf(context).width >=
+            ExamKeyboardShortcutsController.wideScreenBreakpoint);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -353,6 +376,7 @@ class AbcAnswerList extends StatelessWidget {
               mode: mode,
             ),
             colors: colors,
+            showHintBadge: showHintBadge,
             onTap: enabled
                 ? () {
                     final optionValue = i + 1;
@@ -376,6 +400,7 @@ class _AbcAnswerCard extends StatelessWidget {
   final String text;
   final _OptionVisualState visualState;
   final AppColorExtension colors;
+  final bool showHintBadge;
   final VoidCallback? onTap;
 
   const _AbcAnswerCard({
@@ -384,6 +409,7 @@ class _AbcAnswerCard extends StatelessWidget {
     required this.text,
     required this.visualState,
     required this.colors,
+    this.showHintBadge = false,
     required this.onTap,
   });
 
@@ -498,6 +524,13 @@ class _AbcAnswerCard extends StatelessWidget {
               ),
             ),
           ),
+          if (showHintBadge && trailingIcon == null) ...[
+            const SizedBox(width: 8),
+            KeyboardShortcutKeyBadge(
+              key: Key('key_hint_$letter'),
+              label: letter,
+            ),
+          ],
           if (trailingIcon != null) ...[
             const SizedBox(width: 10),
             Icon(
