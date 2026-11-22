@@ -41,8 +41,7 @@ class QuestionSignLinkerService {
 
   QuestionSignLinkerService._internal(this._repository);
 
-  /// Konstruktor do testów jednostkowych z wyizolowanym repozytorium znaków.
-  @visibleForTesting
+  /// Konstruktor z wyizolowanym repozytorium znaków (np. dla analizatora offline lub testów).
   QuestionSignLinkerService.withRepository(this._repository);
 
   /// Wyrażenie dopasowujące oficjalne kody znaków drogowych w tekście

@@ -84,7 +84,7 @@
 * **AI Instruktor (`lib/features/ai_instructor/`):**
   * `ai_instructor_sheet.dart` — dolny arkusz czatu i wyjaśnień *„✨ Zapytaj AI Instruktora”*.
   * `models/ai_instructor_models.dart`, `widgets/ask_ai_instructor_button.dart`.
-  * `services/ai_instructor_service.dart` & `services/offline_word_knowledge.dart` — hybrydowy silnik AI (Gemini API + rozbudowana baza regułowa kodeksu drogowego `OfflineRuleBasedAiInstructorService` działająca w 100% offline).
+  * `services/ai_instructor_service.dart`, `services/offline_word_knowledge.dart` & `test/features/ai_instructor/offline_word_knowledge_audit_test.dart` — hybrydowy silnik AI (Gemini API + `OfflineRuleBasedAiInstructorService` z 4-krokową strukturą PoRD 2026, `QuestionSignLinkerService` i `LegalArticleCitationResolver`, audyt 25 podchwytliwych pytań).
 * **Egzamin Państwowy WORD (`lib/features/exam/`):**
   * `exam_hub_screen.dart` — centrum startowe egzaminów (losowy egzamin WORD 32 pytania, zestawy predefiniowane, historia).
   * `exam_question_screen.dart` — symulator egzaminu państwowego 1:1 (20 pytań podstawowych TAK/NIE: 20s na przeczytanie + 15s na odpowiedź; 12 pytań specjalistycznych A/B/C: 50s na odpowiedź; max 74 pkt, próg zdania 68 pkt).

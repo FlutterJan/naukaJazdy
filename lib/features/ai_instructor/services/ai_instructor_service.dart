@@ -89,16 +89,13 @@ class OfflineRuleBasedAiInstructorService implements AiInstructorService {
     final _OfflineIntent intent = _classifyIntent(userMessage, quickPrompt);
     final AppLanguage lang = context.appLanguage;
 
-    final String responseText = switch (intent) {
-      _OfflineIntent.simpleExplanation =>
-        _buildSimpleExplanation(context, analysis, lang),
-      _OfflineIntent.trafficCodeArticle =>
-        _buildTrafficCodeResponse(context, analysis, lang),
-      _OfflineIntent.examTrapsAdvice =>
-        _buildExamTrapsResponse(context, analysis, lang),
-      _OfflineIntent.generalFollowUp =>
-        _buildFollowUpResponse(context, analysis, userMessage, lang),
-    };
+    final String responseText = _buildStructuredExpertResponse(
+      context,
+      analysis,
+      intent: intent,
+      userMessage: userMessage,
+      lang: lang,
+    );
 
     return AiInstructorReply(
       text: responseText,
@@ -170,251 +167,326 @@ class OfflineRuleBasedAiInstructorService implements AiInstructorService {
     return _OfflineIntent.generalFollowUp;
   }
 
-  String _buildSimpleExplanation(
+  /// Strukturalna Odpowiedź Ekspercka 4-Krokowa zgodna ze stanem prawnym PoRD 2026:
+  /// 1. 🎯 Werdykt i Haczyk w 1 zdaniu
+  /// 2. 🛑 Znaki i Sygnały w tej sytuacji (QuestionSignLinkerService)
+  /// 3. ⚖️ Przepis Prawa o ruchu drogowym (LegalArticleCitationResolver)
+  /// 4. 🚗 Wskazówka Praktyczna do Auta (od Instruktora OSK)
+  String _buildStructuredExpertResponse(
     AiQuestionContext ctx,
-    OfflineQuestionAnalysis analysis,
-    AppLanguage lang,
-  ) {
+    OfflineQuestionAnalysis analysis, {
+    required _OfflineIntent intent,
+    required String userMessage,
+    required AppLanguage lang,
+  }) {
     final StringBuffer out = StringBuffer();
-    final String verdict = T.pick(
-      pl: '**Poprawna odpowiedź: ${ctx.correctAnswerDisplay}**',
-      en: '**Correct answer: ${ctx.correctAnswerDisplay}**',
-      de: '**Richtige Antwort: ${ctx.correctAnswerDisplay}**',
-      uk: '**Правильна відповідь: ${ctx.correctAnswerDisplay}**',
-      language: lang,
-    );
-    out.writeln(verdict);
 
-    if (ctx.didUserAnswerCorrectly == false && ctx.userAnswerDisplay != null) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: 'Wybrałeś odpowiedź **${ctx.userAnswerDisplay}** — zobaczmy krok po kroku, skąd wynika prawidłowa decyzja.',
-          en: 'You selected **${ctx.userAnswerDisplay}** — here is the simple rule behind the right choice.',
-          de: 'Du hast **${ctx.userAnswerDisplay}** gewählt — schauen wir uns die einfache Regel an.',
-          uk: 'Ти обрав **${ctx.userAnswerDisplay}** — розберімо просту логіку правильної відповіді.',
-          language: lang,
-        ),
-      );
-    }
+    _appendStep1VerdictAndTrap(
+      out,
+      ctx,
+      analysis,
+      intent: intent,
+      userMessage: userMessage,
+      lang: lang,
+    );
+    out.writeln();
+    _appendStep2SignsAndSignals(out, analysis, lang);
+    out.writeln();
+    _appendStep3LegalRule(out, ctx, analysis, intent: intent, lang: lang);
+    out.writeln();
+    _appendStep4PracticalCarTip(out, ctx, analysis, lang);
+
+    return out.toString().trim();
+  }
+
+  void _appendStep1VerdictAndTrap(
+    StringBuffer out,
+    AiQuestionContext ctx,
+    OfflineQuestionAnalysis analysis, {
+    required _OfflineIntent intent,
+    required String userMessage,
+    required AppLanguage lang,
+  }) {
+    final String lower = userMessage.toLowerCase();
+    out.writeln(
+      T.pick(
+        pl: '**1. 🎯 Werdykt i Haczyk w 1 zdaniu:**',
+        en: '**1. 🎯 Verdict & Exam Hook in 1 sentence:**',
+        de: '**1. 🎯 Urteil & Prüfungsfalle in 1 Satz:**',
+        uk: '**1. 🎯 Вердикт і пастка в 1 реченні:**',
+        language: lang,
+      ),
+    );
 
     final String? localizedOfficial = _resolveOfficialExplanation(ctx, lang);
-    if (localizedOfficial != null) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '**Co mówi oficjalna baza WORD:** $localizedOfficial',
-          en: '**Official WORD note:** $localizedOfficial',
-          de: '**Offizielle WORD-Notiz:** $localizedOfficial',
-          uk: '**Офіційне пояснення WORD:** $localizedOfficial',
-          language: lang,
-        ),
-      );
-    }
+    final String hookSummary = _buildOneSentenceHook(
+      ctx,
+      analysis,
+      localizedOfficial: localizedOfficial,
+      lang: lang,
+    );
 
-    if (analysis.primaryTopic != null) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '**Po ludzku (zasada z kursu):** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
-          en: '**In plain words:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
-          de: '**Einfach erklärt:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
-          uk: '**Простими словами:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
-          language: lang,
-        ),
-      );
-    } else if (ctx.thematicCategory.isNotEmpty) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '**Dział (${ctx.thematicCategory}):** Skup się na bezpieczeństwie i regule pierwszeństwa wskazanej w pytaniu za ${ctx.points} pkt.',
-          en: '**Topic (${T.t(ctx.thematicCategory, language: lang)}):** Focus on the core safety priority described in this ${ctx.points}-point question.',
-          de: '**Bereich (${T.t(ctx.thematicCategory, language: lang)}):** Achte auf die Sicherheitsregel dieser ${ctx.points}-Punkte-Frage.',
-          uk: '**Розділ (${T.t(ctx.thematicCategory, language: lang)}):** Зверни увагу на ключове правило безпеки у цьому питанні на ${ctx.points} бали.',
-          language: lang,
-        ),
-      );
-    }
-
-    _appendSignInsights(out, analysis, lang, maxCount: 2);
-    return out.toString().trim();
-  }
-
-  String _buildTrafficCodeResponse(
-    AiQuestionContext ctx,
-    OfflineQuestionAnalysis analysis,
-    AppLanguage lang,
-  ) {
-    final StringBuffer out = StringBuffer();
     out.writeln(
       T.pick(
-        pl: '**Podstawa prawna:** ${analysis.resolvedLawCitation}',
-        en: '**Legal basis (Polish Traffic Law):** ${analysis.resolvedLawCitation}',
-        de: '**Rechtsgrundlage (Polnisches StVO/PRD):** ${analysis.resolvedLawCitation}',
-        uk: '**Правова основа (ПДР Польщі / PRD):** ${analysis.resolvedLawCitation}',
+        pl: '**Poprawna odpowiedź: ${ctx.correctAnswerDisplay}** — $hookSummary',
+        en: '**Correct answer: ${ctx.correctAnswerDisplay}** — $hookSummary',
+        de: '**Richtige Antwort: ${ctx.correctAnswerDisplay}** — $hookSummary',
+        uk: '**Правильна відповідь: ${ctx.correctAnswerDisplay}** — $hookSummary',
         language: lang,
       ),
     );
 
-    if (analysis.primaryTopic != null) {
-      out.writeln();
-      out.writeln(
-        _pickRuleText(analysis.primaryTopic!.legalDetails, lang),
-      );
-    }
-
-    if (analysis.secondaryTopic != null) {
-      out.writeln();
+    if (ctx.didUserAnswerCorrectly == false && ctx.userAnswerDisplay != null) {
       out.writeln(
         T.pick(
-          pl: '**Powiązany przepis (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
-          en: '**Related rule (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
-          de: '**Zusätzliche Vorschrift (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
-          uk: '**Пов’язана норма (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
+          pl: 'Wybrałeś odpowiedź **${ctx.userAnswerDisplay}** — zwróć uwagę na główny haczyk egzaminatora poniżej.',
+          en: 'You selected **${ctx.userAnswerDisplay}** — watch for the examiner’s hook below.',
+          de: 'Du hast **${ctx.userAnswerDisplay}** gewählt — achte auf den folgenden Prüfungshaken.',
+          uk: 'Ти обрав **${ctx.userAnswerDisplay}** — зверни увагу на головну пастку екзаменатора.',
           language: lang,
         ),
       );
     }
 
-    _appendSignInsights(out, analysis, lang, maxCount: 3);
-
-    out.writeln();
-    out.writeln(
-      T.pick(
-        pl: '**Waga egzaminacyjna:** ${ctx.points} pkt w dziale „${ctx.thematicCategory}”. Poprawny wybór: **${ctx.correctAnswerDisplay}**.',
-        en: '**Exam weight:** ${ctx.points} pts in „${T.t(ctx.thematicCategory, language: lang)}”. Correct option: **${ctx.correctAnswerDisplay}**.',
-        de: '**Prüfungsgewicht:** ${ctx.points} Pkt im Bereich „${T.t(ctx.thematicCategory, language: lang)}”. Richtig: **${ctx.correctAnswerDisplay}**.',
-        uk: '**Вага на іспиті:** ${ctx.points} б. у розділі „${T.t(ctx.thematicCategory, language: lang)}”. Правильно: **${ctx.correctAnswerDisplay}**.',
-        language: lang,
-      ),
-    );
-    return out.toString().trim();
-  }
-
-  String _buildExamTrapsResponse(
-    AiQuestionContext ctx,
-    OfflineQuestionAnalysis analysis,
-    AppLanguage lang,
-  ) {
-    final StringBuffer out = StringBuffer();
-    out.writeln(
-      T.pick(
-        pl: '**Na co uważać na egzaminie WORD (pytanie za ${ctx.points} pkt):**',
-        en: '**What to watch out for on the WORD exam (${ctx.points}-pt question):**',
-        de: '**Worauf du bei der WORD-Prüfung achten musst (${ctx.points}-Pkt-Frage):**',
-        uk: '**На що звернути увагу на іспиті WORD (питання на ${ctx.points} б.):**',
-        language: lang,
-      ),
-    );
-
-    if (analysis.hasWeightWarning3Pts) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '• **Krytyczna waga 3 pkt:** Błąd tutaj pochłania aż połowę dopuszczalnego limitu na egzaminie (68/74 pkt, czyli max 6 straconych punktów!).',
-          en: '• **Critical 3-point weight:** Missing one 3-pt question uses up half of your entire mistake budget (68/74 pts minimum to pass)!',
-          de: '• **Kritisches 3-Punkte-Gewicht:** Ein Fehler verbraucht die Hälfte deines gesamten Fehlerbudgets (68/74 Pkt nötig)!',
-          uk: '• **Критична вага 3 бали:** Помилка тут забирає половину всього допустимого ліміту помилок (поріг 68/74 б.)!',
-          language: lang,
-        ),
-      );
-    }
-
-    if (analysis.hasDoubleNegationTrap) {
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '• **Pułapka podwójnego przeczenia („zabrania się / nie wolno / mimo”):** Sprawdź, czy odpowiedź „${ctx.correctAnswerDisplay}” potwierdza zakaz zawarty w treści, a nie samą możliwość jazdy.',
-          en: '• **Negative-wording trap („prohibited / not allowed / despite”):** Make sure „${ctx.correctAnswerDisplay}” answers the exact prohibition asked, not the opposite instinct.',
-          de: '• **Verneinungsfalle („verboten / nicht erlaubt / trotz”):** Prüfe genau, ob „${ctx.correctAnswerDisplay}” das Verbot selbst bestätigt oder verneint.',
-          uk: '• **Пастка заперечення („забороняється / не дозволяється / попри”):** Перевір, чи «${ctx.correctAnswerDisplay}» відповідає саме на сформульовану заборону.',
-          language: lang,
-        ),
-      );
-    }
-
-    if (analysis.highlightedNumbers.isNotEmpty) {
-      final joined = analysis.highlightedNumbers.take(4).join(', ');
-      out.writeln();
-      out.writeln(
-        T.pick(
-          pl: '• **Kluczowe liczby do zapamiętania:** **$joined** — komisja WORD często zmienia jedną cyfrę w podobnych wariantach.',
-          en: '• **Exam numbers to lock in:** **$joined** — WORD variants often tweak one number here.',
-          de: '• **Prüfungsrelevante Zahlen:** **$joined** — WORD ändert oft genau diese Werte.',
-          uk: '• **Ключові цифри для іспиту:** **$joined** — у подібних білетах WORD часто змінює саме одне число.',
-          language: lang,
-        ),
-      );
-    }
-
-    if (analysis.primaryTopic != null) {
-      out.writeln();
-      out.writeln(_pickRuleText(analysis.primaryTopic!.examTraps, lang));
-    }
-
-    _appendSignInsights(out, analysis, lang, maxCount: 2);
-    return out.toString().trim();
-  }
-
-  String _buildFollowUpResponse(
-    AiQuestionContext ctx,
-    OfflineQuestionAnalysis analysis,
-    String userMessage,
-    AppLanguage lang,
-  ) {
-    final String lower = userMessage.toLowerCase();
-    final StringBuffer out = StringBuffer();
-
-    // Specjalna obsługa pytań o mandat / taryfikator
     if (lower.contains('mandat') ||
         lower.contains('punkty karne') ||
+        lower.contains('taryfikator') ||
         lower.contains('kara') ||
         lower.contains('fine') ||
         lower.contains('strafe') ||
         lower.contains('штраф')) {
       out.writeln(
         T.pick(
-          pl: '**Konsekwencje i taryfikator 2026:** Oprócz utraty **${ctx.points} pkt** na egzaminie WORD, naruszenia tej reguły (${analysis.resolvedLawCitation}) wiążą się w Polsce z wysokimi mandatami (np. od 300–500 zł za parkowanie na zakazie, przez 1500 zł / 15 pkt karnych przy nieustąpieniu pieszemu lub wyprzedzaniu na przejściu, aż po recydywę 2× mandat).',
-          en: '**Real-world consequences (2026 Tariff):** Beyond losing **${ctx.points} exam points**, violating ${analysis.resolvedLawCitation} in Poland carries steep fines (e.g., 300–500 PLN for illegal parking up to 1500 PLN & 15 penalty points for pedestrian/crosswalk offenses, doubled on repeat offense).',
-          de: '**Folgen & Bußgeldkatalog 2026:** Neben dem Verlust von **${ctx.points} Pkt** in der Prüfung drohen in Polen hohe Bußgelder (z. B. 1500 PLN & 15 Punkte bei Verstößen am Zebrastreifen).',
-          uk: '**Наслідки та штрафи 2026:** Окрім втрати **${ctx.points} б.** на іспиті WORD, порушення ${analysis.resolvedLawCitation} у Польщі тягне серйозні штрафи (наприклад, 1500 PLN та 15 штрафних балів за порушення біля переходу).',
+          pl: '• **Taryfikator 2026:** Oprócz utraty **${ctx.points} pkt** na egzaminie, złamanie tego przepisu grozi mandatem do **1500–3000 zł (recydywa 2×)** oraz maksymalnie **15 pkt karnymi** za czyn (kasują się po **1 roku od opłacenia grzywny**!).',
+          en: '• **2026 Tariff:** Beyond losing **${ctx.points} exam points**, violating this rule carries fines (doubled **2×** on repeat offense) and up to **15 penalty points** (expiring **1 year after paying the fine**!).',
+          de: '• **Bußgeldkatalog 2026:** Neben **${ctx.points} Prüfungspunkten** drohen hohe Bußgelder (**2×** bei Wiederholung) und bis zu **15 Strafpunkte** (Verfall **1 Jahr nach Zahlung**).',
+          uk: '• **Штрафи 2026:** Окрім втрати **${ctx.points} б.** на іспиті, порушення тягне штраф (**2×** при рецидиві) та до **15 штрафних балів** (діють **1 рік після оплати штрафу**).',
           language: lang,
         ),
       );
-      out.writeln();
     }
 
-    // Sprawdzenie, czy kursant zapytał o konkretny wariant odpowiedzi (np. "Dlaczego nie B?")
     final String? mentionedOption = _extractMentionedOption(lower, ctx);
     if (mentionedOption != null) {
       out.writeln(
         T.pick(
-          pl: '**Porównanie z opcją $mentionedOption:** Prawidłowa jest wyłącznie odpowiedź **${ctx.correctAnswerDisplay}**, ponieważ najpełniej spełnia wymóg z ${analysis.resolvedLawCitation}.',
-          en: '**Comparing with option $mentionedOption:** Only **${ctx.correctAnswerDisplay}** strictly satisfies ${analysis.resolvedLawCitation}.',
-          de: '**Vergleich mit Option $mentionedOption:** Nur **${ctx.correctAnswerDisplay}** erfüllt ${analysis.resolvedLawCitation} vollständig.',
-          uk: '**Порівняння з варіантом $mentionedOption:** Лише відповідь **${ctx.correctAnswerDisplay}** повністю відповідає нормі ${analysis.resolvedLawCitation}.',
+          pl: '• **Dlaczego nie $mentionedOption:** Wyłącznie opcja **${ctx.correctAnswerDisplay}** spełnia rygor przepisu ${analysis.legalCitation.shortRef}.',
+          en: '• **Why not $mentionedOption:** Only **${ctx.correctAnswerDisplay}** strictly satisfies ${analysis.legalCitation.shortRef}.',
+          de: '• **Warum nicht $mentionedOption:** Nur **${ctx.correctAnswerDisplay}** erfüllt ${analysis.legalCitation.shortRef}.',
+          uk: '• **Чому не $mentionedOption:** Лише варіант **${ctx.correctAnswerDisplay}** відповідає нормі ${analysis.legalCitation.shortRef}.',
           language: lang,
         ),
       );
-      out.writeln();
     }
 
-    // Główne kompendium dopasowane do pytania kursanta
-    out.writeln(
-      _buildSimpleExplanation(ctx, analysis, lang),
+    if (analysis.hasWeightWarning3Pts) {
+      out.writeln(
+        T.pick(
+          pl: '• **Waga 3 pkt:** Błąd w tym pytaniu zabiera aż połowę limitu błędów na egzaminie (próg zdania 68/74 pkt).',
+          en: '• **3-pt weight:** Missing this uses half of your entire mistake budget (68/74 pts to pass).',
+          de: '• **3-Pkt-Gewicht:** Ein Fehler kostet die Hälfte deines Fehlerbudgets (68/74 Pkt).',
+          uk: '• **Вага 3 бали:** Помилка тут забирає половину ліміту помилок (поріг 68/74 б.).',
+          language: lang,
+        ),
+      );
+    }
+
+    if (analysis.hasDoubleNegationTrap) {
+      out.writeln(
+        T.pick(
+          pl: '• **Pułapka sformułowania („zabrania się / nie wolno / mimo”):** Przeczytaj dokładnie, czy pytanie pyta o zakaz, czy o wyjątek — odpowiedź **${ctx.correctAnswerDisplay}** odnosi się wprost do tego warunku.',
+          en: '• **Wording trap („prohibited / not allowed / despite”):** Check carefully whether the question asks about the ban itself or an exception.',
+          de: '• **Verneinungsfalle („verboten / nicht erlaubt / trotz”):** Prüfe genau, ob nach dem Verbot oder einer Ausnahme gefragt wird.',
+          uk: '• **Пастка формулювання („забороняється / не дозволяється / попри”):** Уважно перевір, чи питання про саму заборону, чи про виняток.',
+          language: lang,
+        ),
+      );
+    }
+
+    if (analysis.highlightedNumbers.isNotEmpty &&
+        (intent == _OfflineIntent.examTrapsAdvice ||
+            analysis.highlightedNumbers.length <= 3)) {
+      final String joined = analysis.highlightedNumbers.take(4).join(', ');
+      out.writeln(
+        T.pick(
+          pl: '• **Kluczowe wartości WORD:** **$joined** (komisja często zmienia jedną liczbę w bliźniaczych wariantach).',
+          en: '• **Key WORD numbers:** **$joined** (exams frequently tweak a single digit).',
+          de: '• **Wichtige Werte:** **$joined** (Prüfungsvarianten ändern oft eine Zahl).',
+          uk: '• **Ключові цифри WORD:** **$joined** (у схожих питаннях часто змінюють одну цифру).',
+          language: lang,
+        ),
+      );
+    }
+
+    if (analysis.primaryTopic != null &&
+        intent == _OfflineIntent.examTrapsAdvice) {
+      out.writeln(_pickRuleText(analysis.primaryTopic!.examTraps, lang));
+    } else if (analysis.primaryTopic != null) {
+      out.writeln(
+        T.pick(
+          pl: '**Po ludzku:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
+          en: '**In plain words:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
+          de: '**Einfach erklärt:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
+          uk: '**Простими словами:** ${_pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)}',
+          language: lang,
+        ),
+      );
+    }
+  }
+
+  String _buildOneSentenceHook(
+    AiQuestionContext ctx,
+    OfflineQuestionAnalysis analysis, {
+    required String? localizedOfficial,
+    required AppLanguage lang,
+  }) {
+    if (localizedOfficial != null && localizedOfficial.trim().isNotEmpty) {
+      return localizedOfficial.trim();
+    }
+    if (analysis.primaryTopic != null) {
+      final String firstSentence =
+          _pickRuleText(analysis.primaryTopic!.simpleExplanation, lang)
+              .split(RegExp(r'(?<=[.!])\s+'))
+              .first
+              .trim();
+      if (firstSentence.isNotEmpty) return firstSentence;
+    }
+    return T.pick(
+      pl: 'egzaminator sprawdza bezwzględne stosowanie zasad pierwszeństwa i szczególnej ostrożności w dziale „${ctx.thematicCategory}”.',
+      en: 'the examiner tests strict priority and caution rules in „${T.t(ctx.thematicCategory, language: lang)}”.',
+      de: 'der Prüfer testet Vorfahrt und besondere Vorsicht im Bereich „${T.t(ctx.thematicCategory, language: lang)}”.',
+      uk: 'екзаменатор перевіряє суворе дотримання пріоритету та особливої обережності у розділі „${T.t(ctx.thematicCategory, language: lang)}”.',
+      language: lang,
     );
-    out.writeln();
+  }
+
+  void _appendStep2SignsAndSignals(
+    StringBuffer out,
+    OfflineQuestionAnalysis analysis,
+    AppLanguage lang,
+  ) {
     out.writeln(
       T.pick(
-        pl: '**Podstawa prawna:** ${analysis.resolvedLawCitation}',
-        en: '**Legal reference:** ${analysis.resolvedLawCitation}',
-        de: '**Rechtsgrundlage:** ${analysis.resolvedLawCitation}',
-        uk: '**Правова підстава:** ${analysis.resolvedLawCitation}',
+        pl: '**2. 🛑 Znaki i Sygnały w tej sytuacji:**',
+        en: '**2. 🛑 Road Signs & Signals in this situation:**',
+        de: '**2. 🛑 Verkehrszeichen & Signale in dieser Situation:**',
+        uk: '**2. 🛑 Дорожні знаки та сигнали у цій ситуації:**',
         language: lang,
       ),
     );
 
-    return out.toString().trim();
+    final Map<String, RoadSignModel> byCode = <String, RoadSignModel>{
+      for (final sign in analysis.resolvedSigns) sign.code.toUpperCase(): sign,
+    };
+
+    final List<String> lines = <String>[];
+    for (final code in analysis.detectedSignCodes) {
+      if (lines.length >= 4) break;
+      final RoadSignModel? model = byCode[code.toUpperCase()];
+      final String? desc = OfflineWordKnowledge.describeSign(
+        code,
+        model: model,
+        language: lang,
+      );
+      if (desc != null && desc.isNotEmpty) {
+        lines.add('• $desc');
+      }
+    }
+
+    if (lines.isEmpty) {
+      out.writeln(
+        T.pick(
+          pl: '• Brak konkretnych kodów znaków w treści pytania — w takiej sytuacji decydują **reguły ogólne PoRD** (hierarchia z Art. 5, zasada prawej ręki oraz szczególna ostrożność).',
+          en: '• No specific sign codes detected — **general Polish Road Traffic Act rules** (Art. 5 hierarchy, right-hand rule, and caution) govern this situation.',
+          de: '• Keine konkreten Zeichencodes erkannt — hier gelten die **allgemeinen StVO-Regeln** (Art. 5, Rechts-vor-Links, Vorsicht).',
+          uk: '• Конкретних кодів знаків не виявлено — діють **загальні правила ПДР** (ієрархія ст. 5, правило правої руки та особлива обережність).',
+          language: lang,
+        ),
+      );
+      return;
+    }
+
+    for (final line in lines) {
+      out.writeln(line);
+    }
+  }
+
+  void _appendStep3LegalRule(
+    StringBuffer out,
+    AiQuestionContext ctx,
+    OfflineQuestionAnalysis analysis, {
+    required _OfflineIntent intent,
+    required AppLanguage lang,
+  }) {
+    out.writeln(
+      T.pick(
+        pl: '**3. ⚖️ Przepis Prawa o ruchu drogowym:**',
+        en: '**3. ⚖️ Polish Road Traffic Law (PoRD 2026):**',
+        de: '**3. ⚖️ Polnisches Straßenverkehrsrecht (PoRD 2026):**',
+        uk: '**3. ⚖️ Норма Закону про дорожній рух (PoRD 2026):**',
+        language: lang,
+      ),
+    );
+
+    out.writeln(
+      T.pick(
+        pl: '• **Podstawa prawna:** ${analysis.resolvedLawCitation} — *${analysis.legalCitation.topicSummary}*',
+        en: '• **Legal basis:** ${analysis.resolvedLawCitation} — *${analysis.legalCitation.topicSummary}*',
+        de: '• **Rechtsgrundlage:** ${analysis.resolvedLawCitation} — *${analysis.legalCitation.topicSummary}*',
+        uk: '• **Правова підстава:** ${analysis.resolvedLawCitation} — *${analysis.legalCitation.topicSummary}*',
+        language: lang,
+      ),
+    );
+
+    if (analysis.primaryTopic != null) {
+      out.writeln(_pickRuleText(analysis.primaryTopic!.legalDetails, lang));
+    }
+
+    if (analysis.secondaryTopic != null &&
+        (intent == _OfflineIntent.trafficCodeArticle ||
+            intent == _OfflineIntent.generalFollowUp)) {
+      out.writeln(
+        T.pick(
+          pl: '• **Przepis powiązany (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
+          en: '• **Related rule (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
+          de: '• **Zusätzliche Vorschrift (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
+          uk: '• **Пов’язана норма (${analysis.secondaryTopic!.citedLaw}):** ${_pickRuleText(analysis.secondaryTopic!.simpleExplanation, lang)}',
+          language: lang,
+        ),
+      );
+    }
+  }
+
+  void _appendStep4PracticalCarTip(
+    StringBuffer out,
+    AiQuestionContext ctx,
+    OfflineQuestionAnalysis analysis,
+    AppLanguage lang,
+  ) {
+    out.writeln(
+      T.pick(
+        pl: '**4. 🚗 Wskazówka Praktyczna do Auta (od Instruktora OSK):**',
+        en: '**4. 🚗 Practical Driving Tip (from OSK Instructor):**',
+        de: '**4. 🚗 Praxistipp fürs Prüfungsauto (vom Fahrlehrer):**',
+        uk: '**4. 🚗 Практична порада для авто (від інструктора OSK):**',
+        language: lang,
+      ),
+    );
+
+    if (analysis.primaryTopic != null) {
+      out.writeln(_pickRuleText(analysis.primaryTopic!.practicalCarTip, lang));
+      return;
+    }
+
+    out.writeln(
+      T.pick(
+        pl: 'Na egzaminie praktycznym w mieście w takiej sytuacji z wyprzedzeniem zdejmij nogę z gazu, wyraźnie rozejrzyj się w lusterkach i na boki (egzaminator ocenia obserwację drogi!) i wykonaj manewr płynnie bez wymuszania pierwszeństwa.',
+        en: 'During the practical city exam, lift off the throttle early, visibly check mirrors and blind spots, and execute the maneuver smoothly without forcing priority.',
+        de: 'In der praktischen Stadtprüfung früh Gas wegnehmen, sichtbar Spiegel und Seiten prüfen und flüssig ohne Vorfahrtsverletzung fahren.',
+        uk: 'На практичному іспиті в місті завчасно зменш швидкість, демонстративно перевір дзеркала та сліпі зони і виконай маневр плавно без створення перешкоди.',
+        language: lang,
+      ),
+    );
   }
 
   String? _extractMentionedOption(String lowerMsg, AiQuestionContext ctx) {
@@ -458,48 +530,6 @@ class OfflineRuleBasedAiInstructorService implements AiInstructorService {
       thematicCategory: ctx.thematicCategory,
       questionId: ctx.questionId,
     );
-  }
-
-  void _appendSignInsights(
-    StringBuffer out,
-    OfflineQuestionAnalysis analysis,
-    AppLanguage lang, {
-    required int maxCount,
-  }) {
-    if (analysis.detectedSignCodes.isEmpty) return;
-
-    final Map<String, RoadSignModel> byCode = <String, RoadSignModel>{
-      for (final sign in analysis.resolvedSigns) sign.code.toUpperCase(): sign,
-    };
-
-    final List<String> lines = <String>[];
-    for (final code in analysis.detectedSignCodes) {
-      if (lines.length >= maxCount) break;
-      final model = byCode[code.toUpperCase()];
-      final desc = OfflineWordKnowledge.describeSign(
-        code,
-        model: model,
-        language: lang,
-      );
-      if (desc != null && desc.isNotEmpty) {
-        lines.add('• $desc');
-      }
-    }
-
-    if (lines.isEmpty) return;
-    out.writeln();
-    out.writeln(
-      T.pick(
-        pl: '**Znaki powiązane z tym pytaniem:**',
-        en: '**Road signs detected in this question:**',
-        de: '**Erkannte Verkehrszeichen zu dieser Frage:**',
-        uk: '**Дорожні знаки, виявлені у цьому питанні:**',
-        language: lang,
-      ),
-    );
-    for (final line in lines) {
-      out.writeln(line);
-    }
   }
 
   String _pickRuleText(
