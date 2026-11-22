@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,7 @@ class OskVoucherPayload {
   final DateTime? expiresAt;
   final List<OskVoucherFeature> unlockedFeatures;
   final OskSchoolMetadata schoolMetadata;
+  final OskSchoolBrandingModel? schoolBranding;
   final bool isShortFormat;
 
   const OskVoucherPayload({
@@ -104,6 +106,7 @@ class OskVoucherPayload {
     this.expiresAt,
     this.unlockedFeatures = OskVoucherFeature.values,
     required this.schoolMetadata,
+    this.schoolBranding,
     this.isShortFormat = false,
   });
 
@@ -115,6 +118,7 @@ class OskVoucherPayload {
         'durationDays': durationDays,
         'expiresAtMs': expiresAt?.millisecondsSinceEpoch,
         'schoolMetadata': schoolMetadata.toJson(),
+        if (schoolBranding != null) 'schoolBranding': schoolBranding!.toJson(),
         'isShortFormat': isShortFormat,
       };
 
@@ -127,6 +131,8 @@ class OskVoucherPayload {
     final int? expMs = (json['expiresAtMs'] as num?)?.toInt();
     final Map<String, dynamic>? metaMap =
         json['schoolMetadata'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? brandingMap =
+        json['schoolBranding'] as Map<String, dynamic>?;
     final String schoolId = (json['schoolId'] as String?) ?? 'OSK';
     final String schoolName =
         (json['schoolName'] as String?) ?? 'Szkoła Jazdy OSK';
@@ -142,6 +148,11 @@ class OskVoucherPayload {
       schoolMetadata: metaMap != null
           ? OskSchoolMetadata.fromJson(metaMap)
           : OskSchoolMetadata(schoolId: schoolId, schoolName: schoolName),
+      schoolBranding: brandingMap != null
+          ? OskSchoolBrandingModel.fromJson(
+              brandingMap.cast<String, Object?>(),
+            )
+          : null,
       isShortFormat: (json['isShortFormat'] as bool?) ?? false,
     );
   }
@@ -446,6 +457,22 @@ class OskVoucherService extends ChangeNotifier {
     return '$body-$checksum';
   }
 
+  /// Generuje kryptograficznie podpisany kod OSK z osadzonym własnym
+  /// brandingiem szkoły jazdy (`OSK-<KOD>-<KAT><DNI>-<HMAC>~<TOKEN>`).
+  static String generateBrandedVoucherCode({
+    required OskSchoolBrandingModel branding,
+    LicenseCategory category = LicenseCategory.b,
+    int durationDays = 90,
+  }) {
+    final String base = generateVoucherCode(
+      schoolId: branding.schoolId,
+      category: category,
+      durationDays: durationDays,
+    );
+    final String token = branding.encodeVoucherMetadataToken();
+    return '$base~$token';
+  }
+
   /// Generuje krótki kod OSK w formacie `OSK-<ROK>-<XXXX>` (np. `OSK-2026-B7K4`).
   static String generateShortVoucherCode({
     int year = 2026,
@@ -482,6 +509,17 @@ class OskVoucherService extends ChangeNotifier {
 
   static OskSchoolMetadata resolveSchoolMetadata(String schoolId) {
     final String upper = schoolId.toUpperCase();
+    final OskSchoolBrandingModel? custom =
+        OskSchoolBrandingRegistry.instance.customBrandings[upper];
+    if (custom != null) {
+      return OskSchoolMetadata(
+        schoolId: custom.schoolId,
+        schoolName: custom.schoolName,
+        city: custom.city,
+        badgeText: custom.effectiveInitials,
+        accentColorHex: custom.accentColorHex,
+      );
+    }
     final OskSchoolMetadata? known = _knownSchools[upper];
     if (known != null) return known;
     final String badge = upper.length >= 2 ? upper.substring(0, 2) : upper;
@@ -494,7 +532,18 @@ class OskVoucherService extends ChangeNotifier {
 
   /// Weryfikuje kod offline (format, suma kontrolna HMAC, ważność, duplikaty).
   OskVoucherValidationResult validateCodeOffline(String rawCode) {
-    final String normalized = formatVoucherInput(rawCode).trim();
+    final String trimmedRaw = rawCode.trim();
+    OskSchoolBrandingModel? embeddedBranding;
+    String codePart = trimmedRaw;
+    if (trimmedRaw.contains('~')) {
+      final int tildeIdx = trimmedRaw.indexOf('~');
+      codePart = trimmedRaw.substring(0, tildeIdx);
+      final String tokenPart = trimmedRaw.substring(tildeIdx + 1);
+      embeddedBranding =
+          OskSchoolBrandingModel.tryDecodeVoucherMetadataToken(tokenPart);
+    }
+
+    final String normalized = formatVoucherInput(codePart).trim();
     if (normalized.isEmpty) {
       return const OskVoucherValidationResult(
         status: OskVoucherValidationStatus.invalidFormat,
@@ -530,7 +579,19 @@ class OskVoucherService extends ChangeNotifier {
         (LicenseCategory c) => c.code == catCode,
         orElse: () => LicenseCategory.b,
       );
-      final OskSchoolMetadata schoolMeta = resolveSchoolMetadata(schoolId);
+      final OskSchoolBrandingModel? resolvedBranding = embeddedBranding ??
+          OskSchoolBrandingRegistry.instance.resolveBranding(
+            schoolId: schoolId,
+          );
+      final OskSchoolMetadata schoolMeta = embeddedBranding != null
+          ? OskSchoolMetadata(
+              schoolId: embeddedBranding.schoolId,
+              schoolName: embeddedBranding.schoolName,
+              city: embeddedBranding.city,
+              badgeText: embeddedBranding.effectiveInitials,
+              accentColorHex: embeddedBranding.accentColorHex,
+            )
+          : resolveSchoolMetadata(schoolId);
 
       return OskVoucherValidationResult(
         status: OskVoucherValidationStatus.valid,
@@ -541,6 +602,7 @@ class OskVoucherService extends ChangeNotifier {
           licenseCategory: category,
           durationDays: durationDays,
           schoolMetadata: schoolMeta,
+          schoolBranding: resolvedBranding,
           isShortFormat: false,
         ),
       );
@@ -720,6 +782,12 @@ class OskVoucherService extends ChangeNotifier {
     _redeemedCodes = <String>{..._redeemedCodes, payload.normalizedCode};
 
     final prefs = await _resolvePrefs();
+    if (payload.schoolBranding != null) {
+      await OskSchoolBrandingRegistry.instance.saveCustomBranding(
+        payload.schoolBranding!,
+        prefs: prefs,
+      );
+    }
     if (prefs != null) {
       await prefs.setString(keyActiveVoucherJson, jsonEncode(record.toJson()));
       await prefs.setStringList(keyRedeemedCodes, _redeemedCodes.toList());

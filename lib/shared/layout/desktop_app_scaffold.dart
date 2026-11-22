@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -268,6 +269,17 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                   ref.read(appSettingsProvider.notifier).setLanguage(lang),
             ),
             Divider(height: 1, thickness: 1, color: colors.border),
+            if (_oskPartnerCode != null && _oskPartnerCode!.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                child: OskSchoolHeaderBanner.sidebar(
+                  partnerCodeOverride: _oskPartnerCode,
+                  onEditCodeTap: _openOskCodeDialog,
+                  onProgressTap: () => widget.onDestinationSelected(
+                    DesktopNavDestination.oskCourse,
+                  ),
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(

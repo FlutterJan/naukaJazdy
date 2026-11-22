@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.d
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_module_checkpoint_quiz_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 
 /// Główny ekran ścieżki szkoleniowej „Twój Kurs OSK – Przepustka do Auta”.
 ///
@@ -460,6 +461,12 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: OskSchoolHeaderBanner(
+                            onProtocolTap: () => _openProtocolDialog(progress),
+                          ),
+                        ),
                         _RoadmapHeaderCard(
                           progress: progress,
                           formattedStudyTime:

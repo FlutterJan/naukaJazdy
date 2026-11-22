@@ -619,7 +619,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ### BLOK D: System Kodów Szkół Jazdy (`OSK-XXXX-XXXX`), Konta Kursantów, Synchronizacja Telefon ↔ Laptop & Co-Branding
 - [x] **PROMPT 26:** Architektura kont i synchronizacji wielourządzeniowej (`OskCloudAuthService` & `OskCloudSyncService`) — hybrydowy model *Offline-First + Cloud Sync* z bezstratnym łączeniem postępów (CRDT Merge-by-Max-Progress)
 - [x] **PROMPT 27:** Silnik Kodów Dostępowych i Voucherów OSK (`OskVoucherService` & `OskVoucherRedeemSheet`) — aktywacja kodu ze szkoły jazdy (`OSK-<SZKOŁA>-<KOD>`), automatyczne odblokowanie PRO na 90/180 dni i przypięcie do OSK
-- [ ] **PROMPT 28:** System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`) — wyświetlanie logo, nazwy, miasta, nr rejestru OSK i kontaktu do instruktora w całej aplikacji kursanta
+- [x] **PROMPT 28:** System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`) — wyświetlanie logo, nazwy, miasta, nr rejestru OSK i kontaktu do instruktora w całej aplikacji kursanta
 - [ ] **PROMPT 29:** Błyskawiczne Parowanie Telefon ↔ Laptop (`OskCrossDevicePairingService` & `OskDeviceSyncScreen`) — przenoszenie i synchronizacja pełnego postępu kursanta w 3 sekundy za pomocą 6-cyfrowego kodu parowania / kodu QR
 - [ ] **PROMPT 30:** Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`) — pełna zgodność z Apple App Store Guideline 3.1.3(a) i Google Play dla kodów szkoleniowych OSK
 - [ ] **PROMPT 31:** Wielojęzyczny Tryb Szkolenia Obcokrajowców w OSK (`OskForeignStudentBilingualHelper` — `PL + UA / EN / DE`) — dwujęzyczny podgląd wykładu i słownik 120 kluczowych pojęć egzaminacyjnych WORD
@@ -709,7 +709,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 28: System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`)
+### - [x] PROMPT 28: System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`)
 
 ```text
 ZADANIE:

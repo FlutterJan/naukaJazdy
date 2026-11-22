@@ -19,6 +19,7 @@ import 'package:nauka_jazdy/features/dashboard/widgets/desktop_bento_dashboard.d
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/legal/data_sources_disclaimer_screen.dart';
@@ -561,8 +562,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     constraints.maxWidth >= 700.0;
 
             if (isDesktop) {
-              return DesktopBentoDashboard(
-                licenseCategory: settings.licenseCategory,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    child: OskSchoolHeaderBanner(),
+                  ),
+                  Expanded(
+                    child: DesktopBentoDashboard(
+                      licenseCategory: settings.licenseCategory,
                 passChancePercent: stats.passChancePercent,
                 overallProgress: stats.overallProgress,
                 answeredQuestions: stats.answeredQuestions,
@@ -616,6 +625,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   HapticService.lightImpact();
                   context.push('/learn/flashcards');
                 },
+                    ),
+                  ),
+                ],
               );
             }
 
@@ -629,7 +641,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       topBar,
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
+                      const OskSchoolHeaderBanner(),
+                      const SizedBox(height: 12),
                       _HeroReadinessCard(
                         stats: stats,
                         examDate: settings.examDate,
