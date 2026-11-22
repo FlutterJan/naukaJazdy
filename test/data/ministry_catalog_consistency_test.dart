@@ -130,8 +130,8 @@ print(json.dumps(out, ensure_ascii=False))
     [
       '-c',
       pythonScript,
-      'assets/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx',
-      'assets/pytaniaNaukaJazdy.xlsx',
+      'tool/reference_data/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx',
+      'tool/reference_data/pytaniaNaukaJazdy.xlsx',
     ],
     stdoutEncoding: utf8,
     stderrEncoding: utf8,

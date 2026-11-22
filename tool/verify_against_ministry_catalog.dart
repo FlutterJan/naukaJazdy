@@ -53,8 +53,8 @@ Future<void> main(List<String> args) async {
   final checkOnly = args.contains('--check');
   final dane1File = File('assets/DANE1.csv');
   const officialCatalogPath =
-      'assets/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx';
-  const secondaryCatalogPath = 'assets/pytaniaNaukaJazdy.xlsx';
+      'tool/reference_data/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx';
+  const secondaryCatalogPath = 'tool/reference_data/pytaniaNaukaJazdy.xlsx';
 
   if (!dane1File.existsSync()) {
     stderr.writeln('Błąd: Nie znaleziono pliku ${dane1File.path}.');
