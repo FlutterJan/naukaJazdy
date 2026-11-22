@@ -1259,7 +1259,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 52:** Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`) — kalkulator podwójnych mandatów w recydywie i utraty prawa jazdy młodego kierowcy (limit 20 pkt)
 - [x] **PROMPT 53:** Symulator Fizyki Drogi Zatrzymania (`OskBrakingDistancePhysicsLab`) — interaktywna symulacja drogi reakcji i drogi hamowania (suchy asfalt vs deszcz vs śnieg/lód dla `30..140 km/h`)
 - [x] **PROMPT 54:** AI Egzaminator Głosowy na Placu Manewrowym (`OskVoiceExaminerSimulatorScreen`) — symulacja losowych poleceń głosowych egzaminatora WORD (TTS) pod maską i w kabinie z limitem czasu
-- [ ] **PROMPT 55:** Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`) — automatyczny dzienny rozkład modułów i powtórek dopasowany do daty egzaminu kursanta
+- [x] **PROMPT 55:** Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`) — automatyczny dzienny rozkład modułów i powtórek dopasowany do daty egzaminu kursanta
 - [ ] **PROMPT 56:** „Klinika Błędów AI” (`OskAiMistakeClinicService` & `OskAiMistakeClinicScreen`) — automatyczne wykrywanie 3 głównych luk wiedzy kursanta i generowanie 5-minutowych mikrowykładów naprawczych
 - [ ] **PROMPT 57:** Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek Deski Rozdzielczej (`OskDashboardWarningLightsSimulatorScreen`) z podziałem Czerwone (STOP) / Żółte / Zielone / Niebieskie
 - [ ] **PROMPT 58:** Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`) — dokładne schematy pod maską i włączników świateł dla `Toyota Yaris IV`, `Hyundai i20`, `Suzuki Swift`, `Skoda Fabia IV`, `Kia Rio`
@@ -1385,7 +1385,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 55: Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`)
+### - [x] PROMPT 55: Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`)
 
 ```text
 ZADANIE:

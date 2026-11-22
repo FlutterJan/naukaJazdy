@@ -128,6 +128,7 @@ class DesktopBentoDashboard extends StatelessWidget {
   final DashboardOskPassData oskPass;
   final Widget topBar;
   final Widget dailyGoalCard;
+  final Widget? dailyStudyPlanCard;
   final Widget disclaimerBanner;
   final VoidCallback onStartWordExam;
   final VoidCallback onContinueLearning;
@@ -161,6 +162,7 @@ class DesktopBentoDashboard extends StatelessWidget {
     required this.oskPass,
     required this.topBar,
     required this.dailyGoalCard,
+    this.dailyStudyPlanCard,
     required this.disclaimerBanner,
     required this.onStartWordExam,
     required this.onContinueLearning,
@@ -232,6 +234,10 @@ class DesktopBentoDashboard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (dailyStudyPlanCard != null) ...[
+                dailyStudyPlanCard!,
+                const SizedBox(height: 16),
+              ],
               // Środkowy rząd: Dzienny cel + szybkie skróty nauki i powtórek
               IntrinsicHeight(
                 child: Row(
