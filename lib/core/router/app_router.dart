@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_hub_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
+import 'package:nauka_jazdy/features/exam/screens/custom_exam_builder_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
@@ -181,6 +182,9 @@ class TestSimulationRouteArgs {
   final ExamFormat? examFormat;
   final int? suddenDeathInitialBest;
   final DateTime? examStartedAt;
+  final bool timerEnabled;
+  final Duration? globalTimeLimit;
+  final String? customExamTitle;
 
   const TestSimulationRouteArgs({
     required this.kategoriaPrawaJazdy,
@@ -192,6 +196,9 @@ class TestSimulationRouteArgs {
     this.examFormat,
     this.suddenDeathInitialBest,
     this.examStartedAt,
+    this.timerEnabled = true,
+    this.globalTimeLimit,
+    this.customExamTitle,
   });
 }
 
@@ -517,6 +524,14 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                 ),
                 routes: [
                   GoRoute(
+                    path: 'custom',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildAdaptivePage(
+                      state: state,
+                      child: const CustomExamBuilderScreen(),
+                    ),
+                  ),
+                  GoRoute(
                     path: 'simulation/:testIndex',
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) {
@@ -548,6 +563,9 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             suddenDeathInitialBest:
                                 extra.suddenDeathInitialBest,
                             examStartedAt: extra.examStartedAt,
+                            timerEnabled: extra.timerEnabled,
+                            globalTimeLimit: extra.globalTimeLimit,
+                            customExamTitle: extra.customExamTitle,
                           ),
                         );
                       }

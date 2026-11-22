@@ -273,9 +273,11 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _hasEvaluatedReviewPrompt) return;
       _hasEvaluatedReviewPrompt = true;
-      final int maxPoints = widget.examFormat == ExamFormat.sprint
-          ? WordExamGenerator.sprintMaxPoints
-          : WordExamGenerator.maxPoints;
+      final int maxPoints = switch (widget.examFormat) {
+        ExamFormat.sprint => WordExamGenerator.sprintMaxPoints,
+        ExamFormat.custom => _resolveCustomMaxPoints(),
+        _ => WordExamGenerator.maxPoints,
+      };
       unawaited(
         ReviewPromptService.instance.maybeRequestReviewAfterExam(
           score: widget.score,
@@ -589,6 +591,23 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
     return widget.results.first;
   }
 
+  int _resolveCustomMaxPoints() {
+    final int sum = widget.results.fold<int>(
+      0,
+      (acc, item) => acc + _resolveItemPoints(item),
+    );
+    return sum > 0 ? sum : 1;
+  }
+
+  Future<void> _openCustomExamBuilder() async {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pushReplacement('/exam/custom');
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settingsWatch = ref.watch(appSettingsProvider);
@@ -601,15 +620,25 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
 
     final bool isSprint = widget.examFormat == ExamFormat.sprint;
     final bool isSuddenDeath = widget.examFormat == ExamFormat.suddenDeath;
+    final bool isCustom = widget.examFormat == ExamFormat.custom;
     final int maxPoints = isSprint
         ? WordExamGenerator.sprintMaxPoints
-        : WordExamGenerator.maxPoints;
+        : isCustom
+            ? _resolveCustomMaxPoints()
+            : WordExamGenerator.maxPoints;
     final int passingScore = isSprint
         ? WordExamGenerator.sprintPassingScore
-        : WordExamGenerator.passingScore;
+        : isCustom
+            ? (maxPoints * 68 / 74).ceil().clamp(0, maxPoints)
+            : WordExamGenerator.passingScore;
     final bool passed = isSprint
         ? WordExamGenerator.isSprintPassingScore(widget.score)
-        : WordExamGenerator.isPassingScore(widget.score);
+        : isCustom
+            ? WordExamGenerator.isPercentagePassing(
+                score: widget.score,
+                maxPoints: maxPoints,
+              )
+            : WordExamGenerator.isPassingScore(widget.score);
     final int pointsMissing = math.max(0, passingScore - widget.score);
     final int totalQuestionsCount = _resolvedTotalQuestions;
     final int correctCount = _correctAnswersCount;
@@ -628,11 +657,13 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
     final String appBarTitle = switch (widget.examFormat) {
       ExamFormat.sprint => T.t('Raport ze Sprintu 10/25'),
       ExamFormat.suddenDeath => T.t('Nagła Śmierć • Podsumowanie'),
+      ExamFormat.custom => T.t('Raport z egzaminu celowanego'),
       _ => T.t('Raport z egzaminu WORD'),
     };
     final String restartLabel = switch (widget.examFormat) {
       ExamFormat.sprint => T.t('Nowy Sprint (10 pytań)'),
       ExamFormat.suddenDeath => T.t('Zagraj ponownie'),
+      ExamFormat.custom => T.t('Nowy egzamin celowany'),
       _ => T.t('Nowy egzamin losowy'),
     };
 
@@ -822,7 +853,9 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
             restartButtonLabel: restartLabel,
             onPracticeMistakes:
                 wrongIds.isNotEmpty ? () => _practiceMistakes(wrongIds) : null,
-            onNewRandomExam: _startNewRandomExam,
+            onNewRandomExam: isCustom
+                ? _openCustomExamBuilder
+                : _startNewRandomExam,
             onBackToMenu: _backToMenu,
           ),
         ],

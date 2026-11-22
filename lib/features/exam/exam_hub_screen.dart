@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_history_screen.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
+import 'package:nauka_jazdy/features/exam/screens/custom_exam_builder_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
@@ -422,6 +423,20 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     }
   }
 
+  void _openCustomExamBuilder() {
+    HapticService.lightImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/exam/custom');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CustomExamBuilderScreen(),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
@@ -563,6 +578,14 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                         _startSprintExam(settings.licenseCategory),
                     onStartSuddenDeath: () =>
                         _startSuddenDeathExam(settings.licenseCategory),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: _CustomExamBuilderEntryCard(
+                    onTap: _openCustomExamBuilder,
                   ),
                 ),
               ),
@@ -1032,6 +1055,75 @@ class _WordRandomExamHeroCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CustomExamBuilderEntryCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _CustomExamBuilderEntryCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        key: const Key('exam_hub_custom_builder_button'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.tune_rounded,
+                  color: colors.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      T.t('Kreator Egzaminu Celowanego'),
+                      style: AppTypography.titleSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      T.t(
+                        'Tylko pytania za 3 pkt, skrzyżowania, znaki lub własne działy',
+                      ),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: colors.primary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

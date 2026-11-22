@@ -81,6 +81,9 @@ class ExamQuestionScreen extends StatefulWidget {
   final ExamFormat? examFormat;
   final int? suddenDeathInitialBest;
   final DateTime? examStartedAt;
+  final bool timerEnabled;
+  final Duration? globalTimeLimit;
+  final String? customExamTitle;
   final MediaPreloaderService? preloader;
   @visibleForTesting
   final ExamVideoControllerBuilder? videoControllerBuilder;
@@ -113,6 +116,9 @@ class ExamQuestionScreen extends StatefulWidget {
     this.examFormat,
     this.suddenDeathInitialBest,
     this.examStartedAt,
+    this.timerEnabled = true,
+    this.globalTimeLimit,
+    this.customExamTitle,
     this.preloader,
     this.videoControllerBuilder,
     this.videoSurfaceBuilder,
@@ -210,6 +216,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       switch (widget.indexTestu) {
         -2 => ExamFormat.sprint,
         -3 => ExamFormat.suddenDeath,
+        -4 => ExamFormat.custom,
         >= 0 => ExamFormat.trainingSet,
         _ => ExamFormat.fullWord,
       };
@@ -255,16 +262,20 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
 
   /// Czy w bieżącym stanie zegar powinien stać w miejscu (film, buforowanie, pauza w tle lub po zatwierdzeniu w trybie treningowym).
   bool get _isClockPaused {
+    if (!widget.timerEnabled && widget.globalTimeLimit == null) {
+      return true;
+    }
     if (_isLoading ||
         _isExitingQuestion ||
         _hasConfirmedTrainingAnswer ||
         _isLifecyclePaused) {
       return true;
     }
-    if (_phase == ExamTimerPhase.playingVideo) {
+    if (_phase == ExamTimerPhase.playingVideo &&
+        widget.globalTimeLimit == null) {
       return true;
     }
-    return _isBufferingPause;
+    return widget.globalTimeLimit == null && _isBufferingPause;
   }
 
   ({
@@ -517,7 +528,23 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           ? ExamMediaLoadState.ready
           : ExamMediaLoadState.loading;
 
-      if (yesNoQuestion) {
+      if (widget.globalTimeLimit != null) {
+        final int remainingTotal =
+            (widget.globalTimeLimit! - _elapsedSinceStart())
+                .inSeconds
+                .clamp(0, widget.globalTimeLimit!.inSeconds);
+        _phase = yesNoQuestion
+            ? ExamTimerPhase.answeringBasic
+            : ExamTimerPhase.answeringSpecialized;
+        _countdown = remainingTotal;
+        _phaseTotalSeconds = widget.globalTimeLimit!.inSeconds;
+      } else if (!widget.timerEnabled) {
+        _phase = yesNoQuestion
+            ? ExamTimerPhase.answeringBasic
+            : ExamTimerPhase.answeringSpecialized;
+        _countdown = 0;
+        _phaseTotalSeconds = 1;
+      } else if (yesNoQuestion) {
         _phase = ExamTimerPhase.reading;
         _countdown = ExamQuestionScreen.basicReadingSeconds;
         _phaseTotalSeconds = ExamQuestionScreen.basicReadingSeconds;
@@ -720,8 +747,36 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     _calculateAndGoNext();
   }
 
+  Duration _elapsedSinceStart() {
+    final Duration rawElapsed = _now().difference(_examStartedAt);
+    final Duration adjusted = rawElapsed - _pausedTotalDuration;
+    return adjusted.isNegative ? Duration.zero : adjusted;
+  }
+
   void _onTimerTick() {
     if (!mounted || _isClockPaused) {
+      _syncTimerAndPulse();
+      return;
+    }
+
+    if (widget.globalTimeLimit != null) {
+      final int remainingTotal =
+          (widget.globalTimeLimit! - _elapsedSinceStart()).inSeconds;
+      if (remainingTotal <= 0) {
+        _countdown = 0;
+        _timer?.cancel();
+        _timer = null;
+        _pulseController.stop();
+        HapticService.vibrate();
+        _calculateAndGoNext(forceFinishOnGlobalTimeout: true);
+        return;
+      }
+      _countdown = remainingTotal;
+      _syncTimerAndPulse();
+      return;
+    }
+
+    if (!widget.timerEnabled) {
       _syncTimerAndPulse();
       return;
     }
@@ -931,7 +986,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     _syncTimerAndPulse();
   }
 
-  Future<void> _calculateAndGoNext() async {
+  Future<void> _calculateAndGoNext({
+    bool forceFinishOnGlobalTimeout = false,
+  }) async {
     _timer?.cancel();
     _timer = null;
     _pulseController.stop();
@@ -1004,7 +1061,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     final bool suddenDeathEndedByError = _isSuddenDeath && !isCorrect;
     final bool reachedLastQuestion =
         widget.akutlanyIndexPyt >= widget.index.length - 1;
-    final bool shouldFinishExam = suddenDeathEndedByError || reachedLastQuestion;
+    final bool shouldFinishExam = suddenDeathEndedByError ||
+        reachedLastQuestion ||
+        forceFinishOnGlobalTimeout;
 
     if (shouldFinishExam) {
       final Duration rawElapsed = _now().difference(_examStartedAt);
@@ -1029,6 +1088,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
         finalScoreToShow = streak;
         sdBestStreak = saved.bestStreak;
         sdIsNewRecord = saved.isNewRecord;
+    } else if (_effectiveFormat == ExamFormat.custom) {
+        // Egzamin celowany ma zmienną pulę punktów; nie nadpisuje głównego wyniku WORD.
       } else {
         const int maxPointsInTest = WordExamGenerator.maxPoints;
         await _saveTestResult(
@@ -1043,9 +1104,14 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
 
       if (!mounted) return;
       if (widget.onExamCompleted != null) {
-        final int maxPoints = _effectiveFormat == ExamFormat.sprint
-            ? WordExamGenerator.sprintMaxPoints
-            : WordExamGenerator.maxPoints;
+        final int maxPoints = switch (_effectiveFormat) {
+          ExamFormat.sprint => WordExamGenerator.sprintMaxPoints,
+          ExamFormat.custom => newResultsList.fold<int>(
+              0,
+              (sum, r) => sum + ((r['pointsPossible'] as int?) ?? 0),
+            ),
+          _ => WordExamGenerator.maxPoints,
+        };
         widget.onExamCompleted!(
           finalScoreToShow,
           maxPoints,
@@ -1116,6 +1182,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             examFormat: _effectiveFormat,
             suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
             examStartedAt: _examStartedAt,
+            timerEnabled: widget.timerEnabled,
+            globalTimeLimit: widget.globalTimeLimit,
+            customExamTitle: widget.customExamTitle,
           ),
         );
       } else {
@@ -1133,6 +1202,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               examFormat: _effectiveFormat,
               suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
               examStartedAt: _examStartedAt,
+              timerEnabled: widget.timerEnabled,
+              globalTimeLimit: widget.globalTimeLimit,
+              customExamTitle: widget.customExamTitle,
               preloader: widget.preloader,
               videoControllerBuilder: widget.videoControllerBuilder,
               videoSurfaceBuilder: widget.videoSurfaceBuilder,
@@ -1162,6 +1234,12 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     if (_hasConfirmedTrainingAnswer) {
       return T.t('Tryb Treningowy • Odpowiedź zatwierdzona');
     }
+    if (widget.globalTimeLimit != null) {
+      return T.t('Sprint na czas • Łączny limit arkusza');
+    }
+    if (!widget.timerEnabled) {
+      return T.t('Tryb bez limitu czasu');
+    }
     if (_phase == ExamTimerPhase.playingVideo) {
       return T.t('Odtwarzanie filmu...');
     }
@@ -1190,6 +1268,15 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   }
 
   String _timerCapsuleText([int? countdownOverride]) {
+    if (widget.globalTimeLimit != null) {
+      final int seconds = (countdownOverride ?? _countdown).clamp(0, 86400);
+      final int mins = seconds ~/ 60;
+      final int secs = seconds % 60;
+      return '⏱ ${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+    }
+    if (!widget.timerEnabled) {
+      return T.t('Bez limitu');
+    }
     if (_phase == ExamTimerPhase.playingVideo) {
       return T.t('Odtwarzanie filmu...');
     }

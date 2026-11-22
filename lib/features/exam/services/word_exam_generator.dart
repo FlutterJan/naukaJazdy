@@ -29,6 +29,9 @@ enum ExamFormat {
 
   /// 4. Predefiniowane Zestawy Egzaminacyjne 1–40.
   trainingSet,
+
+  /// 5. Egzamin Celowany (Kreator: presety lub wybrane działy/liczba pytań).
+  custom,
 }
 
 /// Provider przechowujący wybrany tryb symulacji egzaminu (domyślnie `officialWord`).
