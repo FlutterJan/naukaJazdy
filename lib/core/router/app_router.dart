@@ -41,6 +41,7 @@ import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/practical/presentation/osk_maneuvering_yard_simulator_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_voice_examiner_simulator_screen.dart';
 import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
 import 'package:nauka_jazdy/features/profile/presentation/profile_screen.dart';
 import 'package:nauka_jazdy/features/profile/statistics_screen.dart';
@@ -1052,6 +1053,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskManeuveringYardSimulatorScreen(),
+        ),
+      ),
+
+      // AI Egzaminator Głosowy na Placu Manewrowym WORD (Zadanie 1)
+      GoRoute(
+        path: '/osk/voice-examiner',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskVoiceExaminerSimulatorScreen(),
         ),
       ),
 
