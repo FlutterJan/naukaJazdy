@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_foreign_student_bilingual_helper.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_study_timer_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_slide_visual_diagram.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 
 /// Nowoczesny ekran odtwarzacza e-wykładów 30-godzinnego Kursu OSK.
@@ -63,12 +64,16 @@ class _OskLecturePlayerScreenState
     debugLabel: 'osk_lecture_keyboard_focus',
   );
   final ScrollController _contentScrollController = ScrollController();
+  final GlobalKey _inlineCheckSectionKey = GlobalKey();
 
   late int _currentSlideIndex;
   int _initialModuleSeconds = 0;
   int _sessionStartSeconds = 0;
   late bool _bilingualModeEnabled;
   late AppLanguage _bilingualTargetLanguage;
+  final Map<String, int> _selectedInlineAnswers = <String, int>{};
+  final Set<String> _nudgedInlineSlides = <String>{};
+  late final Set<String> _previouslyCompletedSlideIds;
 
   @override
   void initState() {
@@ -82,6 +87,8 @@ class _OskLecturePlayerScreenState
 
     _repository = widget.repository ?? OskCourseRepository.instance;
     _ttsService = widget.ttsService ?? QuestionTtsService.instance;
+    _previouslyCompletedSlideIds =
+        Set<String>.from(_repository.progress.completedSlideIds);
 
     if (widget.timerService != null) {
       _timerService = widget.timerService!;
@@ -207,6 +214,46 @@ class _OskLecturePlayerScreenState
     }
     _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
 
+    final OskLessonSlide? slide = _currentSlide;
+    if (slide != null && slide.inlineCheck != null) {
+      final bool isAnswered = _selectedInlineAnswers.containsKey(slide.id);
+      final bool wasPreviouslyDone =
+          _previouslyCompletedSlideIds.contains(slide.id);
+      final bool alreadyNudged = _nudgedInlineSlides.contains(slide.id);
+
+      if (!isAnswered && !wasPreviouslyDone && !alreadyNudged) {
+        HapticService.selectionClick();
+        setState(() {
+          _nudgedInlineSlides.add(slide.id);
+        });
+        final BuildContext? checkCtx = _inlineCheckSectionKey.currentContext;
+        if (checkCtx != null) {
+          final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+          unawaited(
+            Scrollable.ensureVisible(
+              checkCtx,
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              alignment: 0.25,
+            ),
+          );
+        }
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Sprawdź wiedzę w mikro-pytaniu kontrolnym na dole slajdu (lub kliknij ponownie, aby przejść dalej).',
+              ),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        return;
+      }
+    }
+
     if (_isLastSlide) {
       HapticService.mediumImpact();
       await _ttsService.stop();
@@ -228,11 +275,21 @@ class _OskLecturePlayerScreenState
     if (slide == null) return;
 
     _timerService.registerActivity(type: OskStudyActivityType.ttsPlayback);
-    final StringBuffer buffer = StringBuffer()
-      ..writeln(slide.titlePl)
+    final StringBuffer buffer = StringBuffer()..writeln(slide.titlePl);
+    if (slide.legalBasisPl != null && slide.legalBasisPl!.trim().isNotEmpty) {
+      buffer.writeln('Podstawa prawna: ${slide.legalBasisPl}');
+    }
+    buffer
       ..writeln(slide.bodyParagraphsPl.join(' '))
-      ..writeln('Złota zasada na egzamin: ${slide.keyRuleHighlightPl}')
-      ..writeln('Pułapka WORD: ${slide.wordTrapWarningPl}');
+      ..writeln('Złota zasada na egzamin: ${slide.keyRuleHighlightPl}');
+    if (slide.mnemonicTipPl != null && slide.mnemonicTipPl!.trim().isNotEmpty) {
+      buffer.writeln('Jak zapamiętać: ${slide.mnemonicTipPl}');
+    }
+    if (slide.practicalExamplePl != null &&
+        slide.practicalExamplePl!.trim().isNotEmpty) {
+      buffer.writeln('W praktyce na trasie WORD: ${slide.practicalExamplePl}');
+    }
+    buffer.writeln('Pułapka WORD: ${slide.wordTrapWarningPl}');
 
     await _ttsService.toggleSpeakText(
       utteranceKey: 'osk_slide_${slide.id}',
@@ -249,6 +306,14 @@ class _OskLecturePlayerScreenState
     final String signsSummary = slide.relatedSignCodes.isEmpty
         ? ''
         : '\nPowiązane znaki: ${slide.relatedSignCodes.join(', ')}.';
+    final String legalSummary =
+        (slide.legalBasisPl != null && slide.legalBasisPl!.trim().isNotEmpty)
+            ? 'Podstawa prawna: ${slide.legalBasisPl}\n\n'
+            : '';
+    final String practicalSummary = (slide.practicalExamplePl != null &&
+            slide.practicalExamplePl!.trim().isNotEmpty)
+        ? '\nW praktyce na trasie WORD: ${slide.practicalExamplePl}'
+        : '';
 
     final AiQuestionContext lectureContext = AiQuestionContext(
       questionText:
@@ -262,8 +327,9 @@ class _OskLecturePlayerScreenState
       correctAnswer: slide.keyRuleHighlightPl,
       thematicCategory: widget.module.titlePl,
       explanationPl:
-          '${slide.bodyParagraphsPl.join('\n\n')}\n\n'
-          'Złota zasada na egzamin: ${slide.keyRuleHighlightPl}\n'
+          '$legalSummary${slide.bodyParagraphsPl.join('\n\n')}\n\n'
+          'Złota zasada na egzamin: ${slide.keyRuleHighlightPl}'
+          '$practicalSummary\n'
           'Pułapka WORD: ${slide.wordTrapWarningPl}$signsSummary',
       languageCode: 'pl',
       licenseCode: 'B',
@@ -731,8 +797,19 @@ class _OskLecturePlayerScreenState
     required bool isDesktop,
   }) {
     final bool hasSigns = slide.relatedSignCodes.isNotEmpty;
+    final bool hasLegalBasis =
+        slide.legalBasisPl != null && slide.legalBasisPl!.trim().isNotEmpty;
+    final bool hasVisualDiagram = slide.visualDiagramId != null &&
+        OskSlideVisualDiagram.isSupported(slide.visualDiagramId!);
+    final bool hasComparison = slide.comparisonRows.isNotEmpty;
+    final bool hasMnemonic =
+        slide.mnemonicTipPl != null && slide.mnemonicTipPl!.trim().isNotEmpty;
+    final bool hasPracticalExample = slide.practicalExamplePl != null &&
+        slide.practicalExamplePl!.trim().isNotEmpty;
+    final bool hasInlineCheck = slide.inlineCheck != null;
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Color primaryContainer = isDark
         ? AppColors.primaryContainerDark
         : AppColors.primaryContainerLight;
@@ -810,7 +887,27 @@ class _OskLecturePlayerScreenState
                     color: colors.textPrimary,
                   ),
           ),
-          const SizedBox(height: 16),
+          if (hasLegalBasis) ...[
+            const SizedBox(height: 12),
+            _buildLegalBasisPill(
+              colors,
+              primaryContainer,
+              slide.legalBasisPl!.trim(),
+            ),
+          ],
+          if (hasVisualDiagram) ...[
+            const SizedBox(height: 18),
+            OskSlideVisualDiagram(
+              key: const Key('osk_lecture_visual_diagram'),
+              diagramId: slide.visualDiagramId!,
+              height: isDesktop ? 260 : 220,
+            ),
+          ],
+          if (!isDesktop && hasSigns) ...[
+            const SizedBox(height: 16),
+            _buildRelatedSignsSection(colors, slide.relatedSignCodes),
+          ],
+          const SizedBox(height: 18),
           for (int i = 0; i < slide.bodyParagraphsPl.length; i++) ...[
             Text(
               slide.bodyParagraphsPl[i],
@@ -822,17 +919,37 @@ class _OskLecturePlayerScreenState
             if (i < slide.bodyParagraphsPl.length - 1)
               const SizedBox(height: 12),
           ],
+          if (hasComparison) ...[
+            const SizedBox(height: 20),
+            _buildComparisonTableCard(colors, slide.comparisonRows),
+          ],
           const SizedBox(height: 22),
           _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
+          if (hasMnemonic) ...[
+            const SizedBox(height: 14),
+            _buildMnemonicCard(colors, slide.mnemonicTipPl!.trim()),
+          ],
+          if (hasPracticalExample) ...[
+            const SizedBox(height: 14),
+            _buildPracticalExampleCard(
+              colors,
+              slide.practicalExamplePl!.trim(),
+            ),
+          ],
           const SizedBox(height: 14),
           _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+          if (hasInlineCheck) ...[
+            const SizedBox(height: 20),
+            _buildInlineCheckCard(
+              context: context,
+              colors: colors,
+              slide: slide,
+              reduceMotion: reduceMotion,
+            ),
+          ],
           if (_bilingualModeEnabled) ...[
             const SizedBox(height: 16),
             _buildBilingualAssistancePanel(context, colors, slide),
-          ],
-          if (!isDesktop && hasSigns) ...[
-            const SizedBox(height: 20),
-            _buildRelatedSignsSection(colors, slide.relatedSignCodes),
           ],
           if (widget.module.moduleNumber == 15) ...[
             const SizedBox(height: 20),
@@ -1078,6 +1195,451 @@ class _OskLecturePlayerScreenState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLegalBasisPill(
+    AppColorExtension colors,
+    Color primaryContainer,
+    String legalBasisPl,
+  ) {
+    final String displayLabel =
+        legalBasisPl.startsWith('⚖️') ? legalBasisPl : '⚖️ $legalBasisPl';
+    return Semantics(
+      label: 'Podstawa prawna: $legalBasisPl',
+      child: Container(
+        key: const Key('osk_lecture_legal_basis_pill'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: colors.surfaceElevated,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+        ),
+        child: Text(
+          displayLabel,
+          style: AppTypography.labelMedium.copyWith(
+            color: colors.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildComparisonTableCard(
+    AppColorExtension colors,
+    List<OskSlideComparisonRow> rows,
+  ) {
+    return Container(
+      key: const Key('osk_lecture_comparison_table'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.compare_arrows_rounded,
+                  size: 18,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Zestawienie porównawcze (Wolno vs Zabronione)',
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: colors.border),
+          for (int i = 0; i < rows.length; i++) ...[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _buildComparisonCell(
+                      colors: colors,
+                      text: rows[i].leftLabelPl,
+                      isGood: rows[i].leftGood,
+                    ),
+                  ),
+                  VerticalDivider(width: 1, color: colors.border),
+                  Expanded(
+                    child: _buildComparisonCell(
+                      colors: colors,
+                      text: rows[i].rightLabelPl,
+                      isGood: rows[i].rightGood,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i < rows.length - 1) Divider(height: 1, color: colors.border),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComparisonCell({
+    required AppColorExtension colors,
+    required String text,
+    required bool isGood,
+  }) {
+    final Color statusColor = isGood ? AppColors.success : colors.error;
+    final Color cellBg = isGood
+        ? colors.successSurface.withValues(alpha: 0.45)
+        : colors.errorSurface.withValues(alpha: 0.45);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      color: cellBg,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isGood ? '✓' : '✕',
+            style: AppTypography.titleSmall.copyWith(
+              color: statusColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMnemonicCard(AppColorExtension colors, String mnemonicTipPl) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color mnemonicBg = isDark
+        ? AppColors.proContainerDark.withValues(alpha: 0.45)
+        : AppColors.proContainerLight;
+    final Color mnemonicAccent =
+        isDark ? AppColors.onProContainerDark : AppColors.onProContainerLight;
+
+    return Container(
+      key: const Key('osk_lecture_mnemonic_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: mnemonicBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.proPurple.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '🧠 Jak zapamiętać w 5 sekund',
+            style: AppTypography.titleSmall.copyWith(
+              color: mnemonicAccent,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            mnemonicTipPl,
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textPrimary,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPracticalExampleCard(
+    AppColorExtension colors,
+    String practicalExamplePl,
+  ) {
+    return Container(
+      key: const Key('osk_lecture_practical_example_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.successSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.success.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '🚗 W praktyce na trasie WORD',
+            style: AppTypography.titleSmall.copyWith(
+              color: AppColors.success,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            practicalExamplePl,
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textPrimary,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInlineCheckCard({
+    required BuildContext context,
+    required AppColorExtension colors,
+    required OskLessonSlide slide,
+    required bool reduceMotion,
+  }) {
+    final OskSlideInlineCheck check = slide.inlineCheck!;
+    final int? selectedIndex = _selectedInlineAnswers[slide.id];
+    final bool isAnswered = selectedIndex != null;
+    final bool isCorrect = isAnswered && selectedIndex == check.correctOptionIndex;
+    final bool isNudged = _nudgedInlineSlides.contains(slide.id) && !isAnswered;
+
+    return AnimatedContainer(
+      key: _inlineCheckSectionKey,
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isAnswered
+              ? (isCorrect ? AppColors.success : colors.error)
+              : (isNudged ? AppColors.warning : colors.primary.withValues(alpha: 0.45)),
+          width: isNudged || isAnswered ? 1.75 : 1.25,
+        ),
+      ),
+      child: Column(
+        key: const Key('osk_lecture_inline_check_card'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isAnswered
+                    ? (isCorrect
+                        ? Icons.check_circle_rounded
+                        : Icons.cancel_rounded)
+                    : Icons.quiz_rounded,
+                size: 20,
+                color: isAnswered
+                    ? (isCorrect ? AppColors.success : colors.error)
+                    : colors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Mikro-Pytanie Kontrolne',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (isAnswered)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isCorrect ? colors.successSurface : colors.errorSurface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    isCorrect ? 'Poprawnie ✓' : 'Sprawdź wyjaśnienie',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: isCorrect ? AppColors.success : colors.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (isNudged) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: colors.warningSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Text(
+                '👇 Udziel odpowiedzi poniżej przed przejściem do kolejnego slajdu.',
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            check.questionPl,
+            style: AppTypography.bodyLarge.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w600,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < check.optionsPl.length; i++) ...[
+            _buildInlineCheckOption(
+              colors: colors,
+              slideId: slide.id,
+              optionIndex: i,
+              optionText: check.optionsPl[i],
+              correctOptionIndex: check.correctOptionIndex,
+              selectedIndex: selectedIndex,
+            ),
+            if (i < check.optionsPl.length - 1) const SizedBox(height: 8),
+          ],
+          if (isAnswered) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: const Key('osk_lecture_inline_explanation'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isCorrect ? colors.successSurface : colors.errorSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: (isCorrect ? AppColors.success : colors.error)
+                      .withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isCorrect
+                        ? '✓ Świetnie! Poprawna odpowiedź.'
+                        : '✕ Błędna odpowiedź — zapamiętaj:',
+                    style: AppTypography.titleSmall.copyWith(
+                      color: isCorrect ? AppColors.success : colors.error,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    check.explanationPl,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: colors.textPrimary,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInlineCheckOption({
+    required AppColorExtension colors,
+    required String slideId,
+    required int optionIndex,
+    required String optionText,
+    required int correctOptionIndex,
+    required int? selectedIndex,
+  }) {
+    final bool isAnswered = selectedIndex != null;
+    final bool isSelected = selectedIndex == optionIndex;
+    final bool isCorrectOption = optionIndex == correctOptionIndex;
+
+    Color bgColor = colors.card;
+    Color borderColor = colors.border;
+    Color iconColor = colors.textSecondary;
+    IconData? trailingIcon;
+
+    if (isAnswered) {
+      if (isCorrectOption) {
+        bgColor = colors.successSurface;
+        borderColor = AppColors.success;
+        iconColor = AppColors.success;
+        trailingIcon = Icons.check_circle_rounded;
+      } else if (isSelected) {
+        bgColor = colors.errorSurface;
+        borderColor = colors.error;
+        iconColor = colors.error;
+        trailingIcon = Icons.cancel_rounded;
+      }
+    }
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: Key('osk_lecture_inline_option_$optionIndex'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          HapticService.selectionClick();
+          _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          setState(() {
+            _selectedInlineAnswers[slideId] = optionIndex;
+            _nudgedInlineSlides.remove(slideId);
+          });
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: borderColor,
+              width: isSelected || (isAnswered && isCorrectOption) ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  optionText,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: 8),
+                Icon(trailingIcon, color: iconColor, size: 20),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
