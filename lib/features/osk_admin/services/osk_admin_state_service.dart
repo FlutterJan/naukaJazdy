@@ -1,7 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
+import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
+import 'package:nauka_jazdy/features/practical/models/osk_practical_skills_checklist.dart';
+import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
+import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
 
 /// Zakładki robocze Panelu Administracyjnego OSK.
 enum OskAdminTab {
@@ -16,6 +21,10 @@ enum OskAdminTab {
   groups(
     label: '3. Grupy Kursowe & Harmonogram',
     shortLabel: '3. Grupy',
+  ),
+  schedule(
+    label: 'Grafik Jazd & Instruktorzy',
+    shortLabel: 'Grafik Jazd',
   ),
   analytics(
     label: '4. Analityka Zdawalności & Pułapki Szkoły',
@@ -76,6 +85,7 @@ class OskAdminStudentRecord {
   final bool internalExamUnlocked;
   final String? internalExamMode;
   final bool practicalDrivesApproved;
+  final double practicalHoursCompleted;
 
   const OskAdminStudentRecord({
     required this.id,
@@ -101,6 +111,7 @@ class OskAdminStudentRecord {
     this.internalExamUnlocked = false,
     this.internalExamMode,
     this.practicalDrivesApproved = false,
+    this.practicalHoursCompleted = 0.0,
   });
 
   bool get isTheoryPassed =>
@@ -151,6 +162,7 @@ class OskAdminStudentRecord {
     bool? internalExamUnlocked,
     String? internalExamMode,
     bool? practicalDrivesApproved,
+    double? practicalHoursCompleted,
   }) {
     return OskAdminStudentRecord(
       id: id ?? this.id,
@@ -177,6 +189,8 @@ class OskAdminStudentRecord {
       internalExamMode: internalExamMode ?? this.internalExamMode,
       practicalDrivesApproved:
           practicalDrivesApproved ?? this.practicalDrivesApproved,
+      practicalHoursCompleted:
+          practicalHoursCompleted ?? this.practicalHoursCompleted,
     );
   }
 
@@ -413,6 +427,125 @@ class OskAdminVoucherRecord {
   }
 }
 
+/// Status pojedynczego 2-godzinnego bloku w grafiku instruktora OSK.
+enum OskInstructorSlotStatus {
+  free('Wolny termin'),
+  booked('Zarezerwowana jazda'),
+  completed('Odbyta i podpisana');
+
+  final String labelPl;
+
+  const OskInstructorSlotStatus(this.labelPl);
+}
+
+/// Pojedynczy blok w Dziennym i Tygodniowym Grafiku Instruktora OSK.
+@immutable
+class OskInstructorScheduleSlot {
+  final String id;
+  final String instructorId;
+  final String instructorName;
+  final String vehicleModel;
+  final String plateNumber;
+  final DateTime date;
+  final OskBookingTimeWindow window;
+  final OskInstructorSlotStatus status;
+  final String? studentId;
+  final String? studentName;
+  final String? studentPhone;
+  final String? aiDiagnosticNote;
+  final int? drivenKm;
+  final int? progressRating;
+  final List<String> practicedSkillIds;
+  final String? instructorNextDriveNote;
+  final DateTime? completedAt;
+
+  const OskInstructorScheduleSlot({
+    required this.id,
+    required this.instructorId,
+    required this.instructorName,
+    required this.vehicleModel,
+    required this.plateNumber,
+    required this.date,
+    required this.window,
+    required this.status,
+    this.studentId,
+    this.studentName,
+    this.studentPhone,
+    this.aiDiagnosticNote,
+    this.drivenKm,
+    this.progressRating,
+    this.practicedSkillIds = const <String>[],
+    this.instructorNextDriveNote,
+    this.completedAt,
+  });
+
+  DateTime get startDateTime => DateTime(
+        date.year,
+        date.month,
+        date.day,
+        window.startHour,
+      );
+
+  DateTime get endDateTime => DateTime(
+        date.year,
+        date.month,
+        date.day,
+        window.endHour,
+      );
+
+  String get vehicleDisplay => '$vehicleModel ($plateNumber)';
+
+  String get dateKey {
+    final String y = date.year.toString().padLeft(4, '0');
+    final String m = date.month.toString().padLeft(2, '0');
+    final String d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  String get uniqueSlotKey => '${instructorId}_${dateKey}_${window.id}';
+
+  OskInstructorScheduleSlot copyWith({
+    String? id,
+    String? instructorId,
+    String? instructorName,
+    String? vehicleModel,
+    String? plateNumber,
+    DateTime? date,
+    OskBookingTimeWindow? window,
+    OskInstructorSlotStatus? status,
+    String? studentId,
+    String? studentName,
+    String? studentPhone,
+    String? aiDiagnosticNote,
+    int? drivenKm,
+    int? progressRating,
+    List<String>? practicedSkillIds,
+    String? instructorNextDriveNote,
+    DateTime? completedAt,
+  }) {
+    return OskInstructorScheduleSlot(
+      id: id ?? this.id,
+      instructorId: instructorId ?? this.instructorId,
+      instructorName: instructorName ?? this.instructorName,
+      vehicleModel: vehicleModel ?? this.vehicleModel,
+      plateNumber: plateNumber ?? this.plateNumber,
+      date: date ?? this.date,
+      window: window ?? this.window,
+      status: status ?? this.status,
+      studentId: studentId ?? this.studentId,
+      studentName: studentName ?? this.studentName,
+      studentPhone: studentPhone ?? this.studentPhone,
+      aiDiagnosticNote: aiDiagnosticNote ?? this.aiDiagnosticNote,
+      drivenKm: drivenKm ?? this.drivenKm,
+      progressRating: progressRating ?? this.progressRating,
+      practicedSkillIds: practicedSkillIds ?? this.practicedSkillIds,
+      instructorNextDriveNote:
+          instructorNextDriveNote ?? this.instructorNextDriveNote,
+      completedAt: completedAt ?? this.completedAt,
+    );
+  }
+}
+
 /// Pełny stan Panelu Administracyjnego OSK.
 @immutable
 class OskAdminState {
@@ -426,6 +559,7 @@ class OskAdminState {
   final String? authError;
   final List<String> generatedVoucherCodes;
   final List<OskAdminVoucherRecord> voucherRecords;
+  final List<OskInstructorScheduleSlot> scheduleSlots;
   final String? statusFeedback;
 
   const OskAdminState({
@@ -439,6 +573,7 @@ class OskAdminState {
     this.authError,
     this.generatedVoucherCodes = const <String>[],
     this.voucherRecords = const <OskAdminVoucherRecord>[],
+    this.scheduleSlots = const <OskInstructorScheduleSlot>[],
     this.statusFeedback,
   });
 
@@ -553,6 +688,7 @@ class OskAdminState {
     bool clearAuthError = false,
     List<String>? generatedVoucherCodes,
     List<OskAdminVoucherRecord>? voucherRecords,
+    List<OskInstructorScheduleSlot>? scheduleSlots,
     String? statusFeedback,
     bool clearStatusFeedback = false,
   }) {
@@ -569,6 +705,7 @@ class OskAdminState {
       generatedVoucherCodes:
           generatedVoucherCodes ?? this.generatedVoucherCodes,
       voucherRecords: voucherRecords ?? this.voucherRecords,
+      scheduleSlots: scheduleSlots ?? this.scheduleSlots,
       statusFeedback: clearStatusFeedback
           ? null
           : (statusFeedback ?? this.statusFeedback),
@@ -1219,6 +1356,112 @@ class OskAdminStateService {
 
     return records;
   }
+
+  /// Tworzy domyślny dzienny i tygodniowy grafik instruktorów OSK z przypisanymi jazdami i uwagami AI.
+  static List<OskInstructorScheduleSlot> buildDefaultScheduleSlots(
+    List<OskAdminStudentRecord> students, {
+    DateTime? referenceDate,
+  }) {
+    final DateTime base = referenceDate ?? DateTime.now();
+    final DateTime today = DateTime(base.year, base.month, base.day);
+    const List<OskDrivingInstructorVehicle> instructors =
+        OskDrivingScheduleBookingService.defaultInstructors;
+    final List<OskInstructorScheduleSlot> slots = <OskInstructorScheduleSlot>[];
+
+    final List<OskAdminStudentRecord> pool = students.isNotEmpty
+        ? students
+        : buildLiveDemo25Students().take(8).toList(growable: false);
+
+    const List<String> aiNotes = <String>[
+      'Uwaga na tej jeździe: kursant miał błędy na rondach i strzałce S-2',
+      'Uwaga AI: zwróć uwagę na pierwszeństwo pieszych na przejściu D-6 oraz hamowanie silnikiem',
+      'Uwaga AI: powtórzyć parkowanie równoległe tyłem oraz zmianę pasa ruchu na skrzyżowaniu',
+      'Uwaga AI: kursant ma 69/74 pkt z egzaminu wewnętrznego — warto przećwiczyć trasę WORD',
+    ];
+
+    int slotCounter = 1;
+    // Dzisiejszy dzień: dla każdego z 4 instruktorów generujemy po 3 bloki (część zarezerwowana, część wolna)
+    for (int i = 0; i < instructors.length; i++) {
+      final OskDrivingInstructorVehicle inst = instructors[i];
+      final List<OskBookingTimeWindow> dayWindows = <OskBookingTimeWindow>[
+        OskBookingTimeWindow.slot08_10,
+        OskBookingTimeWindow.slot10_12,
+        OskBookingTimeWindow.slot14_16,
+      ];
+      for (int w = 0; w < dayWindows.length; w++) {
+        final OskBookingTimeWindow window = dayWindows[w];
+        final bool isBooked = w < 2;
+        final OskAdminStudentRecord? student = isBooked
+            ? pool[(i * 2 + w) % pool.length]
+            : null;
+        final String note = isBooked
+            ? (w == 0 && i == 0
+                ? aiNotes.first
+                : 'Uwaga na tej jeździe: ${student!.weakestTopic} — ${aiNotes[(i + w) % aiNotes.length]}')
+            : '';
+
+        slots.add(
+          OskInstructorScheduleSlot(
+            id: 'slot_${slotCounter++}',
+            instructorId: inst.id,
+            instructorName: inst.instructorName,
+            vehicleModel: inst.carModel,
+            plateNumber: inst.plateNumber,
+            date: today,
+            window: window,
+            status: isBooked
+                ? OskInstructorSlotStatus.booked
+                : OskInstructorSlotStatus.free,
+            studentId: student?.id,
+            studentName: student?.fullName,
+            studentPhone: student?.phone,
+            aiDiagnosticNote: isBooked ? note : null,
+          ),
+        );
+      }
+    }
+
+    // Jutro i pojutrze: po 2 bloki dla pierwszych 2 instruktorów
+    for (int dayOffset = 1; dayOffset <= 2; dayOffset++) {
+      final DateTime date = today.add(Duration(days: dayOffset));
+      for (int i = 0; i < 2 && i < instructors.length; i++) {
+        final OskDrivingInstructorVehicle inst = instructors[i];
+        final OskAdminStudentRecord student =
+            pool[(dayOffset * 3 + i) % pool.length];
+        slots.add(
+          OskInstructorScheduleSlot(
+            id: 'slot_${slotCounter++}',
+            instructorId: inst.id,
+            instructorName: inst.instructorName,
+            vehicleModel: inst.carModel,
+            plateNumber: inst.plateNumber,
+            date: date,
+            window: OskBookingTimeWindow.slot10_12,
+            status: OskInstructorSlotStatus.booked,
+            studentId: student.id,
+            studentName: student.fullName,
+            studentPhone: student.phone,
+            aiDiagnosticNote:
+                'Uwaga na tej jeździe: ${student.weakestTopic} (${student.internalExamResultLabel})',
+          ),
+        );
+        slots.add(
+          OskInstructorScheduleSlot(
+            id: 'slot_${slotCounter++}',
+            instructorId: inst.id,
+            instructorName: inst.instructorName,
+            vehicleModel: inst.carModel,
+            plateNumber: inst.plateNumber,
+            date: date,
+            window: OskBookingTimeWindow.slot16_18,
+            status: OskInstructorSlotStatus.free,
+          ),
+        );
+      }
+    }
+
+    return slots;
+  }
 }
 
 /// Kontroler autoryzacji i stanu Panelu Administracyjnego OSK.
@@ -1257,6 +1500,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       school.schoolCode,
       students: demoRoster,
     );
+    final List<OskInstructorScheduleSlot> defaultSchedule =
+        OskAdminStateService.buildDefaultScheduleSlots(demoRoster);
 
     state = state.copyWith(
       isAuthenticated: true,
@@ -1267,6 +1512,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           .map((OskAdminVoucherRecord v) => v.code)
           .toList(growable: false),
       voucherRecords: defaultVouchers,
+      scheduleSlots: defaultSchedule,
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
@@ -1285,6 +1531,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       demoSchool.schoolCode,
       students: demoStudents,
     );
+    final List<OskInstructorScheduleSlot> demoSchedule =
+        OskAdminStateService.buildDefaultScheduleSlots(demoStudents);
     state = state.copyWith(
       isAuthenticated: true,
       isDemoMode: true,
@@ -1294,6 +1542,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           .map((OskAdminVoucherRecord v) => v.code)
           .toList(growable: false),
       voucherRecords: demoVouchers,
+      scheduleSlots: demoSchedule,
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
@@ -1582,6 +1831,205 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
         accentColorHex: accentColorHex,
       ),
       statusFeedback: 'Zapisano ustawienia brandingu White-Label szkoły.',
+    );
+  }
+
+  /// Jednym kliknięciem wystawia wolne 2-godzinne terminy jazd na cały bieżący tydzień
+  /// (Pon–Pt lub kolejne 5 dni roboczych) dla wybranego instruktora lub wszystkich instruktorów.
+  int publishWeeklyFreeSlots({
+    String? instructorId,
+    DateTime? weekStart,
+  }) {
+    final DateTime now = DateTime.now();
+    final DateTime baseDay = weekStart != null
+        ? DateTime(weekStart.year, weekStart.month, weekStart.day)
+        : DateTime(now.year, now.month, now.day);
+
+    final List<OskDrivingInstructorVehicle> targets = instructorId == null
+        ? OskDrivingScheduleBookingService.defaultInstructors
+        : OskDrivingScheduleBookingService.defaultInstructors
+            .where((OskDrivingInstructorVehicle i) => i.id == instructorId)
+            .toList(growable: false);
+
+    final Set<String> existingKeys = state.scheduleSlots
+        .map((OskInstructorScheduleSlot s) => s.uniqueSlotKey)
+        .toSet();
+    final List<OskInstructorScheduleSlot> created =
+        <OskInstructorScheduleSlot>[];
+
+    int seq = state.scheduleSlots.length + 1;
+    for (int dayOffset = 0; dayOffset < 5; dayOffset++) {
+      final DateTime date = baseDay.add(Duration(days: dayOffset));
+      for (final OskDrivingInstructorVehicle inst in targets) {
+        for (final OskBookingTimeWindow window in OskBookingTimeWindow.values) {
+          final String dateKey =
+              '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+          final String uniqueKey = '${inst.id}_${dateKey}_${window.id}';
+          if (existingKeys.contains(uniqueKey)) {
+            continue;
+          }
+          existingKeys.add(uniqueKey);
+          created.add(
+            OskInstructorScheduleSlot(
+              id: 'slot_pub_${seq++}_${inst.id}',
+              instructorId: inst.id,
+              instructorName: inst.instructorName,
+              vehicleModel: inst.carModel,
+              plateNumber: inst.plateNumber,
+              date: date,
+              window: window,
+              status: OskInstructorSlotStatus.free,
+            ),
+          );
+        }
+      }
+    }
+
+    if (created.isEmpty) {
+      state = state.copyWith(
+        statusFeedback:
+            'Wszystkie bloki na wybrany tydzień są już wystawione w grafiku.',
+      );
+      return 0;
+    }
+
+    final List<OskInstructorScheduleSlot> merged = <OskInstructorScheduleSlot>[
+      ...state.scheduleSlots,
+      ...created,
+    ]..sort(
+        (OskInstructorScheduleSlot a, OskInstructorScheduleSlot b) =>
+            a.startDateTime.compareTo(b.startDateTime),
+      );
+
+    state = state.copyWith(
+      scheduleSlots: merged,
+      statusFeedback:
+          'Wystawiono ${created.length} wolnych bloków 2h na ten tydzień.',
+    );
+    return created.length;
+  }
+
+  /// Zatwierdza odbycie 2-godzinnej jazdy praktycznej („Zamknij i Podpisz Jazdę w Karcie Zajęć”),
+  /// zwiększa licznik godzin kursanta (`X / 30 h`), aktualizuje 20 zadań WORD
+  /// oraz dopisuje wpis do Elektronicznej Karty Przeprowadzonych Zajęć (`DrivingLessonsRepository`).
+  Future<void> confirmCompletedDrive({
+    required String slotId,
+    required int drivenKm,
+    required int progressRating,
+    required List<String> practicedSkillIds,
+    required String instructorNote,
+  }) async {
+    final int idx = state.scheduleSlots.indexWhere(
+      (OskInstructorScheduleSlot s) => s.id == slotId,
+    );
+    if (idx < 0) {
+      return;
+    }
+
+    final OskInstructorScheduleSlot target = state.scheduleSlots[idx];
+    if (target.status == OskInstructorSlotStatus.completed) {
+      return;
+    }
+
+    final int safeRating = progressRating.clamp(1, 5);
+    final int safeKm = drivenKm.clamp(1, 500);
+    final String cleanNote = instructorNote.trim();
+    final DateTime now = DateTime.now();
+
+    final OskInstructorScheduleSlot updatedSlot = target.copyWith(
+      status: OskInstructorSlotStatus.completed,
+      drivenKm: safeKm,
+      progressRating: safeRating,
+      practicedSkillIds: List<String>.unmodifiable(practicedSkillIds),
+      instructorNextDriveNote: cleanNote,
+      completedAt: now,
+    );
+
+    final List<OskInstructorScheduleSlot> nextSlots =
+        List<OskInstructorScheduleSlot>.from(state.scheduleSlots);
+    nextSlots[idx] = updatedSlot;
+
+    final double addedHours = target.window.durationHours.toDouble();
+    final List<OskAdminStudentRecord> nextStudents = state.students
+        .map((OskAdminStudentRecord s) {
+          if (s.id == target.studentId) {
+            return s.copyWith(
+              practicalHoursCompleted: s.practicalHoursCompleted + addedHours,
+            );
+          }
+          return s;
+        })
+        .toList(growable: false);
+
+    state = state.copyWith(
+      scheduleSlots: nextSlots,
+      students: nextStudents,
+      statusFeedback:
+          'Zatwierdzono jazdę (${addedHours.toStringAsFixed(0)}h, $safeKm km) dla ${target.studentName ?? 'kursanta'} i dopisano do Karty Zajęć.',
+    );
+
+    // 1. Dopisz wpis do Elektronicznej Karty Przeprowadzonych Zajęć (`DrivingLessonsRepository`)
+    final Map<String, OskPracticalSkillItem> skillById =
+        <String, OskPracticalSkillItem>{
+      for (final OskPracticalSkillItem item
+          in OskPracticalSkillsChecklist.mandatorySkills)
+        item.id: item,
+    };
+    final List<String> practicedTags = practicedSkillIds
+        .map((String id) => skillById[id]?.titlePl ?? id)
+        .toList(growable: false);
+
+    final String entryNote = <String>[
+      '${target.studentName ?? 'Kursant'} • ${target.vehicleDisplay}',
+      'Przebieg: $safeKm km',
+      if (cleanNote.isNotEmpty) cleanNote,
+    ].join(' • ');
+
+    final DrivingLessonsRepository lessonsRepo =
+        DrivingLessonsRepository.instance;
+    if (!lessonsRepo.isInitialized) {
+      await lessonsRepo.ensureInitialized();
+    }
+    await lessonsRepo.addOrUpdateEntry(
+      DrivingLessonEntry(
+        id: 'osk_drive_${target.id}',
+        date: target.startDateTime,
+        durationHours: addedHours,
+        instructorName: target.instructorName,
+        practicedTags: practicedTags,
+        note: entryNote,
+        rating: safeRating,
+      ),
+    );
+
+    // 2. Zaktualizuj Kartę Opanowania 20 Zadań WORD dla kursanta
+    final String studentKey =
+        target.studentId ?? OskPracticalLessonsChecklistService.defaultStudentId;
+    final OskPracticalLessonsChecklistService checklistService =
+        OskPracticalLessonsChecklistService.instance;
+    if (!checklistService.isInitialized) {
+      await checklistService.ensureInitialized();
+    }
+    final int targetLevel = safeRating >= 5
+        ? 3
+        : safeRating >= 3
+            ? 2
+            : 1;
+    final OskPracticalSkillsChecklist currentChecklist =
+        checklistService.checklistFor(studentId: studentKey);
+    OskPracticalSkillsChecklist nextChecklist = currentChecklist;
+    for (final String skillId in practicedSkillIds) {
+      final int currentLevel = nextChecklist.levelFor(skillId).value;
+      if (targetLevel > currentLevel) {
+        nextChecklist = nextChecklist.copyWithSkillLevel(skillId, targetLevel);
+      }
+    }
+    if (cleanNote.isNotEmpty) {
+      nextChecklist = nextChecklist.copyWithNote(cleanNote);
+    }
+    await checklistService.replaceChecklist(
+      nextChecklist,
+      studentId: studentKey,
     );
   }
 }

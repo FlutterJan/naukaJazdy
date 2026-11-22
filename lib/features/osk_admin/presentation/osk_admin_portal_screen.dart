@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_cour
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_instructor_schedule_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
@@ -679,6 +680,40 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 .toList(growable: false);
           },
         );
+      case OskAdminTab.schedule:
+        return OskInstructorScheduleView(
+          key: const ValueKey<String>('tab_schedule'),
+          adminState: adminState,
+          onPublishWeeklyFreeSlots: ({
+            String? instructorId,
+            DateTime? weekStart,
+          }) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .publishWeeklyFreeSlots(
+                  instructorId: instructorId,
+                  weekStart: weekStart,
+                );
+          },
+          onConfirmCompletedDrive: ({
+            required String slotId,
+            required int drivenKm,
+            required int progressRating,
+            required List<String> practicedSkillIds,
+            required String instructorNote,
+          }) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .confirmCompletedDrive(
+                  slotId: slotId,
+                  drivenKm: drivenKm,
+                  progressRating: progressRating,
+                  practicedSkillIds: practicedSkillIds,
+                  instructorNote: instructorNote,
+                );
+          },
+          onOpenTrainingCard: () => _pushRoute('/osk/training-card'),
+        );
       case OskAdminTab.analytics:
         return OskAdminPassRateAnalyticsView(
           key: const ValueKey<String>('tab_analytics'),
@@ -1169,6 +1204,7 @@ class _OskAdminTabBar extends StatelessWidget {
       OskAdminTab.students => const Key('osk_admin_tab_students'),
       OskAdminTab.vouchers => const Key('osk_admin_tab_vouchers'),
       OskAdminTab.groups => const Key('osk_admin_tab_groups'),
+      OskAdminTab.schedule => const Key('osk_admin_tab_schedule'),
       OskAdminTab.analytics => const Key('osk_admin_tab_analytics'),
       OskAdminTab.documents => const Key('osk_admin_tab_documents'),
       OskAdminTab.branding => const Key('osk_admin_tab_branding'),
