@@ -74,6 +74,7 @@
 ### `lib/features/` (Moduły Funkcjonalne)
 * **Dashboard (`lib/features/dashboard/`):**
   * `dashboard_screen.dart` — ekran główny Bento (postęp kategorii, licznik do egzaminu, szybki egzamin WORD, skróty do Znaków, Pod Maską, Kompendium, Pułapek, Fiszek + baner prawny z klikalnym linkiem `https://www.gov.pl/web/infrastruktura`).
+  * `widgets/desktop_bento_dashboard.dart` & `test/features/dashboard/desktop_dashboard_bento_test.dart` — desktopowa siatka Bento 16:9 (`DesktopBentoDashboard`, `DashboardOskPassData`, `MobileOskCourseBanner`) dla ekranów `>= 1024 px` (2/3 Hero + 1/3 Przepustka do Auta + 3 kolumny dolne).
 * **AI Instruktor (`lib/features/ai_instructor/`):**
   * `ai_instructor_sheet.dart` — dolny arkusz czatu i wyjaśnień *„✨ Zapytaj AI Instruktora”*.
   * `models/ai_instructor_models.dart`, `widgets/ask_ai_instructor_button.dart`.

@@ -15,6 +15,7 @@ import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/dashboard/widgets/desktop_bento_dashboard.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
@@ -124,6 +125,7 @@ class _DashboardSnapshot {
   final int resumeCategoryIndex;
   final int resumeQuestionIndex;
   final String resumeCategoryTitle;
+  final DashboardOskPassData oskPass;
 
   const _DashboardSnapshot({
     this.answeredQuestions = 0,
@@ -141,6 +143,7 @@ class _DashboardSnapshot {
     this.resumeCategoryIndex = 0,
     this.resumeQuestionIndex = 0,
     this.resumeCategoryTitle = 'Znaki ostrzegawcze',
+    this.oskPass = const DashboardOskPassData(),
   });
 }
 
@@ -226,6 +229,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     int? firstNonEmptyCategory;
     int? activeIncompleteCategory;
+    int oskCompletedModules = 0;
 
     for (int i = 0; i < dashboardThematicCategories.length; i++) {
       final questions =
@@ -242,6 +246,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
       totalQuestions += catTotal;
       answeredQuestions += catAnswered;
+
+      if (i < 15 && catTotal > 0 && catAnswered >= (catTotal * 0.8).ceil()) {
+        oskCompletedModules++;
+      }
 
       if (catTotal > 0 &&
           activeIncompleteCategory == null &&
@@ -368,6 +376,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         dashboardThematicCategories[resumeCategoryIndex];
     final String resumeCategoryTitle = T.t(rawCategoryName);
 
+    int oskCompletedTraps = 0;
+    final List<QuestionModel> allLicenseQuestions =
+        questionRepo.getAllQuestionsForLicense(licenseCode);
+    for (final q in allLicenseQuestions) {
+      if (q.points == 3 &&
+          progressRepo.getQuestionProgress(licenseCode, q.id).status !=
+              QuestionStatus.unseen) {
+        oskCompletedTraps++;
+        if (oskCompletedTraps >= 100) break;
+      }
+    }
+
     return _DashboardSnapshot(
       answeredQuestions: answeredQuestions,
       correctQuestions: correctQuestions,
@@ -384,6 +404,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       resumeCategoryIndex: resumeCategoryIndex,
       resumeQuestionIndex: resumeQuestionIndex,
       resumeCategoryTitle: resumeCategoryTitle,
+      oskPass: DashboardOskPassData(
+        completedModules: oskCompletedModules,
+        totalModules: 15,
+        completedTraps: oskCompletedTraps,
+        totalTraps: 100,
+        reviewCount: wrongCount,
+        internalExamPassed: passedTestsCount > 0,
+      ),
     );
   }
 
@@ -483,175 +511,260 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ? 0.0
         : (stats.answeredQuestions / stats.totalQuestions).clamp(0.0, 1.0);
 
+    final Widget topBar = _DashboardTopBar(
+      licenseCategory: settings.licenseCategory,
+      streakDays: gamification.currentStreakDays,
+      isProUser: subscription.isProUser,
+      onLicenseTap: _openQuickSettingsSheet,
+      onProTap: () {
+        HapticService.lightImpact();
+        context.push('/paywall');
+      },
+    );
+
+    final Widget dailyGoalCard = DailyGoalAndStreakCard(
+      snapshot: gamification,
+      currentGoal: settings.dailyGoal,
+      onSelectGoal: (goal) {
+        ref.read(appSettingsProvider.notifier).setDailyGoal(goal);
+        ref.read(gamificationRevisionProvider.notifier).bump();
+      },
+      onOpenAchievements: () {
+        HapticService.lightImpact();
+        showAllAchievementsSheet(
+          context,
+          snapshot: gamification,
+        );
+      },
+    );
+
+    Future<void> openTraps() async {
+      HapticService.lightImpact();
+      final bool allowed = await SubscriptionPaywallTriggers.guardFeatureTrial(
+        context,
+        ProTrialFeature.topTraps,
+        ref: ref,
+      );
+      if (!allowed || !context.mounted) return;
+      await context.push('/learn/traps');
+    }
+
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _DashboardTopBar(
-                    licenseCategory: settings.licenseCategory,
-                    streakDays: gamification.currentStreakDays,
-                    isProUser: subscription.isProUser,
-                    onLicenseTap: _openQuickSettingsSheet,
-                    onProTap: () {
-                      HapticService.lightImpact();
-                      context.push('/paywall');
-                    },
-                  ),
-                  const SizedBox(height: 18),
-                  _HeroReadinessCard(
-                    stats: stats,
-                    examDate: settings.examDate,
-                    onOpenStats: () {
-                      HapticService.lightImpact();
-                      context.push('/profile/statistics');
-                    },
-                    onContinueTap: () =>
-                        _resumeLastCategory(stats, settings.licenseCategory),
-                  ),
-                  const SizedBox(height: 14),
-                  DailyGoalAndStreakCard(
-                    snapshot: gamification,
-                    currentGoal: settings.dailyGoal,
-                    onSelectGoal: (goal) {
-                      ref.read(appSettingsProvider.notifier).setDailyGoal(goal);
-                      ref.read(gamificationRevisionProvider.notifier).bump();
-                    },
-                    onOpenAchievements: () {
-                      HapticService.lightImpact();
-                      showAllAchievementsSheet(
-                        context,
-                        snapshot: gamification,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  _ResponsiveBentoPair(
-                    first: _BentoTile(
-                      title: T.t('Nauka działami'),
-                      icon: CupertinoIcons.book_fill,
-                      accentColor: colors.primary,
-                      primaryValue: T.tf(
-                        '{answered} / {total} pytań',
-                        <String, Object?>{
-                          'answered': stats.answeredQuestions,
-                          'total': stats.totalQuestions,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isDesktop =
+                MediaQuery.sizeOf(context).width >= 1024.0 &&
+                    constraints.maxWidth >= 700.0;
+
+            if (isDesktop) {
+              return DesktopBentoDashboard(
+                licenseCategory: settings.licenseCategory,
+                passChancePercent: stats.passChancePercent,
+                overallProgress: stats.overallProgress,
+                answeredQuestions: stats.answeredQuestions,
+                totalQuestions: stats.totalQuestions,
+                passedTestsCount: stats.passedTestsCount,
+                totalTestsCount: stats.totalTestsCount,
+                lastTestScore: stats.lastTestScore,
+                wrongCount: stats.wrongCount,
+                favoriteCount: stats.favoriteCount,
+                examDate: settings.examDate,
+                resumeCategoryTitle: stats.resumeCategoryTitle,
+                reduceMotion: MediaQuery.disableAnimationsOf(context),
+                oskPass: stats.oskPass,
+                topBar: topBar,
+                dailyGoalCard: dailyGoalCard,
+                disclaimerBanner: const _GovernmentDisclaimerBanner(
+                  bannerKey: Key('dashboard_bottom_disclaimer_banner'),
+                  govLinkKey: Key('dashboard_bottom_gov_link'),
+                  detailsLinkKey: Key('dashboard_bottom_disclaimer_details_link'),
+                ),
+                onStartWordExam: () =>
+                    _startRandomWordExam(settings.licenseCategory),
+                onContinueLearning: () =>
+                    _resumeLastCategory(stats, settings.licenseCategory),
+                onOpenStats: () {
+                  HapticService.lightImpact();
+                  context.push('/profile/statistics');
+                },
+                onOpenOskCourse: () =>
+                    _resumeLastCategory(stats, settings.licenseCategory),
+                onOpenLearn: () => context.go('/learn'),
+                onOpenExamHub: () => context.go('/exam'),
+                onOpenReviewCenter: () => context.push('/learn/saved'),
+                onOpenTraps: openTraps,
+                onOpenSignsAndIntersections: () => context.go('/knowledge'),
+                onOpenIntersectionsSimulator: () {
+                  HapticService.lightImpact();
+                  context.push('/knowledge/intersections');
+                },
+                onOpenPractical: () {
+                  HapticService.lightImpact();
+                  context.push('/knowledge/practical');
+                },
+                onOpenSearch: () {
+                  HapticService.lightImpact();
+                  context.push('/learn/search');
+                },
+                onOpenFlashcards: () {
+                  HapticService.lightImpact();
+                  context.push('/learn/flashcards');
+                },
+              );
+            }
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: SingleChildScrollView(
+                  key: const Key('mobile_dashboard_scroll'),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      topBar,
+                      const SizedBox(height: 18),
+                      _HeroReadinessCard(
+                        stats: stats,
+                        examDate: settings.examDate,
+                        onOpenStats: () {
+                          HapticService.lightImpact();
+                          context.push('/profile/statistics');
+                        },
+                        onContinueTap: () =>
+                            _resumeLastCategory(stats, settings.licenseCategory),
+                      ),
+                      const SizedBox(height: 14),
+                      MobileOskCourseBanner(
+                        oskPass: stats.oskPass,
+                        onTap: () =>
+                            _resumeLastCategory(stats, settings.licenseCategory),
+                      ),
+                      const SizedBox(height: 14),
+                      dailyGoalCard,
+                      const SizedBox(height: 14),
+                      _ResponsiveBentoPair(
+                        first: _BentoTile(
+                          title: T.t('Nauka działami'),
+                          icon: CupertinoIcons.book_fill,
+                          accentColor: colors.primary,
+                          primaryValue: T.tf(
+                            '{answered} / {total} pytań',
+                            <String, Object?>{
+                              'answered': stats.answeredQuestions,
+                              'total': stats.totalQuestions,
+                            },
+                          ),
+                          footer: ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: learnRatio,
+                              minHeight: 6,
+                              color: colors.primary,
+                              backgroundColor: colors.border,
+                            ),
+                          ),
+                          onTap: () => context.go('/learn'),
+                        ),
+                        second: _BentoTile(
+                          title: T.t('Symulacja Egzaminu'),
+                          icon: CupertinoIcons.doc_checkmark_fill,
+                          accentColor: colors.secondary,
+                          primaryValue: T.tf(
+                            'Zdanych: {passed}/{total}',
+                            <String, Object?>{
+                              'passed': stats.passedTestsCount,
+                              'total': stats.totalTestsCount,
+                            },
+                          ),
+                          footer: _ExamLastScorePill(
+                            lastScore: stats.lastTestScore,
+                          ),
+                          onTap: () => context.go('/exam'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _ResponsiveBentoPair(
+                        first: _BentoTile(
+                          title: T.t('Powtórka Błędów i Zapisane'),
+                          icon: CupertinoIcons.bookmark_fill,
+                          accentColor: stats.wrongCount > 0
+                              ? colors.error
+                              : colors.warning,
+                          primaryValue: T.tf(
+                            '{count} do powtórki',
+                            <String, Object?>{'count': stats.wrongCount},
+                          ),
+                          footer: Text(
+                            T.tf('Zapisane: {count}', <String, Object?>{
+                              'count': stats.favoriteCount,
+                            }),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                          onTap: () => context.push('/learn/saved'),
+                        ),
+                        second: _BentoTile(
+                          title: T.t('Znaki Drogowe i Przepisy'),
+                          icon: CupertinoIcons.compass_fill,
+                          accentColor: colors.success,
+                          primaryValue: T.t('Katalog offline'),
+                          footer: Text(
+                            T.t('10 kategorii znaków'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                          onTap: () => context.go('/knowledge'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _RandomWordExamCard(
+                        licenseCode: settings.licenseCategory.code,
+                        onTap: () =>
+                            _startRandomWordExam(settings.licenseCategory),
+                      ),
+                      const SizedBox(height: 12),
+                      _ExamTrapsEntryCard(
+                        licenseCode: settings.licenseCategory.code,
+                        onTap: openTraps,
+                      ),
+                      const SizedBox(height: 12),
+                      _QuestionSearchEntryCard(
+                        onTap: () {
+                          HapticService.lightImpact();
+                          context.push('/learn/search');
                         },
                       ),
-                      footer: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: learnRatio,
-                          minHeight: 6,
-                          color: colors.primary,
-                          backgroundColor: colors.border,
-                        ),
-                      ),
-                      onTap: () => context.go('/learn'),
-                    ),
-                    second: _BentoTile(
-                      title: T.t('Symulacja Egzaminu'),
-                      icon: CupertinoIcons.doc_checkmark_fill,
-                      accentColor: colors.secondary,
-                      primaryValue: T.tf(
-                        'Zdanych: {passed}/{total}',
-                        <String, Object?>{
-                          'passed': stats.passedTestsCount,
-                          'total': stats.totalTestsCount,
+                      const SizedBox(height: 12),
+                      _FlashcardsEntryCard(
+                        licenseCode: settings.licenseCategory.code,
+                        onTap: () {
+                          HapticService.lightImpact();
+                          context.push('/learn/flashcards');
                         },
                       ),
-                      footer: _ExamLastScorePill(
-                        lastScore: stats.lastTestScore,
+                      const SizedBox(height: 16),
+                      const _GovernmentDisclaimerBanner(
+                        bannerKey: Key('dashboard_bottom_disclaimer_banner'),
+                        govLinkKey: Key('dashboard_bottom_gov_link'),
+                        detailsLinkKey:
+                            Key('dashboard_bottom_disclaimer_details_link'),
                       ),
-                      onTap: () => context.go('/exam'),
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  _ResponsiveBentoPair(
-                    first: _BentoTile(
-                      title: T.t('Powtórka Błędów i Zapisane'),
-                      icon: CupertinoIcons.bookmark_fill,
-                      accentColor: stats.wrongCount > 0
-                          ? colors.error
-                          : colors.warning,
-                      primaryValue: T.tf(
-                        '{count} do powtórki',
-                        <String, Object?>{'count': stats.wrongCount},
-                      ),
-                      footer: Text(
-                        T.tf('Zapisane: {count}', <String, Object?>{
-                          'count': stats.favoriteCount,
-                        }),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      onTap: () => context.push('/learn/saved'),
-                    ),
-                    second: _BentoTile(
-                      title: T.t('Znaki Drogowe i Przepisy'),
-                      icon: CupertinoIcons.compass_fill,
-                      accentColor: colors.success,
-                      primaryValue: T.t('Katalog offline'),
-                      footer: Text(
-                        T.t('10 kategorii znaków'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      onTap: () => context.go('/knowledge'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _RandomWordExamCard(
-                    licenseCode: settings.licenseCategory.code,
-                    onTap: () => _startRandomWordExam(settings.licenseCategory),
-                  ),
-                  const SizedBox(height: 12),
-                  _ExamTrapsEntryCard(
-                    licenseCode: settings.licenseCategory.code,
-                    onTap: () async {
-                      HapticService.lightImpact();
-                      final bool allowed =
-                          await SubscriptionPaywallTriggers.guardFeatureTrial(
-                        context,
-                        ProTrialFeature.topTraps,
-                        ref: ref,
-                      );
-                      if (!allowed || !context.mounted) return;
-                      await context.push('/learn/traps');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _QuestionSearchEntryCard(
-                    onTap: () {
-                      HapticService.lightImpact();
-                      context.push('/learn/search');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _FlashcardsEntryCard(
-                    licenseCode: settings.licenseCategory.code,
-                    onTap: () {
-                      HapticService.lightImpact();
-                      context.push('/learn/flashcards');
-                    },
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -1518,98 +1631,117 @@ class _QuickCategoryLanguageSheet extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                Container(
-                  key: const Key('dashboard_government_disclaimer_banner'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Column(
-                    children: <Widget>[
-                      Text(
-                        T.t(
-                          'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: colors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: <Widget>[
-                          InkWell(
-                            key: const Key('dashboard_gov_source_link'),
-                            onTap: () async {
-                              final uri = Uri.parse(
-                                DataSourcesDisclaimerScreen.ministrySourceUrl,
-                              );
-                              await launchUrl(
-                                uri,
-                                mode: LaunchMode.externalApplication,
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              child: Text(
-                                DataSourcesDisclaimerScreen.ministrySourceUrl,
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.w700,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            key: const Key('dashboard_disclaimer_details_link'),
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      const DataSourcesDisclaimerScreen(),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              child: Text(
-                                T.t('Źródła danych i zastrzeżenie prawne'),
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: colors.textSecondary,
-                                  fontWeight: FontWeight.w700,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                const _GovernmentDisclaimerBanner(
+                  bannerKey: Key('dashboard_government_disclaimer_banner'),
+                  govLinkKey: Key('dashboard_gov_source_link'),
+                  detailsLinkKey: Key('dashboard_disclaimer_details_link'),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _GovernmentDisclaimerBanner extends StatelessWidget {
+  final Key bannerKey;
+  final Key govLinkKey;
+  final Key detailsLinkKey;
+
+  const _GovernmentDisclaimerBanner({
+    required this.bannerKey,
+    required this.govLinkKey,
+    required this.detailsLinkKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return Container(
+      key: bannerKey,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            T.t(
+              'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
+            ),
+            textAlign: TextAlign.center,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: <Widget>[
+              InkWell(
+                key: govLinkKey,
+                onTap: () async {
+                  final uri = Uri.parse(
+                    DataSourcesDisclaimerScreen.ministrySourceUrl,
+                  );
+                  await launchUrl(
+                    uri,
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    DataSourcesDisclaimerScreen.ministrySourceUrl,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+              InkWell(
+                key: detailsLinkKey,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DataSourcesDisclaimerScreen(),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    T.t('Źródła danych i zastrzeżenie prawne'),
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
