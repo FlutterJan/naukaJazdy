@@ -1262,7 +1262,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 55:** Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`) — automatyczny dzienny rozkład modułów i powtórek dopasowany do daty egzaminu kursanta
 - [x] **PROMPT 56:** „Klinika Błędów AI” (`OskAiMistakeClinicService` & `OskAiMistakeClinicScreen`) — automatyczne wykrywanie 3 głównych luk wiedzy kursanta i generowanie 5-minutowych mikrowykładów naprawczych
 - [x] **PROMPT 57:** Wirtualny Kokpit Samochodu Egzaminacyjnego — Symulator 32 Kontrolek Deski Rozdzielczej (`OskDashboardWarningLightsSimulatorScreen`) z podziałem Czerwone (STOP) / Żółte / Zielone / Niebieskie
-- [ ] **PROMPT 58:** Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`) — dokładne schematy pod maską i włączników świateł dla `Toyota Yaris IV`, `Hyundai i20`, `Suzuki Swift`, `Skoda Fabia IV`, `Kia Rio`
+- [x] **PROMPT 58:** Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`) — dokładne schematy pod maską i włączników świateł dla `Toyota Yaris IV`, `Hyundai i20`, `Suzuki Swift`, `Skoda Fabia IV`, `Kia Rio`
 
 ### BLOK H: Specjalistyczne Kategorie Zawodowe (`A / C / D / T`), Kalendarz Rezerwacji Jazd i Narzędzia Retencji OSK
 - [ ] **PROMPT 59:** Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`) — obsługa łańcucha, przeciwskręt, slalom wolny („ósemka”) i szybki oraz strój ochronny WORD
@@ -1457,7 +1457,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 58: Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`)
+### - [x] PROMPT 58: Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`)
 
 ```text
 ZADANIE:
