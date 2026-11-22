@@ -41,6 +41,7 @@ import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_motorcycle_
 import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_professional_truck_bus_module_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_tractor_trailer_module_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_landing_page_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_b2b_order_checkout_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
@@ -265,7 +266,11 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
     redirect: (context, state) {
       final bool completed = onboardingNotifier.value;
       final bool isOnOnboarding = state.matchedLocation == '/onboarding';
-      if (!completed && !isOnOnboarding) {
+      final bool isPublicB2bRoute = state.matchedLocation == '/dla-szkol-jazdy' ||
+          state.matchedLocation == '/osk-admin' ||
+          state.matchedLocation == '/osk-b2b' ||
+          state.matchedLocation == '/osk-b2b/checkout';
+      if (!completed && !isOnOnboarding && !isPublicB2bRoute) {
         return '/onboarding';
       }
       if (completed && isOnOnboarding) {
@@ -1201,6 +1206,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskAdminPortalScreen(),
+        ),
+      ),
+
+      // Publiczny Landing Page B2B dla Właścicieli OSK (dostępny bez logowania)
+      GoRoute(
+        path: '/dla-szkol-jazdy',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskB2bLandingPageScreen(),
         ),
       ),
 
