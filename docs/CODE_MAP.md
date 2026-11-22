@@ -190,6 +190,7 @@
 
 ### `web/` (PWA & Desktop Web)
 * `web/index.html`, `web/manifest.json` & `test/core/web_manifest_config_test.dart` — konfiguracja PWA dla sal wykładowych OSK i laptopów (`standalone`, `orientation: any`, SEO/OpenGraph, polski splash CSS `#0B1220` z kołem kierownicy i skróty PWA).
+* `tool/build_osk_web_release.sh`, `OSK_WEB_DEPLOYMENT.md` & `test/core/osk_web_deployment_script_test.dart` — zautomatyzowany skrypt budowy i weryfikacji `flutter build web --release` (`build/web/`), instrukcja publikacji (Firebase Hosting / Cloudflare Pages / Netlify) i 4 bezpośrednie linki OSK.
 
 ---
 

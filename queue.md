@@ -1280,7 +1280,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 69:** Publiczny Landing Page B2B `/dla-szkol-jazdy` (`OskB2bLandingPageScreen`) — strona sprzedażowa pod wysyłkę mailową/SMS do właścicieli OSK z żywym demo i odbiorem 10 kodów
 - [x] **PROMPT 70:** Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`) — gotowy wydruk do wręczenia właścicielowi OSK na spotkaniu
 - [x] **PROMPT 71:** Interaktywna Porównywarka Na Żywo „Stary Program OSK (2010) vs. Nauka Jazdy AI (2026)” (`OskCompetitorLiveComparisonModal`) na spotkania z kierownikami szkół
-- [ ] **PROMPT 72:** Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`) + optymalizacja assetów i pamięci podręcznej przeglądarki
+- [x] **PROMPT 72:** Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`) + optymalizacja assetów i pamięci podręcznej przeglądarki
 - [ ] **PROMPT 73:** Testy Obciążeniowe Dużego Ośrodka Szkolenia (`test/features/osk_admin/osk_large_school_stress_test.dart`) — symulacja 500 kursantów, 500 kodów i 15 000 odpowiedzi w Panelu OSK
 - [ ] **PROMPT 74:** Test Integracyjny E2E Modułów Specjalistycznych, Symulatora Skrzyżowań 2D i Rezerwacji Jazd (`test/e2e/osk_practical_and_booking_e2e_test.dart`)
 - [ ] **PROMPT 75:** Master Release Certification (Prompty 01–75 Complete Audit) — pełna weryfikacja `flutter analyze`, 100% testów oraz gotowości paczek Web, Android `.aab` i iOS
@@ -1754,7 +1754,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 72: Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`)
+### - [x] PROMPT 72: Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`)
 
 ```text
 ZADANIE:
