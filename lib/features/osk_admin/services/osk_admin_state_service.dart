@@ -71,6 +71,9 @@ class OskAdminStudentRecord {
   final DateTime enrolledAt;
   final String? accessCode;
   final int? topTrapsMastered;
+  final bool internalExamUnlocked;
+  final String? internalExamMode;
+  final bool practicalDrivesApproved;
 
   const OskAdminStudentRecord({
     required this.id,
@@ -93,6 +96,9 @@ class OskAdminStudentRecord {
     required this.enrolledAt,
     this.accessCode,
     this.topTrapsMastered,
+    this.internalExamUnlocked = false,
+    this.internalExamMode,
+    this.practicalDrivesApproved = false,
   });
 
   bool get isTheoryPassed =>
@@ -100,18 +106,76 @@ class OskAdminStudentRecord {
       internalExamScore != null &&
       internalExamScore! >= 68;
 
+  bool get effectivePracticalApproved =>
+      practicalDrivesApproved || isTheoryPassed;
+
+  DateTime get packageExpiresAt => enrolledAt.add(const Duration(days: 180));
+
   bool get needsIntervention =>
       lastActivityDaysAgo > 7 ||
       (internalExamScore != null && internalExamScore! < 68);
 
   OskStudentStatus get status {
-    if (isTheoryPassed) {
+    if (isTheoryPassed || practicalDrivesApproved) {
       return OskStudentStatus.readyForCar;
     }
     if (needsIntervention) {
       return OskStudentStatus.needsIntervention;
     }
     return OskStudentStatus.inProgress;
+  }
+
+  OskAdminStudentRecord copyWith({
+    String? id,
+    String? fullName,
+    String? pkkNumber,
+    String? phone,
+    String? email,
+    String? languageCode,
+    String? category,
+    String? groupName,
+    int? completedModules,
+    int? totalModules,
+    double? studyHoursCompleted,
+    int? internalExamScore,
+    int? internalExamAttempts,
+    int? lastActivityDaysAgo,
+    bool? firstDriveTomorrow,
+    String? weakestTopic,
+    String? assignedInstructor,
+    DateTime? enrolledAt,
+    String? accessCode,
+    int? topTrapsMastered,
+    bool? internalExamUnlocked,
+    String? internalExamMode,
+    bool? practicalDrivesApproved,
+  }) {
+    return OskAdminStudentRecord(
+      id: id ?? this.id,
+      fullName: fullName ?? this.fullName,
+      pkkNumber: pkkNumber ?? this.pkkNumber,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      languageCode: languageCode ?? this.languageCode,
+      category: category ?? this.category,
+      groupName: groupName ?? this.groupName,
+      completedModules: completedModules ?? this.completedModules,
+      totalModules: totalModules ?? this.totalModules,
+      studyHoursCompleted: studyHoursCompleted ?? this.studyHoursCompleted,
+      internalExamScore: internalExamScore ?? this.internalExamScore,
+      internalExamAttempts: internalExamAttempts ?? this.internalExamAttempts,
+      lastActivityDaysAgo: lastActivityDaysAgo ?? this.lastActivityDaysAgo,
+      firstDriveTomorrow: firstDriveTomorrow ?? this.firstDriveTomorrow,
+      weakestTopic: weakestTopic ?? this.weakestTopic,
+      assignedInstructor: assignedInstructor ?? this.assignedInstructor,
+      enrolledAt: enrolledAt ?? this.enrolledAt,
+      accessCode: accessCode ?? this.accessCode,
+      topTrapsMastered: topTrapsMastered ?? this.topTrapsMastered,
+      internalExamUnlocked: internalExamUnlocked ?? this.internalExamUnlocked,
+      internalExamMode: internalExamMode ?? this.internalExamMode,
+      practicalDrivesApproved:
+          practicalDrivesApproved ?? this.practicalDrivesApproved,
+    );
   }
 
   double get progressRatio {
@@ -1123,6 +1187,50 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     final String cleanTask = taskDescription.trim();
     state = state.copyWith(
       statusFeedback: 'Wysłano zadanie do ${student.fullName}: $cleanTask',
+    );
+  }
+
+  /// Odblokowuje egzamin wewnętrzny dla kursanta w trybie stacjonarnym lub eksternistycznym.
+  void unlockInternalExamForStudent({
+    required OskAdminStudentRecord student,
+    required String mode,
+  }) {
+    final String cleanMode = mode.trim().isEmpty ? 'stacjonarny' : mode.trim();
+    final List<OskAdminStudentRecord> updated = state.students
+        .map(
+          (OskAdminStudentRecord item) => item.id == student.id
+              ? item.copyWith(
+                  internalExamUnlocked: true,
+                  internalExamMode: cleanMode,
+                )
+              : item,
+        )
+        .toList(growable: false);
+    state = state.copyWith(
+      students: updated,
+      statusFeedback:
+          'Odblokowano Egzamin Wewnętrzny dla ${student.fullName} (tryb: $cleanMode).',
+    );
+  }
+
+  /// Zatwierdza dopuszczenie kursanta do jazd praktycznych przez instruktora OSK.
+  void approveStudentForPracticalDrives({
+    required OskAdminStudentRecord student,
+  }) {
+    final List<OskAdminStudentRecord> updated = state.students
+        .map(
+          (OskAdminStudentRecord item) => item.id == student.id
+              ? item.copyWith(
+                  practicalDrivesApproved: true,
+                  firstDriveTomorrow: true,
+                )
+              : item,
+        )
+        .toList(growable: false);
+    state = state.copyWith(
+      students: updated,
+      statusFeedback:
+          'Zatwierdzono dopuszczenie do jazd praktycznych dla ${student.fullName}.',
     );
   }
 

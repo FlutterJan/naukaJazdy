@@ -629,7 +629,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ### BLOK E: Panel Administracyjny Właściciela i Instruktora OSK (Web Dashboard 16:9 w Przeglądarce)
 - [x] **PROMPT 34:** Architektura i autoryzacja Panelu Administracyjnego OSK (`OskAdminPortalScreen` & `OskInstructorAuthController` pod `/osk-admin`) + tryb „1-Click Live Demo z 25 Kursantami” na spotkania sprzedażowe
 - [x] **PROMPT 35:** Centrum Dowodzenia OSK — Tabela Kursantów Na Żywo (`OskAdminStudentsRosterView`) z filtrami gotowości do jazd, alarmami nieaktywności (`>7 dni`) i wyszukiwarką PKK
-- [ ] **PROMPT 36:** Karta Rentgena Wiedzy Kursanta w Panelu Instruktora (`OskAdminStudentDetailDrawer`) — pełny podgląd godzin nauki, wyników 15 modułów, najczęstszych błędów i zdalnego odblokowania egzaminu wewnętrznego
+- [x] **PROMPT 36:** Karta Rentgena Wiedzy Kursanta w Panelu Instruktora (`OskAdminStudentDetailDrawer`) — pełny podgląd godzin nauki, wyników 15 modułów, najczęstszych błędów i zdalnego odblokowania egzaminu wewnętrznego
 - [ ] **PROMPT 37:** Generator i Menedżer Pakietów Kodów dla Kursantów (`OskAdminVoucherGeneratorView`) — hurtowe generowanie paczek kodów (10/30/50/100 szt.), przypisywanie kategorii `A/B/C/D/T` i śledzenie aktywacji
 - [ ] **PROMPT 38:** Generator Wizytówek / Kart Startowych z Kodem QR do Druku A4 w Biurze OSK (`OskVoucherPrintSheetGenerator`) — gotowy arkusz A4 (8 kart na stronę) do wręczenia kursantom przy zapisie na kurs
 - [ ] **PROMPT 39:** Analityka Zdawalności Szkoły Jazdy i Symulator Rankingu Starostwa (`OskAdminPassRateAnalyticsView`) — mapa cieplna najtrudniejszych działów w szkole i prognoza oficjalnej zdawalności WORD
@@ -910,7 +910,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 36: Karta Rentgena Wiedzy Kursanta w Panelu Instruktora (`OskAdminStudentDetailDrawer`)
+### - [x] PROMPT 36: Karta Rentgena Wiedzy Kursanta w Panelu Instruktora (`OskAdminStudentDetailDrawer`)
 
 ```text
 ZADANIE:

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
 /// Główny Panel Administracyjny dla Właściciela i Instruktora Szkoły Jazdy
@@ -180,98 +181,24 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
   }
 
   void _showStudentDetailsDialog(OskAdminStudentRecord student) {
-    final AppColorExtension colors = context.appColors;
-    showDialog<void>(
+    final OskAdminState adminState = ref.read(oskAdminStateProvider);
+    final OskInstructorAuthController notifier =
+        ref.read(oskAdminStateProvider.notifier);
+
+    showOskAdminStudentDetailDrawer(
       context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          backgroundColor: colors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: colors.border),
-          ),
-          title: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  student.fullName,
-                  style: AppTypography.titleLarge.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-              _StudentStatusBadge(status: student.status),
-            ],
-          ),
-          content: SizedBox(
-            width: 460,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _DetailRow(label: 'Numer PKK', value: student.pkkNumber),
-                _DetailRow(
-                  label: 'Kategoria / Język',
-                  value: 'Kat. ${student.category} • ${student.languageCode}',
-                ),
-                _DetailRow(label: 'Grupa kursowa', value: student.groupName),
-                _DetailRow(
-                  label: 'Instruktor',
-                  value: student.assignedInstructor,
-                ),
-                _DetailRow(
-                  label: 'Moduły e-learningu',
-                  value:
-                      '${student.completedModules}/${student.totalModules} (${student.studyHoursCompleted.toStringAsFixed(1)} / 30.0 h)',
-                ),
-                _DetailRow(
-                  label: 'Egzamin wewnętrzny',
-                  value: student.internalExamScore != null
-                      ? '${student.internalExamScore}/74 pkt (podejścia: ${student.internalExamAttempts})'
-                      : 'Jeszcze nie przystąpił',
-                ),
-                _DetailRow(
-                  label: 'Ostatnia aktywność',
-                  value: student.lastActivityDaysAgo == 0
-                      ? 'Dzisiaj'
-                      : '${student.lastActivityDaysAgo} dni temu',
-                ),
-                _DetailRow(label: 'Telefon', value: student.phone),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Text(
-                    'Obszar wymagający uwagi: ${student.weakestTopic}',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Zamknij'),
-            ),
-            if (student.isTheoryPassed)
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  _pushRoute('/osk/protocol');
-                },
-                icon: const Icon(Icons.description_outlined, size: 18),
-                label: const Text('Protokół A4'),
-              ),
-          ],
+      student: student,
+      school: adminState.school,
+      onUnlockInternalExam: (OskAdminStudentRecord s, String mode) {
+        notifier.unlockInternalExamForStudent(student: s, mode: mode);
+      },
+      onApproveForPracticalDrives: (OskAdminStudentRecord s) {
+        notifier.approveStudentForPracticalDrives(student: s);
+      },
+      onAssignHomework: (OskAdminStudentRecord s, String taskDescription) {
+        notifier.sendTaskToStudent(
+          student: s,
+          taskDescription: taskDescription,
         );
       },
     );
@@ -1871,50 +1798,6 @@ class _BrandingTabViewState extends State<_BrandingTabView> {
   }
 }
 
-class _StudentStatusBadge extends StatelessWidget {
-  final OskStudentStatus status;
-
-  const _StudentStatusBadge({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final (Color fg, Color bg, String text) = switch (status) {
-      OskStudentStatus.readyForCar => (
-          colors.success,
-          colors.successSurface,
-          '🟢 Gotowy do auta',
-        ),
-      OskStudentStatus.inProgress => (
-          colors.warning,
-          colors.warningSurface,
-          '🟡 W trakcie',
-        ),
-      OskStudentStatus.needsIntervention => (
-          colors.error,
-          colors.errorSurface,
-          '🔴 Interwencja',
-        ),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: fg.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        text,
-        style: AppTypography.labelSmall.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
 class _AnalyticsMetricBox extends StatelessWidget {
   final String title;
   final String value;
@@ -1952,47 +1835,6 @@ class _AnalyticsMetricBox extends StatelessWidget {
             style: AppTypography.titleLarge.copyWith(
               color: color,
               fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DetailRow({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 150,
-            child: Text(
-              label,
-              style: AppTypography.bodySmall.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.bodyMedium.copyWith(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
             ),
           ),
         ],
