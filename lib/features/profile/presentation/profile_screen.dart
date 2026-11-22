@@ -13,6 +13,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
@@ -228,6 +229,31 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/exam/history'),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const Key('profile_osk_voucher_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.qr_code_2_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text(
+                          'Aktywuj Kod Szkoły Jazdy (Voucher OSK)',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Odblokuj PRO i 30h Kurs Teoretyczny kodem z Twojego OSK',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => OskVoucherRedeemSheet.show(context),
                       ),
                       const Divider(height: 1),
                       ListTile(

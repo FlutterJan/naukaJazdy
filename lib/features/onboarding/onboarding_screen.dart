@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -899,19 +900,42 @@ class _BottomCtaBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: Key(
-              isLastStep
-                  ? 'onboarding_finish_button'
-                  : 'onboarding_next_button',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: Key(
+                  isLastStep
+                      ? 'onboarding_finish_button'
+                      : 'onboarding_next_button',
+                ),
+                onPressed: isCompleting ? null : (isLastStep ? onFinish : onNext),
+                child: Text(
+                  isLastStep ? T.t('Rozpocznij naukę') : T.t('Dalej'),
+                ),
+              ),
             ),
-            onPressed: isCompleting ? null : (isLastStep ? onFinish : onNext),
-            child: Text(
-              isLastStep ? T.t('Rozpocznij naukę') : T.t('Dalej'),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              key: const Key('onboarding_osk_voucher_button'),
+              onPressed: isCompleting
+                  ? null
+                  : () => OskVoucherRedeemSheet.show(context),
+              icon: Icon(
+                Icons.qr_code_2_rounded,
+                size: 18,
+                color: colors.primary,
+              ),
+              label: Text(
+                'Masz kod ze swojej szkoły jazdy? Wpisz go tutaj',
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.primary,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

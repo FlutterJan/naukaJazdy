@@ -6,6 +6,7 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
@@ -1238,6 +1239,25 @@ class _AppStoreComplianceFooter extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        Center(
+          child: TextButton.icon(
+            key: const Key('paywall_osk_voucher_button'),
+            onPressed: isBusy ? null : () => OskVoucherRedeemSheet.show(context),
+            icon: Icon(
+              Icons.qr_code_2_rounded,
+              size: 18,
+              color: colors.primary,
+            ),
+            label: Text(
+              'Posiadasz kod ze szkoły jazdy OSK?',
+              textAlign: TextAlign.center,
+              style: AppTypography.labelLarge.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
         Center(
           child: TextButton(

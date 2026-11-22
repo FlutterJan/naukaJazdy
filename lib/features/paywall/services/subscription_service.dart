@@ -1300,6 +1300,7 @@ class SubscriptionService extends ChangeNotifier {
   static const String keyLockedCatPreviews = 'sub_locked_cat_preview_v1';
   static const String keyDevSimEnabled = 'sub_dev_sim_enabled_v1';
   static const String keyProExpiresAtMs = 'sub_pro_expires_at_ms_v1';
+  static const String keyOskVoucherExpiresAtMs = 'sub_osk_voucher_expires_at_ms_v1';
 
   static final SubscriptionService instance = SubscriptionService._internal();
 
@@ -1401,11 +1402,16 @@ class SubscriptionService extends ChangeNotifier {
           }
         }
       } else if (_state.isProUser && !_gateway.isSimulationMode) {
-        _setState(_state.copyWith(isProUser: false, clearActivePlan: true));
-        if (prefs != null) {
-          await prefs.setBool(keyIsProUser, false);
-          await prefs.remove(keyActivePlan);
-          await prefs.remove(keyProExpiresAtMs);
+        final int? voucherExp = prefs?.getInt(keyOskVoucherExpiresAtMs);
+        final bool hasActiveVoucher =
+            voucherExp != null && _clock().millisecondsSinceEpoch <= voucherExp;
+        if (!hasActiveVoucher) {
+          _setState(_state.copyWith(isProUser: false, clearActivePlan: true));
+          if (prefs != null) {
+            await prefs.setBool(keyIsProUser, false);
+            await prefs.remove(keyActivePlan);
+            await prefs.remove(keyProExpiresAtMs);
+          }
         }
       }
     } catch (_) {}
@@ -1425,6 +1431,28 @@ class SubscriptionService extends ChangeNotifier {
       await prefs.setBool(keyIsProUser, true);
       await prefs.setString(keyActivePlan, plan.name);
     }
+  }
+
+  /// Odblokowuje pełny dostęp PRO na określoną liczbę dni z tytułu aktywacji Vouchera OSK.
+  Future<DateTime> activateOskVoucherEntitlement({
+    required int durationDays,
+    DateTime? now,
+  }) async {
+    await _resolvePrefs();
+    final DateTime referenceNow = now ?? _clock();
+    final DateTime expiresAt =
+        referenceNow.add(Duration(days: durationDays.clamp(1, 3650)));
+    final PaywallPlan plan = durationDays <= 31
+        ? PaywallPlan.monthly
+        : PaywallPlan.quarterly;
+    await _activateProEntitlement(plan);
+    final prefs = _prefs;
+    if (prefs != null) {
+      final int expMs = expiresAt.millisecondsSinceEpoch;
+      await prefs.setInt(keyProExpiresAtMs, expMs);
+      await prefs.setInt(keyOskVoucherExpiresAtMs, expMs);
+    }
+    return expiresAt;
   }
 
   /// Pobiera aktualne oferty cenowe z App Store (`queryProductDetails`)
@@ -1850,6 +1878,15 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
 
   Future<void> resetFreeTierLimitsForDebug() =>
       _service.resetFreeTierLimitsForDebug();
+
+  Future<DateTime> activateOskVoucherEntitlement({
+    required int durationDays,
+    DateTime? now,
+  }) =>
+      _service.activateOskVoucherEntitlement(
+        durationDays: durationDays,
+        now: now,
+      );
 }
 
 /// Wspólny pomocnik wyzwalania miękkich bramek Freemium (Soft Paywall Triggers).

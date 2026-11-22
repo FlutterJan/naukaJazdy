@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/widgets/desktop_bento_dashboard.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/legal/data_sources_disclaimer_screen.dart';
@@ -646,6 +647,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           HapticService.lightImpact();
                           context.go('/osk/course');
                         },
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          key: const Key('dashboard_osk_voucher_button'),
+                          onPressed: () => OskVoucherRedeemSheet.show(context),
+                          icon: Icon(
+                            Icons.qr_code_2_rounded,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          label: Text(
+                            'Aktywuj kod ze szkoły jazdy OSK',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 14),
                       dailyGoalCard,
