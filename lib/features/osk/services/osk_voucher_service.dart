@@ -337,7 +337,7 @@ class OskVoucherService extends ChangeNotifier {
   };
 
   static final RegExp _fullFormatRegex = RegExp(
-    r'^OSK-([A-Z0-9]{2,16})-([BACDT])(30|90|180|365)-([A-Z0-9]{4})$',
+    r'^OSK-([A-Z0-9]{2,16})-([BACDT])(30|90|180|365)-([A-Z0-9]{4}|[A-Z0-9]{8})$',
   );
   static final RegExp _shortFormatRegex = RegExp(
     r'^OSK-(\d{4})-([A-Z0-9]{4})$',
@@ -457,6 +457,48 @@ class OskVoucherService extends ChangeNotifier {
     return '$body-$checksum';
   }
 
+  /// Generuje unikalny, kryptograficznie podpisany kod OSK dla paczek hurtowych:
+  /// `OSK-<KOD_SZKOŁY>-<KATEGORIA><WAŻNOŚĆ>-<NONCE4><HMAC4>`.
+  static String generateBatchVoucherCode({
+    required String schoolId,
+    required int sequenceIndex,
+    LicenseCategory category = LicenseCategory.b,
+    int durationDays = 90,
+    int? salt,
+  }) {
+    final String cleanSchool =
+        schoolId.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (cleanSchool.length < 2 || cleanSchool.length > 16) {
+      throw ArgumentError.value(
+        schoolId,
+        'schoolId',
+        'Kod szkoły musi mieć 2..16 znaków alfanumerycznych.',
+      );
+    }
+    if (!supportedDurations.contains(durationDays)) {
+      throw ArgumentError.value(
+        durationDays,
+        'durationDays',
+        'Obsługiwane okresy to 30, 90, 180 lub 365 dni.',
+      );
+    }
+    final int effectiveSalt = salt ?? DateTime.now().microsecondsSinceEpoch;
+    final String nonce = _encodeNonce4(sequenceIndex, effectiveSalt);
+    final String body = 'OSK-$cleanSchool-${category.code}$durationDays-$nonce';
+    final String checksum = _computeHmacTag(body, length: 4);
+    return '$body$checksum';
+  }
+
+  static String _encodeNonce4(int sequenceIndex, int salt) {
+    final int mixed = ((sequenceIndex * 2654435761) ^ salt).abs();
+    const int len = checksumAlphabet.length;
+    final int d0 = sequenceIndex.abs() % len;
+    final int d1 = (sequenceIndex.abs() ~/ len) % len;
+    final int d2 = mixed % len;
+    final int d3 = (mixed ~/ len) % len;
+    return '${checksumAlphabet[d1]}${checksumAlphabet[d0]}${checksumAlphabet[d2]}${checksumAlphabet[d3]}';
+  }
+
   /// Generuje kryptograficznie podpisany kod OSK z osadzonym własnym
   /// brandingiem szkoły jazdy (`OSK-<KOD>-<KAT><DNI>-<HMAC>~<TOKEN>`).
   static String generateBrandedVoucherCode({
@@ -563,9 +605,18 @@ class OskVoucherService extends ChangeNotifier {
       final String schoolId = fullMatch.group(1)!;
       final String catCode = fullMatch.group(2)!;
       final int durationDays = int.parse(fullMatch.group(3)!);
-      final String providedChecksum = fullMatch.group(4)!;
+      final String providedTag = fullMatch.group(4)!;
 
-      final String body = 'OSK-$schoolId-$catCode$durationDays';
+      final String body;
+      final String providedChecksum;
+      if (providedTag.length == 8) {
+        final String nonce = providedTag.substring(0, 4);
+        providedChecksum = providedTag.substring(4);
+        body = 'OSK-$schoolId-$catCode$durationDays-$nonce';
+      } else {
+        providedChecksum = providedTag;
+        body = 'OSK-$schoolId-$catCode$durationDays';
+      }
       final String expectedChecksum = _computeHmacTag(body, length: 4);
       if (providedChecksum != expectedChecksum) {
         return const OskVoucherValidationResult(

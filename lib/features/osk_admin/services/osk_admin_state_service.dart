@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 
 /// Zakładki robocze Panelu Administracyjnego OSK.
 enum OskAdminTab {
@@ -308,6 +310,109 @@ class OskAdminKpiSummary {
   });
 }
 
+/// Status pojedynczego kodu dostępu OSK w menedżerze pakietów szkoły.
+enum OskAdminVoucherStatus {
+  free('Wolny (do rozdania kursantom)'),
+  active('Aktywny (w użyciu)'),
+  expired('Wygasły');
+
+  final String label;
+
+  const OskAdminVoucherStatus(this.label);
+}
+
+/// Rekord wygenerowanego kodu dostępu PRO w bazie szkoły jazdy OSK.
+@immutable
+class OskAdminVoucherRecord {
+  final String code;
+  final String category;
+  final int durationDays;
+  final String? groupName;
+  final OskAdminVoucherStatus status;
+  final DateTime createdAt;
+  final DateTime? activatedAt;
+  final DateTime? expiresAt;
+  final String? assignedStudentName;
+  final String? assignedStudentPkk;
+
+  const OskAdminVoucherRecord({
+    required this.code,
+    required this.category,
+    required this.durationDays,
+    this.groupName,
+    this.status = OskAdminVoucherStatus.free,
+    required this.createdAt,
+    this.activatedAt,
+    this.expiresAt,
+    this.assignedStudentName,
+    this.assignedStudentPkk,
+  });
+
+  String get durationLabel => switch (durationDays) {
+        90 => '90 dni – Standard',
+        180 => '180 dni – Rozszerzony',
+        365 => '365 dni – VIP',
+        _ => '$durationDays dni',
+      };
+
+  /// Gotowa wiadomość SMS / WhatsApp do wysłania kursantowi jednym kliknięciem.
+  String buildSmsWhatsAppMessage(String schoolName) {
+    final String cleanSchool =
+        schoolName.trim().isEmpty ? 'OSK Auto-Start' : schoolName.trim();
+    return 'Witaj w $cleanSchool! Twój kod dostępu do aplikacji Nauka Jazdy PRO '
+        '(E-wykłady, Testy WORD 2026 i AI Instruktor) to: $code';
+  }
+
+  /// Wiersz CSV reprezentujący rekord kodu dostępu.
+  String toCsvRow() {
+    String esc(String? value) {
+      final String raw = (value ?? '').replaceAll('"', '""');
+      return '"$raw"';
+    }
+
+    final String createdIso = createdAt.toIso8601String().split('T').first;
+    final String expiresIso =
+        expiresAt != null ? expiresAt!.toIso8601String().split('T').first : '';
+
+    return <String>[
+      esc(code),
+      esc(status.label),
+      esc('Kat. $category'),
+      esc('$durationDays dni'),
+      esc(groupName ?? 'Bez grupy'),
+      esc(assignedStudentName ?? ''),
+      esc(createdIso),
+      esc(expiresIso),
+    ].join(',');
+  }
+
+  OskAdminVoucherRecord copyWith({
+    String? code,
+    String? category,
+    int? durationDays,
+    String? groupName,
+    OskAdminVoucherStatus? status,
+    DateTime? createdAt,
+    DateTime? activatedAt,
+    DateTime? expiresAt,
+    String? assignedStudentName,
+    String? assignedStudentPkk,
+  }) {
+    return OskAdminVoucherRecord(
+      code: code ?? this.code,
+      category: category ?? this.category,
+      durationDays: durationDays ?? this.durationDays,
+      groupName: groupName ?? this.groupName,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      activatedAt: activatedAt ?? this.activatedAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      assignedStudentName: assignedStudentName ?? this.assignedStudentName,
+      assignedStudentPkk: assignedStudentPkk ?? this.assignedStudentPkk,
+    );
+  }
+}
+
 /// Pełny stan Panelu Administracyjnego OSK.
 @immutable
 class OskAdminState {
@@ -320,6 +425,7 @@ class OskAdminState {
   final String searchQuery;
   final String? authError;
   final List<String> generatedVoucherCodes;
+  final List<OskAdminVoucherRecord> voucherRecords;
   final String? statusFeedback;
 
   const OskAdminState({
@@ -332,6 +438,7 @@ class OskAdminState {
     this.searchQuery = '',
     this.authError,
     this.generatedVoucherCodes = const <String>[],
+    this.voucherRecords = const <OskAdminVoucherRecord>[],
     this.statusFeedback,
   });
 
@@ -445,6 +552,7 @@ class OskAdminState {
     String? authError,
     bool clearAuthError = false,
     List<String>? generatedVoucherCodes,
+    List<OskAdminVoucherRecord>? voucherRecords,
     String? statusFeedback,
     bool clearStatusFeedback = false,
   }) {
@@ -460,6 +568,7 @@ class OskAdminState {
       authError: clearAuthError ? null : (authError ?? this.authError),
       generatedVoucherCodes:
           generatedVoucherCodes ?? this.generatedVoucherCodes,
+      voucherRecords: voucherRecords ?? this.voucherRecords,
       statusFeedback: clearStatusFeedback
           ? null
           : (statusFeedback ?? this.statusFeedback),
@@ -987,18 +1096,128 @@ class OskAdminStateService {
     ];
   }
 
+  /// Normalizuje skrót szkoły do 2..8 znaków alfanumerycznych dla kodów OSK.
+  static String normalizeSchoolShortCode(String schoolCode) {
+    final String clean = schoolCode
+        .toUpperCase()
+        .replaceAll(RegExp(r'^OSK-'), '')
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (clean.length >= 3) {
+      return clean.substring(0, clean.length > 6 ? 6 : clean.length);
+    }
+    return clean.padRight(3, 'X');
+  }
+
   /// Tworzy początkowy zestaw przykładowych kodów dla nowo zalogowanej szkoły.
   static List<String> buildDefaultVoucherCodes(String schoolCode) {
-    final String prefix = schoolCode
-        .replaceAll(RegExp(r'[^A-Z0-9]'), '')
-        .padRight(3, 'X')
-        .substring(0, 3);
-    return <String>[
-      'OSK-$prefix-B30-7K9P',
-      'OSK-$prefix-B30-4M2Q',
-      'OSK-$prefix-B30-9R5T',
-      'OSK-$prefix-A30-3W8N',
+    return buildDefaultVoucherRecords(schoolCode)
+        .map((OskAdminVoucherRecord e) => e.code)
+        .toList(growable: false);
+  }
+
+  /// Tworzy początkową bazę rekordów kodów (wolne, aktywne, wygasłe) szkoły OSK.
+  static List<OskAdminVoucherRecord> buildDefaultVoucherRecords(
+    String schoolCode, {
+    List<OskAdminStudentRecord> students = const <OskAdminStudentRecord>[],
+  }) {
+    final String schoolShort = normalizeSchoolShortCode(schoolCode);
+    final DateTime now = DateTime(2026, 11, 22, 10, 0);
+    final List<OskAdminVoucherRecord> records = <OskAdminVoucherRecord>[
+      OskAdminVoucherRecord(
+        code: OskVoucherService.generateBatchVoucherCode(
+          schoolId: schoolShort,
+          sequenceIndex: 1,
+          category: LicenseCategory.b,
+          durationDays: 90,
+          salt: 202601,
+        ),
+        category: 'B',
+        durationDays: 90,
+        groupName: 'B-2026/11 Dzienna',
+        status: OskAdminVoucherStatus.free,
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+      OskAdminVoucherRecord(
+        code: OskVoucherService.generateBatchVoucherCode(
+          schoolId: schoolShort,
+          sequenceIndex: 2,
+          category: LicenseCategory.b,
+          durationDays: 180,
+          salt: 202602,
+        ),
+        category: 'B',
+        durationDays: 180,
+        groupName: 'B-2026/11 Weekendowa',
+        status: OskAdminVoucherStatus.free,
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+      OskAdminVoucherRecord(
+        code: OskVoucherService.generateBatchVoucherCode(
+          schoolId: schoolShort,
+          sequenceIndex: 3,
+          category: LicenseCategory.a,
+          durationDays: 365,
+          salt: 202603,
+        ),
+        category: 'A',
+        durationDays: 365,
+        groupName: 'A/B-2026/11 Weekendowa',
+        status: OskAdminVoucherStatus.free,
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
     ];
+
+    // Aktywne kody przypisane do kursantów
+    for (int i = 0; i < students.length && i < 4; i++) {
+      final OskAdminStudentRecord s = students[i];
+      final LicenseCategory cat = LicenseCategory.values.firstWhere(
+        (LicenseCategory c) => c.code == s.category.toUpperCase(),
+        orElse: () => LicenseCategory.b,
+      );
+      records.add(
+        OskAdminVoucherRecord(
+          code: OskVoucherService.generateBatchVoucherCode(
+            schoolId: schoolShort,
+            sequenceIndex: 10 + i,
+            category: cat,
+            durationDays: 180,
+            salt: 202610 + i,
+          ),
+          category: cat.code,
+          durationDays: 180,
+          groupName: s.groupName,
+          status: OskAdminVoucherStatus.active,
+          createdAt: s.enrolledAt.subtract(const Duration(days: 1)),
+          activatedAt: s.enrolledAt,
+          expiresAt: s.enrolledAt.add(const Duration(days: 180)),
+          assignedStudentName: s.fullName,
+          assignedStudentPkk: s.pkkNumber,
+        ),
+      );
+    }
+
+    // Wygasły kod archiwalny
+    records.add(
+      OskAdminVoucherRecord(
+        code: OskVoucherService.generateBatchVoucherCode(
+          schoolId: schoolShort,
+          sequenceIndex: 99,
+          category: LicenseCategory.b,
+          durationDays: 90,
+          salt: 202599,
+        ),
+        category: 'B',
+        durationDays: 90,
+        groupName: 'B-2026/05 Wiosenna',
+        status: OskAdminVoucherStatus.expired,
+        createdAt: now.subtract(const Duration(days: 140)),
+        activatedAt: now.subtract(const Duration(days: 138)),
+        expiresAt: now.subtract(const Duration(days: 48)),
+        assignedStudentName: 'Kamil Mazurek (Archiwum)',
+      ),
+    );
+
+    return records;
   }
 }
 
@@ -1033,14 +1252,21 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
             .take(8)
             .toList(growable: false);
 
+    final List<OskAdminVoucherRecord> defaultVouchers =
+        OskAdminStateService.buildDefaultVoucherRecords(
+      school.schoolCode,
+      students: demoRoster,
+    );
+
     state = state.copyWith(
       isAuthenticated: true,
       isDemoMode: false,
       school: school,
       students: demoRoster,
-      generatedVoucherCodes: OskAdminStateService.buildDefaultVoucherCodes(
-        school.schoolCode,
-      ),
+      generatedVoucherCodes: defaultVouchers
+          .map((OskAdminVoucherRecord v) => v.code)
+          .toList(growable: false),
+      voucherRecords: defaultVouchers,
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
@@ -1052,14 +1278,22 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   /// Jednym kliknięciem uruchamia tryb Live Demo z 25 realistycznymi kursantami.
   void launchOneClickLiveDemo() {
     final OskAdminSchoolProfile demoSchool = OskAdminState.initial().school;
+    final List<OskAdminStudentRecord> demoStudents =
+        OskAdminStateService.buildLiveDemo25Students();
+    final List<OskAdminVoucherRecord> demoVouchers =
+        OskAdminStateService.buildDefaultVoucherRecords(
+      demoSchool.schoolCode,
+      students: demoStudents,
+    );
     state = state.copyWith(
       isAuthenticated: true,
       isDemoMode: true,
       school: demoSchool,
-      students: OskAdminStateService.buildLiveDemo25Students(),
-      generatedVoucherCodes: OskAdminStateService.buildDefaultVoucherCodes(
-        demoSchool.schoolCode,
-      ),
+      students: demoStudents,
+      generatedVoucherCodes: demoVouchers
+          .map((OskAdminVoucherRecord v) => v.code)
+          .toList(growable: false),
+      voucherRecords: demoVouchers,
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
@@ -1234,30 +1468,71 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     );
   }
 
-  /// Generuje paczkę nowych kodów dostępu OSK dla kursantów.
-  List<String> generateStudentVouchers({
+  /// Generuje paczkę nowych, unikalnych i podpisanych kryptograficznie kodów dostępu OSK.
+  List<OskAdminVoucherRecord> generateStudentVouchers({
     int count = 5,
     String category = 'B',
+    int durationDays = 90,
+    String? groupName,
   }) {
-    final int safeCount = count.clamp(1, 50);
-    final String prefix = state.school.schoolCode
-        .replaceAll(RegExp(r'[^A-Z0-9]'), '')
-        .padRight(3, 'X')
-        .substring(0, 3);
-    final List<String> created = <String>[];
+    final int safeCount = count.clamp(1, 100);
+    final String schoolShort =
+        OskAdminStateService.normalizeSchoolShortCode(state.school.schoolCode);
+    final LicenseCategory licenseCategory = LicenseCategory.values.firstWhere(
+      (LicenseCategory c) => c.code == category.trim().toUpperCase(),
+      orElse: () => LicenseCategory.b,
+    );
+    final int safeDuration =
+        OskVoucherService.supportedDurations.contains(durationDays)
+            ? durationDays
+            : 90;
+    final String? cleanGroup =
+        (groupName == null || groupName.trim().isEmpty) ? null : groupName.trim();
+    final DateTime now = DateTime.now();
+
+    final List<OskAdminVoucherRecord> createdRecords = <OskAdminVoucherRecord>[];
+    final Set<String> existingCodes = state.voucherRecords
+        .map((OskAdminVoucherRecord r) => r.code)
+        .toSet()
+      ..addAll(state.generatedVoucherCodes);
+
     for (int i = 0; i < safeCount; i++) {
-      _voucherSequence++;
-      final String suffix =
-          (_voucherSequence * 7919).toRadixString(36).toUpperCase().padLeft(4, '0');
-      final String code =
-          'OSK-$prefix-${category.toUpperCase()}30-${suffix.substring(0, 4)}';
-      created.add(code);
+      String code;
+      do {
+        _voucherSequence++;
+        code = OskVoucherService.generateBatchVoucherCode(
+          schoolId: schoolShort,
+          sequenceIndex: _voucherSequence,
+          category: licenseCategory,
+          durationDays: safeDuration,
+        );
+      } while (existingCodes.contains(code));
+      existingCodes.add(code);
+
+      createdRecords.add(
+        OskAdminVoucherRecord(
+          code: code,
+          category: licenseCategory.code,
+          durationDays: safeDuration,
+          groupName: cleanGroup,
+          status: OskAdminVoucherStatus.free,
+          createdAt: now,
+        ),
+      );
     }
+
+    final List<String> createdCodes = createdRecords
+        .map((OskAdminVoucherRecord r) => r.code)
+        .toList(growable: false);
 
     state = state.copyWith(
       generatedVoucherCodes: <String>[
-        ...created,
+        ...createdCodes,
         ...state.generatedVoucherCodes,
+      ],
+      voucherRecords: <OskAdminVoucherRecord>[
+        ...createdRecords,
+        ...state.voucherRecords,
       ],
       school: state.school.copyWith(
         availableVouchersCount: state.school.availableVouchersCount + safeCount,
@@ -1265,9 +1540,9 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       ),
       activeTab: OskAdminTab.vouchers,
       statusFeedback:
-          'Wygenerowano $safeCount nowych kodów dostępu dla kategorii $category.',
+          'Wygenerowano $safeCount nowych kodów PRO (Kat. ${licenseCategory.code}, $safeDuration dni${cleanGroup != null ? ', grupa: $cleanGroup' : ''}).',
     );
-    return created;
+    return createdRecords;
   }
 
   /// Przygotowuje zbiorczy raport ewidencji zajęć dla Starostwa.

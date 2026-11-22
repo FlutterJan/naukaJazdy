@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
@@ -144,7 +144,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 FilledButton.icon(
                   key: const Key('osk_admin_confirm_generate_codes'),
                   onPressed: () {
-                    final List<String> created = ref
+                    final List<OskAdminVoucherRecord> created = ref
                         .read(oskAdminStateProvider.notifier)
                         .generateStudentVouchers(
                           count: selectedCount,
@@ -155,7 +155,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Wygenerowano ${created.length} nowych kodów (${created.first}...).',
+                            'Wygenerowano ${created.length} nowych kodów (${created.first.code}...).',
                           ),
                         ),
                       );
@@ -632,13 +632,20 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           },
         );
       case OskAdminTab.vouchers:
-        return _VouchersTabView(
+        return OskAdminVoucherGeneratorView(
           key: const ValueKey<String>('tab_vouchers'),
           adminState: adminState,
-          onGeneratePack: (int count, String cat) {
+          onGenerateBatch: ({
+            required int count,
+            required String category,
+            required int durationDays,
+            String? groupName,
+          }) {
             ref.read(oskAdminStateProvider.notifier).generateStudentVouchers(
                   count: count,
-                  category: cat,
+                  category: category,
+                  durationDays: durationDays,
+                  groupName: groupName,
                 );
           },
         );
@@ -1187,125 +1194,6 @@ class _OskAdminTabBar extends StatelessWidget {
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-}
-
-class _VouchersTabView extends StatelessWidget {
-  final OskAdminState adminState;
-  final void Function(int count, String category) onGeneratePack;
-
-  const _VouchersTabView({
-    super.key,
-    required this.adminState,
-    required this.onGeneratePack,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Pula kodów dostępu OSK & Karty QR',
-                      style: AppTypography.titleLarge.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Dostępne kody: ${adminState.school.availableVouchersCount} z ${adminState.school.totalVouchersPool} w pakiecie szkoły.',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => onGeneratePack(5, 'B'),
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                label: const Text('Dodaj 5 kodów Kat. B'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: adminState.generatedVoucherCodes.map((String code) {
-              return Container(
-                width: 280,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.qr_code_2_rounded,
-                      color: colors.primary,
-                      size: 32,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            code,
-                            style: AppTypography.titleSmall.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Aktywny • Gotowy do wydania',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: colors.success,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Kopiuj kod',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: code));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Skopiowano kod $code')),
-                        );
-                      },
-                      icon: Icon(
-                        Icons.copy_rounded,
-                        size: 18,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ],
       ),
     );
   }
