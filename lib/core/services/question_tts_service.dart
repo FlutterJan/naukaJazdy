@@ -325,6 +325,72 @@ class QuestionTtsService {
     return started;
   }
 
+  /// Odczytuje dowolny tekst wykładowy/merytoryczny w podanym języku.
+  Future<bool> speakText({
+    required String utteranceKey,
+    required String text,
+    AppLanguage language = AppLanguage.pl,
+  }) async {
+    final int token = ++_generation;
+    await _backend.stop();
+    if (token != _generation) return false;
+
+    final String trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      _isSpeaking.value = false;
+      _activeKey.value = null;
+      return false;
+    }
+
+    _activeKey.value = utteranceKey;
+    _isSpeaking.value = true;
+
+    final bool started = await _backend.speak(
+      trimmed,
+      localeTag: localeTagFor(language),
+      onCompleted: () {
+        if (token == _generation) {
+          _isSpeaking.value = false;
+          _activeKey.value = null;
+        }
+      },
+      onCancelled: () {
+        if (token == _generation) {
+          _isSpeaking.value = false;
+          _activeKey.value = null;
+        }
+      },
+      onError: () {
+        if (token == _generation) {
+          _isSpeaking.value = false;
+          _activeKey.value = null;
+        }
+      },
+    );
+
+    if (!started && token == _generation) {
+      _isSpeaking.value = false;
+      _activeKey.value = null;
+    }
+    return started;
+  }
+
+  /// Rozpoczyna lub zatrzymuje odczyt dowolnego tekstu (np. slajdu wykładu OSK).
+  Future<bool> toggleSpeakText({
+    required String utteranceKey,
+    required String text,
+    AppLanguage language = AppLanguage.pl,
+  }) {
+    if (_isSpeaking.value && _activeKey.value == utteranceKey) {
+      return stop().then((_) => false);
+    }
+    return speakText(
+      utteranceKey: utteranceKey,
+      text: text,
+      language: language,
+    );
+  }
+
   /// Natychmiast przerywa aktywny odczyt.
   Future<void> stop() async {
     final bool hadActiveSpeech = _isSpeaking.value || _activeKey.value != null;
