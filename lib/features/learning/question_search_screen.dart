@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_lecturer_note_widgets.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
@@ -1252,6 +1253,16 @@ class _QuestionPreviewScreenState extends State<QuestionPreviewScreen> {
                       setState(() => _selectedAnswer = choice);
                     },
                   ),
+                OskLecturerNoteGoldCard(
+                  questionId: q.id,
+                  isVisible: _selectedAnswer != null,
+                  onEditPressed: () {
+                    showOskLecturerNoteEditorDialog(
+                      context,
+                      questionId: q.id,
+                    );
+                  },
+                ),
                 ExamExplanationCard(
                   isVisible: _selectedAnswer != null,
                   isCorrect: _selectedAnswer != null &&
@@ -1260,6 +1271,10 @@ class _QuestionPreviewScreenState extends State<QuestionPreviewScreen> {
                   correctAnswerLabel: q.correctAnswer,
                   explanationPl: q.explanationPl,
                   languageCode: widget.languageCode,
+                ),
+                const SizedBox(height: 12),
+                OskAddLecturerNoteButton(
+                  questionId: q.id,
                 ),
                 if (q.licenseCategories.isNotEmpty) ...[
                   const SizedBox(height: 18),

@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_announcements_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_lecturer_notes_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
@@ -808,6 +809,11 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           key: const ValueKey<String>('tab_announcements'),
           adminState: adminState,
         );
+      case OskAdminTab.lecturerNotes:
+        return OskAdminLecturerNotesView(
+          key: const ValueKey<String>('tab_lecturer_notes'),
+          adminState: adminState,
+        );
     }
   }
 }
@@ -1318,6 +1324,7 @@ class _OskAdminTabBar extends StatelessWidget {
       OskAdminTab.documents => const Key('osk_admin_tab_documents'),
       OskAdminTab.branding => const Key('osk_admin_tab_branding'),
       OskAdminTab.announcements => const Key('osk_admin_tab_announcements'),
+      OskAdminTab.lecturerNotes => const Key('osk_admin_tab_lecturer_notes'),
     };
   }
 

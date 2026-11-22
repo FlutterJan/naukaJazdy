@@ -41,6 +41,10 @@ enum OskAdminTab {
   announcements(
     label: '7. Ogłoszenia & Komunikaty',
     shortLabel: '7. Ogłoszenia',
+  ),
+  lecturerNotes(
+    label: '8. Wskazówki Wykładowcy OSK',
+    shortLabel: '8. Wskazówki',
   );
 
   final String label;

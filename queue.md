@@ -1859,7 +1859,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 88:** Naprawa `QuestionRepository` (`lib/data/repositories/question_repository.dart`) pod `Flutter Web` — bezpieczne zastąpienie `Isolate.run` na przeglądarkach (`kIsWeb`) bez blokowania głównego wątku UI + indeks odwrócony (Full-Text Search O(1)) dla błyskawicznej wyszukiwarki pytań
 
 ### BLOK L: Funkcjonalna Perfekcja Systemu, Tryb Wykładowcy (Weryfikacja Pytań), Polski Język Migowy (PJM) i Wielki Finał 100/100
-- [ ] **PROMPT 89:** System Weryfikacji i Korygowania Wyjaśnień przez Wykładowcę OSK (`OskLecturerNoteOverrideService`) — wykładowca szkoły jazdy może dodać własną „Notatkę Wykładowcy Twojego OSK” do dowolnego pytania z bazy Ministerstwa, widoczną dla wszystkich kursantów jego szkoły!
+- [x] **PROMPT 89:** System Weryfikacji i Korygowania Wyjaśnień przez Wykładowcę OSK (`OskLecturerNoteOverrideService`) — wykładowca szkoły jazdy może dodać własną „Notatkę Wykładowcy Twojego OSK” do dowolnego pytania z bazy Ministerstwa, widoczną dla wszystkich kursantów jego szkoły!
 - [ ] **PROMPT 90:** Wsparcie dla **Polskiego Języka Migowego (PJM)** (`PjmSignLanguageMediaSupport` na bazie kolumn `9..12` z oficjalnej bazy CSV: `pjmXXXX.wmv/.mp4`) oraz pełny tryb dla osób słabosłyszących i z dysleksją (czcionka przyjazna dysleksji, podwyższony kontrast, lektor TTS)
 - [ ] **PROMPT 91:** Zaawansowana Wyszukiwarka Pytań i Przepisów dla Wykładowcy i Kursanta (`lib/features/learning/question_search_screen.dart`) — wyszukiwanie po oficjalnym numerze pytania Ministerstwa (`ID`), kodzie znaku (`A-7`, `B-36`), kategorii prawa jazdy (`A/B/C/D/T`), wadze punktowej (`3/2/1 pkt`) i typie pytania (`Podstawowe TAK/NIE` vs `Specjalistyczne A/B/C`)
 - [ ] **PROMPT 92:** Tryb „Egzamin Celowany z Wybranych Działów / Tylko Pytania za 3 Punkty” (`CustomExamBuilderScreen` w `lib/features/exam/`) — możliwość ułożenia własnego egzaminu (np. *„Tylko pytania za 3 punkty – o najwyższym ryzyku oblania w WORD”* albo *„Egzamin tylko ze Skrzyżowań i Znaków”*)
@@ -2161,7 +2161,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 89: System Weryfikacji i Notatek Wykładowcy OSK do Pytań (`OskLecturerNoteOverrideService`)
+### - [x] PROMPT 89: System Weryfikacji i Notatek Wykładowcy OSK do Pytań (`OskLecturerNoteOverrideService`)
 
 ```text
 ZADANIE:

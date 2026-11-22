@@ -22,6 +22,8 @@ import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.
 import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
 import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_lecturer_note_widgets.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_lecturer_note_override_service.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
@@ -118,6 +120,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   @override
   void initState() {
     super.initState();
+    OskLecturerNoteOverrideService.instance.ensureInitialized();
     if (QuestionRepository.instance.isInitialized &&
         ProgressRepository.instance.isInitialized) {
       _applyResolvedQuestions();
@@ -1009,15 +1012,29 @@ class _QuestionPageBody extends StatelessWidget {
           key: const Key('question_ask_ai_button'),
           onPressed: onAskAiInstructor,
         ),
+        const SizedBox(height: 8),
+        OskAddLecturerNoteButton(
+          questionId: question.id,
+        ),
       ],
     );
   }
 
-  Widget _buildExplanationCard() {
+  Widget _buildExplanationCard(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        OskLecturerNoteGoldCard(
+          questionId: question.id,
+          isVisible: selectedValue != null,
+          onEditPressed: () {
+            showOskLecturerNoteEditorDialog(
+              context,
+              questionId: question.id,
+            );
+          },
+        ),
         ExamExplanationCard(
           isVisible: selectedValue != null,
           isCorrect: isSelectionCorrect,
@@ -1128,7 +1145,7 @@ class _QuestionPageBody extends StatelessWidget {
                             _buildAnswerOptions(answers),
                             const SizedBox(height: 12),
                             _buildAccessibilityAndAiSection(),
-                            _buildExplanationCard(),
+                            _buildExplanationCard(context),
                           ],
                         ),
                       ),
@@ -1183,7 +1200,7 @@ class _QuestionPageBody extends StatelessWidget {
                   _buildAnswerOptions(answers),
                   const SizedBox(height: 12),
                   _buildAccessibilityAndAiSection(),
-                  _buildExplanationCard(),
+                  _buildExplanationCard(context),
                   const SizedBox(height: 16),
                   _QuestionMetaFooterRow(
                     questionId: question.id,
