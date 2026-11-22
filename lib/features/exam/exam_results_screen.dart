@@ -23,6 +23,7 @@ import 'package:nauka_jazdy/features/exam/widgets/shareable_result_card.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
@@ -2075,6 +2076,13 @@ class _ExamQuestionDetailsSheetState
                           points: pointsEarned,
                           correctAnswerLabel: rawCorrect,
                           explanationPl: explanationPl,
+                          languageCode: widget.languageCode,
+                        ),
+                        RelatedRoadSignsStrip.fromQuestionData(
+                          questionText: questionText,
+                          explanationPl: explanationPl,
+                          thematicCategory: categoryName,
+                          answers: options.map((o) => o.text).toList(),
                           languageCode: widget.languageCode,
                         ),
                         const SizedBox(height: 12),

@@ -19,6 +19,7 @@ import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
@@ -985,13 +986,24 @@ class _QuestionPageBody extends StatelessWidget {
   }
 
   Widget _buildExplanationCard() {
-    return ExamExplanationCard(
-      isVisible: selectedValue != null,
-      isCorrect: isSelectionCorrect,
-      points: question.points,
-      correctAnswerLabel: question.correctAnswer,
-      explanationPl: question.explanationPl,
-      languageCode: languageCode,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExamExplanationCard(
+          isVisible: selectedValue != null,
+          isCorrect: isSelectionCorrect,
+          points: question.points,
+          correctAnswerLabel: question.correctAnswer,
+          explanationPl: question.explanationPl,
+          languageCode: languageCode,
+        ),
+        if (selectedValue != null)
+          RelatedRoadSignsStrip.fromQuestion(
+            question: question,
+            languageCode: languageCode,
+          ),
+      ],
     );
   }
 

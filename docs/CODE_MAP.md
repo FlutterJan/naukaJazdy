@@ -93,6 +93,7 @@
   * `widgets/road_sign_badge.dart` — widżet `RoadSignBadge` w architekturze 1:1 (`assets/signs_svg/` + `PolishOfficialSignCanvas`, opcjonalny `CachedNetworkImage`, modal powiększenia i wysokiego kontrastu `interactiveZoomOnTap`).
   * `widgets/polish_official_sign_canvas.dart` & `test/features/signs/polish_official_sign_canvas_test.dart` — precyzyjny silnik geometryczny `PolishOfficialSignCanvas` / `PolishOfficialSignPainter` (CustomPainter 1:1 wg Czerwonej Księgi dla 359 znaków `A..G`, `T-*`, `P-*`, `S-*`, `AT/BT`).
   * `services/road_sign_insights_service.dart` — wskazówki prawne i egzaminacyjne dla znaków.
+  * `services/question_sign_linker_service.dart`, `widgets/related_road_signs_strip.dart` & `test/features/signs/question_sign_linker_test.dart` — automatyczne linkowanie i klikalny pasek znaków pod pytaniami WORD, wynikami egzaminu i w `AiInstructorSheet`.
 * **Kompendium Wiedzy (`lib/features/knowledge/`):**
   * `highway_code_cheatsheet_screen.dart` & `models/highway_code_cheatsheet_model.dart` — ściąga z Prawa o ruchu drogowym (prędkości, wymiary, alkohol, taryfikator).
   * `intersections_guide_screen.dart`, `models/intersection_lesson_model.dart`, `widgets/intersection_diagram_painter.dart` — przewodnik po skrzyżowaniach i pierwszeństwie.

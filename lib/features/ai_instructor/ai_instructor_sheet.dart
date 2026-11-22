@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/models/ai_instructor_models.dart';
 import 'package:nauka_jazdy/features/ai_instructor/services/ai_instructor_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 export 'models/ai_instructor_models.dart';
@@ -715,6 +716,9 @@ class _QuestionContextCard extends StatelessWidget {
               ),
             ),
           ],
+          RelatedRoadSignsStrip.fromAiContext(
+            aiContext: questionContext,
+          ),
           const SizedBox(height: 6),
           InkWell(
             key: const Key('ai_context_toggle_button'),
