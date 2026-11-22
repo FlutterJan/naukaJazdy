@@ -32,7 +32,7 @@
 - [x] **PROMPT 16:** Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`lib/features/osk/presentation/kiosk_exam_station_screen.dart`) z blokadą PIN instruktora
 
 ### BLOK C: Silnik „Przepustka do Auta” — 30-Godzinny E-Kurs OSK, Anti-Skip Timer i Egzamin Wewnętrzny
-- [ ] **PROMPT 17:** Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskModuleModel`, `OskLessonSlideModel`, `OskStudentProgressModel`, `OskCourseRepository`) zgodna z Rozporządzeniem Ministra Infrastruktury (30h lekcyjnych)
+- [x] **PROMPT 17:** Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskModuleModel`, `OskLessonSlideModel`, `OskStudentProgressModel`, `OskCourseRepository`) zgodna z Rozporządzeniem Ministra Infrastruktury (30h lekcyjnych)
 - [ ] **PROMPT 18:** Kompletna baza merytoryczna 15 Modułów Wykładowych OSK — Część 1 (Moduły 01–08: Przepisy ogólne, Znaki, Skrzyżowania, Sygnalizacja, Prędkość, Manewry, Piesi i Rowerzyści)
 - [ ] **PROMPT 19:** Kompletna baza merytoryczna 15 Modułów Wykładowych OSK — Część 2 (Moduły 09–15: Kolej/Tramwaje, Autostrady, Trudne warunki, Budowa auta/Pod maską, Pierwsza pomoc RKO, Eco-Driving, Odpowiedzialność prawna)
 - [ ] **PROMPT 20:** Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker) — wymóg art. 23 ustawy: minimalny czas na slajdzie, pauza przy bezczynności/zmianie karty i ewidencja godzin nauki
@@ -392,7 +392,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 17: Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskCourseRepository`) wg Rozporządzenia (30h lekcyjnych)
+### - [x] PROMPT 17: Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskCourseRepository`) wg Rozporządzenia (30h lekcyjnych)
 
 ```text
 ZADANIE:
