@@ -61,6 +61,7 @@
 * `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).
 * `lib/data/models/road_sign_model.dart` — `RoadSignModel` (z polami Czerwonej Księgi: `officialAssetPath`, `signShape`, `wordTrapNotePl`, `penaltyInfoPl`, `confusedWithCodes`) i `RoadSignCategory`.
 * `tool/validate_road_signs_db.dart` & `test/features/signs/road_signs_database_audit_test.dart` — skrypt CLI i test audytu 359 znaków `assets/road_signs_pl.json` wg Dz.U. 2019 poz. 2310.
+* `tool/fetch_official_polish_signs_svg.dart`, `assets/signs_svg/` (`manifest.json` + 359 plików `.svg`) & `test/features/signs/official_svg_assets_test.dart` — generator/pobieracz oficjalnych wektorów SVG znaków (`OfficialPolishSignSvgGenerator`, `flutter_svg`).
 * `lib/data/models/user_progress_model.dart` — `QuestionProgress`, `QuestionStatus`.
 * `lib/data/models/exam_attempt_model.dart` — zapis podejścia do egzaminu WORD (`score / 74`, czas, odpowiedzi).
 * `lib/data/presets/word_exam_presets.dart` — zestawy egzaminacyjne WORD.

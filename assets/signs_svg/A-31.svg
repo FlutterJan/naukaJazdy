@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <polygon points="100,16 188,172 12,172" fill="#F5B800" stroke="#000000" stroke-width="18" stroke-linejoin="round"/>
+  <polygon points="100,16 188,172 12,172" fill="#F5B800" stroke="#D40000" stroke-width="14" stroke-linejoin="round"/>
+  <text x="100" y="142" text-anchor="middle" font-family="Inter, sans-serif" font-size="28" font-weight="800" fill="#000000">A-31</text>
+</svg>

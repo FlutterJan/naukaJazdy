@@ -41,6 +41,7 @@ dependencies:
   file_picker: ^10.2.4
   crypto: ^3.0.8
   quick_actions: ^1.1.1
+  flutter_svg: ^2.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -96,6 +97,7 @@ flutter:
     # Import całego folderu z bazami (zamiast wpisywać pliki 1-22 ręcznie)
     # Upewnij się, że w tym folderze są tylko pliki, a nie kolejne foldery.
     - assets/pogrupowaneBazy/
+    - assets/signs_svg/
 
   fonts:
      - family: Inter
