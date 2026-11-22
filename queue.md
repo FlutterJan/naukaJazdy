@@ -23,7 +23,7 @@
 - [x] **PROMPT 08:** **Moduł 02 (1h):** Obszar zabudowany (`D-42/43`), Strefa zamieszkania (`D-40/41`), Strefa ruchu (`D-52/53`) i Droga wewnętrzna — pełna matryca porównawcza praw i obowiązków
 - [x] **PROMPT 09:** **Moduł 03 (2h):** Kierujący ruchem (6 postaw policjanta z diagramami, uprawnione służby) oraz Sygnalizacja świetlna (`S-1..S-7`, strzałka warunkowa `S-2`, sygnalizatory dla tramwajów i rowerów)
 - [x] **PROMPT 10:** **Moduł 04 (1h):** Znaki ostrzegawcze (`A-1..A-34`) — odległości ustawiania (`do 100 m` vs `150–300 m`), tabliczki `T-1/T-2/T-3` i wszystkie haczyki WORD
-- [ ] **PROMPT 11:** **Moduł 05 (1h):** Znaki zakazu (`B-1..B-44`) cz. 1 — zakazy ruchu, wjazdu (`B-1` vs `B-2`), skrętu/zawracania (`B-21` vs `B-23`), wyprzedzania (`B-25` vs `B-26`), masy i wymiary (`B-15..B-19`)
+- [x] **PROMPT 11:** **Moduł 05 (1h):** Znaki zakazu (`B-1..B-44`) cz. 1 — zakazy ruchu, wjazdu (`B-1` vs `B-2`), skrętu/zawracania (`B-21` vs `B-23`), wyprzedzania (`B-25` vs `B-26`), masy i wymiary (`B-15..B-19`)
 - [ ] **PROMPT 12:** **Moduł 06 (1h):** Znaki zakazu (`B`) cz. 2 — prędkość (`B-33`, `B-43`), zatrzymanie/postój (`B-35`, `B-36`, `B-37`, `B-38`, `B-39`, `T-25a/b/c`) oraz **twarde reguły odwoływania zakazów**
 - [ ] **PROMPT 13:** **Moduł 07 (1h):** Znaki nakazu (`C-1..C-19`) i znaki informacyjne (`D-1..D-53`) — `C-13/16` (pozioma vs pionowa), pierwszeństwo, jednokierunkowe, buspasy, drogi `S` i `A`
 - [ ] **PROMPT 14:** **Moduł 08 (1h):** Znaki kierunku (`E`), uzupełniające (`F`), dodatkowe (`G`), tabliczki (`T`) i znaki poziome (`P-1..P-25`, strzałki `P-8`, `P-21`, żółte oznakowanie tymczasowe)
@@ -277,7 +277,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (10 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 11: Moduł 05 (1h) — Znaki zakazu `B-1..B-44` cz. 1 (10 slajdów)
+### - [x] PROMPT 11: Moduł 05 (1h) — Znaki zakazu `B-1..B-44` cz. 1 (10 slajdów)
 
 ```text
 ZADANIE:

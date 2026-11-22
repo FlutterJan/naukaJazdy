@@ -1939,31 +1939,543 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_05',
     titlePl: 'Znaki zakazu (B-1..B-44) cz. 1 — ruch, skręt, wyprzedzanie, wymiary',
     subtitlePl:
-        'Zakazy ruchu i wjazdu (B-1 vs B-2), zakazy skrętu i zawracania, zakazy wyprzedzania oraz ograniczenia gabarytów',
+        'Zakazy ruchu i wjazdu (B-1 vs B-2), pojazdy (B-3..B-14), gabaryty (B-15..B-19), B-20 STOP, skręt/zawracanie i wyprzedzanie (B-21..B-32)',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[3],
     topicKeywordsPl: <String>[
       'znaki zakazu',
+      'zakaz ruchu',
       'zakaz wjazdu',
       'zakaz skrętu',
+      'zakaz zawracania',
       'zakaz wyprzedzania',
-      'masa',
+      'stop',
+      'masa całkowita',
+      'nacisk na oś',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m05_s01',
-        titlePl: 'Kluczowe zakazy wjazdu, skrętu i wyprzedzania',
+        titlePl: 'B-1 (Zakaz ruchu w obu kierunkach) vs B-2 (Zakaz wjazdu)',
         bodyParagraphsPl: <String>[
-          'Znak B-1 zakazuje ruchu w obu kierunkach, natomiast B-2 zakazuje wjazdu wyłącznie od strony umieszczenia znaku.',
-          'Znak B-21 (zakaz skręcania w lewo) zabrania również zawracania na najbliższym skrzyżowaniu, podczas gdy B-23 (zakaz zawracania) nie zabrania skrętu w lewo.',
+          'Znak B-1 („Zakaz ruchu w obu kierunkach”) — białe koło z czerwoną obwódką — oznacza całkowity zakaz ruchu pojazdów (zarówno silnikowych, jak i rowerów czy pojazdów zaprzęgowych) na drodze po obu stronach. Znak ten zamyka odcinek drogi z obu końców.',
+          'Znak B-2 („Zakaz wjazdu”) — czerwone koło z białym poziomym pasem — zabrania wjazdu pojazdów wyłącznie od strony, po której został umieszczony. Najczęściej stoi na wylocie ulicy jednokierunkowej (od strony przeciwnej znajduje się znak D-3).',
+          'Oznacza to kluczową różnicę praktyczną: za znakiem B-2 z przeciwka legalnie wyjeżdżają pojazdy! Z kolei za znakiem B-1 ruch jest zamknięty w obu kierunkach (chyba że pod znakiem umieszczono tabliczkę wyłączającą np. „Nie dotyczy mieszkańców” lub „Nie dotyczy rowerów”).',
         ],
         keyRuleHighlightPl:
-            'Znak B-25 (zakaz wyprzedzania) zabrania wyprzedzania pojazdów silnikowych wielośladowych — nie dotyczy jednośladów (rower, motorower, motocykl jednośladowy).',
-        relatedSignCodes: <String>['B-1', 'B-2', 'B-21', 'B-23', 'B-25'],
+          'B-1 = zamknięte w OBIE strony (nikt nie jedzie). B-2 = zakaz wjazdu tylko z TWOJEJ strony (z przeciwka wyjeżdżają auta na jednokierunkowej!).',
+        relatedSignCodes: <String>['B-1', 'B-2', 'D-3'],
         wordTrapWarningPl:
-            'Znak B-20 STOP wymaga zatrzymania pojazdu w wyznaczonym miejscu lub przed krawędzią jezdni drogi z pierwszeństwem.',
-        legalBasisPl: '§ 15–26 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+          'Na egzaminie WORD kursanci mylą B-1 z B-2 lub wjeżdżają pod B-2 przy skręcie na drogę jednokierunkową. Wjazd pod B-2 to jazda pod prąd — natychmiastowy wynik negatywny!',
+        legalBasisPl:
+          '§ 16 oraz § 17 ust. 1 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'B-1 jest PUSTY w środku (jak zamknięty plac — zero ruchu w obie strony). B-2 ma CZERWONĄ TARCZĘ z białą belką (szlaban przed Tobą — z przeciwka jadą!).',
+        practicalExamplePl:
+          'Egzaminator mówi: „Na najbliższym skrzyżowaniu proszę skręcić w lewo”. Widzisz jednak po lewej stronie znak B-2. Zamiast wjeżdżać pod prąd, informujesz egzaminatora o zakazie i pytasz o dalszy kierunek lub jedziesz prosto.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-1: zakaz ruchu w obu kierunkach (dotyczy też rowerów bez tabliczki T-22)',
+            rightLabelPl:
+                'B-2: zakaz wjazdu tylko z tej strony (z przeciwka ruch jest dozwolony)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Prowadzenie roweru pieszo chodnikiem mimo znaku B-1 lub B-2 (jesteś pieszym)',
+            rightLabelPl:
+                'Wjazd rowerem pod znak B-2 na jezdnię jednokierunkową bez tabliczki „Nie dotyczy rowerów”',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czym różni się obowiązywanie znaku B-1 od znaku B-2?',
+          optionsPl: <String>[
+            'B-1 dotyczy tylko samochodów ciężarowych, a B-2 wszystkich pojazdów.',
+            'B-1 zamyka ruch w obu kierunkach, a B-2 zabrania wjazdu tylko od strony znaku (z przeciwka mogą jechać pojazdy).',
+            'B-2 zamyka ruch w obu kierunkach, a B-1 tylko w jednym kierunku.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'B-1 to zakaz ruchu w obu kierunkach. B-2 zabrania wjazdu wyłącznie od strony ustawienia znaku — po drugiej stronie stoi najczęściej D-3 (droga jednokierunkowa).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s02',
+        titlePl: 'Zakazy dla konkretnych pojazdów (B-3..B-12) — pułapka B-3 vs B-4',
+        bodyParagraphsPl: <String>[
+          'Znak B-3 („Zakaz wjazdu pojazdów silnikowych, z wyjątkiem motocykli jednośladowych”) zabrania wjazdu samochodom osobowym, ciężarowym, autobusom oraz motocyklom z wózkiem bocznym, ale DOPUSZCZA wjazd motocykli jednośladowych (dwukołowych) oraz motorowerów i rowerów!',
+          'Pozostałe znaki z tej grupy precyzyjnie wskazują wykluczone pojazdy: B-3a (zakaz wjazdu autobusów), B-4 (zakaz wjazdu motocykli — dotyczy wszystkich motocykli!), B-5 (zakaz wjazdu samochodów ciężarowych o DMC powyżej 3,5 t), B-6 (zakaz wjazdu ciągników rolniczych i pojazdów wolnobieżnych) oraz B-7 (zakaz wjazdu pojazdów silnikowych z przyczepą, z wyjątkiem przyczepy jednoosiowej lub naczepy).',
+          'Dla pojazdów niezmechanizowanych i lekkich stosuje się: B-8 (zakaz wjazdu pojazdów zaprzęgowych), B-9 (zakaz wjazdu rowerów — dotyczy też hulajnóg elektrycznych i UTO na jezdni), B-10 (zakaz wjazdu motorowerów), B-11 (zakaz wjazdu wózków rowerowych i rowerów wielośladowych) oraz B-12 (zakaz wjazdu wózków ręcznych).',
+        ],
+        keyRuleHighlightPl:
+          'PUŁAPKA B-3 vs B-4: pod B-3 motocykl JEDNOŚLADOWY może wjechać (zakaz dotyczy aut i pojazdów wielośladowych), pod B-4 nie może żaden motocykl!',
+        relatedSignCodes: <String>[
+          'B-3',
+          'B-3a',
+          'B-4',
+          'B-5',
+          'B-6',
+          'B-7',
+          'B-8',
+          'B-9',
+          'B-10',
+          'B-11',
+          'B-12',
+        ],
+        wordTrapWarningPl:
+          'Najczęstsza pułapka WORD w tej grupie: pytanie „Czy kierujący motocyklem jednośladowym może wjechać za znak B-3 (symbol samochodu osobowego)?”. Odpowiedź: TAK! Natomiast za znak B-5 (ciężarówka) nie może wjechać żaden pojazd lub zespół o DMC > 3,5 t (chyba że na znaku wpisano inną wartość tonażu).',
+        legalBasisPl:
+          '§ 18 ust. 1–12 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'B-3 ma sylwetkę AUTA → blokuje auta (i 3-ślady), ale jednośladowy motocykl „prześlizgnie się” obok. B-7 ma AUTO + PRZYCZEPĘ → przyczepa 1-osiowa lub naczepa przejedzie!',
+        practicalExamplePl:
+          'Prowadzisz samochód osobowy z przyczepą kempingową jednoosiową i widzisz znak B-7. Ponieważ przyczepa ma tylko jedną oś, zakaz B-7 Cię nie dotyczy i możesz jechać dalej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-3 (symbol auta): wjazd motocyklem jednośladowym jest DOZWOLONY',
+            rightLabelPl:
+                'B-4 (symbol motocykla): wjazd jakimkolwiek motocyklem jest ZABRONIONY',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-7: wolno wjechać z przyczepą jednoosiową lub naczepą',
+            rightLabelPl:
+                'B-5: dotyczy pojazdów ciężarowych o DMC > 3,5 t (nie dotyczy osobówek!)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy kierujący motocyklem jednośladowym może wjechać na drogę oznaczoną znakiem B-3 (zakaz wjazdu pojazdów silnikowych)?',
+          optionsPl: <String>[
+            'Nie, znak B-3 zakazuje ruchu wszystkich pojazdów wyposażonych w silnik.',
+            'Tak, znak B-3 nie dotyczy motocykli jednośladowych.',
+            'Tak, ale tylko w obszarze zabudowanym i z wyłączonym silnikiem.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 18 ust. 1 Rozporządzenia ZSD znak B-3 zabrania wjazdu pojazdów silnikowych z wyjątkiem motocykli jednośladowych.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s03',
+        titlePl: 'Ładunki niebezpieczne i ochrona wód (B-13, B-13a, B-14)',
+        bodyParagraphsPl: <String>[
+          'Trzy bardzo podobne znaki z ciężarówką chronią ludzi i środowisko przed towarami niebezpiecznymi (ADR). Znak B-13 („Zakaz wjazdu pojazdów z materiałami wybuchowymi lub łatwo zapalnymi”) przedstawia tył ciężarówki z wybuchem/płomieniem nad nią.',
+          'Znak B-13a („Zakaz wjazdu pojazdów z materiałami niebezpiecznymi”) przedstawia ciężarówkę z pomarańczową tablicą/ładunkiem na skrzyni — jest najszerszy i zabrania wjazdu WSZYSTKIM pojazdom oznakowanym pomarańczowymi tablicami ostrzegawczymi ADR (np. przed długimi tunelami lub centrami miast).',
+          'Znak B-14 („Zakaz wjazdu pojazdów z materiałami mogącymi skazić wodę”) przedstawia ciężarówkę-cysternę z ładunkiem nad niebieskimi falami wody. Ustawia się go w strefach ochronnych ujęć wody pitnej, przy rzekach i zbiornikach wodnych.',
+        ],
+        keyRuleHighlightPl:
+          'B-13 = ogień/wybuch (wybuchowe/łatwo zapalne) | B-13a = pomarańczowy prostokąt ADR (wszelkie niebezpieczne) | B-14 = niebieskie fale (skażające wodę)!',
+        relatedSignCodes: <String>['B-13', 'B-13a', 'B-14'],
+        wordTrapWarningPl:
+          'Egzaminatorzy uwielbiają zestawiać B-13 z B-13a oraz B-14: pamiętaj, że B-13 dotyczy wyłącznie materiałów wybuchowych lub łatwo zapalnych, natomiast B-13a obejmuje WSZYSTKIE materiały niebezpieczne wymagające oznakowania pojazdu.',
+        legalBasisPl:
+          '§ 19 ust. 1–3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Patrz na ikonę: PŁOMIEŃ = B-13 (wybuchowe/zapalne). POMARAŃCZOWA SKRZYNIA = B-13a (każdy ADR). NIEBIESKIE FALE = B-14 (woda!).',
+        practicalExamplePl:
+          'Przed wjazdem do tunelu miejskiego stoi znak B-13a. Zwykły samochód osobowy przewożący jedną małą butlę turystyczną na własny użytek (nieoznakowany tablicami ADR) może wjechać, ale cysterna z paliwem lub gazem oznakowana pomarańczową tablicą musi wybrać objazd.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-13 (płomień): zakaz dla materiałów wybuchowych i łatwo zapalnych',
+            rightLabelPl:
+                'B-13a (pomarańczowa skrzynia): zakaz dla WSZYSTKICH towarów niebezpiecznych ADR',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-14 (niebieskie fale): zakaz dla substancji mogących skazić wodę',
+            rightLabelPl:
+                'Pojazd nieoznakowany tablicami ADR wjeżdżający za B-13a (np. osobówka)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który znak zakazuje wjazdu pojazdom przewożącym materiały mogące skazić wodę (np. w strefie ujęć wody pitnej)?',
+          optionsPl: <String>[
+            'B-13 (ciężarówka z symbolem wybuchu/płomienia).',
+            'B-13a (ciężarówka z pomarańczowym prostokątem).',
+            'B-14 (ciężarówka nad niebieskimi falami wody).',
+          ],
+          correctOptionIndex: 2,
+          explanationPl:
+              'Znak B-14 przedstawia pojazd z ładunkiem nad niebieskimi falami i zakazuje wjazdu pojazdów z materiałami mogącymi skazić wodę.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s04',
+        titlePl: 'Masy i wymiary (B-15..B-19) — gigantyczna pułapka RMC vs DMC!',
+        bodyParagraphsPl: <String>[
+          'Znaki ograniczeń gabarytowych i masowych określają maksymalne parametry pojazdu (wraz z ładunkiem), który może wjechać na dany odcinek: B-15 (zakaz wjazdu pojazdów o szerokości ponad X m — strzałki po bokach), B-16 (wysokość ponad X m — strzałki góra/dół, np. przed niskim wiaduktem), B-17 (długość pojazdu lub zespołu pojazdów ponad X m — ciężarówka ze strzałką pod spodem).',
+          'Znak B-18 („Zakaz wjazdu pojazdów o rzeczywistej masie całkowitej ponad X t”) dotyczy RZECZYWISTEJ MASY CAŁKOWITEJ (RMC), czyli tego, ile pojazd waży w danej chwili z ładunkiem i pasażerami — a NIE dopuszczalnej masy całkowitej (DMC) wpisanej w dowodzie rejestracyjnym!',
+          'Znak B-19 („Zakaz wjazdu pojazdów o nacisku pojedynczej osi napędowej większym niż X t”) chroni nawierzchnię drogi (np. mostów i dróg lokalnych) przed zniszczeniem przez zbyt duży nacisk jednej osi na asfalt.',
+        ],
+        keyRuleHighlightPl:
+          'PUŁAPKA #1 WORD: B-18 dotyczy RZECZYWISTEJ masy całkowitej (RMC), a nie DMC z dowodu! Pusty bus o DMC 3,5 t ważący aktualnie 2,2 t MOŻE wjechać za znak B-18 „2,5 t”!',
+        relatedSignCodes: <String>['B-15', 'B-16', 'B-17', 'B-18', 'B-19'],
+        wordTrapWarningPl:
+          'Kandydaci niemal zawsze mylą DMC z RMC na znaku B-18. Zapamiętaj: B-5 (symbol ciężarówki) odnosi się do DMC (3,5 t), natomiast B-18 (liczba np. „5 t” w kółku) odnosi się wyłącznie do RZECZYWISTEJ masy całkowitej w chwili przejazdu!',
+        legalBasisPl:
+          '§ 20 ust. 1–5 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Strzałki BOKI = B-15 (szerokość). Strzałki GÓRA/DÓŁ = B-16 (wysokość). Ciężarówka + długa strzałka = B-17 (długość). Sama liczba „t” = B-18 (Rzeczywista Masa!). Koło na osi = B-19 (nacisk osi).',
+        practicalExamplePl:
+          'Jedziesz autem dostawczym o DMC 3,5 t, które na pusto waży 2,1 t. Przed małym mostkiem stoi znak B-18 „2,5 t”. Możesz bezpiecznie przejechać, bo Twoja rzeczywista masa całkowita (2,1 t) nie przekracza 2,5 t.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-18 „3,5 t”: sprawdza RZECZYWISTĄ masę całkowitą (RMC) na wadze w danej chwili',
+            rightLabelPl:
+                'B-5 (ciężarówka): odnosi się do DOPUSZCZALNEJ masy całkowitej (DMC > 3,5 t)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Przejazd pustym pojazdem (RMC 2,2 t, DMC 3,5 t) za znak B-18 „3 t”',
+            rightLabelPl:
+                'Wjazd autem wyższym niż wskazane na B-16 (np. kamperem 3,2 m pod wiadukt B-16 „3,0 m”)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Przed mostem stoi znak B-18 z napisem „2,5 t”. Czy możesz wjechać samochodem o DMC 3,5 t, którego rzeczywista masa w tej chwili wynosi 2,0 t?',
+          optionsPl: <String>[
+            'Nie, ponieważ o możliwości wjazdu decyduje DMC wpisana w dowodzie rejestracyjnym.',
+            'Tak, ponieważ znak B-18 dotyczy rzeczywistej masy całkowitej (RMC), która wynosi 2,0 t.',
+            'Tak, ale tylko z prędkością do 20 km/h.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak B-18 zakazuje wjazdu pojazdom o rzeczywistej masie całkowitej większej niż wskazana na znaku. Przy RMC 2,0 t i limicie 2,5 t wjazd jest dozwolony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s05',
+        titlePl: 'Znak B-20 STOP (ośmiokąt) — 3 żelazne reguły zatrzymania',
+        bodyParagraphsPl: <String>[
+          'Znak B-20 („STOP”) ma jako jedyny w Polsce kształt ośmiokąta, aby kierowca rozpoznał go nawet z tyłu lub gdy znak jest całkowicie zasypany śniegiem. Nakazuje on BEZWZGLĘDNE zatrzymanie pojazdu przed wjazdem na skrzyżowanie (lub przejazd kolejowy) oraz ustąpienie pierwszeństwa kierującym poruszającym się drogą z pierwszeństwem.',
+          'Żelazne reguły zatrzymania przy B-20: 1) Koła pojazdu muszą stanąć do pełnego ZERA (0 km/h) — tzw. „toczenie się na jedynce” oznacza oblany egzamin! 2) Zatrzymujesz się w miejscu wyznaczonym linią bezwzględnego zatrzymania P-12 (gruba ciągła linia w poprzek pasa), a gdy jej nie ma — w takim miejscu, z którego masz dobrą widoczność na drogę z pierwszeństwem (przed krawędzią jezdni poprzecznej).',
+          '3) Jeśli przed Tobą zatrzymało się inne auto na linii P-12 i ruszyło, TY również musisz zatrzymać się na linii P-12 lub w miejscu z dobrą widocznością — zatrzymanie 10 metrów wcześniej „w kolejce” za innym autem NIE zalicza znaku B-20!',
+        ],
+        keyRuleHighlightPl:
+          'B-20 STOP: 1) Koła do 0 km/h! 2) Zatrzymanie na linii P-12 (a gdy jej brak — przed krawędzią jezdni w miejscu dobrej widoczności). 3) Każdy pojazd zatrzymuje się osobno!',
+        relatedSignCodes: <String>['B-20', 'P-12', 'A-7'],
+        wordTrapWarningPl:
+          'Dwie klasyczne „jedynki” na egzaminie praktycznym: 1) „Przetoczenie się” przez STOP bez pełnego wyhamowania do 0 km/h; 2) Zatrzymanie się w odległości kilku metrów przed linią P-12 za poprzedzającym autem i wjazd na skrzyżowanie bez ponownego zatrzymania na P-12.',
+        legalBasisPl:
+          '§ 21 ust. 1–2 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'OŚMIOKĄT = 8 liter w słowie „ZATRZYMAJ” lub 8 sekund spokoju. Pamiętaj: P-12 to Twoja meta przed startem na skrzyżowanie.',
+        practicalExamplePl:
+          'Dojeżdżasz do skrzyżowania z B-20, przed Tobą stoi już jedno auto na linii P-12. Gdy poprzednik rusza, podjeżdżasz do linii P-12, zatrzymujesz koła na 0 km/h, rozglądasz się w lewo-prawo-lewo i dopiero gdy droga jest wolna, wjeżdżasz.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Pełne zatrzymanie do 0 km/h na linii P-12 (lub przed krawędzią z dobrą widocznością)',
+            rightLabelPl:
+                'Zwolnienie do 3 km/h i „przetoczenie się” na 1. biegu, gdy droga wydaje się pusta',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Ponowne zatrzymanie w wyznaczonym miejscu, nawet jeśli stałeś wcześniej w kolejce 10 m przed P-12',
+            rightLabelPl:
+                'Brak zatrzymania na P-12, bo zatrzymałeś się 10 m wcześniej za poprzednim autem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakim miejscu należy zatrzymać pojazd przed znakiem B-20 (STOP), jeśli na jezdni nie wyznaczono linii zatrzymania P-12?',
+          optionsPl: <String>[
+            'Dokładnie na wysokości słupka ze znakiem B-20, niezależnie od widoczności.',
+            'W miejscu zapewniającym dobrą widoczność drogi z pierwszeństwem, przed wjazdem na skrzyżowanie.',
+            'W dowolnym miejscu w odległości do 15 m przed skrzyżowaniem.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Gdy brak linii P-12, zatrzymujesz się w miejscu, z którego masz dobrą widoczność drogi z pierwszeństwem (przed krawędzią jezdni poprzecznej).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s06',
+        titlePl: 'Zakaz skrętu (B-21/B-22) vs Zakaz zawracania (B-23/B-24)',
+        bodyParagraphsPl: <String>[
+          'Znak B-21 („Zakaz skręcania w lewo”) zabrania skręcania w lewo ORAZ ZAWRACANIA na najbliższym skrzyżowaniu! Dlaczego? Ponieważ manewr zawracania na skrzyżowaniu jest w istocie podwójnym skrętem w lewo — skoro pierwszy skręt w lewo jest zakazany, zawracanie również jest niemożliwe.',
+          'Znak B-23 („Zakaz zawracania”) zabrania WYŁĄCZNIE zawracania (aż do najbliższego skrzyżowania włącznie), ale NIE ZABRANIA skrętu w lewo! Skręcając w lewo pod znakiem B-23, jedziesz w inną drogę, zamiast wracać po własnych śladach.',
+          'Znak B-22 („Zakaz skręcania w prawo”) zabrania skrętu w prawo na najbliższym skrzyżowaniu. Znak B-24 („Koniec zakazu zawracania”) odwołuje zakaz B-23 jeszcze przed najbliższym skrzyżowaniem.',
+        ],
+        keyRuleHighlightPl:
+          'B-21 (zakaz w lewo) = ZABRANIA TEŻ zawracania! B-23 (zakaz zawracania) = POZWALA skręcić w lewo!',
+        relatedSignCodes: <String>['B-21', 'B-22', 'B-23', 'B-24'],
+        wordTrapWarningPl:
+          'Klasyczna pułapka teoretyczna i praktyczna: „Czy za znakiem B-23 wolno skręcić w lewo?”. TAK! Z kolei znak B-21 zabrania zarówno skrętu w lewo, jak i zawracania na najbliższym skrzyżowaniu (chyba że dotyczy wyznaczonego pasa ruchu lub ma tabliczkę).',
+        legalBasisPl:
+          '§ 22 ust. 1–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'B-21 (strzałka w lewo) blokuje CAŁĄ lewą stronę (i skręt, i nawrót). B-23 (U-turn) blokuje tylko POWRÓT do tyłu — skręt w lewo w bok jest otwarty!',
+        practicalExamplePl:
+          'Przed skrzyżowaniem stoi znak B-23 (zakaz zawracania). Egzaminator prosi o skręt w lewo. Możesz go wykonać całkowicie legalnie, bo B-23 nie zakazuje skręcania w lewo.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-21 (zakaz skręcania w lewo): zabrania skrętu w lewo ORAZ zawracania',
+            rightLabelPl:
+                'B-23 (zakaz zawracania): zabrania zawracania, ale DOZWALA skręt w lewo',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Skręt w lewo na skrzyżowaniu za znakiem B-23 (zakaz zawracania)',
+            rightLabelPl:
+                'Zawracanie na skrzyżowaniu za znakiem B-21 (zakaz skręcania w lewo)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Które z poniższych stwierdzeń prawidłowo opisuje działanie znaków B-21 i B-23?',
+          optionsPl: <String>[
+            'B-21 zabrania tylko skrętu w lewo (zawracać wolno), a B-23 zabrania i zawracania, i skrętu w lewo.',
+            'B-21 zabrania zarówno skrętu w lewo, jak i zawracania; B-23 zabrania zawracania, ale pozwala skręcić w lewo.',
+            'Oba znaki zakazują dokładnie tego samego.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'B-21 zabrania skrętu w lewo oraz zawracania na najbliższym skrzyżowaniu. B-23 zakazuje tylko zawracania — skręt w lewo pozostaje dozwolony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s07',
+        titlePl: 'Zakaz wyprzedzania (B-25 i B-26) — kogo dokładnie dotyczy?',
+        bodyParagraphsPl: <String>[
+          'Znak B-25 („Zakaz wyprzedzania”) zabrania kierującym pojazdami silnikowymi wyprzedzania pojazdów silnikowych WIELOŚLADOWYCH. Dwa kluczowe wnioski: 1) Za znakiem B-25 WOLNO wyprzedzać pojazdy jednośladowe (motocykl jednośladowy, motorower, rower) oraz pojazdy niesilnikowe (np. furmankę), jeśli zrobisz to bezpiecznie i bez najeżdżania na linię ciągłą!',
+          '2) Znak B-25 jest skierowany do kierujących pojazdami silnikowymi. Rowerzysta jadący za znakiem B-25 może wyprzedzić inny pojazd (np. traktor czy korek), o ile nie łamie innych przepisów.',
+          'Znak B-26 („Zakaz wyprzedzania przez samochody ciężarowe”) dotyczy wyłącznie kierujących samochodami ciężarowymi o DMC przekraczającej 3,5 t, ciągnikami samochodowymi oraz pojazdami specjalnymi o DMC > 3,5 t — zabrania im wyprzedzania pojazdów silnikowych wielośladowych. Kierowca samochodu osobowego (kat. B) może pod znakiem B-26 wyprzedzać bez ograniczeń wynikających z tego znaku!',
+        ],
+        keyRuleHighlightPl:
+          'B-25: zakaz wyprzedzania pojazdów silnikowych WIELOŚLADOWYCH (jednoślad: motocykl bez kosza, motorower, rower — WOLNO wyprzedzić!). B-26: dotyczy tylko ciężarówek > 3,5 t!',
+        relatedSignCodes: <String>['B-25', 'B-26'],
+        wordTrapWarningPl:
+          'Absolutny hit egzaminacyjny: „Czy za znakiem B-25 wolno wyprzedzić motocykl jednośladowy lub rowerzystę?”. TAK! Motocykl jednośladowy nie jest pojazdem wielośladowym, a rower nie jest pojazdem silnikowym.',
+        legalBasisPl:
+          '§ 23 ust. 1–2 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'B-25 ma DWA AUTA (czyli zakaz wyprzedzania „czterokołowców” / wielośladowych przez auta). Motocykl jednośladowy i rower mają po jednym śladzie — mijasz je legalnie!',
+        practicalExamplePl:
+          'Jedziesz samochodem osobowym poza miastem, mijasz znak B-25 i doganiasz wolno jadący motocykl jednośladowy. Jeśli masz przerywaną linię i dobrą widoczność, możesz go bezpiecznie wyprzedzić.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-25: osobówką WOLNO wyprzedzić rower, motorower, motocykl jednośladowy i zaprzęg',
+            rightLabelPl:
+                'B-25: osobówką NIE WOLNO wyprzedzić innego auta, ciągnika rolniczego ani motocykla z wózkiem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-26: kierowca auta osobowego (DMC <= 3,5 t) może wyprzedzać inne auta',
+            rightLabelPl:
+                'B-26: kierowca ciężarówki (DMC > 3,5 t) nie może wyprzedzić pojazdu silnikowego wielośladowego',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który pojazd możesz legalnie wyprzedzić samochodem osobowym na odcinku oznaczonym znakiem B-25 (zakaz wyprzedzania)?',
+          optionsPl: <String>[
+            'Wolno jadący ciągnik rolniczy.',
+            'Motocykl jednośladowy (bez przyczepy bocznej).',
+            'Samochód ciężarowy jadący 30 km/h.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak B-25 zakazuje wyprzedzania pojazdów silnikowych wielośladowych. Ciągnik i ciężarówka są wielośladowe, natomiast motocykl jednośladowy można wyprzedzić.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s08',
+        titlePl: 'Odwołanie zakazów wyprzedzania (B-27, B-28) i koniec zakazów (B-42)',
+        bodyParagraphsPl: <String>[
+          'Znak B-27 („Koniec zakazu wyprzedzania”) odwołuje zakaz wprowadzony znakiem B-25, natomiast B-28 („Koniec zakazu wyprzedzania przez samochody ciężarowe”) odwołuje zakaz wprowadzony znakiem B-26.',
+          'Znak B-42 („Koniec zakazów”) — białe koło z ukośnym czarnym pasem bez żadnych symboli — odwołuje jednocześnie zakazy wyrażone znakami: B-23 (zakaz zawracania), B-25 (zakaz wyprzedzania), B-26 (zakaz wyprzedzania przez ciężarówki), B-29 (zakaz używania sygnałów dźwiękowych) oraz B-33 (ograniczenie prędkości).',
+          'Ważne: znak B-42 NIE odwołuje zakazów zatrzymywania się i postoju (B-35, B-36, B-37, B-38) ani zakazów strefowych (B-39, B-43)! Wszystkie te zakazy (podobnie jak B-25/B-26) odwołuje również najbliższe skrzyżowanie, chyba że droga przed i za skrzyżowaniem jest tylko łącznicą lub drogą wewnętrzną.',
+        ],
+        keyRuleHighlightPl:
+          'B-27 kończy B-25 | B-28 kończy B-26 | B-42 kończy B-23, B-25, B-26, B-29 i B-33 (NIE kończy B-35/B-36 ani stref B-39/B-43)!',
+        relatedSignCodes: <String>['B-27', 'B-28', 'B-42', 'B-25', 'B-26'],
+        visualDiagramId: 'prohibition_cancel_intersection',
+        wordTrapWarningPl:
+          'Uważaj na podchwytliwe pytanie: „Czy znak B-42 odwołuje zakaz zatrzymywania się B-36 albo strefę ograniczonej prędkości B-43?”. NIE! B-42 odwołuje wyłącznie zakazy B-23, B-25, B-26, B-29 i B-33.',
+        legalBasisPl:
+          '§ 23 ust. 3–4, § 32 ust. 1–2 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'B-42 to „czysta gumka do ruchu” (prędkość, wyprzedzanie, zawracanie, klakson) — ale nie tyka parkowania (B-35/36) ani całych stref (B-39/43)!',
+        practicalExamplePl:
+          'Poza obszarem zabudowanym mijasz kolejno B-33 „70” oraz B-25. Po kilometrze stoi sam znak B-42. Od tego znaku możesz znowu wyprzedzać wieloślady i jechać z prędkością dopuszczalną dla danej drogi (np. 90 km/h).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-42 odwołuje: B-23, B-25, B-26, B-29 oraz B-33',
+            rightLabelPl:
+                'B-42 NIE odwołuje: B-35, B-36, B-37, B-38 ani stref B-39, B-43',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-27 kończy B-25, a B-28 kończy wyłącznie B-26',
+            rightLabelPl:
+                'Najbliższe skrzyżowanie odwołuje indywidualne zakazy B-25, B-26, B-29, B-33',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Którego z wymienionych zakazów NIE odwołuje znak B-42 (koniec zakazów)?',
+          optionsPl: <String>[
+            'Zakazu wyprzedzania (B-25).',
+            'Ograniczenia prędkości (B-33).',
+            'Zakazu zatrzymywania się (B-36).',
+          ],
+          correctOptionIndex: 2,
+          explanationPl:
+              'Znak B-42 odwołuje zakazy B-23, B-25, B-26, B-29 i B-33. Nie odwołuje zakazów postoju i zatrzymywania się (B-35..B-38).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s09',
+        titlePl: 'Sygnały dźwiękowe (B-29/B-30) i pierwszeństwo na zwężeniu (B-31 vs D-5)',
+        bodyParagraphsPl: <String>[
+          'Znak B-29 („Zakaz używania sygnałów dźwiękowych”) zabrania używania klaksonu, CHYBA ŻE jest to konieczne w celu ostrzeżenia przed bezpośrednim niebezpieczeństwem (np. pieszy wychodzący wprost pod koła lub auto cofające na Ciebie). Zakaz ten odwołuje znak B-30 („Koniec zakazu używania sygnałów dźwiękowych”), znak B-42 lub najbliższe skrzyżowanie.',
+          'Znak B-31 („Pierwszeństwo dla nadjeżdżających z przeciwka”) to okrągły znak zakazu z dwiema strzałkami: CZERWONA strzałka skierowana w górę (w Twoją stronę jazdy) i CZARNA strzałka skierowana w dół (z przeciwka). Oznacza to zakaz wjazdu na zwężony odcinek jezdni, jeżeli zmusiłoby to kierujących jadących z przeciwnego kierunku do zatrzymania się.',
+          'Jego przeciwieństwem po drugiej stronie zwężenia jest znak D-5 („Pierwszeństwo na zwężonym odcinku jezdni”) — niebieski kwadrat z białą strzałką do góry (masz pierwszeństwo) i czerwoną strzałką w dół (jadący z przeciwka mają zakaz).',
+        ],
+        keyRuleHighlightPl:
+          'B-31 (okrągły): Twoja strzałka do góry jest CZERWONA → STOISZ i ustępujesz! D-5 (kwadrat): Twoja strzałka do góry jest BIAŁA → JEDZIESZ pierwszy!',
+        relatedSignCodes: <String>['B-29', 'B-30', 'B-31', 'D-5'],
+        wordTrapWarningPl:
+          'Na egzaminie często mylone są B-31 i D-5: kursanci patrzą tylko na „dwie strzałki”. Pamiętaj: okrągły znak B-31 = zakaz/ustąpienie (Twoja strzałka czerwona = stop); niebieski kwadrat D-5 = informacja o Twoim pierwszeństwie (Twoja strzałka biała).',
+        legalBasisPl:
+          '§ 24 oraz § 25 Rozporządzenia w sprawie znaków i sygnałów drogowych; art. 29 ust. 2 PoRD',
+        mnemonicTipPl:
+          'Twoja strzałka ZAWSZE wskazuje W GÓRĘ. Jeśli jest CZERWONA (jak światło czerwone) = ustępujesz (B-31). Jeśli jest BIAŁA na niebieskim tle = masz zielone światło (D-5)!',
+        practicalExamplePl:
+          'Przed wąskim mostkiem bez sygnalizacji widzisz znak B-31, a z przeciwka nadjeżdża samochód osobowy. Zatrzymujesz się przed zwężeniem i przepuszczasz pojazd z przeciwnego kierunku, dopiero potem wjeżdżasz na most.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-31 (okrągły, czerwona strzałka w górę): musisz ustąpić jadącym z przeciwka',
+            rightLabelPl:
+                'D-5 (niebieski kwadrat, biała strzałka w górę): masz pierwszeństwo na zwężeniu',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Użycie klaksonu za znakiem B-29 w celu ostrzeżenia przed bezpośrednim niebezpieczeństwem',
+            rightLabelPl:
+                'Trąbienie za znakiem B-29 „na powitanie” znajomego lub przy ruszaniu na zielonym',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do zwężonego odcinka drogi oznaczonego znakiem B-31 (okrągły znak z czerwoną strzałką skierowaną w górę). Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Kierujący wjeżdżający z Twojej strony, ponieważ jedziesz pod znak okrągły.',
+            'Kierujący nadjeżdżający z przeciwnego kierunku.',
+            'Ten pojazd, który ma większą masę całkowitą.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak B-31 daje pierwszeństwo pojazdom nadjeżdżającym z przeciwka — nie możesz wjechać na zwężenie, jeśli zmusiłoby to je do zatrzymania.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m05_s10',
+        titlePl: 'Zatrzymywanie do kontroli (B-32) i łańcuchy przeciwpoślizgowe (C-18 / art. 60)',
+        bodyParagraphsPl: <String>[
+          'Znak B-32 („Stój – kontrola celna”) to białe koło z czerwoną obwódką, poziomym czarnym pasem i odpowiednim napisem określającym przyczynę zatrzymania, np.: „Stój – kontrola celna”, „Kontrola graniczna”, „Policja”, „Inspekcja Drogowa” lub „Pobór opłat” (na bramkach autostradowych). Zobowiązuje on do bezwzględnego zatrzymania pojazdu i kontynuowania jazdy dopiero po zezwoleniu osoby uprawnionej (lub podniesieniu szlabanu/zapaleniu zielonego światła).',
+          'W Polsce NIE istnieje znak zakazu „B” zakazujący wjazdu z łańcuchami przeciwpoślizgowymi — zamiast tego w górach stosuje się znak nakazu C-18 („Nakaz używania łańcuchów przeciwpoślizgowych” na co najmniej dwóch kołach napędowych) oraz C-19 („Koniec nakazu używania łańcuchów przeciwpoślizgowych”).',
+          'Jednak zgodnie z art. 60 ust. 2 pkt 5 oraz ust. 3 PoRD obowiązuje ustawowy ZAKAZ używania łańcuchów przeciwpoślizgowych na drodze NIEPOKRYTEJ ŚNIEGIEM (niszczą asfalt!) oraz całkowity zakaz używania opon z umieszczonymi w nich na trwałe elementami przeciwślizgowymi (tzw. opon z kolcami)!',
+        ],
+        keyRuleHighlightPl:
+          'B-32 = bezwzględne STOP do kontroli/opłaty (ruszasz dopiero po zgodzie!). Łańcuchy: C-18 nakazuje na śniegu, ale art. 60 PoRD ZABRANIA jazdy w łańcuchach po czarnym asfalcie oraz na oponach z kolcami!',
+        relatedSignCodes: <String>['B-32', 'C-18', 'C-19'],
+        wordTrapWarningPl:
+          'Pułapka na egzaminie teoretycznym: „Czy w Polsce wolno używać opon z kolcami w okresie zimowym?”. NIE! Art. 60 ust. 2 pkt 5 PoRD zabrania używania opon z elementami przeciwślizgowymi na trwałe (kolcami), a łańcuchy (C-18) wolno zakładać wyłącznie na drogach pokrytych śniegiem!',
+        legalBasisPl:
+          '§ 26 oraz § 39 Rozporządzenia ZSD; art. 60 ust. 2 pkt 5 i ust. 3 Prawa o ruchu drogowym',
+        mnemonicTipPl:
+          'B-32 ma CZARNY SZLABAN przez środek (stój do kontroli/bramki!). C-18 (niebieski) = białe koło w łańcuchu na śniegu; na gołym asfalcie łańcuch zdjęty!',
+        practicalExamplePl:
+          'Zimą wjeżdżasz w góry za znak C-18 na ośnieżoną drogę — zakładasz łańcuchy na koła napędowe. Gdy po kilku kilometrach asfalt jest już czarny i odśnieżony lub mijasz znak C-19, zatrzymujesz się w bezpiecznym miejscu i zdejmujesz łańcuchy.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-32: zatrzymanie i ruszenie dopiero po sygnale funkcjonariusza / podniesieniu zapory',
+            rightLabelPl:
+                'Przejechanie bez zatrzymania obok znaku B-32 „Kontrola graniczna / Pobór opłat”',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Jazda z łańcuchami przeciwpoślizgowymi na drodze pokrytej śniegiem (np. za C-18)',
+            rightLabelPl:
+                'Jazda w łańcuchach po suchym/mokrym asfalcie bez śniegu lub na oponach z kolcami',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy zgodnie z Prawem o ruchu drogowym dozwolone jest używanie łańcuchów przeciwpoślizgowych na oponach?',
+          optionsPl: <String>[
+            'Przez całą zimę (od listopada do marca), niezależnie od stanu nawierzchni.',
+            'Wyłącznie na drodze pokrytej śniegiem.',
+            'Tylko w samochodach ciężarowych powyżej 3,5 t.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 60 ust. 3 pkt 1 PoRD używanie łańcuchów przeciwpoślizgowych na oponach jest dozwolone tylko na drodze pokrytej śniegiem.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
