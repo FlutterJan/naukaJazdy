@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.d
 import 'package:nauka_jazdy/features/osk/services/osk_exam_protocol_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_voucher_print_preview_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_competitor_live_comparison_modal.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
 /// Obecny dostawca kodów/materiałów teoretycznych używany przez szkołę jazdy.
@@ -894,18 +895,43 @@ class _OskB2bSalesPitchDemoScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Dlaczego Szkoły Jazdy Przechodzą do Nas',
-            style: AppTypography.headlineSmall.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Porównanie 1:1 ze starymi systemami płytowymi i tradycyjnymi portalami z kodami.',
-            style: AppTypography.bodyMedium.copyWith(
-              color: colors.textSecondary,
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Dlaczego Szkoły Jazdy Przechodzą do Nas',
+                    style: AppTypography.headlineSmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Porównanie 1:1 ze starymi systemami płytowymi i tradycyjnymi portalami z kodami.',
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              OutlinedButton.icon(
+                key: const Key('b2b_open_live_comparison_btn'),
+                onPressed: () => showOskCompetitorLiveComparisonModal(context),
+                icon: const Icon(Icons.compare_arrows_rounded, size: 18),
+                label: const Text('▶ Porównywarka na żywo (5 scenariuszy)'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(220, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           if (isDesktop)
