@@ -49,6 +49,7 @@ enum AchievementId {
   sprintWinner,
   suddenDeath15,
   allTopicsVeteran,
+  wordStressResistant,
 }
 
 /// Dzienna aktywność użytkownika zapisana dla konkretnej daty (`YYYY-MM-DD`).
@@ -201,7 +202,7 @@ class GamificationService {
   static const String signQuizBestScoreKey = 'road_sign_quiz_best_score_v1';
   static const int minQuestionsForStreak = 20;
   static const int minExamsForStreak = 1;
-  static const int totalBadgesCount = 12;
+  static const int totalBadgesCount = 13;
 
   static const List<String> weekdayShortKeys = <String>[
     'Pn',
@@ -379,6 +380,27 @@ class GamificationService {
         prefs: prefs ?? _loadedPrefs,
       ),
     );
+  }
+
+  /// Czy odznaka „🛡️ Odporny na Stres WORD” została zdobyta.
+  bool get isWordStressResistantUnlocked =>
+      _unlockedAchievementDates.containsKey(
+        AchievementId.wordStressResistant.name,
+      );
+
+  /// Odblokowuje specjalną odznakę za zdanie Trybu Stresu Egzaminacyjnego WORD (`>= 68/74 pkt`).
+  Future<bool> unlockWordStressResistantBadge({
+    SharedPreferences? prefs,
+    DateTime? now,
+  }) async {
+    await ensureInitialized(prefs: prefs);
+    final String key = AchievementId.wordStressResistant.name;
+    final bool alreadyUnlocked = _unlockedAchievementDates.containsKey(key);
+    if (!alreadyUnlocked) {
+      _unlockedAchievementDates[key] = now ?? DateTime.now();
+      await _persist();
+    }
+    return !alreadyUnlocked;
   }
 
   Future<void> _persist() async {
@@ -836,6 +858,23 @@ class GamificationService {
         currentValue: coveredCategoriesCount,
         targetValue: 22,
         conditionMet: coveredCategoriesCount >= 22,
+      ),
+      makeBadge(
+        id: AchievementId.wordStressResistant,
+        titleKey: 'Odporny na Stres WORD',
+        descriptionKey:
+            '🛡️ Odporny na Stres WORD (Zdany Najtrudniejszy Zestaw) — zdaj na min. 68/74 pkt.',
+        icon: Icons.shield_rounded,
+        accentColor: AppColors.error,
+        currentValue: persistedUnlockDates.containsKey(
+          AchievementId.wordStressResistant.name,
+        )
+            ? 1
+            : 0,
+        targetValue: 1,
+        conditionMet: persistedUnlockDates.containsKey(
+          AchievementId.wordStressResistant.name,
+        ),
       ),
     ];
 

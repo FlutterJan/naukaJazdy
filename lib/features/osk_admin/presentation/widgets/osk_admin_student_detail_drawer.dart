@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
 import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calculator.dart';
 import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
 
@@ -911,6 +912,41 @@ class _OskAdminStudentDetailDrawerState
               ),
             ],
           ),
+          if (_student.wordStressResistantBadge ||
+              GamificationService.instance.isWordStressResistantUnlocked) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: const Key('osk_student_word_stress_badge'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.error.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.shield_rounded,
+                    size: 20,
+                    color: AppColors.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '🛡️ Odporny na Stres WORD (Zdany Najtrudniejszy Zestaw)',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

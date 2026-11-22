@@ -239,6 +239,7 @@ class ExamResultsScreen extends ConsumerStatefulWidget {
   final int? kategoriaPrawaJazdy;
   final ExamSimulationMode? examMode;
   final ExamFormat examFormat;
+  final ExamDifficultyMode difficultyMode;
   final int? suddenDeathBestStreak;
   final bool isNewRecord;
   @visibleForTesting
@@ -253,6 +254,7 @@ class ExamResultsScreen extends ConsumerStatefulWidget {
     this.kategoriaPrawaJazdy,
     this.examMode,
     this.examFormat = ExamFormat.fullWord,
+    this.difficultyMode = ExamDifficultyMode.standard,
     this.suddenDeathBestStreak,
     this.isNewRecord = false,
     this.aiInstructorService,
@@ -654,12 +656,15 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
     final List<int> wrongIds = extractWrongExamQuestionIds(widget.results);
     final filteredEntries = _filteredEntries();
 
-    final String appBarTitle = switch (widget.examFormat) {
-      ExamFormat.sprint => T.t('Raport ze Sprintu 10/25'),
-      ExamFormat.suddenDeath => T.t('Nagła Śmierć • Podsumowanie'),
-      ExamFormat.custom => T.t('Raport z egzaminu celowanego'),
-      _ => T.t('Raport z egzaminu WORD'),
-    };
+    final String appBarTitle =
+        widget.difficultyMode == ExamDifficultyMode.hardcoreWordStress
+            ? T.t('🔥 Raport: Tryb Stresu WORD')
+            : switch (widget.examFormat) {
+                ExamFormat.sprint => T.t('Raport ze Sprintu 10/25'),
+                ExamFormat.suddenDeath => T.t('Nagła Śmierć • Podsumowanie'),
+                ExamFormat.custom => T.t('Raport z egzaminu celowanego'),
+                _ => T.t('Raport z egzaminu WORD'),
+              };
     final String restartLabel = switch (widget.examFormat) {
       ExamFormat.sprint => T.t('Nowy Sprint (10 pytań)'),
       ExamFormat.suddenDeath => T.t('Zagraj ponownie'),
@@ -759,6 +764,41 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
                           thresholdLabel:
                               isSprint ? T.t('Próg Sprint') : T.t('Próg WORD'),
                         ),
+                      if (widget.difficultyMode ==
+                              ExamDifficultyMode.hardcoreWordStress &&
+                          passed) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          key: const Key('hardcore_stress_badge_unlocked_banner'),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.error.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(
+                                Icons.shield_rounded,
+                                color: AppColors.error,
+                                size: 26,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Zdobyto odznakę: 🛡️ Odporny na Stres WORD (Zdany Najtrudniejszy Zestaw) — widoczną również w Panelu OSK!',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: colors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (!isSuddenDeath) ...[
                         const SizedBox(height: 12),
                         FilledButton.tonalIcon(

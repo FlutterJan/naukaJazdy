@@ -185,6 +185,8 @@ class TestSimulationRouteArgs {
   final bool timerEnabled;
   final Duration? globalTimeLimit;
   final String? customExamTitle;
+  final ExamDifficultyMode difficultyMode;
+  final bool stressAudioMuted;
 
   const TestSimulationRouteArgs({
     required this.kategoriaPrawaJazdy,
@@ -199,6 +201,8 @@ class TestSimulationRouteArgs {
     this.timerEnabled = true,
     this.globalTimeLimit,
     this.customExamTitle,
+    this.difficultyMode = ExamDifficultyMode.standard,
+    this.stressAudioMuted = false,
   });
 }
 
@@ -211,6 +215,7 @@ class TestResultsRouteArgs {
   final int? kategoriaPrawaJazdy;
   final ExamSimulationMode? examMode;
   final ExamFormat examFormat;
+  final ExamDifficultyMode difficultyMode;
   final int? suddenDeathBestStreak;
   final bool isNewRecord;
 
@@ -222,6 +227,7 @@ class TestResultsRouteArgs {
     this.kategoriaPrawaJazdy,
     this.examMode,
     this.examFormat = ExamFormat.fullWord,
+    this.difficultyMode = ExamDifficultyMode.standard,
     this.suddenDeathBestStreak,
     this.isNewRecord = false,
   });
@@ -566,6 +572,8 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             timerEnabled: extra.timerEnabled,
                             globalTimeLimit: extra.globalTimeLimit,
                             customExamTitle: extra.customExamTitle,
+                            difficultyMode: extra.difficultyMode,
+                            initialStressAudioMuted: extra.stressAudioMuted,
                           ),
                         );
                       }
@@ -679,6 +687,7 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                             kategoriaPrawaJazdy: extra.kategoriaPrawaJazdy,
                             examMode: extra.examMode,
                             examFormat: extra.examFormat,
+                            difficultyMode: extra.difficultyMode,
                             suddenDeathBestStreak: extra.suddenDeathBestStreak,
                             isNewRecord: extra.isNewRecord,
                           ),

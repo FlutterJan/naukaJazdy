@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/features/exam/screens/custom_exam_builder_screen.dar
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
+import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,10 +68,14 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
   Map<int, _ExamScoreRecord> _testResults = const <int, _ExamScoreRecord>{};
   _ExamScoreRecord? _lastRandomResult;
   _ExamScoreRecord? _lastSprintResult;
+  _ExamScoreRecord? _hardcoreStressLastResult;
+  int _hardcoreStressBestScore = 0;
+  bool _hasWordStressBadge = false;
   int _suddenDeathBestStreak = 0;
   Set<int> _lastRandomQuestionIds = const <int>{};
   bool _isStartingExam = false;
   ExamFormat? _startingFormat;
+  bool _isStartingHardcoreStress = false;
 
   @override
   void initState() {
@@ -97,6 +102,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs == null) return;
     ExamHistoryRepository.instance.syncFromPrefs(prefs);
+    GamificationService.instance.syncFromPrefs(prefs);
     final parsed = _readScoresFromPrefs(
       prefs,
       categoryIndex: _activeCategoryIndex,
@@ -105,6 +111,10 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     _testResults = parsed.trainingResults;
     _lastRandomResult = parsed.randomResult;
     _lastSprintResult = parsed.sprintResult;
+    _hardcoreStressLastResult = parsed.hardcoreStressResult;
+    _hardcoreStressBestScore = parsed.hardcoreStressBestScore;
+    _hasWordStressBadge =
+        GamificationService.instance.isWordStressResistantUnlocked;
     _suddenDeathBestStreak = parsed.suddenDeathBestStreak;
   }
 
@@ -116,6 +126,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     final prefs =
         ref.read(sharedPreferencesProvider) ?? await SharedPreferences.getInstance();
     await ExamHistoryRepository.instance.ensureInitialized(prefs: prefs);
+    await GamificationService.instance.ensureInitialized(prefs: prefs);
 
     final parsed = _readScoresFromPrefs(
       prefs,
@@ -130,6 +141,10 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
       _testResults = parsed.trainingResults;
       _lastRandomResult = parsed.randomResult;
       _lastSprintResult = parsed.sprintResult;
+      _hardcoreStressLastResult = parsed.hardcoreStressResult;
+      _hardcoreStressBestScore = parsed.hardcoreStressBestScore;
+      _hasWordStressBadge =
+          GamificationService.instance.isWordStressResistantUnlocked;
       _suddenDeathBestStreak = parsed.suddenDeathBestStreak;
     });
   }
@@ -138,6 +153,8 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     Map<int, _ExamScoreRecord> trainingResults,
     _ExamScoreRecord? randomResult,
     _ExamScoreRecord? sprintResult,
+    _ExamScoreRecord? hardcoreStressResult,
+    int hardcoreStressBestScore,
     int suddenDeathBestStreak,
   }) _readScoresFromPrefs(
     SharedPreferences prefs, {
@@ -170,6 +187,20 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
             score: sprint.score,
             maxPoints: sprint.maxPoints,
           );
+    final hardcore = WordExamStressStore.readHardcoreStressLastResult(
+      prefs,
+      categoryIndex,
+    );
+    final _ExamScoreRecord? hardcoreStressResult = hardcore == null
+        ? null
+        : _ExamScoreRecord(
+            score: hardcore.score,
+            maxPoints: hardcore.maxPoints,
+          );
+    final int hardcoreBest = WordExamStressStore.readHardcoreStressBestScore(
+      prefs,
+      categoryIndex,
+    );
     final int bestStreak = ExamFormatStatsStore.readSuddenDeathBestStreak(
       prefs,
       categoryIndex,
@@ -179,6 +210,8 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
       trainingResults: trainingResults,
       randomResult: randomResult,
       sprintResult: sprintResult,
+      hardcoreStressResult: hardcoreStressResult,
+      hardcoreStressBestScore: hardcoreBest,
       suddenDeathBestStreak: bestStreak,
     );
   }
@@ -240,6 +273,59 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
         setState(() {
           _isStartingExam = false;
           _startingFormat = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _startHardcoreWordStressExam(LicenseCategory category) async {
+    if (_isStartingExam) return;
+    HapticService.heavyImpact();
+
+    final action = await WordExamOfflineGuard.checkBeforeStart(
+      context,
+      ref: ref,
+      category: category,
+    );
+    if (action == WordExamOfflineAction.cancelled || !mounted) return;
+
+    setState(() {
+      _isStartingExam = true;
+      _startingFormat = ExamFormat.fullWord;
+      _isStartingHardcoreStress = true;
+    });
+
+    try {
+      final bool excludeVideos =
+          action == WordExamOfflineAction.continueWithPhotosOnly;
+      final prefs = ref.read(sharedPreferencesProvider);
+      final sheet =
+          await ref.read(wordExamGeneratorProvider).generateHardcoreWordStressExam(
+                category: category,
+                excludeQuestionIds: _lastRandomQuestionIds,
+                excludeVideoQuestions: excludeVideos,
+                prefs: prefs,
+              );
+      if (!mounted) return;
+      if (sheet.rowIndices.isEmpty) {
+        _showEmptyPoolMessage(category);
+        return;
+      }
+      _lastRandomQuestionIds = sheet.questionIds.toSet();
+      await _openTestSimulation(
+        testIndex: -1,
+        licenseIndex: category.legacyIndex,
+        rowIndices: sheet.rowIndices,
+        examFormat: ExamFormat.fullWord,
+        difficultyMode: ExamDifficultyMode.hardcoreWordStress,
+        forcedExamMode: ExamSimulationMode.officialWord,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStartingExam = false;
+          _startingFormat = null;
+          _isStartingHardcoreStress = false;
         });
       }
     }
@@ -367,9 +453,12 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
     required int licenseIndex,
     required List<int> rowIndices,
     required ExamFormat examFormat,
+    ExamDifficultyMode difficultyMode = ExamDifficultyMode.standard,
+    ExamSimulationMode? forcedExamMode,
     int? suddenDeathInitialBest,
   }) async {
-    final ExamSimulationMode selectedMode = ref.read(examSimulationModeProvider);
+    final ExamSimulationMode selectedMode =
+        forcedExamMode ?? ref.read(examSimulationModeProvider);
     final DateTime startedAt = DateTime.now();
     final router = GoRouter.maybeOf(context);
     if (router != null) {
@@ -382,6 +471,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
           currentPos: 0,
           examMode: selectedMode,
           examFormat: examFormat,
+          difficultyMode: difficultyMode,
           suddenDeathInitialBest: suddenDeathInitialBest,
           examStartedAt: startedAt,
         ),
@@ -397,6 +487,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
             currentScore: 0,
             examMode: selectedMode,
             examFormat: examFormat,
+            difficultyMode: difficultyMode,
             suddenDeathInitialBest: suddenDeathInitialBest,
             examStartedAt: startedAt,
           ),
@@ -556,11 +647,26 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                     licenseCode: settings.licenseCategory.code,
                     lastResult: _lastRandomResult,
                     isGenerating: _isStartingExam &&
-                        _startingFormat == ExamFormat.fullWord,
+                        _startingFormat == ExamFormat.fullWord &&
+                        !_isStartingHardcoreStress,
                     isProUser: subscription.isProUser,
                     remainingFreeExamsToday: subscription.remainingFreeExamsToday,
                     onStartTap: () =>
                         _startRandomWordExam(settings.licenseCategory),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: _HardcoreWordStressExamCard(
+                    licenseCode: settings.licenseCategory.code,
+                    lastResult: _hardcoreStressLastResult,
+                    bestScore: _hardcoreStressBestScore,
+                    hasBadge: _hasWordStressBadge,
+                    isGenerating: _isStartingExam && _isStartingHardcoreStress,
+                    onStartTap: () =>
+                        _startHardcoreWordStressExam(settings.licenseCategory),
                   ),
                 ),
               ),
@@ -1576,6 +1682,147 @@ class _TrainingSetCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HardcoreWordStressExamCard extends StatelessWidget {
+  final String licenseCode;
+  final _ExamScoreRecord? lastResult;
+  final int bestScore;
+  final bool hasBadge;
+  final bool isGenerating;
+  final VoidCallback onStartTap;
+
+  const _HardcoreWordStressExamCard({
+    required this.licenseCode,
+    required this.lastResult,
+    required this.bestScore,
+    required this.hasBadge,
+    required this.isGenerating,
+    required this.onStartTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool hasPassedBefore =
+        hasBadge || WordExamGenerator.isPassingScore(bestScore);
+
+    return AppCard(
+      key: const Key('exam_hub_hardcore_stress_card'),
+      padding: const EdgeInsets.all(16),
+      backgroundColor: colors.card,
+      borderColor: AppColors.error.withValues(alpha: 0.45),
+      borderWidth: 1.4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'HARDCORE WORD • KAT. $licenseCode',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.error,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: hasPassedBefore
+                      ? colors.successSurface
+                      : colors.background,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  hasPassedBefore
+                      ? '🛡️ Odporny na Stres WORD'
+                      : 'Odznaka: >= 68/74 pkt',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: hasPassedBefore
+                        ? colors.success
+                        : colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '🔥 Tryb Stresu Egzaminacyjnego WORD (Najtrudniejszy Zestaw 32 Pytań)',
+            style: AppTypography.titleMedium.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '20 pytań podstawowych + 12 specjalistycznych (74 pkt, próg 68/74). Priorytetyzuje Twoje błędy, odpowiedzi z ostatniej sekundy, Top 100 Pułapek WORD oraz skrzyżowania i tramwaje. Tykający zegar w ostatnich 5 s i brak podglądu odpowiedzi do 32. pytania.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+              height: 1.35,
+            ),
+          ),
+          if (lastResult != null || bestScore > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Najlepszy wynik: $bestScore/74 pkt${lastResult != null ? ' • Ostatnio: ${lastResult!.score}/${lastResult!.maxPoints} pkt' : ''}',
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('exam_hub_hardcore_stress_start_button'),
+            onPressed: isGenerating ? null : onStartTap,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: isGenerating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.local_fire_department_rounded),
+            label: Text(
+              isGenerating
+                  ? 'Losowanie najtrudniejszego zestawu...'
+                  : 'Rozpocznij Tryb Stresu WORD',
+              style: AppTypography.titleSmall.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),

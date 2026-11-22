@@ -94,6 +94,7 @@ class OskAdminStudentRecord {
   final String? internalExamMode;
   final bool practicalDrivesApproved;
   final double practicalHoursCompleted;
+  final bool wordStressResistantBadge;
 
   const OskAdminStudentRecord({
     required this.id,
@@ -120,6 +121,7 @@ class OskAdminStudentRecord {
     this.internalExamMode,
     this.practicalDrivesApproved = false,
     this.practicalHoursCompleted = 0.0,
+    this.wordStressResistantBadge = false,
   });
 
   bool get isTheoryPassed =>
@@ -171,6 +173,7 @@ class OskAdminStudentRecord {
     String? internalExamMode,
     bool? practicalDrivesApproved,
     double? practicalHoursCompleted,
+    bool? wordStressResistantBadge,
   }) {
     return OskAdminStudentRecord(
       id: id ?? this.id,
@@ -199,6 +202,8 @@ class OskAdminStudentRecord {
           practicalDrivesApproved ?? this.practicalDrivesApproved,
       practicalHoursCompleted:
           practicalHoursCompleted ?? this.practicalHoursCompleted,
+      wordStressResistantBadge:
+          wordStressResistantBadge ?? this.wordStressResistantBadge,
     );
   }
 

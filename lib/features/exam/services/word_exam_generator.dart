@@ -4,8 +4,107 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Poziom trudności losowania arkusza egzaminacyjnego WORD.
+enum ExamDifficultyMode {
+  /// Standardowy losowy arkusz WORD.
+  standard,
+
+  /// Tryb Stresu Egzaminacyjnego WORD (najtrudniejszy zestaw 32 pytań).
+  hardcoreWordStress,
+}
+
+/// Trwały magazyn danych wspomagających Tryb Stresu Egzaminacyjnego WORD:
+/// - ID pytań, na które kursant odpowiedział w ostatniej sekundzie czasu (`<= 1 s`),
+/// - ostatni i najlepszy wynik osiągnięty w trybie `ExamDifficultyMode.hardcoreWordStress`.
+abstract final class WordExamStressStore {
+  static String lastSecondIdsKey(String licenseCode) =>
+      'word_stress_last_second_ids_${licenseCode.trim().toUpperCase()}';
+
+  static String lastResultKey(int licenseIndex) =>
+      'word_stress_last_result_kat_$licenseIndex';
+
+  static String bestScoreKey(int licenseIndex) =>
+      'word_stress_best_score_kat_$licenseIndex';
+
+  static Set<int> readLastSecondQuestionIds(
+    SharedPreferences? prefs,
+    String licenseCode,
+  ) {
+    if (prefs == null) return const <int>{};
+    final List<String> raw =
+        prefs.getStringList(lastSecondIdsKey(licenseCode)) ?? const <String>[];
+    final Set<int> parsed = <int>{};
+    for (final item in raw) {
+      final int? id = int.tryParse(item.trim());
+      if (id != null && id > 0) {
+        parsed.add(id);
+      }
+    }
+    return Set<int>.unmodifiable(parsed);
+  }
+
+  static Future<void> recordLastSecondAnswer(
+    SharedPreferences prefs, {
+    required String licenseCode,
+    required int questionId,
+  }) async {
+    if (questionId <= 0) return;
+    final Set<int> current = Set<int>.from(
+      readLastSecondQuestionIds(prefs, licenseCode),
+    );
+    if (!current.add(questionId)) return;
+    final List<String> serialized = current
+        .map((id) => id.toString())
+        .toList(growable: false);
+    await prefs.setStringList(lastSecondIdsKey(licenseCode), serialized);
+  }
+
+  static Future<void> saveHardcoreStressResult(
+    SharedPreferences prefs, {
+    required int licenseIndex,
+    required int score,
+    required int maxPoints,
+  }) async {
+    final int clampedScore = score.clamp(0, maxPoints);
+    await prefs.setString(
+      lastResultKey(licenseIndex),
+      '$clampedScore/$maxPoints',
+    );
+    final int currentBest = prefs.getInt(bestScoreKey(licenseIndex)) ?? 0;
+    if (clampedScore > currentBest) {
+      await prefs.setInt(bestScoreKey(licenseIndex), clampedScore);
+    }
+  }
+
+  static ({int score, int maxPoints})? readHardcoreStressLastResult(
+    SharedPreferences? prefs,
+    int licenseIndex,
+  ) {
+    if (prefs == null) return null;
+    final String? raw = prefs.getString(lastResultKey(licenseIndex));
+    if (raw == null || raw.isEmpty) return null;
+    final List<String> parts = raw.split('/');
+    if (parts.length != 2) return null;
+    final int? score = int.tryParse(parts[0]);
+    final int? maxPoints = int.tryParse(parts[1]);
+    if (score == null || maxPoints == null || maxPoints <= 0) return null;
+    return (score: score, maxPoints: maxPoints);
+  }
+
+  static int readHardcoreStressBestScore(
+    SharedPreferences? prefs,
+    int licenseIndex,
+  ) {
+    if (prefs == null) return 0;
+    return prefs.getInt(bestScoreKey(licenseIndex)) ?? 0;
+  }
+}
 
 /// Tryb działania symulacji egzaminu WORD.
 enum ExamSimulationMode {
@@ -101,6 +200,7 @@ final wordExamGeneratorProvider = Provider<WordExamGenerator>(
 class WordExamSheet {
   final LicenseCategory category;
   final ExamFormat format;
+  final ExamDifficultyMode difficultyMode;
 
   /// Pytania części podstawowej (Tak/Nie): 20 dla pełnego WORD lub 6 dla Sprintu.
   final List<QuestionModel> basicQuestions;
@@ -113,6 +213,7 @@ class WordExamSheet {
   const WordExamSheet({
     required this.category,
     this.format = ExamFormat.fullWord,
+    this.difficultyMode = ExamDifficultyMode.standard,
     required this.basicQuestions,
     required this.specializedQuestions,
     required this.generatedAt,
@@ -295,6 +396,22 @@ class WordExamGenerator {
   })  : _questionRepository = questionRepository ?? QuestionRepository.instance,
         _random = random;
 
+  /// Zwraca `true`, jeśli pytanie dotyczy skrzyżowań, pierwszeństwa lub tramwajów.
+  static bool isIntersectionOrTramQuestion(QuestionModel question) {
+    final String qPl = question.questionText['pl'] ?? '';
+    final String text =
+        '${question.thematicCategory} $qPl ${question.explanationPl}'
+            .toLowerCase();
+    return text.contains('skrzyżowan') ||
+        text.contains('pierwszeństw') ||
+        text.contains('tramwaj') ||
+        text.contains('szynow') ||
+        text.contains('tory') ||
+        text.contains('równorzędn') ||
+        text.contains('łaman') ||
+        text.contains('rond');
+  }
+
   /// Inicjalizuje bazę pytań (jeśli trzeba) i losuje nowy arkusz WORD
   /// dla wybranej kategorii (`A`, `B`, `C`, `D`, `T`).
   Future<WordExamSheet> generateExam({
@@ -302,12 +419,66 @@ class WordExamGenerator {
     Set<int> excludeQuestionIds = const <int>{},
     bool excludeVideoQuestions = false,
     math.Random? random,
-  }) async {
-    await _questionRepository.ensureInitialized();
-    return generateExamSync(
+  }) {
+    return generateExamWithDifficulty(
       category: category,
+      difficultyMode: ExamDifficultyMode.standard,
       excludeQuestionIds: excludeQuestionIds,
       excludeVideoQuestions: excludeVideoQuestions,
+      random: random,
+    );
+  }
+
+  /// Losuje arkusz WORD w trybie `ExamDifficultyMode.hardcoreWordStress`.
+  Future<WordExamSheet> generateHardcoreWordStressExam({
+    required LicenseCategory category,
+    Set<int> excludeQuestionIds = const <int>{},
+    bool excludeVideoQuestions = false,
+    SharedPreferences? prefs,
+    math.Random? random,
+  }) {
+    return generateExamWithDifficulty(
+      category: category,
+      difficultyMode: ExamDifficultyMode.hardcoreWordStress,
+      excludeQuestionIds: excludeQuestionIds,
+      excludeVideoQuestions: excludeVideoQuestions,
+      prefs: prefs,
+      random: random,
+    );
+  }
+
+  /// Inicjalizuje bazę pytań (jeśli trzeba) i losuje nowy arkusz WORD
+  /// dla wybranej kategorii (`A`, `B`, `C`, `D`, `T`) z określonym trybem trudności.
+  Future<WordExamSheet> generateExamWithDifficulty({
+    required LicenseCategory category,
+    ExamDifficultyMode difficultyMode = ExamDifficultyMode.standard,
+    Set<int> excludeQuestionIds = const <int>{},
+    Set<int> mistakeOrLastSecondIds = const <int>{},
+    Set<int> top100TrapIds = const <int>{},
+    bool excludeVideoQuestions = false,
+    SharedPreferences? prefs,
+    math.Random? random,
+  }) async {
+    await _questionRepository.ensureInitialized();
+    Set<int> resolvedPriorityIds = mistakeOrLastSecondIds;
+    if (difficultyMode == ExamDifficultyMode.hardcoreWordStress &&
+        resolvedPriorityIds.isEmpty) {
+      await ProgressRepository.instance.ensureInitialized(prefs: prefs);
+      final SharedPreferences resolvedPrefs =
+          prefs ?? await SharedPreferences.getInstance();
+      resolvedPriorityIds = _collectStressPriorityIds(
+        category: category,
+        prefs: resolvedPrefs,
+      );
+    }
+    return generateExamSync(
+      category: category,
+      difficultyMode: difficultyMode,
+      excludeQuestionIds: excludeQuestionIds,
+      mistakeOrLastSecondIds: resolvedPriorityIds,
+      top100TrapIds: top100TrapIds,
+      excludeVideoQuestions: excludeVideoQuestions,
+      prefs: prefs,
       random: random,
     );
   }
@@ -315,14 +486,22 @@ class WordExamGenerator {
   /// Wersja przyjmująca kod tekstowy kategorii (np. `'A'`, `'B'`, `'C'`, `'D'`, `'T'`).
   Future<WordExamSheet> generateExamForCode(
     String categoryCode, {
+    ExamDifficultyMode difficultyMode = ExamDifficultyMode.standard,
     Set<int> excludeQuestionIds = const <int>{},
+    Set<int> mistakeOrLastSecondIds = const <int>{},
+    Set<int> top100TrapIds = const <int>{},
     bool excludeVideoQuestions = false,
+    SharedPreferences? prefs,
     math.Random? random,
   }) {
-    return generateExam(
+    return generateExamWithDifficulty(
       category: LicenseCategory.fromCode(categoryCode),
+      difficultyMode: difficultyMode,
       excludeQuestionIds: excludeQuestionIds,
+      mistakeOrLastSecondIds: mistakeOrLastSecondIds,
+      top100TrapIds: top100TrapIds,
       excludeVideoQuestions: excludeVideoQuestions,
+      prefs: prefs,
       random: random,
     );
   }
@@ -330,18 +509,53 @@ class WordExamGenerator {
   /// Synchroniczne losowanie z wczytanego już w pamięci RAM [QuestionRepository].
   WordExamSheet generateExamSync({
     required LicenseCategory category,
+    ExamDifficultyMode difficultyMode = ExamDifficultyMode.standard,
     Set<int> excludeQuestionIds = const <int>{},
+    Set<int> mistakeOrLastSecondIds = const <int>{},
+    Set<int> top100TrapIds = const <int>{},
     bool excludeVideoQuestions = false,
+    SharedPreferences? prefs,
     math.Random? random,
   }) {
     final pool = _questionRepository.getAllQuestionsForLicense(category.code);
+    final Set<int> resolvedPriorityIds =
+        difficultyMode == ExamDifficultyMode.hardcoreWordStress &&
+                mistakeOrLastSecondIds.isEmpty
+            ? _collectStressPriorityIds(category: category, prefs: prefs)
+            : mistakeOrLastSecondIds;
     return generateFromPool(
       pool,
       category: category,
+      difficultyMode: difficultyMode,
       excludeQuestionIds: excludeQuestionIds,
+      mistakeOrLastSecondIds: resolvedPriorityIds,
+      top100TrapIds: top100TrapIds,
       excludeVideoQuestions: excludeVideoQuestions,
       random: random,
     );
+  }
+
+  Set<int> _collectStressPriorityIds({
+    required LicenseCategory category,
+    SharedPreferences? prefs,
+  }) {
+    final Set<int> ids = <int>{};
+    if (ProgressRepository.instance.isInitialized) {
+      final Map<int, QuestionProgress> progress =
+          ProgressRepository.instance.getProgressMapForLicense(category.code);
+      for (final entry in progress.entries) {
+        final QuestionProgress item = entry.value;
+        if (item.mistakeCount > 0 ||
+            item.status == QuestionStatus.wrong ||
+            item.masteryLevel == MasteryLevel.hardMistake) {
+          ids.add(entry.key);
+        }
+      }
+    }
+    ids.addAll(
+      WordExamStressStore.readLastSecondQuestionIds(prefs, category.code),
+    );
+    return ids;
   }
 
   /// Losuje Szybki Sprint Egzaminacyjny (10 pytań / 25 pkt: 6 podstawowych + 4 specjalistyczne).
@@ -434,8 +648,11 @@ class WordExamGenerator {
   WordExamSheet generateFromPool(
     List<QuestionModel> pool, {
     required LicenseCategory category,
+    ExamDifficultyMode difficultyMode = ExamDifficultyMode.standard,
     bool filterByCategory = true,
     Set<int> excludeQuestionIds = const <int>{},
+    Set<int> mistakeOrLastSecondIds = const <int>{},
+    Set<int> top100TrapIds = const <int>{},
     bool excludeVideoQuestions = false,
     math.Random? random,
     DateTime? generatedAt,
@@ -444,6 +661,7 @@ class WordExamGenerator {
       pool,
       category: category,
       format: ExamFormat.fullWord,
+      difficultyMode: difficultyMode,
       basicQuotas: basicPointQuotas,
       basicTargetCount: basicQuestionsCount,
       specializedQuotas: specializedPointQuotas,
@@ -451,6 +669,8 @@ class WordExamGenerator {
       totalTargetCount: totalQuestionsCount,
       filterByCategory: filterByCategory,
       excludeQuestionIds: excludeQuestionIds,
+      mistakeOrLastSecondIds: mistakeOrLastSecondIds,
+      top100TrapIds: top100TrapIds,
       excludeVideoQuestions: excludeVideoQuestions,
       random: random,
       generatedAt: generatedAt,
@@ -471,6 +691,7 @@ class WordExamGenerator {
       pool,
       category: category,
       format: ExamFormat.sprint,
+      difficultyMode: ExamDifficultyMode.standard,
       basicQuotas: sprintBasicPointQuotas,
       basicTargetCount: sprintBasicCount,
       specializedQuotas: sprintSpecializedPointQuotas,
@@ -478,6 +699,8 @@ class WordExamGenerator {
       totalTargetCount: sprintQuestionsCount,
       filterByCategory: filterByCategory,
       excludeQuestionIds: excludeQuestionIds,
+      mistakeOrLastSecondIds: const <int>{},
+      top100TrapIds: const <int>{},
       excludeVideoQuestions: excludeVideoQuestions,
       random: random,
       generatedAt: generatedAt,
@@ -488,6 +711,7 @@ class WordExamGenerator {
     List<QuestionModel> pool, {
     required LicenseCategory category,
     required ExamFormat format,
+    required ExamDifficultyMode difficultyMode,
     required Map<int, int> basicQuotas,
     required int basicTargetCount,
     required Map<int, int> specializedQuotas,
@@ -495,6 +719,8 @@ class WordExamGenerator {
     required int totalTargetCount,
     required bool filterByCategory,
     required Set<int> excludeQuestionIds,
+    required Set<int> mistakeOrLastSecondIds,
+    required Set<int> top100TrapIds,
     required bool excludeVideoQuestions,
     math.Random? random,
     DateTime? generatedAt,
@@ -517,33 +743,61 @@ class WordExamGenerator {
       return WordExamSheet(
         category: category,
         format: format,
+        difficultyMode: difficultyMode,
         basicQuestions: const <QuestionModel>[],
         specializedQuestions: const <QuestionModel>[],
         generatedAt: generatedAt ?? DateTime.now(),
       );
     }
 
+    final Set<int> resolvedTrapIds =
+        difficultyMode == ExamDifficultyMode.hardcoreWordStress
+            ? (top100TrapIds.isNotEmpty
+                ? top100TrapIds
+                : selectTop100ExamTraps(valid)
+                    .map((e) => e.question.id)
+                    .toSet())
+            : const <int>{};
+
     final usedIds = <int>{};
 
     final basicPool = List<QuestionModel>.from(valid.where((q) => q.isYesNo))
       ..shuffle(rng);
+    if (difficultyMode == ExamDifficultyMode.hardcoreWordStress) {
+      _prioritizeForHardcoreStress(
+        basicPool,
+        mistakeOrLastSecondIds: mistakeOrLastSecondIds,
+        top100TrapIds: resolvedTrapIds,
+      );
+    }
     final basicSelected = _selectPartQuestions(
       candidates: basicPool,
       quotas: basicQuotas,
       targetCount: basicTargetCount,
       usedIds: usedIds,
-      excludeIds: excludeQuestionIds,
+      excludeIds: difficultyMode == ExamDifficultyMode.hardcoreWordStress
+          ? const <int>{}
+          : excludeQuestionIds,
       rng: rng,
     );
 
     final specializedPool =
         List<QuestionModel>.from(valid.where((q) => !q.isYesNo))..shuffle(rng);
+    if (difficultyMode == ExamDifficultyMode.hardcoreWordStress) {
+      _prioritizeForHardcoreStress(
+        specializedPool,
+        mistakeOrLastSecondIds: mistakeOrLastSecondIds,
+        top100TrapIds: resolvedTrapIds,
+      );
+    }
     final specializedSelected = _selectPartQuestions(
       candidates: specializedPool,
       quotas: specializedQuotas,
       targetCount: specializedTargetCount,
       usedIds: usedIds,
-      excludeIds: excludeQuestionIds,
+      excludeIds: difficultyMode == ExamDifficultyMode.hardcoreWordStress
+          ? const <int>{}
+          : excludeQuestionIds,
       rng: rng,
     );
 
@@ -551,6 +805,13 @@ class WordExamGenerator {
     final int targetTotal = math.min(totalTargetCount, valid.length);
     if (basicSelected.length + specializedSelected.length < targetTotal) {
       final remainingPool = List<QuestionModel>.from(valid)..shuffle(rng);
+      if (difficultyMode == ExamDifficultyMode.hardcoreWordStress) {
+        _prioritizeForHardcoreStress(
+          remainingPool,
+          mistakeOrLastSecondIds: mistakeOrLastSecondIds,
+          top100TrapIds: resolvedTrapIds,
+        );
+      }
       for (final q in remainingPool) {
         if (basicSelected.length + specializedSelected.length >= targetTotal) {
           break;
@@ -567,11 +828,32 @@ class WordExamGenerator {
     return WordExamSheet(
       category: category,
       format: format,
+      difficultyMode: difficultyMode,
       basicQuestions: List<QuestionModel>.unmodifiable(basicSelected),
       specializedQuestions:
           List<QuestionModel>.unmodifiable(specializedSelected),
       generatedAt: generatedAt ?? DateTime.now(),
     );
+  }
+
+  /// Sortuje stabilnie kandydatów dla trybu `ExamDifficultyMode.hardcoreWordStress`:
+  /// 0 = błędy z przeszłości lub odpowiedź w ostatniej sekundzie,
+  /// 1 = Top 100 Pułapek WORD lub skrzyżowania/tramwaje,
+  /// 2 = pozostałe pytania.
+  static void _prioritizeForHardcoreStress(
+    List<QuestionModel> pool, {
+    required Set<int> mistakeOrLastSecondIds,
+    required Set<int> top100TrapIds,
+  }) {
+    int rankFor(QuestionModel q) {
+      if (mistakeOrLastSecondIds.contains(q.id)) return 0;
+      if (top100TrapIds.contains(q.id) || isIntersectionOrTramQuestion(q)) {
+        return 1;
+      }
+      return 2;
+    }
+
+    pool.sort((a, b) => rankFor(a).compareTo(rankFor(b)));
   }
 
   List<QuestionModel> _selectPartQuestions({

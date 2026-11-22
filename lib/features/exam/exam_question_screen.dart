@@ -79,12 +79,16 @@ class ExamQuestionScreen extends StatefulWidget {
   final List<Map<String, dynamic>> resultsList;
   final ExamSimulationMode examMode;
   final ExamFormat? examFormat;
+  final ExamDifficultyMode difficultyMode;
+  final bool initialStressAudioMuted;
   final int? suddenDeathInitialBest;
   final DateTime? examStartedAt;
   final bool timerEnabled;
   final Duration? globalTimeLimit;
   final String? customExamTitle;
   final MediaPreloaderService? preloader;
+  @visibleForTesting
+  final VoidCallback? onStressTickSound;
   @visibleForTesting
   final ExamVideoControllerBuilder? videoControllerBuilder;
   @visibleForTesting
@@ -114,12 +118,15 @@ class ExamQuestionScreen extends StatefulWidget {
     this.resultsList = const [],
     this.examMode = ExamSimulationMode.officialWord,
     this.examFormat,
+    this.difficultyMode = ExamDifficultyMode.standard,
+    this.initialStressAudioMuted = false,
     this.suddenDeathInitialBest,
     this.examStartedAt,
     this.timerEnabled = true,
     this.globalTimeLimit,
     this.customExamTitle,
     this.preloader,
+    this.onStressTickSound,
     this.videoControllerBuilder,
     this.videoSurfaceBuilder,
     this.photoProviderBuilder,
@@ -209,7 +216,13 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   AppLanguage get _currentAppLanguage => AppLanguage.values[
       T.aktualnyJezyk.clamp(0, AppLanguage.values.length - 1)];
 
-  bool get _isTrainingMode => widget.examMode == ExamSimulationMode.training;
+  bool get _isHardcoreWordStress =>
+      widget.difficultyMode == ExamDifficultyMode.hardcoreWordStress;
+
+  bool get _isTrainingMode =>
+      !_isHardcoreWordStress && widget.examMode == ExamSimulationMode.training;
+
+  late bool _isStressAudioMuted;
 
   ExamFormat get _effectiveFormat =>
       widget.examFormat ??
@@ -368,6 +381,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   @override
   void initState() {
     super.initState();
+    _isStressAudioMuted = widget.initialStressAudioMuted;
     WidgetsBinding.instance.addObserver(this);
     _examStartedAt = widget.examStartedAt ?? _now();
     _suddenDeathBaseline = widget.suddenDeathInitialBest;
@@ -784,6 +798,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     if (_countdown > 1) {
       // Odświeża wyłącznie pasek zegara bez przebudowy całego ekranu i wideo.
       _countdown--;
+      _triggerStressTickSound();
       _syncTimerAndPulse();
       return;
     }
@@ -804,6 +819,20 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     _pulseController.stop();
     HapticService.vibrate();
     _calculateAndGoNext();
+  }
+
+  void _triggerStressTickSound() {
+    if (!_isHardcoreWordStress || _isStressAudioMuted) return;
+    if (_phase == ExamTimerPhase.reading) return;
+    if (_countdown <= 0 ||
+        _countdown > ExamQuestionScreen.criticalPulseSeconds) {
+      return;
+    }
+    widget.onStressTickSound?.call();
+    try {
+      SystemSound.play(SystemSoundType.click);
+    } catch (_) {}
+    HapticService.selectionClick();
   }
 
   void _onStartVideoRequested() {
@@ -1046,6 +1075,18 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
         questionId: answeredQuestionId,
         isCorrect: isCorrect,
       );
+      if (_phase != ExamTimerPhase.reading &&
+          odpowiedz != 0 &&
+          _countdown <= 1) {
+        final prefs = await _resolvePrefs();
+        await WordExamStressStore.recordLastSecondAnswer(
+          prefs,
+          licenseCode: UserProgressModel.licenseCodeForIndex(
+            widget.kategoriaPrawaJazdy,
+          ),
+          questionId: answeredQuestionId,
+        );
+      }
       if (mounted) {
         try {
           ProviderScope.containerOf(context, listen: false)
@@ -1098,6 +1139,21 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           elapsed: elapsed,
           resultsList: newResultsList,
         );
+        if (_isHardcoreWordStress) {
+          final prefs = await _resolvePrefs();
+          await WordExamStressStore.saveHardcoreStressResult(
+            prefs,
+            licenseIndex: widget.kategoriaPrawaJazdy,
+            score: newScore,
+            maxPoints: maxPointsInTest,
+          );
+          if (WordExamGenerator.isPassingScore(newScore)) {
+            await GamificationService.instance.unlockWordStressResistantBadge(
+              prefs: prefs,
+            );
+            _bumpProgressProviders();
+          }
+        }
       }
 
       await _effectivePreloader.evictUnusedPreloads();
@@ -1132,6 +1188,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
             examMode: widget.examMode,
             examFormat: _effectiveFormat,
+            difficultyMode: widget.difficultyMode,
             suddenDeathBestStreak: sdBestStreak,
             isNewRecord: sdIsNewRecord,
           ),
@@ -1147,6 +1204,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               kategoriaPrawaJazdy: widget.kategoriaPrawaJazdy,
               examMode: widget.examMode,
               examFormat: _effectiveFormat,
+              difficultyMode: widget.difficultyMode,
               suddenDeathBestStreak: sdBestStreak,
               isNewRecord: sdIsNewRecord,
             ),
@@ -1180,6 +1238,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             resultsList: newResultsList,
             examMode: widget.examMode,
             examFormat: _effectiveFormat,
+            difficultyMode: widget.difficultyMode,
+            stressAudioMuted: _isStressAudioMuted,
             suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
             examStartedAt: _examStartedAt,
             timerEnabled: widget.timerEnabled,
@@ -1200,6 +1260,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               resultsList: newResultsList,
               examMode: widget.examMode,
               examFormat: _effectiveFormat,
+              difficultyMode: widget.difficultyMode,
+              initialStressAudioMuted: _isStressAudioMuted,
               suddenDeathInitialBest: _isSuddenDeath ? resolvedBaseline : null,
               examStartedAt: _examStartedAt,
               timerEnabled: widget.timerEnabled,
@@ -1212,6 +1274,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               ttsService: widget.ttsService,
               tickDuration: widget.tickDuration,
               nowProvider: widget.nowProvider,
+              onStressTickSound: widget.onStressTickSound,
               onExamCompleted: widget.onExamCompleted,
             ),
           ),
@@ -1804,23 +1867,33 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                     ),
                     const SizedBox(width: 8),
                     Container(
+                      key: _isHardcoreWordStress
+                          ? const Key('hardcore_stress_mode_badge')
+                          : null,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _isTrainingMode
-                            ? colors.warningSurface
-                            : colors.primary.withValues(alpha: 0.12),
+                        color: _isHardcoreWordStress
+                            ? AppColors.error.withValues(alpha: 0.14)
+                            : _isTrainingMode
+                                ? colors.warningSurface
+                                : colors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        _isTrainingMode
-                            ? T.t('Tryb Treningowy')
-                            : T.t('Tryb Państwowy'),
+                        _isHardcoreWordStress
+                            ? '🔥 STRES WORD'
+                            : _isTrainingMode
+                                ? T.t('Tryb Treningowy')
+                                : T.t('Tryb Państwowy'),
                         style: AppTypography.labelSmall.copyWith(
-                          color:
-                              _isTrainingMode ? colors.warning : colors.primary,
+                          color: _isHardcoreWordStress
+                              ? AppColors.error
+                              : _isTrainingMode
+                                  ? colors.warning
+                                  : colors.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1828,6 +1901,26 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                   ],
                 ),
                 actions: [
+                  if (_isHardcoreWordStress)
+                    IconButton(
+                      key: const Key('hardcore_stress_mute_button'),
+                      tooltip: _isStressAudioMuted
+                          ? 'Włącz tykanie zegara'
+                          : 'Wycisz tykanie zegara',
+                      onPressed: () {
+                        setState(() {
+                          _isStressAudioMuted = !_isStressAudioMuted;
+                        });
+                      },
+                      icon: Icon(
+                        _isStressAudioMuted
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
+                        color: _isStressAudioMuted
+                            ? colors.textSecondary
+                            : AppColors.error,
+                      ),
+                    ),
                   IconButton(
                     tooltip: T.t('Zakończ egzamin'),
                     onPressed: () {
@@ -2134,6 +2227,73 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                 );
               },
             ),
+            if (_isHardcoreWordStress)
+              Positioned(
+                top: 8,
+                left: 16,
+                right: 16,
+                child: IgnorePointer(
+                  ignoring: true,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _countdownNotifier,
+                    builder: (context, countdownSeconds, _) {
+                      final bool showCriticalWarning = !_isClockPaused &&
+                          _phase != ExamTimerPhase.reading &&
+                          countdownSeconds > 0 &&
+                          countdownSeconds <=
+                              ExamQuestionScreen.criticalPulseSeconds;
+                      if (!showCriticalWarning) {
+                        return const SizedBox.shrink();
+                      }
+                      return Center(
+                        child: AnimatedBuilder(
+                          animation: _pulseController,
+                          builder: (context, child) {
+                            final double opacity =
+                                0.85 + 0.15 * _pulseController.value;
+                            return Opacity(opacity: opacity, child: child);
+                          },
+                          child: Container(
+                            key: const Key('hardcore_stress_critical_warning'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.error,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: AppColors.error.withValues(alpha: 0.35),
+                                  blurRadius: 12,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '⚠️ OSTATNIE $countdownSeconds s! DECYDUJ TERAZ!',
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
             if (_isPjmPipOpen && (_loadedQuestionModel?.hasPjmVideo ?? false))
               Positioned.fill(
                 child: PjmPipOverlay(
