@@ -72,6 +72,7 @@
 * `lib/data/repositories/road_sign_repository.dart` — repozytorium znaków z `assets/road_signs_pl.json`.
 * `tool/audit_questions_legal_integrity.dart`, `test/data/audit_questions_scanner_test.dart` & `test/data/zero_contradictory_hints_test.dart` — skaner integralności merytorycznej i strukturalnej `3549` pytań (`QuestionsLegalIntegrityScanner`, kategorie K1–K7, 0 błędów K1/K2 po naprawie `assets/DANE1.csv` i `assets/pogrupowaneBazy/1..22.csv`).
 * `test/data/legal_accuracy_2026_test.dart` — weryfikacja zgodności merytorycznej `Podpowiedz` w `assets/DANE1.csv` ze stanem prawnym PoRD 2026 i braku uciętych wyjaśnień (`< 30 znaków`).
+* `tool/verify_against_ministry_catalog.dart` & `test/data/ministry_catalog_consistency_test.dart` — automatyczna walidacja krzyżowa i korekta `assets/DANE1.csv` + `assets/pogrupowaneBazy/18.csv` względem katalogu Ministerstwa (`katalog_pytania_egzminacyjne_kandydat_01072024.xlsx` / `pytaniaNaukaJazdy.xlsx`, 3549 pytań).
 
 ### `lib/features/` (Moduły Funkcjonalne)
 * **Dashboard (`lib/features/dashboard/`):**
