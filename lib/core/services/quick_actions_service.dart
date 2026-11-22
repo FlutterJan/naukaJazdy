@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -126,13 +126,10 @@ class QuickActionsService {
       '/learn/saved/review-session?tab=mistakes';
   static const String routeRoadSigns = '/knowledge';
 
-  static bool get _isFlutterTestEnvironment =>
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  static bool get _isFlutterTestEnvironment => PlatformEnv.isFlutterTest;
 
   static bool get _isSupportedMobilePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
+      !PlatformEnv.isWeb && (PlatformEnv.isIOS || PlatformEnv.isAndroid);
 
   static QuickActionsGateway _defaultGateway() {
     if (_isFlutterTestEnvironment || !_isSupportedMobilePlatform) {

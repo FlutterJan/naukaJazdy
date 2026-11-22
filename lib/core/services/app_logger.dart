@@ -1,7 +1,7 @@
 import 'dart:collection';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 
 /// Poziom zdarzenia zapisywanego w lokalnym buforze diagnostycznym [AppLogger].
 enum AppLogLevel {
@@ -201,8 +201,8 @@ class AppLogger {
     bool isOffline = false,
     String? extraTechnicalSummary,
   }) {
-    final String osName = kIsWeb ? 'web' : Platform.operatingSystem;
-    final String osVersion = kIsWeb ? 'browser' : Platform.operatingSystemVersion;
+    final String osName = PlatformEnv.operatingSystem;
+    final String osVersion = PlatformEnv.operatingSystemVersion;
     final StringBuffer sb = StringBuffer()
       ..writeln('=== Nauka Jazdy - testy i wiedza — Raport Diagnostyczny ===')
       ..writeln('Wygenerowano (UTC): ${_now().toUtc().toIso8601String()}')

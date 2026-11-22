@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -334,12 +334,11 @@ class NotificationService {
     return route;
   }
 
-  static bool get _isRunningFlutterTest =>
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  static bool get _isRunningFlutterTest => PlatformEnv.isFlutterTest;
 
   LocalNotificationsGateway get _gateway =>
       _gatewayOverride ??
-      (_isRunningFlutterTest
+      ((_isRunningFlutterTest || PlatformEnv.isWeb)
           ? _NoOpNotificationsGateway()
           : FlutterLocalNotificationsGateway());
 

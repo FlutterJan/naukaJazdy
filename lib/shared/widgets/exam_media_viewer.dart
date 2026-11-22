@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/platform/platform_io.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
@@ -454,7 +454,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
       if (widget.controllerBuilder != null) {
         created = widget.controllerBuilder!(effectiveUri);
       } else if (localVideo != null) {
-        created = VideoPlayerController.file(
+        created = createLocalVideoController(
           localVideo,
           videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
         );
@@ -918,7 +918,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
           isLocalPhoto ? Uri.file(localPhoto.path).toString() : imageUrl;
       final ImageProvider? resolvedProvider = widget.photoProviderBuilder != null
           ? widget.photoProviderBuilder!(effectivePhotoKey)
-          : (isLocalPhoto ? FileImage(localPhoto) : null);
+          : (isLocalPhoto ? createLocalFileImageProvider(localPhoto) : null);
 
       Widget buildPhotoError() => _buildPhotoErrorState(
             photoUrl: imageUrl,
@@ -1873,7 +1873,7 @@ class _FullscreenMediaDialogState extends State<_FullscreenMediaDialog> {
                               widget.photoProviderBuilder != null
                                   ? widget.photoProviderBuilder!(photoKey)
                                   : (localPhoto != null
-                                      ? FileImage(localPhoto)
+                                      ? createLocalFileImageProvider(localPhoto)
                                       : null);
                           if (provider != null) {
                             return Image(

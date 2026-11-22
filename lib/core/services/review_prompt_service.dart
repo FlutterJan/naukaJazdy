@@ -1,7 +1,6 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:in_app_review/in_app_review.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -71,12 +70,11 @@ class ReviewPromptService {
   SharedPreferences? _prefs;
   bool _hasRecordedSessionThisLaunch = false;
 
-  static bool get _isRunningFlutterTest =>
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  static bool get _isRunningFlutterTest => PlatformEnv.isFlutterTest;
 
   InAppReviewGateway get _gateway =>
       _gatewayOverride ??
-      (_isRunningFlutterTest
+      ((_isRunningFlutterTest || PlatformEnv.isWeb)
           ? _NoOpInAppReviewGateway()
           : PluginInAppReviewGateway());
 

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
@@ -7,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
+import 'package:nauka_jazdy/core/platform/platform_io.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/data_migration_service.dart';
@@ -19,7 +20,6 @@ import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart'
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -159,11 +159,17 @@ abstract class BackupPlatformGateway {
 class PluginBackupPlatformGateway implements BackupPlatformGateway {
   const PluginBackupPlatformGateway();
 
+  static final Map<String, Uint8List> _webMemoryBackups = <String, Uint8List>{};
+
   @override
   Future<String> writeBackupFile({
     required String fileName,
     required String jsonContent,
   }) async {
+    if (PlatformEnv.isWeb) {
+      _webMemoryBackups[fileName] = Uint8List.fromList(utf8.encode(jsonContent));
+      return 'web-memory://$fileName';
+    }
     final Directory tempDir = await getApplicationCacheOrTempDirectory();
     final File outFile = File('${tempDir.path}/$fileName');
     await outFile.writeAsString(jsonContent, flush: true);
@@ -177,15 +183,26 @@ class PluginBackupPlatformGateway implements BackupPlatformGateway {
     required String subject,
     Rect? sharePositionOrigin,
   }) async {
+    final XFile xFile;
+    if (PlatformEnv.isWeb || filePath.startsWith('web-memory://')) {
+      final Uint8List bytes =
+          _webMemoryBackups.remove(fileName) ?? Uint8List(0);
+      xFile = XFile.fromData(
+        bytes,
+        mimeType: 'application/json',
+        name: fileName,
+      );
+    } else {
+      xFile = XFile(
+        filePath,
+        mimeType: 'application/json',
+        name: fileName,
+      );
+    }
+
     final result = await SharePlus.instance.share(
       ShareParams(
-        files: <XFile>[
-          XFile(
-            filePath,
-            mimeType: 'application/json',
-            name: fileName,
-          ),
-        ],
+        files: <XFile>[xFile],
         subject: subject,
         sharePositionOrigin: sharePositionOrigin,
       ),
@@ -218,7 +235,7 @@ class PluginBackupPlatformGateway implements BackupPlatformGateway {
     }
 
     final String? path = file.path;
-    if (path != null && path.isNotEmpty) {
+    if (!PlatformEnv.isWeb && path != null && path.isNotEmpty) {
       try {
         return await File(path).readAsString();
       } on FormatException {
@@ -245,7 +262,7 @@ class PluginBackupPlatformGateway implements BackupPlatformGateway {
 }
 
 Future<Directory> getApplicationCacheOrTempDirectory() =>
-    getTemporaryDirectory();
+    getPlatformTempDirectory();
 
 @immutable
 class _ValidatedBackupPayload {

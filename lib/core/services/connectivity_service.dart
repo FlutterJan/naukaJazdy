@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 
 typedef ConnectivityChecker = Future<List<ConnectivityResult>> Function();
 
@@ -135,8 +135,7 @@ class ConnectivityService extends ChangeNotifier {
   bool get _skipNativeChannel =>
       _checker == null &&
       _streamOverride == null &&
-      !kIsWeb &&
-      Platform.environment.containsKey('FLUTTER_TEST');
+      PlatformEnv.isFlutterTest;
 
   void _attachStreamIfNeeded() {
     if (_subscription != null || _disposed || _skipNativeChannel) return;

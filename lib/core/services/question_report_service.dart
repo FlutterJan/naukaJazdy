@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -120,7 +120,7 @@ class DefaultQuestionReportTransport implements QuestionReportTransport {
 
   @override
   Future<bool> launchMailto(Uri mailtoUri) async {
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (PlatformEnv.isFlutterTest) {
       return false;
     }
     try {
@@ -135,7 +135,7 @@ class DefaultQuestionReportTransport implements QuestionReportTransport {
 
   @override
   Future<bool> postWebhook(Uri webhookUri, Map<String, dynamic> body) async {
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (PlatformEnv.isFlutterTest) {
       return false;
     }
     try {

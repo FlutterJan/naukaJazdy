@@ -1,16 +1,16 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
+import 'package:nauka_jazdy/core/platform/platform_io.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/profile/services/readiness_calculator.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
-import 'package:path_provider/path_provider.dart';
 
 typedef ShareResultImageCallback = Future<void> Function(
   Uint8List pngBytes,
@@ -413,16 +413,18 @@ class _ShareResultSheetContentState extends State<_ShareResultSheetContent> {
 
       final Uint8List pngBytes = byteData.buffer.asUint8List();
       String? savedPath;
-      try {
-        final Directory baseDir = Platform.environment.containsKey('FLUTTER_TEST')
-            ? Directory.systemTemp
-            : await getTemporaryDirectory();
-        final file = File(
-          '${baseDir.path}${Platform.pathSeparator}prawko_wynik_${widget.score}_${widget.maxPoints}.png',
-        );
-        file.writeAsBytesSync(pngBytes);
-        savedPath = file.path;
-      } catch (_) {}
+      if (!PlatformEnv.isWeb) {
+        try {
+          final Directory baseDir = PlatformEnv.isFlutterTest
+              ? Directory.systemTemp
+              : await getPlatformTempDirectory();
+          final file = File(
+            '${baseDir.path}${PlatformEnv.pathSeparator}prawko_wynik_${widget.score}_${widget.maxPoints}.png',
+          );
+          file.writeAsBytesSync(pngBytes);
+          savedPath = file.path;
+        } catch (_) {}
+      }
 
       await widget.onImageGenerated?.call(pngBytes, savedPath);
 

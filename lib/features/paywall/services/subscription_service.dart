@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +11,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
@@ -305,7 +305,7 @@ class _FlutterInAppPurchaseClient implements IapStoreClient {
 
     final DateTime effectiveNow = now ?? DateTime.now();
 
-    if (Platform.isIOS) {
+    if (PlatformEnv.isIOS) {
       try {
         try {
           final List<SK2Transaction> unfinished =
@@ -359,7 +359,7 @@ class _FlutterInAppPurchaseClient implements IapStoreClient {
       }
     }
 
-    if (Platform.isAndroid) {
+    if (PlatformEnv.isAndroid) {
       try {
         final InAppPurchaseAndroidPlatformAddition addition = instance
             .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
@@ -1271,9 +1271,7 @@ SubscriptionBillingGateway createDefaultSubscriptionBillingGateway({
   // Produkcja: zawsze prawdziwy StoreKit / Google Play Billing (także Debug).
   // Symulator tylko w `flutter test` lub jawnie: --dart-define=USE_SIMULATED_BILLING=true.
   const bool forceSimulated = bool.fromEnvironment('USE_SIMULATED_BILLING');
-  final bool inFlutterTest =
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-  if (forceSimulated || inFlutterTest) {
+  if (forceSimulated || PlatformEnv.isFlutterTest) {
     return SimulatedSubscriptionBillingGateway(prefs: prefs);
   }
   return const StoreKitRevenueCatGatewayAdapter();

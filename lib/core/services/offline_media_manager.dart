@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
+import 'package:nauka_jazdy/core/platform/platform_io.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stan paczki multimediów offline dla danej kategorii prawa jazdy.
@@ -264,19 +264,22 @@ class OfflineMediaManager extends ChangeNotifier {
   }
 
   static Future<Directory> _defaultDirectoryResolver() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (PlatformEnv.isWeb) {
+      return Directory('/web-cache');
+    }
+    if (PlatformEnv.isFlutterTest) {
       return Directory(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}nauka_jazdy_offline_media_test',
+        '${Directory.systemTemp.path}${PlatformEnv.pathSeparator}nauka_jazdy_offline_media_test',
       );
     }
     try {
-      final supportDir = await getApplicationSupportDirectory();
+      final supportDir = await getPlatformAppSupportDirectory();
       return Directory(
-        '${supportDir.path}${Platform.pathSeparator}offline_media',
+        '${supportDir.path}${PlatformEnv.pathSeparator}offline_media',
       );
     } catch (_) {
       return Directory(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}nauka_jazdy_offline_media',
+        '${Directory.systemTemp.path}${PlatformEnv.pathSeparator}nauka_jazdy_offline_media',
       );
     }
   }
@@ -297,17 +300,25 @@ class OfflineMediaManager extends ChangeNotifier {
 
   Future<void> _performInitialize() async {
     try {
-      final root = await _directoryResolver();
-      final videos = Directory('${root.path}${Platform.pathSeparator}videos');
-      final photos = Directory('${root.path}${Platform.pathSeparator}photos');
+      if (PlatformEnv.isWeb) {
+        _rootDir = Directory('/web-cache');
+        _videosDir = Directory('/web-cache/videos');
+        _photosDir = Directory('/web-cache/photos');
+      } else {
+        final root = await _directoryResolver();
+        final videos =
+            Directory('${root.path}${PlatformEnv.pathSeparator}videos');
+        final photos =
+            Directory('${root.path}${PlatformEnv.pathSeparator}photos');
 
-      if (!root.existsSync()) root.createSync(recursive: true);
-      if (!videos.existsSync()) videos.createSync(recursive: true);
-      if (!photos.existsSync()) photos.createSync(recursive: true);
+        if (!root.existsSync()) root.createSync(recursive: true);
+        if (!videos.existsSync()) videos.createSync(recursive: true);
+        if (!photos.existsSync()) photos.createSync(recursive: true);
 
-      _rootDir = root;
-      _videosDir = videos;
-      _photosDir = photos;
+        _rootDir = root;
+        _videosDir = videos;
+        _photosDir = photos;
+      }
 
       if (_injectedPrefs == null) {
         try {
@@ -318,7 +329,9 @@ class OfflineMediaManager extends ChangeNotifier {
       }
 
       _loadPersistedStatuses();
-      await _rescanDiskIndex();
+      if (!PlatformEnv.isWeb) {
+        await _rescanDiskIndex();
+      }
       _isInitialized = true;
       _recomputeState();
     } catch (error) {
@@ -330,14 +343,19 @@ class OfflineMediaManager extends ChangeNotifier {
   /// Odświeża przeliczenie paczek (np. po doładowaniu pytań z CSV).
   Future<void> refresh() async {
     await initialize();
-    await _rescanDiskIndex();
+    if (!PlatformEnv.isWeb) {
+      await _rescanDiskIndex();
+    }
     _recomputeState();
   }
 
   /// Synchroniczne sprawdzenie w `0 ms`, czy plik wideo lub zdjęcie znajduje się
   /// już w lokalnej pamięci podręcznej urządzenia.
+  /// W przeglądarce (`Web`) zawsze zwraca `null`, delegując odtwarzanie do strumieniowego HTTP cache.
   File? getCachedMediaFileSync(String rawFileName, MediaType mediaType) {
-    if (mediaType == MediaType.none || rawFileName.trim().isEmpty) {
+    if (PlatformEnv.isWeb ||
+        mediaType == MediaType.none ||
+        rawFileName.trim().isEmpty) {
       return null;
     }
     final dir = mediaType == MediaType.video ? _videosDir : _photosDir;
@@ -349,7 +367,7 @@ class OfflineMediaManager extends ChangeNotifier {
       return null;
     }
 
-    final file = File('${dir.path}${Platform.pathSeparator}$normalized');
+    final file = File('${dir.path}${PlatformEnv.pathSeparator}$normalized');
     try {
       if (file.existsSync()) {
         final len = file.lengthSync();
@@ -541,8 +559,10 @@ class OfflineMediaManager extends ChangeNotifier {
     _lastErrors.clear();
     await _savePersistedStatuses();
 
-    await _clearDirectoryContents(_videosDir);
-    await _clearDirectoryContents(_photosDir);
+    if (!PlatformEnv.isWeb) {
+      await _clearDirectoryContents(_videosDir);
+      await _clearDirectoryContents(_photosDir);
+    }
 
     _cachedPhotoBytes.clear();
     _cachedVideoBytes.clear();
@@ -695,8 +715,9 @@ class OfflineMediaManager extends ChangeNotifier {
     required LicenseCategory category,
     required _OfflineMediaTarget target,
   }) async {
-    final partFile = File('${target.localFile.path}.part');
-    if (partFile.existsSync()) {
+    final bool isWeb = PlatformEnv.isWeb;
+    final File? partFile = isWeb ? null : File('${target.localFile.path}.part');
+    if (partFile != null && partFile.existsSync()) {
       await partFile.delete();
     }
 
@@ -704,9 +725,9 @@ class OfflineMediaManager extends ChangeNotifier {
     final streamedResponse = await client.send(request);
     if (streamedResponse.statusCode < 200 ||
         streamedResponse.statusCode >= 300) {
-      throw HttpException(
+      throw http.ClientException(
         'HTTP ${streamedResponse.statusCode} dla ${target.normalizedName}',
-        uri: target.remoteUri,
+        target.remoteUri,
       );
     }
 
@@ -714,10 +735,11 @@ class OfflineMediaManager extends ChangeNotifier {
     _activeItemTotalBytes = streamedResponse.contentLength;
     _recomputeState();
 
-    final sink = partFile.openWrite();
+    final sink = partFile?.openWrite();
     final completer = Completer<void>();
     _activeStreamDone = completer;
 
+    int receivedBytes = 0;
     Object? streamError;
     _activeStreamSub = streamedResponse.stream.listen(
       (chunk) {
@@ -725,8 +747,9 @@ class OfflineMediaManager extends ChangeNotifier {
           unawaited(_abortActiveHttpTransfer());
           return;
         }
-        sink.add(chunk);
-        _activeItemReceivedBytes += chunk.length;
+        sink?.add(chunk);
+        receivedBytes += chunk.length;
+        _activeItemReceivedBytes = receivedBytes;
         final now = DateTime.now();
         if (now.difference(_lastProgressEmit).inMilliseconds >= 90) {
           _lastProgressEmit = now;
@@ -751,27 +774,32 @@ class OfflineMediaManager extends ChangeNotifier {
     _activeStreamSub = null;
     _activeStreamDone = null;
 
-    await sink.flush();
-    await sink.close();
+    if (sink != null) {
+      await sink.flush();
+      await sink.close();
+    }
 
     if (_isStopRequestedFor(category)) {
-      if (partFile.existsSync()) {
+      if (partFile != null && partFile.existsSync()) {
         await partFile.delete();
       }
       return;
     }
 
     if (streamError != null) {
-      if (partFile.existsSync()) {
+      if (partFile != null && partFile.existsSync()) {
         await partFile.delete();
       }
       throw streamError!;
     }
 
-    final int downloadedLength =
-        partFile.existsSync() ? partFile.lengthSync() : 0;
+    final int downloadedLength = isWeb
+        ? receivedBytes
+        : (partFile != null && partFile.existsSync()
+            ? partFile.lengthSync()
+            : 0);
     if (downloadedLength <= 0) {
-      if (partFile.existsSync()) {
+      if (partFile != null && partFile.existsSync()) {
         await partFile.delete();
       }
       throw FileSystemException(
@@ -780,10 +808,12 @@ class OfflineMediaManager extends ChangeNotifier {
       );
     }
 
-    if (target.localFile.existsSync()) {
-      await target.localFile.delete();
+    if (!isWeb && partFile != null) {
+      if (target.localFile.existsSync()) {
+        await target.localFile.delete();
+      }
+      await partFile.rename(target.localFile.path);
     }
-    await partFile.rename(target.localFile.path);
 
     if (target.mediaType == MediaType.video) {
       _cachedVideoBytes[target.normalizedName] = downloadedLength;
@@ -868,7 +898,7 @@ class OfflineMediaManager extends ChangeNotifier {
         normalizedName: normalized,
         mediaType: q.mediaType,
         remoteUri: uri,
-        localFile: File('${dir.path}${Platform.pathSeparator}$normalized'),
+        localFile: File('${dir.path}${PlatformEnv.pathSeparator}$normalized'),
       );
     }
 
