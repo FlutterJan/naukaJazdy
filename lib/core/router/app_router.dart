@@ -25,6 +25,7 @@ import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -979,6 +980,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const KioskExamStationScreen(),
+        ),
+      ),
+
+      // Oficjalny Protokół Egzaminu Wewnętrznego OSK (A4) i Raport AI dla Instruktora
+      GoRoute(
+        path: '/osk/protocol',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskExamProtocolScreen(),
         ),
       ),
     ],

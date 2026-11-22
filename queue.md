@@ -40,7 +40,7 @@
 - [x] **PROMPT 22:** Bramki Modułowe `OskModuleCheckpointQuizScreen` — obowiązkowy test zaliczeniowy (min. 80%) na końcu każdego z 15 modułów odblokowujący kolejny moduł
 - [x] **PROMPT 23:** Główny ekran ścieżki `OskCourseRoadmapScreen` („Przepustka do Auta”) — 5-etapowy lejek szkoleniowy wymagający zaliczenia wykładów, *Top 100 Pułapek* i *Centrum Powtórek* przed egzaminem wewnętrznym
 - [x] **PROMPT 24:** Silnik Oficjalnego Egzaminu Wewnętrznego OSK (`OskInternalExamService` & `OskInternalExamScreen`) — rygor państwowy 68/74 pkt, pełny zapis przebiegu i nadanie statusu „🟢 DOPUSZCZONY DO JAZD W AUCIE”
-- [ ] **PROMPT 25:** Generator Oficjalnego Protokołu Egzaminu Wewnętrznego i Karty E-Learningu do Druku A4 dla Starostwa (`OskExamProtocolGenerator` + podgląd i eksport dokumentu z kodem QR)
+- [x] **PROMPT 25:** Generator Oficjalnego Protokołu Egzaminu Wewnętrznego i Karty E-Learningu do Druku A4 dla Starostwa (`OskExamProtocolGenerator` + podgląd i eksport dokumentu z kodem QR)
 
 ---
 
@@ -585,7 +585,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 25: Generator Oficjalnego Protokołu Egzaminu Wewnętrznego i Raportu dla Instruktora (`OskExamProtocolScreen`)
+### - [x] PROMPT 25: Generator Oficjalnego Protokołu Egzaminu Wewnętrznego i Raportu dla Instruktora (`OskExamProtocolScreen`)
 
 ```text
 ZADANIE:

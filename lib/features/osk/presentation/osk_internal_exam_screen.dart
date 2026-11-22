@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 
@@ -862,34 +863,24 @@ class _OskInternalExamScreenState
     OskInternalExamState examState,
     OskInternalExamAttemptRecord attempt,
   ) {
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Oficjalny Protokół Egzaminu Wewnętrznego OSK'),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Kursant: ${examState.studentFullName}'),
-                if (examState.pkkNumber.isNotEmpty)
-                  Text('Numer PKK: ${examState.pkkNumber}'),
-                if (examState.oskSchoolName.isNotEmpty)
-                  Text('OSK: ${examState.oskSchoolName}'),
-                Text('Wynik: ${attempt.score}/${attempt.maxScore} pkt (POZYTYWNY)'),
-                Text('Liczba zarejestrowanych pytań: ${attempt.questions.length}'),
-              ],
-            ),
+    final Map<int, QuestionModel> questionMap = <int, QuestionModel>{
+      if (examState.sheet != null)
+        for (final QuestionModel q in examState.sheet!.questions) q.id: q,
+    };
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => OskExamProtocolScreen(
+          progress: OskStudentCourseProgress(
+            studentFullName: examState.studentFullName,
+            pkkNumber: examState.pkkNumber,
+            oskSchoolName: examState.oskSchoolName,
+            moduleQuizBestScores: const <int, int>{},
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Zamknij'),
-            ),
-          ],
-        );
-      },
+          attempt: attempt,
+          category: examState.category,
+          questionsById: questionMap,
+        ),
+      ),
     );
   }
 
