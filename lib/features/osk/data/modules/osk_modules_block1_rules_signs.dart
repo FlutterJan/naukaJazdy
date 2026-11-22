@@ -424,7 +424,7 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_02',
     titlePl: 'Obszar zabudowany, strefa zamieszkania, strefa ruchu i droga wewnętrzna',
     subtitlePl:
-        'Zasady poruszania się i parkowania w strefach D-42/D-43, D-40/D-41, D-52/D-53 oraz na drogach wewnętrznych',
+        'Pełna matryca praw i obowiązków w strefach D-42/D-43, D-40/D-41, D-52/D-53 oraz na drogach wewnętrznych (D-46/D-47)',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[0, 1],
@@ -433,21 +433,405 @@ abstract final class OskModulesBlock1RulesSigns {
       'strefa zamieszkania',
       'strefa ruchu',
       'droga wewnętrzna',
+      'D-42',
+      'D-40',
+      'D-52',
+      'E-17a',
+      'włączanie się do ruchu',
+      '20 km/h',
+      '50 km/h',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m02_s01',
-        titlePl: 'Cztery strefy ruchu drogowego w Polsce',
+        titlePl: 'Obszar zabudowany (D-42 / D-43) — prędkość 50 km/h 24/7',
         bodyParagraphsPl: <String>[
-          'W obszarze zabudowanym (D-42) obowiązuje ograniczenie prędkości do 50 km/h przez całą dobę, natomiast w strefie zamieszkania (D-40) limit wynosi 20 km/h, a pieszy ma bezwzględne pierwszeństwo.',
-          'Wyjazd ze strefy zamieszkania, strefy ruchu oraz drogi wewnętrznej na drogę publiczną jest zawsze włączaniem się do ruchu.',
+          'Znak D-42 „obszar zabudowany” (biała tablica z czarną sylwetką budynków) wyznacza początek obszaru zabudowanego, a D-43 (przekreślony czerwoną linią) jego koniec. Od 1 czerwca 2021 roku w Polsce obowiązuje jednolity limit prędkości 50 km/h przez całą dobę (24/7) — zniesiono dawny przywilej jazdy 60 km/h w godzinach 23:00–5:00.',
+          'Wyjątki od limitu 50 km/h wprowadza wyłącznie znak zakazu B-33 „ograniczenie prędkości” (lub znak strefowy B-43). Znak B-33 umieszczony na tym samym słupku pod znakiem D-42 (albo zaraz za wjazdem) może zarówno podwyższyć dopuszczalną prędkość (np. do 70 km/h na dwujezdniowej arterii wylotowej), jak i ją obniżyć (np. do 30 lub 40 km/h).',
+          'Uwaga na odwołanie: podniesiony limit ze znaku B-33 (np. 70 km/h) obowiązuje tylko do odwołania znakiem B-34, B-42 albo do najbliższego skrzyżowania — za skrzyżowaniem bez ponownego znaku B-33 wraca ustawowe 50 km/h. Dopuszczalna prędkość w obszarze zabudowanym dotyczy zarówno samochodów osobowych, motocykli, jak i zespołów pojazdów czy autobusów, o ile znak nie wskazuje inaczej.',
         ],
         keyRuleHighlightPl:
-            'W strefie zamieszkania parkowanie dozwolone jest wyłącznie w miejscach wyznaczonych.',
-        relatedSignCodes: <String>['D-42', 'D-43', 'D-40', 'D-41', 'D-52', 'D-53'],
+            'W obszarze zabudowanym (D-42) obowiązuje limit 50 km/h przez całą dobę (24/7) — chyba że znak B-33 lub B-43 stanowi inaczej.',
+        relatedSignCodes: <String>['D-42', 'D-43', 'B-33'],
         wordTrapWarningPl:
-            'Zielona tablica z nazwą miejscowości (E-17a) nie oznacza początku obszaru zabudowanego i nie obniża dopuszczalnej prędkości do 50 km/h.',
-        legalBasisPl: 'Art. 17 i art. 20 Ustawy Prawo o ruchu drogowym',
+            'Stare podręczniki i nieaktualne notatki wspominają o 60 km/h w nocy (23:00–5:00) — na egzaminie WORD w 2026 r. odpowiedź „60 km/h w nocy” jest ZAWSZE błędna!',
+        legalBasisPl:
+            'Art. 20 ust. 1 Ustawy Prawo o ruchu drogowym (nowelizacja od 1.06.2021 r.) oraz § 58 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Białe domki D-42 = 50 km/h dzień i noc, bez żadnych wyjątków godzinowych.',
+        practicalExamplePl:
+            'Wjeżdżasz do miasta o godzinie 01:30 w nocy obok znaku D-42. Na egzaminie teoretycznym pada pytanie, czy możesz jechać 60 km/h — poprawna odpowiedź to NIE (obowiązuje 50 km/h).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-42 bez znaku B-33: maksymalnie 50 km/h (00:00–24:00)',
+            rightLabelPl: 'D-42 + B-33 „70”: jedziesz 70 km/h tylko do najbliższego skrzyżowania lub B-34',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jazda 60 km/h w nocy po 23:00 w obszarze zabudowanym (przepis uchylony)',
+            rightLabelPl: 'Jazda max 50 km/h w nocy lub zgodnie z B-33',
+            leftGood: false,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz samochodem osobowym o godzinie 2:00 w nocy przez obszar zabudowany oznaczony znakiem D-42 (brak znaku B-33). Jaka jest dopuszczalna prędkość?',
+          optionsPl: <String>[
+            '60 km/h, ponieważ jest między 23:00 a 5:00.',
+            '50 km/h przez całą dobę.',
+            '70 km/h, jeśli jezdnia ma dwa pasy ruchu.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Od 1 czerwca 2021 r. w obszarze zabudowanym obowiązuje limit 50 km/h przez całą dobę, niezależnie od pory dnia i liczby pasów, o ile znak B-33 nie podwyższa limitu.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s02',
+        titlePl: 'Zakazy specjalne i przywileje w obszarze zabudowanym',
+        bodyParagraphsPl: <String>[
+          'Znak D-42 uruchamia nie tylko limit 50 km/h, ale też szereg szczególnych obowiązków i zakazów. Po pierwsze (art. 29 ust. 2 pkt 1 PoRD): w obszarze zabudowanym ZABRANIA SIĘ używania sygnału dźwiękowego (klaksonu), chyba że jest to konieczne w związku z bezpośrednim niebezpieczeństwem.',
+          'Po drugie (art. 60 ust. 2 pkt 3 PoRD): zabrania się pozostawiania pracującego silnika podczas postoju na obszarze zabudowanym (czyli powyżej 1 minuty, np. podczas odśnieżania auta na parkingu lub czekania na pasażera; nie dotyczy to jednak pojazdu wykonującego czynności na drodze, np. śmieciarki lub służb).',
+          'Po trzecie (art. 24 ust. 7 i art. 46 ust. 3 PoRD): na skrzyżowaniu obowiązuje zakaz wyprzedzania (z wyjątkiem skrzyżowania o ruchu okrężnym lub na którym ruch jest kierowany), a w obszarze zabudowanym na drodze dwukierunkowej o małym ruchu wolno wyjątkowo zatrzymać i zaparkować pojazd przy lewej krawędzi jezdni (z zachowaniem innych zakazów z art. 49). Ponadto w nocy na drodze dostatecznie oświetlonej kierujący nie może używać świateł drogowych.',
+        ],
+        keyRuleHighlightPl:
+            'W obszarze zabudowanym obowiązuje zakaz używania klaksonu (poza bezpośrednim zagrożeniem) oraz zakaz postoju z włączonym silnikiem powyżej 1 minuty.',
+        relatedSignCodes: <String>['D-42', 'B-25', 'D-43'],
+        wordTrapWarningPl:
+            'Kierowca często myli zatrzymanie (do 1 minuty lub wynikające z warunków ruchu — np. korek/światła) z postojem (>1 minuty nie wynikającym z warunków ruchu). W korku nie musisz gasić silnika!',
+        legalBasisPl:
+            'Art. 24 ust. 7, art. 29 ust. 2 pkt 1, art. 46 ust. 3 oraz art. 60 ust. 2 pkt 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'D-42 = Cisza (bez klaksonu) + Czyste powietrze (nie grzej silnika na postoju >1 min) + Lewy brzeg na małym ruchu.',
+        practicalExamplePl:
+            'Stoisz pod blokiem w obszarze zabudowanym i czekasz 5 minut na znajomego przy włączonym silniku, żeby działała klimatyzacja. Policja ma prawo nałożyć mandat za postój z pracującym silnikiem w obszarze zabudowanym.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy wolno użyć sygnału dźwiękowego (klaksonu) w obszarze zabudowanym?',
+          optionsPl: <String>[
+            'Gdy pojazd przed Tobą zbyt wolno rusza na zielonym świetle.',
+            'Wyłącznie wtedy, gdy jest to konieczne w związku z bezpośrednim niebezpieczeństwem.',
+            'Zawsze przed wyprzedzaniem innego pojazdu na drodze dwupasmowej.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 29 ust. 2 pkt 1 PoRD zakazuje używania sygnału dźwiękowego w obszarze zabudowanym, z jedynym wyjątkiem bezpośredniego niebezpieczeństwa.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s03',
+        titlePl: 'Pułapka D-42 vs E-17a (zielona tablica z nazwą miejscowości)',
+        bodyParagraphsPl: <String>[
+          'To jedna z najczęstszych pułapek na egzaminach państwowych WORD i w pierwszych dniach jazdy po zdaniu prawa jazdy. Zielona tablica z białym napisem nazwy miejscowości (znak E-17a „miejscowość”) oraz jej koniec (E-18a) mają wyłącznie charakter geograficzno-informacyjny.',
+          'Znak E-17a NIE oznacza obszaru zabudowanego! Jeśli miniesz wyłącznie zieloną tablicę E-17a na drodze jednojezdniowej poza miastem i nie stoi tam biała tablica D-42 z budynkami, dopuszczalna prędkość dla samochodu osobowego nadal wynosi 90 km/h (a na drodze dwujezdniowej o co najmniej dwóch pasach w każdym kierunku 100 km/h).',
+          'Dopiero biała tablica D-42 z czarnym zarysem zabudowań zmienia reżim prawny: obniża limit prędkości do 50 km/h, zakazuje używania klaksonu, zakazuje postoju z pracującym silnikiem i zmienia zasady ustawiania trójkąta ostrzegawczego (0–1 m zamiast 30–50 m). Bardzo często E-17a stoi na początku wsi, a D-42 pojawia się dopiero kilkaset metrów dalej przy pierwszych domach.',
+        ],
+        keyRuleHighlightPl:
+            'Zielona tablica E-17a (nazwa miejscowości) NIE zmienia przepisów ruchu drogowego i NIE obniża prędkości do 50 km/h — robi to wyłącznie biała tablica D-42.',
+        relatedSignCodes: <String>['D-42', 'D-43', 'E-17a', 'E-18a'],
+        wordTrapWarningPl:
+            'W pytaniu WORD widzisz zdjęcie z zieloną tablicą „Kowalewo” (E-17a) i pytanie: „Czy za tym znakiem obowiązuje prędkość 50 km/h?”. Odpowiedź brzmi NIE!',
+        legalBasisPl:
+            'Art. 20 ust. 1 i 3 PoRD oraz § 58 ust. 3 i § 64 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Zielona E-17a = tylko geografia (gdzie jesteś). Biała z domkami D-42 = prawo (50 km/h, brak klaksonu).',
+        practicalExamplePl:
+            'Jedziesz drogą krajową, mijasz zieloną tablicę E-17a z nazwą wsi, ale biały znak D-42 stoi dopiero 400 m dalej przed szkołą. Do znaku D-42 nadal obowiązuje limit właściwy dla drogi poza obszarem zabudowanym (90 km/h).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-42 (biała tablica z domkami): limit 50 km/h 24/7',
+            rightLabelPl: 'E-17a (zielona z nazwą): limit nadal 90 km/h (lub wg typu drogi)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-42: zakaz klaksonu i postoju z pracującym silnikiem >1 min',
+            rightLabelPl: 'E-17a: brak zakazu klaksonu i postoju z pracującym silnikiem',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-42: trójkąt ostrzegawczy za pojazdem (0–1 m)',
+            rightLabelPl: 'E-17a (poza D-42): trójkąt ostrzegawczy 30–50 m za pojazdem',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zwolnienie z 90 do 50 km/h na widok samej zielonej tablicy E-17a (błąd oceny)',
+            rightLabelPl: 'Reagowanie obniżeniem do 50 km/h na znak D-42 lub B-33',
+            leftGood: false,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Mijasz wyłącznie zieloną tablicę E-17a z nazwą miejscowości na drodze jednojezdniowej dwukierunkowej. Jaka jest dopuszczalna prędkość dla samochodu osobowego?',
+          optionsPl: <String>[
+            '50 km/h.',
+            '90 km/h.',
+            '60 km/h.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak E-17a informuje wyłącznie o wjeździe do miejscowości i nie wyznacza obszaru zabudowanego. Na drodze jednojezdniowej dwukierunkowej poza D-42 obowiązuje 90 km/h.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s04',
+        titlePl: 'Strefa zamieszkania (D-40 / D-41) — 5 żelaznych zasad',
+        bodyParagraphsPl: <String>[
+          'Strefa zamieszkania (niebieski znak D-40 z domkiem, pieszym i samochodem; koniec D-41) to obszar o najwyższym poziomie ochrony pieszych. Obowiązuje w niej 5 żelaznych zasad, które musi znać każdy kandydat na kierowcę.',
+          'Zasada 1: Maksymalna dopuszczalna prędkość pojazdu to 20 km/h (niezależnie od pory dnia i szerokości ulicy). Zasada 2: Pieszy może korzystać z całej szerokości drogi (nie musi iść chodnikiem ani poboczem) i ma bezwzględne pierwszeństwo przed pojazdem (kierujący nie może mu utrudniać ruchu).',
+          'Zasada 3: Dziecko w wieku poniżej 7 lat może korzystać z drogi w strefie zamieszkania bez opieki osoby starszej (poza strefą zamieszkania wymaga opieki osoby co najmniej 10-letniej — art. 43 ust. 1 i 3 PoRD). Zasada 4: Parkowanie wyłącznie w miejscach wyznaczonych. Zasada 5: Progi zwalniające nie muszą być oznaczane znakami.',
+        ],
+        keyRuleHighlightPl:
+            'W strefie zamieszkania (D-40): max 20 km/h, pieszy ma pierwszeństwo na całej szerokości drogi, a dziecko poniżej 7 lat może poruszać się samo bez opieki.',
+        relatedSignCodes: <String>['D-40', 'D-41'],
+        wordTrapWarningPl:
+            'W strefie zamieszkania pieszy ma pierwszeństwo przed pojazdem nie tylko na przejściu dla pieszych, lecz na CAŁEJ szerokości drogi — trąbienie na pieszego idącego środkiem jezdni w D-40 jest wykroczeniem!',
+        legalBasisPl:
+            'Art. 2 pkt 16, art. 11 ust. 5, art. 20 ust. 2 oraz art. 43 ust. 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'D-40 to „królestwo pieszego”: 20 km/h, cała droga dla pieszego, dzieci <7 lat same, parking tylko w liniach, progi bez znaku.',
+        practicalExamplePl:
+            'Na egzaminie praktycznym wjeżdżasz w osiedlową uliczkę ze znakiem D-40. Egzaminator natychmiast patrzy na prędkościomierz — przekroczenie 20 km/h lub nieustąpienie osobie idącej jezdnią kończy egzamin wynikiem negatywnym.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Które stwierdzenie dotyczące strefy zamieszkania (D-40) jest prawdziwe?',
+          optionsPl: <String>[
+            'Pieszy może iść tylko chodnikiem, jeśli chodnik jest wybudowany.',
+            'Dziecko w wieku do 7 lat może korzystać z drogi bez opieki starszej osoby.',
+            'Dopuszczalna prędkość wynosi 30 km/h.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 43 ust. 3 PoRD zakaz samodzielnego korzystania z drogi przez dziecko do lat 7 nie dotyczy strefy zamieszkania. Prędkość maksymalna to 20 km/h, a pieszy może korzystać z całej szerokości drogi.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s05',
+        titlePl: 'Parkowanie i progi zwalniające w strefie zamieszkania',
+        bodyParagraphsPl: <String>[
+          'W strefie zamieszkania (D-40) obowiązuje bezwzględny zakaz postoju pojazdów w innym miejscu niż wyznaczone w tym celu (art. 49 ust. 2 pkt 4 PoRD). Nie ma znaczenia, że przy krawężniku nie stoi żaden znak zakazu B-35 ani B-36 — sam znak D-40 zakazuje parkowania poza wyznaczonymi zatokami lub kopertami!',
+          'Druga pułapka dotyczy infrastruktury: w strefie zamieszkania urządzenia wymuszające powolną jazdę (progi zwalniające) mogą być umieszczone BEZ znaków ostrzegawczych A-11a „próg zwalniający” i bez oznakowania poziomego P-25. Kierujący ma obowiązek stale obserwować nawierzchnię przy prędkości do 20 km/h.',
+          'Trzecia zasada: skrzyżowania wewnątrz strefy zamieszkania są domyślnie skrzyżowaniami równorzędnymi (obowiązuje zasada prawej ręki), chyba że znaki pierwszeństwa stanowią inaczej. Pamiętaj też, że w strefie zamieszkania nie wolno włączać świateł drogowych oraz używać klaksonu poza bezpośrednim niebezpieczeństwem (strefa zamieszkania leży z reguły w obszarze zabudowanym lub rządzi się rygorem ostrożności wobec pieszych).',
+        ],
+        keyRuleHighlightPl:
+            'W strefie zamieszkania wolno parkować WYŁĄCZNIE w miejscach wyznaczonych (nawet bez znaku B-36), a progi zwalniające nie muszą być poprzedzone znakiem A-11a.',
+        relatedSignCodes: <String>['D-40', 'B-36', 'A-11a'],
+        wordTrapWarningPl:
+            'Najczęstszy błąd kursantów na zadaniu „parkowanie” lub w testach: „Nie było znaku zakazu B-36, więc zaparkowałem przy krawężniku w strefie zamieszkania”. To wykroczenie i mandat + 1 punkt karny!',
+        legalBasisPl:
+            'Art. 49 ust. 2 pkt 4 PoRD oraz pkt 8.1 załącznika nr 4 do Rozporządzenia w sprawie szczegółowych warunków technicznych dla znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'W D-40 brak B-36 NIE oznacza pozwolenia na parkowanie — bez wyznaczonego miejsca nie stajesz na postój!',
+        practicalExamplePl:
+            'Egzaminator prosi o wykonanie parkowania na osiedlu za znakiem D-40. Jeśli staniesz na skraju jezdni bez wymalowanych linii lub tablicy P-18/D-18, zamiast w wyznaczonej zatoce, zadanie zostanie ocenione negatywnie.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W strefie zamieszkania (D-40) przy jezdni nie ma znaku zakazu zatrzymywania się (B-36) ani postoju (B-35), ale nie ma też wyznaczonych miejsc parkingowych. Czy możesz tam zaparkować na 10 minut?',
+          optionsPl: <String>[
+            'Tak, pod warunkiem pozostawienia 1,5 m dla pieszych.',
+            'Nie — w strefie zamieszkania postój jest dozwolony wyłącznie w miejscach wyznaczonych.',
+            'Tak, ale tylko w godzinach nocnych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 49 ust. 2 pkt 4 PoRD zabrania postoju w strefie zamieszkania w innym miejscu niż wyznaczone w tym celu, nawet przy braku znaków B-35/B-36.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s06',
+        titlePl: 'Strefa ruchu (D-52 / D-53) — po co powstała i co w niej obowiązuje?',
+        bodyParagraphsPl: <String>[
+          'Znak D-52 „strefa ruchu” (biała tablica z czarnym napisem „STREFA RUCHU” i symbolem autka) stawia się na drogach wewnętrznych — najczęściej na dużych parkingach galerii handlowych, hipermarketów, szpitali oraz zamkniętych osiedli. Znak D-53 oznacza koniec strefy ruchu.',
+          'Po co powstała strefa ruchu? Przed jej wprowadzeniem na prywatnych parkingach policja i straż miejska miały związane ręce w sprawach drobnych wykroczeń (np. parkowanie na miejscu dla niepełnosprawnych bez uprawnień, jazda bez pasów, rozmowa przez telefon).',
+          'W strefie ruchu (D-52) obowiązują WSZYSTKIE przepisy Ustawy Prawo o ruchu drogowym — dokładnie tak samo, jak na drodze publicznej! Oznacza to obowiązek zapinania pasów bezpieczeństwa, zakaz trzymania telefonu w ręku podczas jazdy, obowiązek włączania świateł, zasady pierwszeństwa (np. równorzędne alejki na parkingu = prawa ręka), pełną kontrolę trzeźwości oraz pełne prawo policji i straży miejskiej do wystawiania mandatów i nakładania punktów karnych.',
+        ],
+        keyRuleHighlightPl:
+            'W strefie ruchu (D-52) na drodze wewnętrznej obowiązują WSZYSTKIE przepisy Prawa o ruchu drogowym oraz pełny taryfikator mandatów i punktów karnych.',
+        relatedSignCodes: <String>['D-52', 'D-53', 'D-46'],
+        wordTrapWarningPl:
+            'Nie myl strefy ruchu (D-52) ze strefą zamieszkania (D-40)! W strefie ruchu NIE obowiązuje limit 20 km/h (chyba że stoi B-33) i pieszy NIE ma pierwszeństwa na całej szerokości drogi jak w D-40.',
+        legalBasisPl:
+            'Art. 1 ust. 1 pkt 1, art. 2 pkt 16a oraz art. 17 ust. 1 pkt 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'D-52 „STREFA RUCHU” = pełne Prawo o ruchu drogowym na prywatnym terenie (pasy, telefon, światła, mandaty).',
+        practicalExamplePl:
+            'Na parkingu pod galerią handlową ze znakiem D-52 jedziesz bez zapiętych pasów lub rozmawiasz przez telefon trzymany w dłoni — patrol policji może ukarać Cię dokładnie takim samym mandatem i punktami karnymi jak w centrum miasta.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy na parkingu przed centrum handlowym oznaczonym znakiem D-52 „strefa ruchu” musisz mieć zapięte pasy bezpieczeństwa i włączone światła?',
+          optionsPl: <String>[
+            'Nie, bo to teren prywatny poza drogą publiczną.',
+            'Tak, ponieważ w strefie ruchu obowiązują wszystkie przepisy PoRD.',
+            'Tylko wtedy, gdy prędkość przekracza 20 km/h.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 1 ust. 1 pkt 1 PoRD przepisy ustawy stosuje się w pełnym zakresie w strefach ruchu (D-52), w tym obowiązek pasów, świateł i zakaz korzystania z telefonu w ręku.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s07',
+        titlePl: 'Zwykła droga wewnętrzna (znak D-46 / D-47 bez D-52)',
+        bodyParagraphsPl: <String>[
+          'Znak D-46 „droga wewnętrzna” (biała tablica z napisem „DROGA WEWNĘTRZNA”) oraz D-47 „koniec drogi wewnętrznej” oznaczają drogę niepubliczną (np. parking przy małym sklepie, dojazd do firmy, prywatną ulicę osiedlową), na której zarządca NIE ustanowił strefy ruchu (brak D-52) ani strefy zamieszkania (brak D-40).',
+          'Jakie przepisy obowiązują na takiej zwykłej drodze wewnętrznej? Zgodnie z art. 1 ust. 2 Ustawy Prawo o ruchu drogowym stosuje się tam wyłącznie przepisy w zakresie: 1) koniecznym dla uniknięcia zagrożenia bezpieczeństwa osób, oraz 2) wynikającym ze znaków i sygnałów drogowych ustawionych na tej drodze.',
+          'W praktyce oznacza to, że jeśli na zwykłej drodze wewnętrznej (bez D-52) stoi znak B-36 „zakaz zatrzymywania się” lub wyznaczone miejsce dla osoby z niepełnosprawnością (P-24 / D-18a z T-29), musisz ich przestrzegać i policja może ukarać za niestosowanie się do znaków. Jednak bez D-52 na zwykłej drodze wewnętrznej nie ma pełnego reżimu PoRD dla wykroczeń porządkowych (np. brak pasa na prywatnym placu nie jest objęty art. 39, o ile nie stwarza zagrożenia bezpieczeństwa osób). Uwaga: jazda w stanie nietrzeźwości jest przestępstwem lub wykroczeniem wszędzie w ruchu lądowym!',
+        ],
+        keyRuleHighlightPl:
+            'Na zwykłej drodze wewnętrznej (D-46 bez D-52) obowiązują zasady wynikające ze znaków i sygnałów drogowych oraz bezwzględny nakaz unikania zagrożenia bezpieczeństwa osób.',
+        relatedSignCodes: <String>['D-46', 'D-47', 'D-52'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Na drodze wewnętrznej bez znaku D-52 nie obowiązują żadne przepisy”. FAŁSZ! Obowiązują znaki i sygnały drogowe oraz obowiązek unikania zagrożenia bezpieczeństwa osób (art. 1 ust. 2 PoRD).',
+        legalBasisPl:
+            'Art. 1 ust. 2 Ustawy Prawo o ruchu drogowym oraz § 58 ust. 5 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'D-46 bez D-52 = 2 reguły: (1) słuchaj znaków na słupkach, (2) nie stwarzaj zagrożenia bezpieczeństwa osób.',
+        practicalExamplePl:
+            'Wjeżdżasz na prywatny parking firmy oznaczony tylko D-46. Jeśli stoi tam znak B-1 lub B-36, musisz się do niego zastosować, a podczas cofania musisz uważać na bezpieczeństwo ludzi (art. 1 ust. 2 PoRD).',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jakie przepisy PoRD obowiązują na drodze wewnętrznej (D-46), na której NIE ustanowiono strefy ruchu (D-52)?',
+          optionsPl: <String>[
+            'Żadne, ponieważ jest to teren prywatny.',
+            'Przepisy w zakresie koniecznym do uniknięcia zagrożenia bezpieczeństwa osób oraz wynikające ze znaków i sygnałów drogowych.',
+            'Wyłącznie zakaz używania klaksonu.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 1 ust. 2 PoRD jasno stanowi, że poza drogami publicznymi, strefami zamieszkania i strefami ruchu przepisy ustawy stosuje się w zakresie unikania zagrożenia bezpieczeństwa osób oraz wynikającym ze znaków i sygnałów drogowych.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s08',
+        titlePl: 'Wyjazd z D-41, D-47, D-53 — zawsze włączenie się do ruchu!',
+        bodyParagraphsPl: <String>[
+          'Niezależnie od tego, czy wyjeżdżasz ze strefy zamieszkania (D-41), ze strefy ruchu (D-53), czy ze zwykłej drogi wewnętrznej (D-47) na drogę publiczną — zgodnie z art. 17 ust. 1 PoRD ZAWSZE WŁĄCZASZ SIĘ DO RUCHU!',
+          'Włączanie się do ruchu nakłada na kierującego obowiązek zachowania szczególnej ostrożności oraz ustąpienia pierwszeństwa innemu pojazdowi lub uczestnikowi ruchu. Co najważniejsze na trasie WORD: wyjazd z drogi wewnętrznej lub strefy NIE jest skrzyżowaniem! Nie obowiązuje tu zasada prawej ręki wobec aut na drodze poprzecznej — ustępujesz wszystkim.',
+          'Zapamiętaj dokładną kolejność ustępowania podczas wyjazdu przez chodnik i drogę dla rowerów: 1) najpierw pieszym idącym po chodniku/drodze dla pieszych, 2) rowerzystom i użytkownikom hulajnóg na drodze dla rowerów (lub przejeździe), 3) wszystkim pojazdom poruszającym się po jezdni drogi publicznej (zarówno z lewej, jak i z prawej strony). Wyjazd ze strefy (D-41, D-47, D-53) nie odwołuje również wcześniejszych zakazów na drodze głównej dla jadących tą drogą.',
+        ],
+        keyRuleHighlightPl:
+            'Wyjazd ze strefy zamieszkania (D-41), strefy ruchu (D-53) lub drogi wewnętrznej (D-47) na drogę publiczną to ZAWSZE włączanie się do ruchu — ustępujesz pieszym, rowerzystom i wszystkim pojazdom!',
+        relatedSignCodes: <String>['D-41', 'D-47', 'D-53', 'A-7'],
+        wordTrapWarningPl:
+            'Na skrzyżowaniu z wyjazdem z parkingu galerii (D-53) lub osiedla (D-41) nie ma znaku A-7, a kierowcy często sądzą, że skoro jadący z lewej strony nie ma pierwszeństwa, to obowiązuje prawa ręka. BŁĄD — wyjeżdżając z D-41/D-47/D-53 ustępujesz WSZYSTKIM!',
+        legalBasisPl:
+            'Art. 17 ust. 1 pkt 1–2 oraz ust. 2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '41, 47, 53 = wyjazd ze strefy = włączenie się do ruchu = puszczasz KAŻDEGO (pieszy → rower → auto z lewej i prawej).',
+        practicalExamplePl:
+            'Wyjeżdżasz z parkingu hipermarketu za znakiem D-53 i skręcasz w prawo. Brak znaku A-7 nie zwalnia Cię z ustąpienia pieszym na chodniku, rowerom na ścieżce oraz samochodom nadjeżdżającym z lewej strony.',
+        visualDiagramId: 'prohibition_cancel_intersection',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wyjeżdżasz ze strefy zamieszkania (mijasz znak D-41) na drogę publiczną, na której nie ma żadnych znaków pierwszeństwa. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Ty, przed pojazdami nadjeżdżającymi z Twojej lewej strony (zasada prawej ręki).',
+            'Wszystkie pojazdy i inni uczestnicy ruchu na drodze publicznej, ponieważ włączasz się do ruchu.',
+            'Tylko pojazdy szynowe.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Wyjazd ze strefy zamieszkania (D-41), strefy ruchu (D-53) oraz drogi wewnętrznej (D-47) jest włączaniem się do ruchu (art. 17 PoRD). Nie jest to skrzyżowanie równorzędne.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s09',
+        titlePl: 'Wielka Tabela Porównawcza 4 Stref (D-42, D-40, D-52, D-46)',
+        bodyParagraphsPl: <String>[
+          'Zestawienie wszystkich czterech stref w jednym miejscu pozwala błyskawicznie porównać limity prędkości, prawa pieszych, zasady parkowania, uprawnienia policji do nakładania mandatów oraz status prawny wyjazdu.',
+          'Zwróć szczególną uwagę na kontrast między strefą zamieszkania (D-40) a strefą ruchu (D-52): obie mogą znajdować się na terenie osiedla lub parkingu, ale D-40 daje pieszym pełną szerokość drogi i limit 20 km/h, podczas gdy D-52 przenosi na teren prywatny zwykłe reguły drogi publicznej.',
+        ],
+        keyRuleHighlightPl:
+            'Prędkość: D-42 = 50 km/h | D-40 = 20 km/h | D-52 = wg drogi/znaków (50 w mieście) | D-46 = znaki + bezpieczeństwo. Wyjazd z D-41, D-53 i D-47 = zawsze włączenie się do ruchu.',
+        relatedSignCodes: <String>['D-42', 'D-40', 'D-52', 'D-46'],
+        wordTrapWarningPl:
+            'Na egzaminie często łączy się dwie cechy z różnych stref (np. „w strefie ruchu D-52 obowiązuje 20 km/h” albo „w obszarze zabudowanym pieszy ma pierwszeństwo na całej jezdni”). Zawsze weryfikuj dokładnie znak!',
+        legalBasisPl:
+            'Art. 1, art. 11, art. 17, art. 20 oraz art. 49 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'D-42 (Miasto: 50) • D-40 (Pieszy Król: 20 + linie) • D-52 (Pełne PoRD na parkingu) • D-46 (Znaki + Bezpieczeństwo).',
+        practicalExamplePl:
+            'Przed każdym egzaminem wewnętrznym w OSK przejrzyj poniższą tabelę — pokrywa ona 100% pytań porównawczych z działu stref ruchu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'D-42 Obszar zabudowany: max 50 km/h 24/7 | Pieszy: pierwszeństwo na przejściu i wchodząc',
+            rightLabelPl:
+                'D-40 Strefa zamieszkania: max 20 km/h | Pieszy: pierwszeństwo na CAŁEJ szerokości drogi',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'D-52 Strefa ruchu: prędkość wg PoRD/znaków | Parkowanie: jak na drodze publicznej | Pełne mandaty',
+            rightLabelPl:
+                'D-46 Droga wewnętrzna (bez D-52): tylko znaki + unikanie zagrożenia | Wyjazd z D-41/D-53/D-47: włączenie do ruchu',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Parkowanie D-40: WYŁĄCZNIE wyznaczone miejsca (nawet bez znaku B-36)',
+            rightLabelPl:
+                'Parkowanie D-42: zgodnie z art. 46–49 (można przy krawędzi, jeśli brak zakazów)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Wyjazd z D-42 (mijasz D-43): NIE jest włączeniem do ruchu (jedziesz dalej drogą publiczną)',
+            rightLabelPl:
+                'Wyjazd z D-41, D-53, D-47 na drogę publiczną: ZAWSZE włączenie się do ruchu (ustępujesz wszystkim)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m02_s10',
+        titlePl: 'Najczęstsze scenariusze WORD ze stref ruchu i zamieszkania',
+        bodyParagraphsPl: <String>[
+          'Scenariusz 1 (Wyjazd z zatoki WORD lub parkingu galerii za D-53): Nawet jeśli nikt nie stoi z tabliczką A-7, wyjazd za znakiem D-53 na jezdnię ulicy miejskiej jest włączaniem się do ruchu. Nie wymuszaj pierwszeństwa na autach nadjeżdżających z lewej strony ani na rowerzystach na drodze dla rowerów.',
+          'Scenariusz 2 (Osiedle egzaminacyjne ze znakiem D-40): Egzaminator kieruje Cię w strefę zamieszkania i prosi o zaparkowanie „w dowolnym bezpiecznym miejscu”. Uwaga — w D-40 nie ma „dowolnego” miejsca! Musisz szukać wyłącznie wyznaczonych stanowisk (linie na asfalcie lub znak D-18) i pilnować licznika poniżej 20 km/h oraz progów bez znaków A-11a.',
+          'Scenariusz 3 (Droga wylotowa z miasta: D-43 vs E-18a): Mijasz zieloną tablicę z przekreśloną nazwą miejscowości (E-18a), ale biała tablica D-43 stoi dopiero za 300 metrów. Do znaku D-43 nadal jedziesz maksymalnie 50 km/h! Przyspieszenie do 90 km/h przed D-43 to natychmiastowe przekroczenie prędkości o 40 km/h na egzaminie.',
+        ],
+        keyRuleHighlightPl:
+            'Na trasie WORD zawsze rozróżniaj D-42/D-43 od E-17a/E-18a, w D-40 jedź max 20 km/h i parkuj tylko w wyznaczonych miejscach, a wyjeżdżając z D-41/D-47/D-53 ustąp wszystkim.',
+        relatedSignCodes: <String>['D-40', 'D-41', 'D-42', 'D-43', 'D-52', 'D-53', 'E-17a', 'E-18a'],
+        wordTrapWarningPl:
+            'Przekroczenie 20 km/h w strefie zamieszkania lub przyspieszenie do 90 km/h po minięciu samej zielonej tablicy E-18a przed znakiem D-43 to jedne z najszybszych przyczyn przerwania egzaminu praktycznego WORD.',
+        legalBasisPl:
+            'Art. 17, art. 20 oraz art. 49 Ustawy PoRD i Załącznik nr 2 Rozporządzenia w sprawie egzaminowania osób ubiegających się o uprawnienia do kierowania pojazdami',
+        mnemonicTipPl:
+            '3 złote nawyki w mieście WORD: 1) Szukaj białej D-42/D-43, nie zielonej E-17a; 2) W D-40: 20 km/h i linie; 3) Wyjazd ze strefy = puszczasz wszystkich.',
+        practicalExamplePl:
+            'Gdy egzaminator mówi „proszę wyjechać z placu/parkingu w lewo”, zanim ruszysz, spójrz na słupek przy wyjeździe — znak D-41, D-47 lub D-53 przypomni Ci o pełnym ustąpieniu pieszym, rowerom i pojazdom z obu kierunków.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wyjeżdżasz z miasta i mijasz przekreśloną zieloną tablicę miejscowości E-18a, ale biały przekreślony znak obszaru zabudowanego D-43 stoi dopiero 300 metrów dalej. Kiedy możesz przyspieszyć do 90 km/h?',
+          optionsPl: <String>[
+            'Od razu za zieloną tablicą E-18a.',
+            'Dopiero po minięciu znaku D-43 „koniec obszaru zabudowanego”.',
+            'Wystarczy minąć ostatni budynek mieszkalny.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Dopóki nie miniesz białej przekreślonej tablicy D-43, nadal znajdujesz się w obszarze zabudowanym i obowiązuje limit 50 km/h (lub inny wskazany znakiem B-33).',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
