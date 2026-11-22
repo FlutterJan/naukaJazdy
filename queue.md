@@ -1846,7 +1846,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 77:** Naprawa rozjechanych wyjaśnień (`Podpowiedz`) i błędnie przypisanych kategorii (`Kategoria`) w `assets/DANE1.csv` (m.in. wiersze `120–139`, pytania o wypadki, światła, awarie i znaki przypisane omyłkowo do pierwszeństwa/rond)
 - [x] **PROMPT 78:** Eliminacja halucynacji kodeksowych w `Podpowiedz` w całym `DANE1.csv` — naprawa błędów prawnych (m.in. `ID=1523` znak `B-25` a motocykle jednośladowe, `ID=6852` limit autobusu na autostradzie 80/100 km/h zamiast 140 km/h, `ID=7065/7067` tramwaje i zniesiony limit nocny 60 km/h w obszarze zabudowanym, `ID=7241`, `ID=7383`)
 - [x] **PROMPT 79:** Walidacja krzyżowa `assets/DANE1.csv` z oficjalnym katalogiem Ministerstwa Infrastruktury (`assets/katalog_pytania_egzminacyjne_kandydat_01072024.xlsx`) — 100% zgodności oficjalnych numerów pytań, treści, odpowiedzi A/B/C, poprawnej odpowiedzi, wagi punktów `1/2/3`, przypisanych kategorii `A/B/C/D/T` i nazw plików multimedialnych
-- [ ] **PROMPT 80:** Re-generacja i synchronizacja wszystkich 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv` — gwarancja 100% spójności między nauką działami a egzaminem państwowym oraz naprawa złamanych wierszy wieloliniowych (np. w `22.csv`)
+- [x] **PROMPT 80:** Re-generacja i synchronizacja wszystkich 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv` — gwarancja 100% spójności między nauką działami a egzaminem państwowym oraz naprawa złamanych wierszy wieloliniowych (np. w `22.csv`)
 - [ ] **PROMPT 81:** Uzupełnienie brakujących **1497 tłumaczeń na język ukraiński (`[UA]`)** w `assets/DANE1.csv` oraz `assets/pogrupowaneBazy/1..22.csv` — osiągnięcie 100% pokrycia pytań i odpowiedzi `A/B/C` we wszystkich 4 językach (`PL`, `EN`, `DE`, `UA`)
 - [ ] **PROMPT 82:** Wielojęzyczny Silnik Wyjaśnień Kodeksowych (`MultilingualQuestionExplanationService`) — dynamiczne tłumaczenie i prezentacja wyjaśnień (`Podpowiedz`) oraz podstaw prawnych po angielsku (`EN`), niemiecku (`DE`) i ukraińsku (`UA`), aby obcokrajowiec nie widział polskich wyjaśnień po przełączeniu języka
 - [ ] **PROMPT 83:** Dodanie konkretnych artykułów Ustawy Prawo o ruchu drogowym i Rozporządzenia w sprawie znaków i sygnałów drogowych (`LegalArticleCitationResolver`) do wyjaśnień pytań (np. *„Podstawa prawna: art. 20 ust. 1 / art. 26 ust. 1 Ustawy Prawo o ruchu drogowym”*)
@@ -1964,7 +1964,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 80: Re-generacja i synchronizacja 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv`
+### - [x] PROMPT 80: Re-generacja i synchronizacja 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv`
 
 ```text
 ZADANIE:
