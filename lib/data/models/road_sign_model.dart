@@ -13,6 +13,11 @@ class RoadSignModel {
   final String legalRule;
   final String svgOrIconType;
   final String? imageUrl;
+  final String officialAssetPath;
+  final String signShape;
+  final String wordTrapNotePl;
+  final String penaltyInfoPl;
+  final List<String> confusedWithCodes;
 
   const RoadSignModel({
     required this.code,
@@ -25,11 +30,35 @@ class RoadSignModel {
     required this.legalRule,
     required this.svgOrIconType,
     this.imageUrl,
+    this.officialAssetPath = '',
+    this.signShape = '',
+    this.wordTrapNotePl = '',
+    this.penaltyInfoPl = '',
+    this.confusedWithCodes = const <String>[],
   });
 
+  /// Buduje domyślną ścieżkę lokalnego pliku SVG dla podanego kodu znaku.
+  static String defaultOfficialAssetPath(String code) {
+    final String normalized = code.trim().replaceAll('/', '_').replaceAll(' ', '_');
+    if (normalized.isEmpty) return '';
+    return 'assets/signs_svg/$normalized.svg';
+  }
+
   factory RoadSignModel.fromJson(Map<String, dynamic> json) {
+    final String parsedCode = (json['code'] as String? ?? '').trim();
+    final String rawAssetPath = (json['officialAssetPath'] as String? ?? '').trim();
+    final List<dynamic>? rawConfused = json['confusedWithCodes'] as List<dynamic>?;
+    final List<String> parsedConfused = rawConfused == null
+        ? const <String>[]
+        : List<String>.unmodifiable(
+            rawConfused
+                .whereType<String>()
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty),
+          );
+
     return RoadSignModel(
-      code: (json['code'] as String? ?? '').trim(),
+      code: parsedCode,
       category: (json['category'] as String? ?? '').trim(),
       namePl: (json['namePl'] as String? ?? '').trim(),
       nameEn: (json['nameEn'] as String? ?? '').trim(),
@@ -39,6 +68,13 @@ class RoadSignModel {
       legalRule: (json['legalRule'] as String? ?? '').trim(),
       svgOrIconType: (json['svgOrIconType'] as String? ?? '').trim(),
       imageUrl: (json['imageUrl'] as String?)?.trim(),
+      officialAssetPath: rawAssetPath.isNotEmpty
+          ? rawAssetPath
+          : defaultOfficialAssetPath(parsedCode),
+      signShape: (json['signShape'] as String? ?? '').trim(),
+      wordTrapNotePl: (json['wordTrapNotePl'] as String? ?? '').trim(),
+      penaltyInfoPl: (json['penaltyInfoPl'] as String? ?? '').trim(),
+      confusedWithCodes: parsedConfused,
     );
   }
 
@@ -67,7 +103,12 @@ class RoadSignModel {
         other.descriptionPl == descriptionPl &&
         other.legalRule == legalRule &&
         other.svgOrIconType == svgOrIconType &&
-        other.imageUrl == imageUrl;
+        other.imageUrl == imageUrl &&
+        other.officialAssetPath == officialAssetPath &&
+        other.signShape == signShape &&
+        other.wordTrapNotePl == wordTrapNotePl &&
+        other.penaltyInfoPl == penaltyInfoPl &&
+        listEquals(other.confusedWithCodes, confusedWithCodes);
   }
 
   @override
@@ -82,6 +123,11 @@ class RoadSignModel {
         legalRule,
         svgOrIconType,
         imageUrl,
+        officialAssetPath,
+        signShape,
+        wordTrapNotePl,
+        penaltyInfoPl,
+        Object.hashAll(confusedWithCodes),
       );
 }
 
