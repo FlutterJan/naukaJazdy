@@ -131,6 +131,7 @@
 * **Profil, Statystyki, Gamifikacja i Dokumenty Prawne (`lib/features/profile/`):**
   * `presentation/profile_screen.dart` — ustawienia kategorii, języka, motywu, dźwięków, powiadomień, trybu offline, kopii zapasowej i dokumentów prawnych.
   * `statistics_screen.dart`, `services/readiness_calculator.dart`, `gamification_service.dart`, `widgets/gamification_widgets.dart`, `widgets/offline_media_panel.dart`, `widgets/backup_restore_card.dart`.
+  * `services/word_pass_probability_calculator.dart`, `widgets/word_pass_probability_gauge_card.dart` & `test/features/profile/word_pass_probability_calculator_test.dart` — model predykcji zdania WORD za 1. razem (`WordPassProbabilityCalculator`, `WordPassPredictionReport`, `0..99%` z 4 wag, Top 3 kroki) i karta `WordPassProbabilityGaugeCard` na `DashboardScreen`, `ProfileScreen` i w `OskAdminStudentDetailDrawer`.
   * `legal/privacy_policy_screen.dart`, `legal/terms_of_use_screen.dart`, `legal/data_sources_disclaimer_screen.dart`, `legal/legal_document_scaffold.dart`, `legal/legal_screens.dart`.
 * **Onboarding (`lib/features/onboarding/`):**
   * `onboarding_screen.dart` — konfiguracja języka, kategorii prawa jazdy i daty egzaminu przy pierwszym uruchomieniu.

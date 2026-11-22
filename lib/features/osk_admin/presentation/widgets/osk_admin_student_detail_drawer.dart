@@ -12,6 +12,8 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
 import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
+import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calculator.dart';
+import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
 
 /// Pojedynczy rekord słabego działu wyliczony w Raporcie AI przed jazdą w mieście.
 @immutable
@@ -648,6 +650,12 @@ class _OskAdminStudentDetailDrawerState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         _buildPkkSummaryCard(colors),
+                        const SizedBox(height: 16),
+                        WordPassProbabilityGaugeCard(
+                          report: const WordPassProbabilityCalculator()
+                              .calculateForOskStudent(_student),
+                          isInstructorView: true,
+                        ),
                         const SizedBox(height: 16),
                         _buildAiUrbanReportCard(colors, aiReport),
                         const SizedBox(height: 16),

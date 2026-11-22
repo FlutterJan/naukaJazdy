@@ -19,6 +19,7 @@ import 'package:nauka_jazdy/features/dashboard/widgets/desktop_bento_dashboard.d
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
+import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_daily_study_plan_card.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_announcement_banner.dart';
@@ -26,6 +27,8 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/legal/data_sources_disclaimer_screen.dart';
+import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calculator.dart';
+import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/progress_bar.dart';
@@ -511,6 +514,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               dailyGoal: settings.dailyGoal,
               prefs: _prefs,
             );
+    final oskProgress = ref.watch(oskCourseProgressProvider);
+    final WordPassPredictionReport wordPassReport = ref
+        .read(wordPassProbabilityCalculatorProvider)
+        .calculateFromRepositories(
+          licenseCode: settings.licenseCategory.code,
+          oskProgress: oskProgress,
+        );
+    final Widget wordPassGaugeCard = WordPassProbabilityGaugeCard(
+      report: wordPassReport,
+      onOpenDetailsTap: () {
+        HapticService.lightImpact();
+        context.push('/profile/statistics');
+      },
+      onBoostActionTap: (String route) {
+        HapticService.lightImpact();
+        context.push(route);
+      },
+    );
 
     final double learnRatio = stats.totalQuestions <= 0
         ? 0.0
@@ -597,6 +618,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 topBar: topBar,
                 dailyGoalCard: dailyGoalCard,
                 dailyStudyPlanCard: const OskDailyStudyPlanCard(),
+                wordPassProbabilityCard: wordPassGaugeCard,
                 disclaimerBanner: const _GovernmentDisclaimerBanner(
                   bannerKey: Key('dashboard_bottom_disclaimer_banner'),
                   govLinkKey: Key('dashboard_bottom_gov_link'),
@@ -673,6 +695,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         onContinueTap: () =>
                             _resumeLastCategory(stats, settings.licenseCategory),
                       ),
+                      const SizedBox(height: 14),
+                      wordPassGaugeCard,
                       const SizedBox(height: 14),
                       MobileOskCourseBanner(
                         oskPass: stats.oskPass,

@@ -16,13 +16,16 @@ import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/legal/legal_screens.dart';
+import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calculator.dart';
 import 'package:nauka_jazdy/features/profile/widgets/backup_restore_card.dart';
 import 'package:nauka_jazdy/features/profile/widgets/offline_media_panel.dart';
+import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -73,6 +76,13 @@ class ProfileScreen extends ConsumerWidget {
     final wrongCount = progressRepo.isInitialized
         ? progressRepo.getWrongCountForQuestions(licenseCode, allIds)
         : 0;
+    final oskProgress = ref.watch(oskCourseProgressProvider);
+    final WordPassPredictionReport wordPassReport = ref
+        .read(wordPassProbabilityCalculatorProvider)
+        .calculateFromRepositories(
+          licenseCode: licenseCode,
+          oskProgress: oskProgress,
+        );
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -132,6 +142,14 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: const Icon(CupertinoIcons.chevron_forward),
                   onTap: () => context.push('/paywall'),
                 ),
+              ),
+              const SizedBox(height: 16),
+
+              // Predykcja zdania egzaminu państwowego WORD
+              WordPassProbabilityGaugeCard(
+                report: wordPassReport,
+                onOpenDetailsTap: () => context.push('/profile/statistics'),
+                onBoostActionTap: (String route) => context.push(route),
               ),
               const SizedBox(height: 16),
 

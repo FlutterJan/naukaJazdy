@@ -1863,7 +1863,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 90:** Wsparcie dla **Polskiego Języka Migowego (PJM)** (`PjmSignLanguageMediaSupport` na bazie kolumn `9..12` z oficjalnej bazy CSV: `pjmXXXX.wmv/.mp4`) oraz pełny tryb dla osób słabosłyszących i z dysleksją (czcionka przyjazna dysleksji, podwyższony kontrast, lektor TTS)
 - [x] **PROMPT 91:** Zaawansowana Wyszukiwarka Pytań i Przepisów dla Wykładowcy i Kursanta (`lib/features/learning/question_search_screen.dart`) — wyszukiwanie po oficjalnym numerze pytania Ministerstwa (`ID`), kodzie znaku (`A-7`, `B-36`), kategorii prawa jazdy (`A/B/C/D/T`), wadze punktowej (`3/2/1 pkt`) i typie pytania (`Podstawowe TAK/NIE` vs `Specjalistyczne A/B/C`)
 - [x] **PROMPT 92:** Tryb „Egzamin Celowany z Wybranych Działów / Tylko Pytania za 3 Punkty” (`CustomExamBuilderScreen` w `lib/features/exam/`) — możliwość ułożenia własnego egzaminu (np. *„Tylko pytania za 3 punkty – o najwyższym ryzyku oblania w WORD”* albo *„Egzamin tylko ze Skrzyżowań i Znaków”*)
-- [ ] **PROMPT 93:** Statystyki Predykcyjne Zdania Egzaminu Państwowego w WORD (`WordPassProbabilityCalculator` w `lib/features/profile/`) — matematyczny wskaźnik gotowości (`0..100% Szans na Zdanie za 1. Razem`) oparty na wynikach z 22 działów, wadze pytań 3-punktowych i stabilności ostatnich 5 symulacji WORD
+- [x] **PROMPT 93:** Statystyki Predykcyjne Zdania Egzaminu Państwowego w WORD (`WordPassProbabilityCalculator` w `lib/features/profile/`) — matematyczny wskaźnik gotowości (`0..100% Szans na Zdanie za 1. Razem`) oparty na wynikach z 22 działów, wadze pytań 3-punktowych i stabilności ostatnich 5 symulacji WORD
 - [ ] **PROMPT 94:** Tryb „Symulacja Stresu Egzaminacyjnego WORD (Hardcore Exam Mode)” — realistyczne odgłosy sali egzaminacyjnej WORD, brak możliwości wcześniejszego zakończenia przed 32. pytaniem, losowanie najtrudniejszych wariantów pytań 3-punktowych z *Top 100 Pułapek*
 - [ ] **PROMPT 95:** Automatyczny Strażnik Spójności Danych przy Starcie (`DatabaseStartupSelfCheckService`) — mikro-walidacja spójności `QuestionRepository`, `ProgressRepository`, `OskCourseRepository` i `SubscriptionService` chroniąca przed uszkodzeniem pamięci `SharedPreferences` / `IndexedDB`
 - [ ] **PROMPT 96:** Odchudzenie Paczki Produkcyjnej i Czyszczenie Niepotrzebnych Zasobów (`AssetBundleSizeOptimizer`) — wykluczenie surowych plików roboczych `.xlsx` z bundla produkcyjnego aplikacji (oszczędność ~4 MB w APK/IPA/Web) przy zachowaniu ich w katalogu `tool/reference_data/`
@@ -2240,7 +2240,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 93: Algorytm Predykcji Zdania Egzaminu w WORD (`WordPassProbabilityCalculator`)
+### - [x] PROMPT 93: Algorytm Predykcji Zdania Egzaminu w WORD (`WordPassProbabilityCalculator`)
 
 ```text
 ZADANIE:

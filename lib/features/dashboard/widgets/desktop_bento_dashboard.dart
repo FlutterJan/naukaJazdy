@@ -129,6 +129,7 @@ class DesktopBentoDashboard extends StatelessWidget {
   final Widget topBar;
   final Widget dailyGoalCard;
   final Widget? dailyStudyPlanCard;
+  final Widget? wordPassProbabilityCard;
   final Widget disclaimerBanner;
   final VoidCallback onStartWordExam;
   final VoidCallback onContinueLearning;
@@ -163,6 +164,7 @@ class DesktopBentoDashboard extends StatelessWidget {
     required this.topBar,
     required this.dailyGoalCard,
     this.dailyStudyPlanCard,
+    this.wordPassProbabilityCard,
     required this.disclaimerBanner,
     required this.onStartWordExam,
     required this.onContinueLearning,
@@ -234,6 +236,10 @@ class DesktopBentoDashboard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (wordPassProbabilityCard != null) ...[
+                wordPassProbabilityCard!,
+                const SizedBox(height: 16),
+              ],
               if (dailyStudyPlanCard != null) ...[
                 dailyStudyPlanCard!,
                 const SizedBox(height: 16),
