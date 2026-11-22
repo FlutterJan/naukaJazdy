@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
@@ -681,10 +682,9 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           adminState: adminState,
         );
       case OskAdminTab.documents:
-        return _DocumentsTabView(
+        return OskAdminAuditDocsView(
           key: const ValueKey<String>('tab_documents'),
           adminState: adminState,
-          onExportStarostwo: _handleStarostwoExport,
           onOpenProtocol: () => _pushRoute('/osk/protocol'),
           onOpenTrainingCard: () => _pushRoute('/osk/training-card'),
         );
@@ -1214,94 +1214,6 @@ class _OskAdminTabBar extends StatelessWidget {
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-}
-
-class _DocumentsTabView extends StatelessWidget {
-  final OskAdminState adminState;
-  final VoidCallback onExportStarostwo;
-  final VoidCallback onOpenProtocol;
-  final VoidCallback onOpenTrainingCard;
-
-  const _DocumentsTabView({
-    super.key,
-    required this.adminState,
-    required this.onExportStarostwo,
-    required this.onOpenProtocol,
-    required this.onOpenTrainingCard,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'Dokumentacja i Protokoły dla Starostwa (art. 23 ustawy)',
-            style: AppTypography.titleLarge.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Ośrodek: ${adminState.school.schoolName} • Nr rejestru: ${adminState.school.registryNumber}',
-            style: AppTypography.bodyMedium.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: <Widget>[
-              FilledButton.icon(
-                onPressed: onExportStarostwo,
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text('Generuj zbiorczy raport Starostwa'),
-              ),
-              OutlinedButton.icon(
-                onPressed: onOpenProtocol,
-                icon: const Icon(Icons.description_outlined, size: 18),
-                label: const Text('Otwórz Protokół Egzaminu Wewn. A4'),
-              ),
-              OutlinedButton.icon(
-                onPressed: onOpenTrainingCard,
-                icon: const Icon(Icons.assignment_ind_outlined, size: 18),
-                label: const Text('Otwórz Kartę Zajęć OSK'),
-              ),
-            ],
-          ),
-          if (adminState.statusFeedback != null) ...<Widget>[
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colors.successSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.success.withValues(alpha: 0.4)),
-              ),
-              child: Text(
-                adminState.statusFeedback!,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: colors.success,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

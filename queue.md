@@ -635,7 +635,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 39:** Analityka Zdawalności Szkoły Jazdy i Symulator Rankingu Starostwa (`OskAdminPassRateAnalyticsView`) — mapa cieplna najtrudniejszych działów w szkole i prognoza oficjalnej zdawalności WORD
 - [x] **PROMPT 40:** Zarządzanie Grupami Kursowymi i Harmonogramem Wykładów (`OskAdminCourseGroupsView`) — ewidencja grup szkoleniowych i harmonogramu zajęć wymagana przez przepisy o nadzorze nad OSK
 - [x] **PROMPT 41:** System Zdalnych Zadań Domowych od Instruktora (`OskInstructorAssignmentsService`) — zlecanie kursantowi celowanych pakietów pytań (np. „25 pytań z rond i łamanego pierwszeństwa przed jutrzejszą jazdą”)
-- [ ] **PROMPT 42:** Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`) — zbiorczy eksport protokołów egzaminów wewnętrznych, rejestru godzin e-learningu i kart zajęć za wybrany okres
+- [x] **PROMPT 42:** Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`) — zbiorczy eksport protokołów egzaminów wewnętrznych, rejestru godzin e-learningu i kart zajęć za wybrany okres
 
 ### BLOK F: Moduły Praktyczne B2B (Plac WORD, Pierwsza Pomoc, Sprzedaż Samoobsługowa B2B dla Szkół i Testy E2E)
 - [ ] **PROMPT 43:** Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`) — wizualny trening „Rękawa” (łuku), wzniesienia („górki”), punktów odniesienia w lusterkach oraz Tabeli 12 błędów przerywających egzamin
@@ -1049,7 +1049,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 42: Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`)
+### - [x] PROMPT 42: Eksporter Teczki Kontrolnej dla Starostwa (`OskStarostwoAuditExportService`)
 
 ```text
 ZADANIE:
