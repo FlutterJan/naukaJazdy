@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
@@ -656,7 +657,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           onStudentTap: _showStudentDetailsDialog,
         );
       case OskAdminTab.analytics:
-        return _AnalyticsTabView(
+        return OskAdminPassRateAnalyticsView(
           key: const ValueKey<String>('tab_analytics'),
           adminState: adminState,
         );
@@ -1326,102 +1327,6 @@ class _GroupsTabView extends StatelessWidget {
   }
 }
 
-class _AnalyticsTabView extends StatelessWidget {
-  final OskAdminState adminState;
-
-  const _AnalyticsTabView({
-    super.key,
-    required this.adminState,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final List<OskAdminStudentRecord> students = adminState.students;
-    final int stuckModule7 = students
-        .where(
-          (OskAdminStudentRecord s) =>
-              s.completedModules == 7 && !s.isTheoryPassed,
-        )
-        .length;
-    final int foreignStudents = students
-        .where((OskAdminStudentRecord s) => s.languageCode != 'PL')
-        .length;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'Analityka zdawalności i najczęstsze pułapki w ${adminState.school.schoolName}',
-            style: AppTypography.titleLarge.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: <Widget>[
-              _AnalyticsMetricBox(
-                title: 'Wąskie gardło: Moduł 7 (Piesi i UTO)',
-                value: '$stuckModule7 kursantów',
-                color: colors.warning,
-              ),
-              _AnalyticsMetricBox(
-                title: 'Kursanci obcojęzyczni (UA/EN/DE)',
-                value: '$foreignStudents kursantów',
-                color: colors.secondary,
-              ),
-              _AnalyticsMetricBox(
-                title: 'Prognozowana zdawalność w ${adminState.school.wordCenterName}',
-                value: '${adminState.kpi.predictedWordPassRatePercent}%',
-                color: colors.success,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Tematy wymagające powtórki na wykładzie stacjonarnym',
-            style: AppTypography.titleMedium.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...students
-              .where((OskAdminStudentRecord s) => s.needsIntervention)
-              .take(5)
-              .map(
-                (OskAdminStudentRecord s) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(Icons.flag_rounded, size: 16, color: colors.error),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${s.fullName}: ${s.weakestTopic}',
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
-}
-
 class _DocumentsTabView extends StatelessWidget {
   final OskAdminState adminState;
   final VoidCallback onExportStarostwo;
@@ -1679,51 +1584,6 @@ class _BrandingTabViewState extends State<_BrandingTabView> {
             },
             icon: const Icon(Icons.save_rounded, size: 18),
             label: const Text('Zapisz branding White-Label'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AnalyticsMetricBox extends StatelessWidget {
-  final String title;
-  final String value;
-  final Color color;
-
-  const _AnalyticsMetricBox({
-    required this.title,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    return Container(
-      width: 280,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            title,
-            style: AppTypography.bodySmall.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppTypography.titleLarge.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
           ),
         ],
       ),
