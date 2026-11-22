@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.da
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
+import 'package:nauka_jazdy/features/signs/classroom_board_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
@@ -193,6 +194,15 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const BrokenPrioritySimulatorScreen(),
+      ),
+    );
+  }
+
+  void _openClassroomBoard() {
+    HapticService.mediumImpact();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ClassroomBoardScreen(),
       ),
     );
   }
@@ -705,6 +715,27 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               ),
               badgeLabel: T.t('2D'),
               onTap: _openBrokenPrioritySimulator,
+            ),
+          ),
+          // 2a-bis. Tryb Wykładowcy OSK / Rzutnik 16:9
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              uiWidth * 0.045,
+              0,
+              uiWidth * 0.045,
+              10,
+            ),
+            child: _KnowledgeModuleCard(
+              buttonKey: const Key('knowledge_classroom_board_button'),
+              icon: Icons.cast_for_education_rounded,
+              iconColor: colors.proPurple,
+              iconBg: colors.proPurple.withValues(alpha: 0.14),
+              title: T.t('Tryb Wykładowcy / Rzutnik 16:9'),
+              subtitle: T.t(
+                'Tablica OSK: porównywarka 1–4 znaków, wskaźnik laserowy i flamaster',
+              ),
+              badgeLabel: T.t('OSK'),
+              onTap: _openClassroomBoard,
             ),
           ),
           // 2b. Wykłady o Skrzyżowaniach i Pierwszeństwie

@@ -18,7 +18,7 @@
 - [x] **PROMPT 04:** Przebudowa `RoadSignBadge` (`lib/features/signs/widgets/road_sign_badge.dart`) — architektura Official SVG + Red-Book Canvas 1:1, całkowite usunięcie zmyślonych fallbacków `Icons.*`
 - [x] **PROMPT 05:** `QuestionSignLinkerService` — automatyczne rozpoznawanie i wyświetlanie klikalnych oficjalnych tarcz znaków pod każdym pytaniem egzaminacyjnym WORD i wyjaśnieniem AI Instruktora
 - [x] **PROMPT 06:** Interaktywny Symulator Skrzyżowań z Łamanym Pierwszeństwem (`D-1` / `A-7` / `B-20` + tabliczki `T-6a` / `T-6c`) na ekranie szczegółów znaku (`road_sign_detail_screen.dart`)
-- [ ] **PROMPT 07:** Tryb „Tablica Wykładowcy OSK (Classroom & Projector Mode 16:9)” (`lib/features/signs/classroom_board_screen.dart`) do prowadzenia wykładów na rzutniku/telewizorze w szkołach jazdy
+- [x] **PROMPT 07:** Tryb „Tablica Wykładowcy OSK (Classroom & Projector Mode 16:9)” (`lib/features/signs/classroom_board_screen.dart`) do prowadzenia wykładów na rzutniku/telewizorze w szkołach jazdy
 - [ ] **PROMPT 08:** Moduł „Bliźniacze Znaki WORD – Najczęstsze Pomyłki Kursantów” w `road_sign_quiz_screen.dart` (porównania 1:1 par znaków mylonych na egzaminie)
 
 ### BLOK B: Wersja na Przeglądarkę na Laptopy (`Flutter Web`) i Interfejs Desktopowy 16:9 (WORD & OSK)
@@ -177,7 +177,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 07: Tryb „Tablica Wykładowcy OSK (Classroom & Projector Mode 16:9)” (`classroom_board_screen.dart`)
+### - [x] PROMPT 07: Tryb „Tablica Wykładowcy OSK (Classroom & Projector Mode 16:9)” (`classroom_board_screen.dart`)
 
 ```text
 ZADANIE:
