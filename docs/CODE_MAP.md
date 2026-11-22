@@ -67,7 +67,7 @@
 * `lib/data/models/user_progress_model.dart` — `QuestionProgress`, `QuestionStatus`.
 * `lib/data/models/exam_attempt_model.dart` — zapis podejścia do egzaminu WORD (`score / 74`, czas, odpowiedzi).
 * `lib/data/presets/word_exam_presets.dart` — zestawy egzaminacyjne WORD.
-* `lib/data/repositories/question_repository.dart` — ładowanie `assets/DANE1.csv` i `assets/pogrupowaneBazy/1..22.csv`.
+* `lib/data/repositories/question_repository.dart` & `test/data/question_repository_web_and_search_test.dart` — ładowanie `assets/DANE1.csv` i `assets/pogrupowaneBazy/1..22.csv` (`_runParseDatabase` dla Flutter Web `kIsWeb` / `Isolate.run`, `getByOfficialQuestionNumber` O(1) oraz indeks odwrócony + kody znaków w `searchQuestions`).
 * `lib/data/repositories/progress_repository.dart` — zapis postępów nauki i statystyk działowych.
 * `lib/data/repositories/exam_history_repository.dart` — historia egzaminów.
 * `lib/data/repositories/road_sign_repository.dart` — repozytorium znaków z `assets/road_signs_pl.json`.

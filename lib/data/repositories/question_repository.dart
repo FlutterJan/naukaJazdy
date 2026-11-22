@@ -4,6 +4,7 @@ import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 
 /// Provider udostępniający singleton [QuestionRepository].
@@ -85,6 +86,11 @@ class QuestionRepository {
       const <int, List<QuestionModel>>{};
   Map<int, Map<String, List<QuestionModel>>> _questionsByCategoryAndLicense =
       const <int, Map<String, List<QuestionModel>>>{};
+  Map<int, String> _searchBlobsById = const <int, String>{};
+  Map<String, List<QuestionModel>> _questionsBySignCode =
+      const <String, List<QuestionModel>>{};
+  Map<String, List<QuestionModel>> _invertedTokenIndex =
+      const <String, List<QuestionModel>>{};
 
   /// Czy baza CSV została już wczytana i sparsowana do pamięci RAM.
   bool get isInitialized => _isInitialized;
@@ -112,11 +118,29 @@ class QuestionRepository {
   Future<void> initializeFromCsvStrings({
     required String mainCsv,
     required List<String> thematicCsvs,
+    @visibleForTesting bool? simulateWeb,
   }) async {
-    final parsed = await Isolate.run(
-      () => _parseDatabaseInIsolate(mainCsv, thematicCsvs),
+    final parsed = await _runParseDatabase(
+      mainCsv,
+      thematicCsvs,
+      simulateWeb: simulateWeb,
     );
     _applyParsedDatabase(parsed);
+  }
+
+  Future<_ParsedQuestionDatabase> _runParseDatabase(
+    String mainCsv,
+    List<String> thematicCsvs, {
+    bool? simulateWeb,
+  }) async {
+    final bool runOnMainThread = simulateWeb ?? kIsWeb;
+    if (runOnMainThread) {
+      // Na Flutter Web Isolate.run rzuca UnsupportedError; oddanie sterowania
+      // pętli zdarzeń utrzymuje płynność animacji loadera CSS przed parsowaniem.
+      await Future<void>.delayed(Duration.zero);
+      return _parseDatabaseInIsolate(mainCsv, thematicCsvs);
+    }
+    return Isolate.run(() => _parseDatabaseInIsolate(mainCsv, thematicCsvs));
   }
 
   Future<void> _loadAndParseAssets() async {
@@ -137,9 +161,7 @@ class QuestionRepository {
       final String mainCsv = loaded.first;
       final List<String> thematicCsvs = loaded.sublist(1);
 
-      final parsed = await Isolate.run(
-        () => _parseDatabaseInIsolate(mainCsv, thematicCsvs),
-      );
+      final parsed = await _runParseDatabase(mainCsv, thematicCsvs);
 
       _applyParsedDatabase(parsed);
     } catch (_) {
@@ -154,11 +176,19 @@ class QuestionRepository {
     _questionsByLicense = parsed.questionsByLicense;
     _questionsByCategory = parsed.questionsByCategory;
     _questionsByCategoryAndLicense = parsed.questionsByCategoryAndLicense;
+    _searchBlobsById = parsed.searchBlobsById;
+    _questionsBySignCode = parsed.questionsBySignCode;
+    _invertedTokenIndex = parsed.invertedTokenIndex;
     _isInitialized = true;
   }
 
   /// Zwraca pytanie w czasie O(1) na podstawie jego unikalnego numeru [id].
   QuestionModel? getQuestionById(int id) => _questionsById[id];
+
+  /// Zwraca pytanie w czasie O(1) na podstawie oficjalnego numeru pytania
+  /// Ministerstwa z kolumny 1 (`Numer pytania`, np. `891`, `6852`).
+  QuestionModel? getByOfficialQuestionNumber(int officialNumber) =>
+      _questionsById[officialNumber];
 
   /// Zwraca pytanie w czasie O(1) na podstawie 1-indeksowanego numeru wiersza z `DANE1.csv`.
   QuestionModel? getQuestionByCsvRow(int oneBasedRowIndex) {
@@ -191,6 +221,98 @@ class QuestionRepository {
     final normalizedLicense = licenseCategory.trim().toUpperCase();
     return _questionsByLicense[normalizedLicense] ?? const <QuestionModel>[];
   }
+
+  /// Zwraca w czasie O(1) pytania powiązane z kodem znaku drogowego [signCode] (np. `'B-20'`).
+  List<QuestionModel> getQuestionsForSignCode(String signCode) {
+    final normalized = signCode.trim().toUpperCase();
+    if (normalized.isEmpty) return const <QuestionModel>[];
+    return _questionsBySignCode[normalized] ?? const <QuestionModel>[];
+  }
+
+  /// Błyskawicznie wyszukuje pytania w pamięci RAM (< 5 ms dla 3549 pytań)
+  /// po treści w 4 językach (`PL`, `EN`, `DE`, `UK`), odpowiedziach, wyjaśnieniu,
+  /// numerze pytania Ministerstwa oraz kodzie znaku drogowego.
+  List<QuestionModel> searchQuestions({
+    String query = '',
+    LicenseCategory? category,
+    int? pointsWeight,
+    bool? isBasicPart,
+    String? signCode,
+  }) {
+    final String normalizedSign = signCode?.trim().toUpperCase() ?? '';
+    final String trimmedQuery = query.trim().toLowerCase();
+    final List<String> queryTokens = trimmedQuery.isEmpty
+        ? const <String>[]
+        : trimmedQuery
+            .split(RegExp(r'\s+'))
+            .where((t) => t.isNotEmpty)
+            .toList(growable: false);
+
+    List<QuestionModel> candidates;
+    if (normalizedSign.isNotEmpty) {
+      candidates =
+          _questionsBySignCode[normalizedSign] ?? const <QuestionModel>[];
+      if (candidates.isEmpty) return const <QuestionModel>[];
+    } else if (category != null) {
+      candidates =
+          _questionsByLicense[category.code] ?? const <QuestionModel>[];
+      if (candidates.isEmpty) return const <QuestionModel>[];
+    } else if (queryTokens.isNotEmpty) {
+      List<QuestionModel>? narrowestBucket;
+      for (final token in queryTokens) {
+        final bucket = _invertedTokenIndex[token];
+        if (bucket != null &&
+            (narrowestBucket == null ||
+                bucket.length < narrowestBucket.length)) {
+          narrowestBucket = bucket;
+        }
+      }
+      candidates = narrowestBucket ?? _questionsByRowOrder;
+    } else {
+      candidates = _questionsByRowOrder;
+    }
+
+    final bool hasCategoryFilterToVerify =
+        category != null && normalizedSign.isNotEmpty;
+    if (!hasCategoryFilterToVerify &&
+        pointsWeight == null &&
+        isBasicPart == null &&
+        queryTokens.isEmpty) {
+      return candidates;
+    }
+
+    final String? requiredCategoryCode =
+        hasCategoryFilterToVerify ? category.code : null;
+    final List<QuestionModel> results = <QuestionModel>[];
+
+    for (final question in candidates) {
+      if (requiredCategoryCode != null &&
+          !question.licenseCategories
+              .any((c) => c.trim().toUpperCase() == requiredCategoryCode)) {
+        continue;
+      }
+      if (pointsWeight != null && question.points != pointsWeight) {
+        continue;
+      }
+      if (isBasicPart != null && question.isYesNo != isBasicPart) {
+        continue;
+      }
+      if (queryTokens.isNotEmpty) {
+        final String blob = _searchBlobsById[question.id] ?? '';
+        bool matchesAllTokens = true;
+        for (final token in queryTokens) {
+          if (!blob.contains(token)) {
+            matchesAllTokens = false;
+            break;
+          }
+        }
+        if (!matchesAllTokens) continue;
+      }
+      results.add(question);
+    }
+
+    return List<QuestionModel>.unmodifiable(results);
+  }
 }
 
 @immutable
@@ -201,6 +323,9 @@ class _ParsedQuestionDatabase {
   final Map<int, List<QuestionModel>> questionsByCategory;
   final Map<int, Map<String, List<QuestionModel>>>
       questionsByCategoryAndLicense;
+  final Map<int, String> searchBlobsById;
+  final Map<String, List<QuestionModel>> questionsBySignCode;
+  final Map<String, List<QuestionModel>> invertedTokenIndex;
 
   const _ParsedQuestionDatabase({
     required this.questionsById,
@@ -208,8 +333,18 @@ class _ParsedQuestionDatabase {
     required this.questionsByLicense,
     required this.questionsByCategory,
     required this.questionsByCategoryAndLicense,
+    required this.searchBlobsById,
+    required this.questionsBySignCode,
+    required this.invertedTokenIndex,
   });
 }
+
+final RegExp _signCodeRegex = RegExp(
+  r'(?<![A-Za-z0-9])([A-GTPS]|AT|BT)-(\d{1,2}[a-zA-Z]?(?:/\d{1,2}[a-zA-Z]?)?)(?![A-Za-z0-9])',
+  caseSensitive: false,
+);
+
+final RegExp _tokenSplitRegex = RegExp(r'[^\p{L}\p{N}-]+', unicode: true);
 
 /// Top-level funkcja uruchamiana w osobnym izolacie przez `Isolate.run`.
 _ParsedQuestionDatabase _parseDatabaseInIsolate(
@@ -274,22 +409,42 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
 
   final Map<String, List<QuestionModel>> licenseBuckets =
       <String, List<QuestionModel>>{};
+  final Map<int, String> searchBlobsById = <int, String>{};
+  final Map<String, List<QuestionModel>> signBuckets =
+      <String, List<QuestionModel>>{};
+  final Map<String, List<QuestionModel>> tokenBuckets =
+      <String, List<QuestionModel>>{};
   final Set<int> indexedIds = <int>{};
 
-  void indexQuestionLicenses(QuestionModel question) {
+  void indexQuestion(QuestionModel question) {
     if (!indexedIds.add(question.id)) return;
     for (final license in question.licenseCategories) {
       final key = license.trim().toUpperCase();
       if (key.isEmpty) continue;
       (licenseBuckets[key] ??= <QuestionModel>[]).add(question);
     }
+
+    final String blob = _buildQuestionSearchBlob(question);
+    searchBlobsById[question.id] = blob;
+
+    final Set<String> seenTokens = <String>{};
+    for (final token in blob.split(_tokenSplitRegex)) {
+      if (token.length < 2) continue;
+      if (seenTokens.add(token)) {
+        (tokenBuckets[token] ??= <QuestionModel>[]).add(question);
+      }
+    }
+
+    for (final code in _extractSignCodesFromQuestion(question)) {
+      (signBuckets[code] ??= <QuestionModel>[]).add(question);
+    }
   }
 
   for (final question in byRowOrder) {
-    indexQuestionLicenses(question);
+    indexQuestion(question);
   }
   for (final question in byId.values) {
-    indexQuestionLicenses(question);
+    indexQuestion(question);
   }
 
   return _ParsedQuestionDatabase(
@@ -305,7 +460,77 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
         Map<int, Map<String, List<QuestionModel>>>.unmodifiable(
       byCategoryAndLicense,
     ),
+    searchBlobsById: Map<int, String>.unmodifiable(searchBlobsById),
+    questionsBySignCode: Map<String, List<QuestionModel>>.unmodifiable({
+      for (final entry in signBuckets.entries)
+        entry.key: List<QuestionModel>.unmodifiable(entry.value),
+    }),
+    invertedTokenIndex: Map<String, List<QuestionModel>>.unmodifiable({
+      for (final entry in tokenBuckets.entries)
+        entry.key: List<QuestionModel>.unmodifiable(entry.value),
+    }),
   );
+}
+
+String _buildQuestionSearchBlob(QuestionModel question) {
+  final buffer = StringBuffer()
+    ..write(question.id)
+    ..write(' ')
+    ..write(question.lp)
+    ..write(' ');
+
+  for (final text in question.questionText.values) {
+    if (text.isNotEmpty) {
+      buffer
+        ..write(text)
+        ..write(' ');
+    }
+  }
+  for (final answerList in question.answers.values) {
+    for (final answer in answerList) {
+      if (answer.isNotEmpty) {
+        buffer
+          ..write(answer)
+          ..write(' ');
+      }
+    }
+  }
+  if (question.explanationPl.isNotEmpty) {
+    buffer
+      ..write(question.explanationPl)
+      ..write(' ');
+  }
+  if (question.thematicCategory.isNotEmpty) {
+    buffer.write(question.thematicCategory);
+  }
+
+  return buffer.toString().toLowerCase();
+}
+
+Set<String> _extractSignCodesFromQuestion(QuestionModel question) {
+  final Set<String> codes = <String>{};
+
+  void scan(String text) {
+    if (text.isEmpty) return;
+    for (final match in _signCodeRegex.allMatches(text)) {
+      final raw = match.group(0);
+      if (raw != null && raw.isNotEmpty) {
+        codes.add(raw.toUpperCase());
+      }
+    }
+  }
+
+  for (final text in question.questionText.values) {
+    scan(text);
+  }
+  for (final answerList in question.answers.values) {
+    for (final answer in answerList) {
+      scan(answer);
+    }
+  }
+  scan(question.explanationPl);
+
+  return codes;
 }
 
 bool _isValidQuestionRow(List<dynamic> row) {

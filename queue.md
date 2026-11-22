@@ -1856,7 +1856,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 85:** Audyt merytoryczny `highway_code_cheatsheet_model.dart`, `intersection_lesson_model.dart` oraz `dashboard_light_model.dart` w `lib/features/knowledge/models/` — weryfikacja wszystkich tabel prędkości, odległości trójkąta ostrzegawczego, holowania, alkoholu, badań technicznych i okresów ważności punktów karnych
 - [x] **PROMPT 86:** Kuratorowany Audyt Merytoryczny Modułu **„Top 100 Pułapek Egzaminacyjnych WORD”** (`lib/features/learning/exam_traps_screen.dart`) — selekcja 100 prawdziwych najtrudniejszych pytań z bazy Ministerstwa z zweryfikowanym, autorskim omówieniem haczyka egzaminacyjnego
 - [x] **PROMPT 87:** Audyt Merytoryczny Fiszki & Szybka Powtórka (`lib/features/learning/flashcards_screen.dart`) — weryfikacja 100% fiszek pod kątem precyzji prawnej 2026 i powiązanie każdej fiszki z oficjalnym znakiem SVG 1:1
-- [ ] **PROMPT 88:** Naprawa `QuestionRepository` (`lib/data/repositories/question_repository.dart`) pod `Flutter Web` — bezpieczne zastąpienie `Isolate.run` na przeglądarkach (`kIsWeb`) bez blokowania głównego wątku UI + indeks odwrócony (Full-Text Search O(1)) dla błyskawicznej wyszukiwarki pytań
+- [x] **PROMPT 88:** Naprawa `QuestionRepository` (`lib/data/repositories/question_repository.dart`) pod `Flutter Web` — bezpieczne zastąpienie `Isolate.run` na przeglądarkach (`kIsWeb`) bez blokowania głównego wątku UI + indeks odwrócony (Full-Text Search O(1)) dla błyskawicznej wyszukiwarki pytań
 
 ### BLOK L: Funkcjonalna Perfekcja Systemu, Tryb Wykładowcy (Weryfikacja Pytań), Polski Język Migowy (PJM) i Wielki Finał 100/100
 - [ ] **PROMPT 89:** System Weryfikacji i Korygowania Wyjaśnień przez Wykładowcę OSK (`OskLecturerNoteOverrideService`) — wykładowca szkoły jazdy może dodać własną „Notatkę Wykładowcy Twojego OSK” do dowolnego pytania z bazy Ministerstwa, widoczną dla wszystkich kursantów jego szkoły!
@@ -2141,7 +2141,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 88: Naprawa `QuestionRepository` pod `Flutter Web` (eliminacja awarii `Isolate.run`) + Indeks Full-Text Search O(1)
+### - [x] PROMPT 88: Naprawa `QuestionRepository` pod `Flutter Web` (eliminacja awarii `Isolate.run`) + Indeks Full-Text Search O(1)
 
 ```text
 ZADANIE:
