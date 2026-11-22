@@ -51,7 +51,7 @@ class OskCourseRepository {
   OskCourseCurriculumModel get curriculum => _curriculum;
   OskStudentCourseProgress get progress => progressNotifier.value;
 
-  /// Podmienia aktywny program nauczania (np. po załadowaniu pełnych modułów 01..15)
+  /// Podmienia aktywny program nauczania (np. po załadowaniu pełnych modułów 01..22)
   /// i odświeża powiązanie w bieżącym stanie postępu.
   void setCurriculum(OskCourseCurriculumModel curriculum) {
     _curriculum = curriculum;
@@ -139,7 +139,7 @@ class OskCourseRepository {
     await _commit(next);
   }
 
-  /// Dopisuje rzeczywiście przepracowany czas nauki (w sekundach) dla modułu `1..15`.
+  /// Dopisuje rzeczywiście przepracowany czas nauki (w sekundach) dla modułu `1..22`.
   Future<void> addActiveStudySeconds(int moduleNumber, int seconds) async {
     if (moduleNumber < 1 ||
         moduleNumber > OskCourseCurriculumModel.totalModulesCount ||
@@ -157,7 +157,7 @@ class OskCourseRepository {
     await _commit(next);
   }
 
-  /// Zapisuje wynik testu kontrolnego modułu `1..15`, zachowując najlepszy rezultat `%`.
+  /// Zapisuje wynik testu kontrolnego modułu `1..22`, zachowując najlepszy rezultat `%`.
   Future<void> recordModuleQuizScore(int moduleNumber, int scorePercent) async {
     if (moduleNumber < 1 ||
         moduleNumber > OskCourseCurriculumModel.totalModulesCount) {

@@ -1,13 +1,17 @@
-import 'package:nauka_jazdy/features/osk/data/osk_curriculum_part1_data.dart';
-import 'package:nauka_jazdy/features/osk/data/osk_curriculum_part2_data.dart';
+import 'package:nauka_jazdy/features/osk/data/modules/osk_modules_block1_rules_signs.dart';
+import 'package:nauka_jazdy/features/osk/data/modules/osk_modules_block2_priority_maneuvers.dart';
+import 'package:nauka_jazdy/features/osk/data/modules/osk_modules_block3_participants_conditions.dart';
+import 'package:nauka_jazdy/features/osk/data/modules/osk_modules_block4_tech_firstaid_law.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 
-/// Pełny katalog 15 modułów wykładowych OSK (Moduły 01–15 = 30 godzin lekcyjnych / 1350 minut)
-/// łączący Część 1 (Moduły 01–08) oraz Część 2 (Moduły 09–15).
+/// Pełny katalog 22 modułów wykładowych OSK (Moduły 01–22 = 30 godzin lekcyjnych / 1350 minut)
+/// łączący 4 bloki tematyczne programu nauczania.
 abstract final class OskCourseCurriculumCatalog {
   static const List<OskModule> allModules = <OskModule>[
-    ...OskCurriculumPart1Data.modules,
-    ...OskCurriculumPart2Data.modules,
+    ...OskModulesBlock1RulesSigns.modules,
+    ...OskModulesBlock2PriorityManeuvers.modules,
+    ...OskModulesBlock3ParticipantsConditions.modules,
+    ...OskModulesBlock4TechFirstAidLaw.modules,
   ];
 
   /// Pełny program 30-godzinnego Kursu Teoretycznego OSK (Kat. B) z kompletnymi slajdami.

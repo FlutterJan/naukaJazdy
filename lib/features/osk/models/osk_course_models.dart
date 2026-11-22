@@ -464,14 +464,14 @@ class OskModule {
 }
 
 /// Pełny program 30-godzinnego Kursu Teoretycznego OSK zgodny z Rozporządzeniem
-/// Ministra Infrastruktury (15 modułów = 30 godzin lekcyjnych po 45 min = 1350 min).
+/// Ministra Infrastruktury (22 moduły = 30 godzin lekcyjnych po 45 min = 1350 min).
 @immutable
 class OskCourseCurriculumModel {
   static const int requiredTotalLegalHours = 30;
   static const int lessonHourMinutes = 45;
   static const int requiredTotalLegalMinutes =
       requiredTotalLegalHours * lessonHourMinutes;
-  static const int totalModulesCount = 15;
+  static const int totalModulesCount = 22;
   static const int defaultPassingQuizPercent = 80;
 
   final String id;
@@ -501,13 +501,13 @@ class OskCourseCurriculumModel {
         (int sum, OskModule module) => sum + module.slides.length,
       );
 
-  /// Czy program spełnia wymóg ustawowy (15 modułów i dokładnie 30h lekcyjnych = 1350 min).
+  /// Czy program spełnia wymóg ustawowy (22 moduły i dokładnie 30h lekcyjnych = 1350 min).
   bool get isLegallyCompliant =>
       modules.length == totalModulesCount &&
       totalLegalHours == requiredTotalLegalHours &&
       totalLegalMinutes == requiredTotalLegalMinutes;
 
-  /// Zwraca moduł o podanym numerze (`1..15`) lub `null`, jeśli nie istnieje.
+  /// Zwraca moduł o podanym numerze (`1..22`) lub `null`, jeśli nie istnieje.
   OskModule? moduleByNumber(int moduleNumber) {
     for (final OskModule module in modules) {
       if (module.moduleNumber == moduleNumber) {
@@ -540,7 +540,7 @@ class OskCourseCurriculumModel {
     );
   }
 
-  /// Domyślna struktura 15 modułów (każdy po 2h lekcyjne = łącznie 30h / 1350 min).
+  /// Domyślna struktura 22 modułów (łącznie 30h lekcyjnych = 1350 min).
   factory OskCourseCurriculumModel.standardCategoryB() {
     return OskCourseCurriculumModel(
       id: 'osk_curriculum_cat_b_2026',
@@ -550,106 +550,199 @@ class OskCourseCurriculumModel {
       modules: List<OskModule>.unmodifiable(<OskModule>[
         _baseModule(
           number: 1,
-          title: 'Podstawowe pojęcia i hierarchia na drodze',
+          hours: 2,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Podstawowe pojęcia PoRD, drogi, skrzyżowania i hierarchia',
           subtitle: 'Uczestnicy ruchu, obszary i 4-stopniowa hierarchia poleceń',
+          categories: const <int>[0, 1],
+          signs: const <String>['D-1', 'A-7', 'B-20'],
+        ),
+        _baseModule(
+          number: 2,
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Obszar zabudowany, strefa zamieszkania, strefa ruchu i droga wewnętrzna',
+          subtitle: 'Zasady prędkości, pierwszeństwa pieszych i parkowania w strefach',
           categories: const <int>[0, 1],
           signs: const <String>['D-42', 'D-40', 'D-52'],
         ),
         _baseModule(
-          number: 2,
-          title: 'Znaki ostrzegawcze (A) i zakazu (B)',
-          subtitle: 'Zasady ustawiania, zakres obowiązywania i odwoływanie zakazów',
-          categories: const <int>[2, 3],
-          signs: const <String>['A-7', 'B-20', 'B-35', 'B-36'],
-        ),
-        _baseModule(
           number: 3,
-          title: 'Znaki nakazu (C), informacyjne (D), kierunku (E) i poziome (P)',
-          subtitle: 'Obowiązki kierujących, linie na jezdni i tabliczki T',
-          categories: const <int>[4, 5],
-          signs: const <String>['C-12', 'D-1', 'P-4', 'T-6a'],
-        ),
-        _baseModule(
-          number: 4,
-          title: 'Skrzyżowania równorzędne i ze znakami pierwszeństwa',
-          subtitle: 'Reguła prawej ręki, pierwszeństwo łamane i ruch okrężny',
-          categories: const <int>[6, 7],
-          signs: const <String>['D-1', 'A-7', 'A-5', 'C-12'],
-        ),
-        _baseModule(
-          number: 5,
-          title: 'Sygnalizacja świetlna (S-1..S-7) i gesty policjanta',
-          subtitle: 'Sygnalizatory kierunkowe, warunkowa strzałka S-2 i kierowanie ruchem',
+          hours: 2,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Kierujący ruchem i sygnalizacja świetlna (S-1..S-7)',
+          subtitle: '6 postaw policjanta, strzałka warunkowa S-2 i sygnalizatory kierunkowe',
           categories: const <int>[8],
           signs: const <String>['S-1', 'S-2', 'S-3'],
         ),
         _baseModule(
+          number: 4,
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Znaki ostrzegawcze (A-1..A-34) i tabliczki T',
+          subtitle: 'Odległości ustawiania znaków A (do 100 m vs 150–300 m)',
+          categories: const <int>[2],
+          signs: const <String>['A-7', 'A-5', 'A-15'],
+        ),
+        _baseModule(
+          number: 5,
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Znaki zakazu (B-1..B-44) cz. 1 — ruch, skręt, wyprzedzanie, wymiary',
+          subtitle: 'Zakazy ruchu i wjazdu, zakazy skrętu/zawracania i gabarytów',
+          categories: const <int>[3],
+          signs: const <String>['B-1', 'B-2', 'B-21', 'B-25'],
+        ),
+        _baseModule(
           number: 6,
-          title: 'Prędkość, hamowanie i bezpieczny odstęp',
-          subtitle: 'Limity prędkości w Polsce, droga hamowania i odstęp 1/2 prędkości',
-          categories: const <int>[9],
-          signs: const <String>['B-33', 'D-42', 'D-43'],
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Znaki zakazu (B) cz. 2 — prędkość, postój i odwoływanie zakazów',
+          subtitle: 'B-33, B-35/B-36, strefy B-43 oraz reguły odwoływania zakazów',
+          categories: const <int>[3],
+          signs: const <String>['B-33', 'B-35', 'B-36', 'B-43'],
         ),
         _baseModule(
           number: 7,
-          title: 'Manewry na drodze',
-          subtitle: 'Wyprzedzanie, omijanie, wymijanie, cofanie i zawracanie',
-          categories: const <int>[10, 11],
-          signs: const <String>['B-25', 'B-23', 'P-4'],
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Znaki nakazu (C-1..C-19) i znaki informacyjne (D-1..D-53)',
+          subtitle: 'Obowiązki kierujących, pierwszeństwo, jednokierunkowe i buspasy',
+          categories: const <int>[4, 5],
+          signs: const <String>['C-12', 'C-13', 'D-1', 'D-3'],
         ),
         _baseModule(
           number: 8,
-          title: 'Piesi, rowerzyści, hulajnogi elektryczne i UTO',
+          hours: 1,
+          block: OskModuleBlock.rulesAndSigns,
+          title: 'Znaki kierunku (E), uzupełniające (F), dodatkowe (G), T i poziome (P)',
+          subtitle: 'Drogowskazy, linie ciągłe P-4, P-21 i żółte oznakowanie',
+          categories: const <int>[5],
+          signs: const <String>['P-4', 'P-21', 'G-1a'],
+        ),
+        _baseModule(
+          number: 9,
+          hours: 2,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Pierwszeństwo na skrzyżowaniach cz. 1 — równorzędne i włączanie',
+          subtitle: 'Reguła prawej ręki, skręt w lewo, tramwaj i włączanie do ruchu',
+          categories: const <int>[6, 7],
+          signs: const <String>['A-5'],
+        ),
+        _baseModule(
+          number: 10,
+          hours: 2,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Pierwszeństwo na skrzyżowaniach cz. 2 — łamane, STOP i ronda',
+          subtitle: 'Pierwszeństwo łamane D-1+T-6a, B-20 STOP oraz ruch okrężny C-12',
+          categories: const <int>[6, 7],
+          signs: const <String>['D-1', 'A-7', 'B-20', 'C-12', 'T-6a'],
+        ),
+        _baseModule(
+          number: 11,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Prędkość dopuszczalna, bezpieczna i odstęp (v/2)',
+          subtitle: 'Limity prędkości w Polsce, odstęp v/2 i fizyka hamowania',
+          categories: const <int>[9],
+          signs: const <String>['B-33', 'D-42', 'D-7', 'D-9'],
+        ),
+        _baseModule(
+          number: 12,
+          hours: 2,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Wyprzedzanie (art. 24 PoRD) — warunki i zakazy',
+          subtitle: 'Wyprzedzanie z prawej strony (2 vs 3 pasy) i ustawowe zakazy',
+          categories: const <int>[10],
+          signs: const <String>['B-25', 'P-4', 'D-6'],
+        ),
+        _baseModule(
+          number: 13,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Omijanie, wymijanie, suwak, zawracanie i cofanie',
+          subtitle: 'Jazda na suwak (art. 22 ust. 4a) oraz zakazy cofania i zawracania',
+          categories: const <int>[10, 11],
+          signs: const <String>['B-23', 'D-37'],
+        ),
+        _baseModule(
+          number: 14,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Zatrzymanie i postój (art. 46–50 PoRD)',
+          subtitle: 'Zakazy 10 m / 15 m / 1,5 m i parkowanie na chodniku',
+          categories: const <int>[11],
+          signs: const <String>['B-35', 'B-36'],
+        ),
+        _baseModule(
+          number: 15,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Piesi, rowerzyści, hulajnogi elektryczne, UTO i UWR',
           subtitle: 'Przejścia dla pieszych, przejazdy rowerowe i odstęp min. 1 m',
           categories: const <int>[12, 13],
           signs: const <String>['D-6', 'D-6a', 'D-6b', 'C-13'],
         ),
         _baseModule(
-          number: 9,
-          title: 'Przejazdy kolejowe i ruch tramwajów',
-          subtitle: 'Kategorie przejazdów, słupki G-1a..c i pierwszeństwo tramwaju',
+          number: 16,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Przejazdy kolejowe, tramwaje, autobusy i pojazdy uprzywilejowane',
+          subtitle: 'Kategorie przejazdów, słupki G-1a..c, art. 18 i korytarz życia',
           categories: const <int>[14],
           signs: const <String>['G-1a', 'G-3', 'G-4'],
         ),
         _baseModule(
-          number: 10,
-          title: 'Autostrady, drogi ekspresowe, tunele i awaria',
-          subtitle: 'Korytarz życia, zakaz holowania i ustawianie trójkąta',
+          number: 17,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Autostrady (D-9), drogi ekspresowe (D-7), tunele i awaria',
+          subtitle: 'Odstęp 5 m w tunelu, trójkąt ostrzegawczy i holowanie',
           categories: const <int>[15],
           signs: const <String>['D-9', 'D-7', 'D-37'],
         ),
         _baseModule(
-          number: 11,
-          title: 'Trudne warunki, światła zewnętrzne i holowanie',
-          subtitle: 'Światła przeciwmgłowe (< 50 m) i wymogi holowania pojazdu',
+          number: 18,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Światła zewnętrzne pojazdu i jazda w trudnych warunkach',
+          subtitle: '9 rodzajów świateł, dzienne vs mijania i przeciwmgłowe (< 50 m)',
           categories: const <int>[16],
           signs: const <String>['A-15', 'A-30'],
         ),
         _baseModule(
-          number: 12,
-          title: 'Budowa pojazdu, czynności pod maską i światła',
-          subtitle: 'Zadanie 1 na placu manewrowym WORD i obowiązkowe wyposażenie',
+          number: 19,
+          hours: 1,
+          block: OskModuleBlock.maneuversAndSafety,
+          title: 'Przewóz osób, dzieci, ładunków oraz przyczepy (B / Kod 96 / B+E)',
+          subtitle: 'Foteliki, pasy, ładunki wystające i limity DMC przyczep',
           categories: const <int>[17, 18],
           signs: const <String>[],
         ),
         _baseModule(
-          number: 13,
-          title: 'Pierwsza pomoc przedmedyczna i algorytm RKO (BLS)',
-          subtitle: 'Ocena oddechu 10 s, resuscytacja 30:2 i bezpieczeństwo na miejscu',
+          number: 20,
+          hours: 2,
+          block: OskModuleBlock.vehicleAndTech,
+          title: 'Budowa pojazdu, Zadanie 1 WORD, ADAS/EV i Eco-Driving',
+          subtitle: 'Płyny, opony 1,6 mm, ABS/ESP, auta elektryczne i Eco-Driving',
+          categories: const <int>[17, 18, 20],
+          signs: const <String>['A-15'],
+        ),
+        _baseModule(
+          number: 21,
+          hours: 2,
+          block: OskModuleBlock.rescueAndLaw,
+          title: 'Pierwsza pomoc przedmedyczna (ERC 2026) i wypadek (art. 44)',
+          subtitle: 'Ocena oddechu 10 s, RKO 30:2, AED i bezpieczeństwo na miejscu',
           categories: const <int>[19],
           signs: const <String>[],
         ),
         _baseModule(
-          number: 14,
-          title: 'Technika kierowania, fizyka jazdy (ABS/ESP) i Eco-Driving',
-          subtitle: 'Aquaplaning, podsterowność/nadsterowność i hamowanie silnikiem',
-          categories: const <int>[20],
-          signs: const <String>['A-15'],
-        ),
-        _baseModule(
-          number: 15,
-          title: 'Obowiązki kierowcy, dokumenty, alkohol i punkty karne',
-          subtitle: 'Progi 0,2‰ i 0,5‰, badania techniczne, OC i młody kierowca',
+          number: 22,
+          hours: 2,
+          block: OskModuleBlock.rescueAndLaw,
+          title: 'Dokumenty, badania (3-2-1), alkohol, punkty karne i egzamin WORD',
+          subtitle: 'Progi 0,2‰ i 0,5‰, punkty 20/24, recydywa i egzamin WORD',
           categories: const <int>[21],
           signs: const <String>[],
         ),
@@ -659,6 +752,8 @@ class OskCourseCurriculumModel {
 
   static OskModule _baseModule({
     required int number,
+    required int hours,
+    required OskModuleBlock block,
     required String title,
     required String subtitle,
     required List<int> categories,
@@ -670,7 +765,8 @@ class OskCourseCurriculumModel {
       id: 'osk_module_$padded',
       titlePl: title,
       subtitlePl: subtitle,
-      legalHoursCount: 2,
+      legalHoursCount: hours,
+      block: block,
       relatedThematicCategoryIndices: categories,
       slides: <OskLessonSlide>[
         OskLessonSlide(
@@ -678,7 +774,7 @@ class OskCourseCurriculumModel {
           titlePl: '$title — Wprowadzenie i podstawa prawna',
           bodyParagraphsPl: <String>[
             subtitle,
-            'Moduł realizuje 2 godziny lekcyjne (90 minut) zgodnie z programem szkolenia kandydatów na kierowców.',
+            'Moduł realizuje $hours godz. lekcyjnych (${hours * lessonHourMinutes} minut) zgodnie z programem szkolenia kandydatów na kierowców.',
           ],
           keyRuleHighlightPl:
               'Każdy uczestnik ruchu drogowego jest obowiązany zachować ostrożność i stosować się do hierarchii norm na drodze.',
@@ -941,7 +1037,7 @@ class OskStudentCourseProgress {
     );
   }
 
-  /// Moduł 1 jest zawsze odblokowany. Moduł `N` (`2..15`) jest odblokowany wyłącznie
+  /// Moduł 1 jest zawsze odblokowany. Moduł `N` (`2..22`) jest odblokowany wyłącznie
   /// wtedy, gdy wszystkie slajdy Modułu `N-1` zostały przeczytane ORAZ test kontrolny
   /// Modułu `N-1` został zaliczony na co najmniej 80% (`passingQuizScorePercent`).
   bool isModuleUnlocked(
@@ -976,7 +1072,7 @@ class OskStudentCourseProgress {
     return prevBestScore >= previousModule.passingQuizScorePercent;
   }
 
-  /// Czy wszystkie 15 modułów wykładowych zostały zaliczone na >= 80%.
+  /// Czy wszystkie 22 moduły wykładowe zostały zaliczone na >= 80%.
   bool get areAllModulesCompleted {
     final OskCourseCurriculumModel activeCurriculum = _resolvedCurriculum;
     for (int moduleNumber = 1;
@@ -1015,7 +1111,7 @@ class OskStudentCourseProgress {
 
   /// Warunek dopuszczenia do jazd praktycznych w aucie („Przepustka do Auta”).
   /// Zwraca `true` wyłącznie wtedy, gdy:
-  /// 1. Ukończono wszystkie 15 modułów wykładowych (`areAllModulesCompleted`),
+  /// 1. Ukończono wszystkie 22 moduły wykładowe (`areAllModulesCompleted`),
   /// 2. Zaliczono wymagany próg w Top 100 Pułapek WORD i nie ma nierozwiązanych błędów,
   /// 3. Zdano Oficjalny Egzamin Wewnętrzny Teoretyczny z wynikiem >= 68/74 pkt.
   bool isReadyForCarPracticalLessons({
@@ -1088,13 +1184,27 @@ class OskStudentCourseProgress {
   }) {
     final Set<String> slides =
         ((json['completedSlideIds'] as List<dynamic>?) ?? const <dynamic>[])
-            .map((dynamic e) => e.toString())
+            .where((dynamic e) => e != null)
+            .map((dynamic e) => e.toString().trim())
             .where((String id) => id.isNotEmpty)
             .toSet();
 
-    final Map<int, int> quizScores = _parseIntMap(json['moduleQuizBestScores']);
-    final Map<int, int> studySeconds =
-        _parseIntMap(json['activeStudySecondsPerModule']);
+    // Automatyczna migracja ze starszej wersji 15-modułowej do 22 modułów:
+    // zachowuje wszystkie zaliczone slajdy, wyniki quizów oraz czas nauki
+    // bez wyrzucania błędów przy starszej lub niepełnej strukturze JSON.
+    final Map<int, int> quizScores = _parseIntMap(
+      json['moduleQuizBestScores'],
+      minKey: 1,
+      maxKey: OskCourseCurriculumModel.totalModulesCount,
+      minValue: 0,
+      maxValue: 100,
+    );
+    final Map<int, int> studySeconds = _parseIntMap(
+      json['activeStudySecondsPerModule'],
+      minKey: 1,
+      maxKey: OskCourseCurriculumModel.totalModulesCount,
+      minValue: 0,
+    );
 
     final List<dynamic> rawAttempts =
         (json['internalExamAttempts'] as List<dynamic>?) ?? const <dynamic>[];
@@ -1120,17 +1230,39 @@ class OskStudentCourseProgress {
     );
   }
 
-  static Map<int, int> _parseIntMap(dynamic raw) {
+  static Map<int, int> _parseIntMap(
+    dynamic raw, {
+    int? minKey,
+    int? maxKey,
+    int? minValue,
+    int? maxValue,
+  }) {
     if (raw is! Map) {
       return const <int, int>{};
     }
     final Map<int, int> result = <int, int>{};
     raw.forEach((dynamic key, dynamic value) {
       final int? parsedKey = int.tryParse(key.toString());
-      final int? parsedVal = (value as num?)?.toInt();
-      if (parsedKey != null && parsedVal != null) {
-        result[parsedKey] = parsedVal;
+      final int? parsedVal = value is num
+          ? value.toInt()
+          : int.tryParse(value?.toString() ?? '');
+      if (parsedKey == null || parsedVal == null) {
+        return;
       }
+      if (minKey != null && parsedKey < minKey) {
+        return;
+      }
+      if (maxKey != null && parsedKey > maxKey) {
+        return;
+      }
+      int normalizedVal = parsedVal;
+      if (minValue != null && normalizedVal < minValue) {
+        normalizedVal = minValue;
+      }
+      if (maxValue != null && normalizedVal > maxValue) {
+        normalizedVal = maxValue;
+      }
+      result[parsedKey] = normalizedVal;
     });
     return result;
   }
