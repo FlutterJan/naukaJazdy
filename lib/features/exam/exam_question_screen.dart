@@ -22,8 +22,10 @@ import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/exam/widgets/desktop_word_exam_station_layout.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
@@ -32,6 +34,7 @@ import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 export 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
+export 'package:nauka_jazdy/features/exam/widgets/desktop_word_exam_station_layout.dart';
 
 /// Wsteczny alias zachowujący pełną kompatybilność z istniejącym routingiem i testami.
 typedef TestQuestion = ExamQuestionScreen;
@@ -1582,6 +1585,34 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       ),
     );
 
+    final bool isDesktopWordStation = MediaQuery.sizeOf(context).width >= 1024.0;
+    final String licenseCode =
+        UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
+    final String desktopPartCounterLabel = _isSuddenDeath
+        ? T.tf('Seria: {streak} • Rekord: {best}', {
+            'streak': widget.akutlanyIndexPyt,
+            'best': _suddenDeathBestRecord,
+          })
+        : (widget.index.length == WordExamGenerator.totalQuestionsCount &&
+                widget.akutlanyIndexPyt < WordExamGenerator.basicQuestionsCount)
+            ? T.tf('Część podstawowa ({current} z {total})', {
+                'current': questionNumber,
+                'total': WordExamGenerator.basicQuestionsCount,
+              })
+            : (widget.index.length == WordExamGenerator.totalQuestionsCount &&
+                    widget.akutlanyIndexPyt >=
+                        WordExamGenerator.basicQuestionsCount)
+                ? T.tf('Część specjalistyczna ({current} z {total})', {
+                    'current':
+                        questionNumber - WordExamGenerator.basicQuestionsCount,
+                    'total': WordExamGenerator.specializedQuestionsCount,
+                  })
+                : T.tf('{part} ({current} z {total})', {
+                    'part': partTitle,
+                    'current': questionNumber,
+                    'total': totalQuestions,
+                  });
+
     return QuestionKeyboardShortcuts(
       isYesNo: isYesNot,
       canSelectAnswer: !_hasConfirmedTrainingAnswer && !_isExitingQuestion,
@@ -1598,62 +1629,140 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
           : null,
       child: Scaffold(
         backgroundColor: colors.background,
-        appBar: AppBar(
-          toolbarHeight: 54,
-          automaticallyImplyLeading: false,
-          backgroundColor: colors.background,
-          surfaceTintColor: Colors.transparent,
-          title: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  appBarTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.titleLarge.copyWith(
-                    color: colors.textPrimary,
+        appBar: isDesktopWordStation
+            ? null
+            : AppBar(
+                toolbarHeight: 54,
+                automaticallyImplyLeading: false,
+                backgroundColor: colors.background,
+                surfaceTintColor: Colors.transparent,
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        appBarTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _isTrainingMode
+                            ? colors.warningSurface
+                            : colors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        _isTrainingMode
+                            ? T.t('Tryb Treningowy')
+                            : T.t('Tryb Państwowy'),
+                        style: AppTypography.labelSmall.copyWith(
+                          color:
+                              _isTrainingMode ? colors.warning : colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: T.t('Zakończ egzamin'),
+                    onPressed: () {
+                      showAlertDialog(context);
+                    },
+                    icon: const Icon(
+                      Icons.cancel,
+                      color: Color.fromARGB(160, 244, 67, 54),
+                    ),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _isTrainingMode
-                      ? colors.warningSurface
-                      : colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  _isTrainingMode
-                      ? T.t('Tryb Treningowy')
-                      : T.t('Tryb Państwowy'),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: _isTrainingMode ? colors.warning : colors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: T.t('Zakończ egzamin'),
-              onPressed: () {
-                showAlertDialog(context);
-              },
-              icon: const Icon(
-                Icons.cancel,
-                color: Color.fromARGB(160, 244, 67, 54),
-              ),
-            ),
-          ],
-        ),
         body: Stack(
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
+                if (constraints.maxWidth >= 1024.0) {
+                  final Widget? relatedSignsWidget =
+                      (_isTrainingMode && _hasConfirmedTrainingAnswer)
+                          ? (_loadedQuestionModel != null
+                              ? RelatedRoadSignsStrip.fromQuestion(
+                                  question: _loadedQuestionModel!,
+                                  languageCode: _currentAppLanguage.code,
+                                )
+                              : RelatedRoadSignsStrip.fromQuestionData(
+                                  questionText: pytanie,
+                                  explanationPl: dane[8],
+                                  answers: isYesNot
+                                      ? const <String>[]
+                                      : <String>[
+                                          odpowiedz1,
+                                          odpowiedz2,
+                                          odpowiedz3,
+                                        ],
+                                  languageCode: _currentAppLanguage.code,
+                                ))
+                          : null;
+
+                  return ValueListenableBuilder<int>(
+                    valueListenable: _countdownNotifier,
+                    builder: (context, countdownSeconds, _) {
+                      final Color barColor = ExamQuestionScreen.resolveTimerColor(
+                        remainingSeconds: countdownSeconds,
+                        totalSeconds: _phaseTotalSeconds,
+                        isPaused: paused,
+                        colors: colors,
+                      );
+                      final double barProgress = _phaseTotalSeconds <= 0
+                          ? 0.0
+                          : (countdownSeconds / _phaseTotalSeconds)
+                              .clamp(0.0, 1.0);
+                      final bool isCriticalNow = !paused &&
+                          countdownSeconds > 0 &&
+                          countdownSeconds <=
+                              ExamQuestionScreen.criticalPulseSeconds;
+
+                      return DesktopWordExamStationLayout(
+                        licenseCategoryCode: licenseCode,
+                        partCounterLabel: desktopPartCounterLabel,
+                        pointsValue: pkt,
+                        isTrainingMode: _isTrainingMode,
+                        phaseLabel: phaseLabel,
+                        countdownSeconds: countdownSeconds,
+                        totalSeconds: _phaseTotalSeconds,
+                        timerProgress: barProgress,
+                        timerColor: barColor,
+                        isClockPaused: paused,
+                        isBuffering: bufferingPause,
+                        isPlayingVideo: isPlayingVideoPhase,
+                        isCriticalTime: isCriticalNow,
+                        pulseAnimation: _pulseController,
+                        onFinishExamPressed: () => showAlertDialog(context),
+                        mediaSection: buildMediaSection(),
+                        questionText: pytanie,
+                        questionId: nrPytania,
+                        isYesNo: isYesNot,
+                        showHintShortcut: _isTrainingMode,
+                        answersSection: buildAnswersSection(),
+                        accessibilitySection: buildAccessibilitySection(),
+                        trainingFeedbackSection: evaluation != null
+                            ? buildTrainingFeedbackSection()
+                            : null,
+                        relatedSignsStrip: relatedSignsWidget,
+                        primaryActionButton: buildPrimaryActionButton(),
+                      );
+                    },
+                  );
+                }
+
                 final bool twoColumn = AdaptiveLayout.useTwoColumnQuestionLayout(
                   context,
                   constraints,

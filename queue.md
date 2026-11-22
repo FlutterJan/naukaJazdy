@@ -25,7 +25,7 @@
 - [x] **PROMPT 09:** Abstrakcja platformowa `lib/core/platform/platform_env.dart` — eliminacja bezpośrednich wywołań `dart:io` z 11 plików i pełna kompilacja `flutter build web --release`
 - [x] **PROMPT 10:** Webowy silnik multimediów egzaminacyjnych (`ExamMediaWebController`) — płynne buforowanie wideo MP4 i obrazów 16:9 w przeglądarce bez opóźnień startu licznika 20s/15s
 - [x] **PROMPT 11:** Architektura `DesktopAppScaffold` (`lib/shared/layout/desktop_app_scaffold.dart`) — profesjonalny lewy Sidebar na laptopy (`>= 1024px`) z widżetem postępu kursu OSK i co-brandingiem szkoły
-- [ ] **PROMPT 12:** Stanowisko Egzaminacyjne WORD 1:1 na Laptopy (`DesktopWordExamStationLayout` w `exam_question_screen.dart`) — dwukolumnowy ekran 16:9 identyczny z komputerem w WORD
+- [x] **PROMPT 12:** Stanowisko Egzaminacyjne WORD 1:1 na Laptopy (`DesktopWordExamStationLayout` w `exam_question_screen.dart`) — dwukolumnowy ekran 16:9 identyczny z komputerem w WORD
 - [ ] **PROMPT 13:** Kontroler Klawiatury Fizycznej (`ExamKeyboardShortcutsController`) — obsługa klawiszy `T`/`N`, `A`/`B`/`C`, `1`/`2`/`3`, `Spacja`, `Enter`, `I` (AI Instruktor) na laptopach wraz z oznaczeniami `[T]` / `[N]`
 - [ ] **PROMPT 14:** Desktopowy Dashboard Bento 16:9 (`dashboard_screen.dart`) — 3-kolumnowa siatka na laptopy z kartą „Przepustka do Auta (Status Kursu OSK)” i analityką gotowości
 - [ ] **PROMPT 15:** Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) — instalacja na pulpicie Windows/macOS w biurach OSK, polski ekran ładowania i obsługa skrótów
@@ -283,7 +283,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 12: Stanowisko Egzaminacyjne WORD 1:1 na Laptopy (`DesktopWordExamStationLayout`)
+### - [x] PROMPT 12: Stanowisko Egzaminacyjne WORD 1:1 na Laptopy (`DesktopWordExamStationLayout`)
 
 ```text
 ZADANIE:
