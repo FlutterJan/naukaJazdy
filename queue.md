@@ -1849,7 +1849,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 80:** Re-generacja i synchronizacja wszystkich 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv` — gwarancja 100% spójności między nauką działami a egzaminem państwowym oraz naprawa złamanych wierszy wieloliniowych (np. w `22.csv`)
 - [x] **PROMPT 81:** Uzupełnienie brakujących **1497 tłumaczeń na język ukraiński (`[UA]`)** w `assets/DANE1.csv` oraz `assets/pogrupowaneBazy/1..22.csv` — osiągnięcie 100% pokrycia pytań i odpowiedzi `A/B/C` we wszystkich 4 językach (`PL`, `EN`, `DE`, `UA`)
 - [x] **PROMPT 82:** Wielojęzyczny Silnik Wyjaśnień Kodeksowych (`MultilingualQuestionExplanationService`) — dynamiczne tłumaczenie i prezentacja wyjaśnień (`Podpowiedz`) oraz podstaw prawnych po angielsku (`EN`), niemiecku (`DE`) i ukraińsku (`UA`), aby obcokrajowiec nie widział polskich wyjaśnień po przełączeniu języka
-- [ ] **PROMPT 83:** Dodanie konkretnych artykułów Ustawy Prawo o ruchu drogowym i Rozporządzenia w sprawie znaków i sygnałów drogowych (`LegalArticleCitationResolver`) do wyjaśnień pytań (np. *„Podstawa prawna: art. 20 ust. 1 / art. 26 ust. 1 Ustawy Prawo o ruchu drogowym”*)
+- [x] **PROMPT 83:** Dodanie konkretnych artykułów Ustawy Prawo o ruchu drogowym i Rozporządzenia w sprawie znaków i sygnałów drogowych (`LegalArticleCitationResolver`) do wyjaśnień pytań (np. *„Podstawa prawna: art. 20 ust. 1 / art. 26 ust. 1 Ustawy Prawo o ruchu drogowym”*)
 
 ### BLOK K: Audyt Merytoryczny Kompendium, AI Instruktora Offline, Top 100 Pułapek i Znaków Drogowych
 - [ ] **PROMPT 84:** Audyt i rozbudowa `lib/features/ai_instructor/services/offline_word_knowledge.dart` — eliminacja zależności od surowych błędów CSV, weryfikacja 100% reguł prawnych stanu 2026 (piesi wchodzący na przejście, hulajnogi elektryczne, jazda na suwak, korytarz życia, recydywa, prędkości 24h w zabudowanym)
@@ -2025,7 +2025,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 83: Dodanie artykułów Prawa o ruchu drogowym do wyjaśnień (`LegalArticleCitationResolver`)
+### - [x] PROMPT 83: Dodanie artykułów Prawa o ruchu drogowym do wyjaśnień (`LegalArticleCitationResolver`)
 
 ```text
 ZADANIE:

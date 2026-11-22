@@ -4,6 +4,7 @@ import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
@@ -18,6 +19,7 @@ class ExamExplanationCard extends StatefulWidget {
   final String languageCode;
   final String? localizedExplanation;
   final String? trapHighlightText;
+  final String? legalCitation;
 
   const ExamExplanationCard({
     super.key,
@@ -29,6 +31,7 @@ class ExamExplanationCard extends StatefulWidget {
     required this.languageCode,
     this.localizedExplanation,
     this.trapHighlightText,
+    this.legalCitation,
   });
 
   @override
@@ -102,6 +105,18 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
       _translatedText = result;
       _isTranslating = false;
     });
+  }
+
+  String get _resolvedLegalCitationText {
+    final String? explicit = widget.legalCitation?.trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    if (widget.explanationPl.trim().isEmpty) return '';
+    return LegalArticleCitationResolver.instance
+        .resolve(
+          questionTextPl: '',
+          explanationPl: widget.explanationPl,
+        )
+        .localizedPill(widget.languageCode);
   }
 
   String _headerText() {
@@ -265,6 +280,13 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
                           height: 1.5,
                         ),
                       ),
+                      if (_resolvedLegalCitationText.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        LegalBasisPill(
+                          key: const Key('exam_legal_basis_pill'),
+                          text: _resolvedLegalCitationText,
+                        ),
+                      ],
                       if (widget.trapHighlightText != null &&
                           widget.trapHighlightText!.trim().isNotEmpty) ...[
                         const SizedBox(height: 12),
@@ -533,6 +555,37 @@ class _TrapHighlightBox extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Elegancka pigułka podstawy prawnej (PoRD 2026 / Rozporządzenie w sprawie
+/// znaków i sygnałów drogowych) wyświetlana pod wyjaśnieniem i w karcie AI Instruktora.
+class LegalBasisPill extends StatelessWidget {
+  final String text;
+
+  const LegalBasisPill({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Text(
+        text,
+        style: AppTypography.labelSmall.copyWith(
+          color: colors.primary,
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+        ),
       ),
     );
   }

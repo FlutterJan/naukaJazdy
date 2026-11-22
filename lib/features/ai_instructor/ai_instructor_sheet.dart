@@ -10,7 +10,9 @@ import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/models/ai_instructor_models.dart';
 import 'package:nauka_jazdy/features/ai_instructor/services/ai_instructor_service.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
+import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 export 'models/ai_instructor_models.dart';
@@ -733,6 +735,18 @@ class _QuestionContextCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 8),
+          LegalBasisPill(
+            key: const Key('ai_instructor_legal_basis_pill'),
+            text: LegalArticleCitationResolver.instance
+                .resolve(
+                  questionTextPl:
+                      questionContext.questionTextPl ?? questionContext.questionText,
+                  explanationPl: questionContext.explanationPl,
+                  thematicCategory: questionContext.thematicCategory,
+                )
+                .localizedPill(lang.code),
+          ),
           RelatedRoadSignsStrip.fromAiContext(
             aiContext: questionContext,
           ),

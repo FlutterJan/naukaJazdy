@@ -20,6 +20,7 @@ import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
@@ -1029,6 +1030,9 @@ class _QuestionPageBody extends StatelessWidget {
             question,
             AppLanguage.fromCode(languageCode),
           ),
+          legalCitation: LegalArticleCitationResolver.instance
+              .resolveForQuestion(question)
+              .localizedPill(languageCode),
         ),
         if (selectedValue != null)
           RelatedRoadSignsStrip.fromQuestion(
