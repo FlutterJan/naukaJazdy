@@ -25,6 +25,7 @@ import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_braking_distance_physics_lab_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_car_pass_qr_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_device_sync_screen.dart';
@@ -1071,6 +1072,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskInteractiveIntersectionLabScreen(),
+        ),
+      ),
+
+      // Symulator Fizyki Drogi Zatrzymania (OskBrakingDistancePhysicsLab)
+      GoRoute(
+        path: '/osk/braking-lab',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskBrakingDistancePhysicsLabScreen(),
         ),
       ),
 
