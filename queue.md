@@ -25,7 +25,7 @@
 - [x] **PROMPT 10:** **Moduł 04 (1h):** Znaki ostrzegawcze (`A-1..A-34`) — odległości ustawiania (`do 100 m` vs `150–300 m`), tabliczki `T-1/T-2/T-3` i wszystkie haczyki WORD
 - [x] **PROMPT 11:** **Moduł 05 (1h):** Znaki zakazu (`B-1..B-44`) cz. 1 — zakazy ruchu, wjazdu (`B-1` vs `B-2`), skrętu/zawracania (`B-21` vs `B-23`), wyprzedzania (`B-25` vs `B-26`), masy i wymiary (`B-15..B-19`)
 - [x] **PROMPT 12:** **Moduł 06 (1h):** Znaki zakazu (`B`) cz. 2 — prędkość (`B-33`, `B-43`), zatrzymanie/postój (`B-35`, `B-36`, `B-37`, `B-38`, `B-39`, `T-25a/b/c`) oraz **twarde reguły odwoływania zakazów**
-- [ ] **PROMPT 13:** **Moduł 07 (1h):** Znaki nakazu (`C-1..C-19`) i znaki informacyjne (`D-1..D-53`) — `C-13/16` (pozioma vs pionowa), pierwszeństwo, jednokierunkowe, buspasy, drogi `S` i `A`
+- [x] **PROMPT 13:** **Moduł 07 (1h):** Znaki nakazu (`C-1..C-19`) i znaki informacyjne (`D-1..D-53`) — `C-13/16` (pozioma vs pionowa), pierwszeństwo, jednokierunkowe, buspasy, drogi `S` i `A`
 - [ ] **PROMPT 14:** **Moduł 08 (1h):** Znaki kierunku (`E`), uzupełniające (`F`), dodatkowe (`G`), tabliczki (`T`) i znaki poziome (`P-1..P-25`, strzałki `P-8`, `P-21`, żółte oznakowanie tymczasowe)
 - [ ] **PROMPT 15:** **Moduł 09 (2h):** Pierwszeństwo na skrzyżowaniach cz. 1 — skrzyżowania równorzędne (`A-5`), skręt w lewo, tramwaj na równorzędnym, zakaz wjazdu bez możliwości zjazdu (`art. 25 ust. 4`), włączanie się do ruchu
 - [ ] **PROMPT 16:** **Moduł 10 (2h):** Pierwszeństwo na skrzyżowaniach cz. 2 — łamane pierwszeństwo (`D-1+T-6a` vs `A-7+T-6c`), `B-20 STOP`, ronda (`C-12` z `A-7` i bez `A-7`, ronda wielopasmowe, tramwaj na rondzie)
@@ -319,7 +319,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (10 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 13: Moduł 07 (1h) — Znaki nakazu `C-1..C-19` i Znaki informacyjne `D-1..D-53` (11 slajdów)
+### - [x] PROMPT 13: Moduł 07 (1h) — Znaki nakazu `C-1..C-19` i Znaki informacyjne `D-1..D-53` (11 slajdów)
 
 ```text
 ZADANIE:

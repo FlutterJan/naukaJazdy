@@ -3076,32 +3076,547 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_07',
     titlePl: 'Znaki nakazu (C-1..C-19) i znaki informacyjne (D-1..D-53)',
     subtitlePl:
-        'Obowiązki kierujących na znakach nakazu, C-13/C-16, pierwszeństwo D-1/D-2, drogi jednokierunkowe i buspasy',
+        'Obowiązki kierujących na znakach nakazu, C-13/C-16 (pozioma vs pionowa), pierwszeństwo D-1/D-2, jednokierunkowe D-3, buspasy oraz drogi S i A',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[4, 5],
     topicKeywordsPl: <String>[
       'znaki nakazu',
       'znaki informacyjne',
+      'C-1',
+      'C-2',
+      'C-5',
       'C-12',
       'C-13',
+      'C-16',
       'D-1',
       'D-3',
+      'D-6',
+      'D-7',
+      'D-9',
+      'D-12',
+      'D-14',
+      'D-37',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m07_s01',
-        titlePl: 'Znaki nakazu kategorii C i informacyjne kategorii D',
+        titlePl: 'Znaki nakazu kierunku jazdy (C-1..C-11) — różnica C-1 vs C-2 i zakaz zawracania na C-5',
         bodyParagraphsPl: <String>[
-          'Znaki nakazu C zobowiązują kierującego do jazdy w określonym kierunku, po wyznaczonej stronie przeszkody lub z minimalną prędkością.',
-          'Znaki informacyjne D określają status drogi (droga z pierwszeństwem D-1, droga jednokierunkowa D-3, droga bez przejazdu D-4a) oraz miejsca dla uczestników ruchu.',
+          'Znaki nakazu kierunku jazdy (od C-1 do C-8) są okrągłe z niebieskim tłem i białą strzałką — zobowiązują kierującego do jazdy wyłącznie w kierunku lub kierunkach wskazanych na tarczy.',
+          'Kluczowa różnica dotyczy miejsca ustawienia: C-1 („nakaz jazdy w prawo przed znakiem”) oraz C-3 („w lewo przed znakiem”) stoją przed miejscem, w którym trzeba skręcić (np. przed przeszkodą lub wjazdem), natomiast C-2 („nakaz jazdy w prawo za znakiem”) i C-4 („w lewo za znakiem”) umieszczone przed lub na skrzyżowaniu nakazują skręt na samym skrzyżowaniu.',
+          'Znak C-5 („nakaz jazdy prosto”) bezwzględnie zabrania skręcania w lewo, w prawo oraz ZABRANIA zawracania na skrzyżowaniu. Również znaki C-6 („prosto lub w prawo”), C-7 („prosto lub w lewo”) i C-8 („w prawo lub w lewo”) zezwalają wyłącznie na kierunki wskazane strzałkami — nie dopuszczają zawracania.',
         ],
         keyRuleHighlightPl:
-            'Na znaku C-13/C-16 kreska pozioma oznacza wspólną drogę dla pieszych i rowerzystów, a kreska pionowa rozdzielenie ruchu po odpowiednich stronach.',
-        relatedSignCodes: <String>['C-12', 'C-13', 'D-1', 'D-3'],
+          'C-1 działa przed znakiem, C-2 za znakiem (na skrzyżowaniu), a C-5 (nakaz jazdy prosto) oraz C-7 zakazują zawracania!',
+        relatedSignCodes: <String>['C-1', 'C-2', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'],
         wordTrapWarningPl:
-            'Znak D-3 (droga jednokierunkowa) nie zwalnia z zakazu zawracania — zawracanie na drodze jednokierunkowej wymagałoby jazdy pod prąd.',
-        legalBasisPl: '§ 35–58 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+          'Klasyczna pułapka WORD: kursanci mylą znak nakazu C-7 (prosto lub w lewo) ze strzałką kierunkową P-8b / F-10. Znak C-7 NIE pozwala zawrócić, ponieważ nakazuje wyłącznie jazdę prosto lub skręt w lewo!',
+        legalBasisPl:
+          '§ 35 ust. 1–6 Rozporządzenia w sprawie znaków i sygnałów drogowych (Dz.U. 2019 poz. 2310)',
+        mnemonicTipPl:
+          'Nieparzyste C-1/C-3 mają strzałkę złamaną przed skrzyżowaniem (skręt od razu), parzyste C-2/C-4 stoją na skrzyżowaniu (skręt za znakiem). Na C-5 jedziesz jak po szynach — zero skrętu i zero zawracania.',
+        practicalExamplePl:
+          'Na egzaminie w mieście przy wlocie z C-5 egzaminator prosi czasem o wybór pierwszego bezpiecznego miejsca do zawrócenia — nie wolno zawrócić na tym skrzyżowaniu, trzeba przejechać prosto i znaleźć kolejny dopuszczony odcinek.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-1 / C-3: skręt przed znakiem lub wjazdem na skrzyżowanie',
+            rightLabelPl: 'C-2 / C-4: skręt za znakiem na najbliższym skrzyżowaniu',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-5 (nakaz jazdy prosto): jedziesz wyłącznie prosto',
+            rightLabelPl: 'Zawracanie na skrzyżowaniu ze znakiem C-5 lub C-7: ZABRONIONE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do skrzyżowania, przed którym stoi znak C-5 (nakaz jazdy prosto). Czy wolno Ci na tym skrzyżowaniu zawrócić?',
+          optionsPl: <String>[
+            'Tak, ponieważ C-5 nie jest znakiem zakazu zawracania B-23.',
+            'Nie, znak C-5 zobowiązuje wyłącznie do jazdy na wprost i zabrania zarówno skręcania, jak i zawracania.',
+            'Tak, pod warunkiem że nie ma tam podwójnej linii ciągłej P-4.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak C-5 nakazuje jazdę wyłącznie prosto na najbliższym skrzyżowaniu, co wyklucza zarówno skręt w prawo lub w lewo, jak i manewr zawracania.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s02',
+        titlePl: 'Ruch okrężny C-12 oraz nakaz omijania przeszkody (C-9, C-10, C-11)',
+        bodyParagraphsPl: <String>[
+          'Znak C-12 („ruch okrężny”) oznacza, że na skrzyżowaniu ruch odbywa się dookoła wyspy lub placu w kierunku wskazanym na znaku (w Polsce przeciwnie do ruchu wskazówek zegara). Jeśli przed rondem stoi wyłącznie C-12 (bez A-7), rondo jest równorzędne i pierwszeństwo mają pojazdy wjeżdżające z prawej strony; z tablicą A-7 pierwszeństwo mają jadący po rondzie.',
+          'Przy wjeździe na rondo ze znakiem C-12 NIE włączamy lewego kierunkowskazu — wjazd na rondo oznacza kontynuację jazdy wzdłuż obwiedni (nie zmieniasz kierunku jazdy w lewo). Kierunkowskaz PRAWY włączasz dopiero bezpośrednio przed zjazdem z ronda, gdy mijasz poprzedni zjazd!',
+          'Znaki C-9 („nakaz jazdy z prawej strony znaku”), C-10 („nakaz jazdy z lewej strony znaku”) i C-11 („nakaz jazdy z prawej lub z lewej strony znaku”) ustawia się na wysepkach, azylach dla pieszych lub przy robotach drogowych, wskazując dopuszczoną stronę ominięcia przeszkody.',
+        ],
+        keyRuleHighlightPl:
+          'Wjeżdżając na rondo C-12 NIE włączasz lewego kierunkowskazu — włączasz PRAWY kierunkowskaz dopiero przy opuszczaniu ronda!',
+        relatedSignCodes: <String>['C-12', 'A-7', 'C-9', 'C-10', 'C-11'],
+        wordTrapWarningPl:
+          'Częsty błąd egzaminacyjny na WORD: włączenie lewego kierunkowskazu przy wjeździe na rondo lub brak prawego kierunkowskazu przy zjeździe. Wyjątkiem włączania lewego kierunku na rondzie jest jedynie zmiana pasa z prawego na lewy już na rondzie wielopasmowym.',
+        legalBasisPl:
+          '§ 35 ust. 7 i § 36 Rozporządzenia ZSD; art. 22 ust. 5 i art. 25 ust. 1 PoRD',
+        mnemonicTipPl:
+          'Rondo C-12 to jak zwinięta w koło ulica z bocznymi zjazdami w prawo: wjeżdżasz bez migania, a migasz w prawo tylko wtedy, gdy zjeżdżasz!',
+        practicalExamplePl:
+          'Jeśli na rondzie chcesz pojechać w lewo (trzeci zjazd), wjeżdżasz na rondo bez kierunkowskazu, objeżdżasz wyspę i dopiero po minięciu drugiego zjazdu włączasz prawy kierunkowskaz, sygnalizując opuszczenie skrzyżowania.',
+        visualDiagramId: 'roundabout_types',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wjazd na C-12: bez kierunkowskazu; zjazd z C-12: PRAWY kierunkowskaz',
+            rightLabelPl: 'Włączanie lewego kierunkowskazu przy samym wjeździe na rondo C-12: BŁĄD',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-9: omiń wysepkę z prawej; C-10: z lewej; C-11: z obu stron',
+            rightLabelPl: 'Omijanie wysepki z C-9 po jej lewej stronie pod prąd: wykroczenie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do skrzyżowania o ruchu okrężnym oznaczonego znakami A-7 i C-12 i zamierzasz je opuścić trzecim zjazdem (skręcić w lewo). Jak używasz kierunkowskazów?',
+          optionsPl: <String>[
+            'Włączasz lewy kierunkowskaz przed wjazdem na rondo, a przed trzecim zjazdem zmieniasz go na prawy.',
+            'Wjeżdżasz na rondo bez kierunkowskazu, a prawy kierunkowskaz włączasz dopiero po minięciu drugiego zjazdu, przed zjazdem z ronda.',
+            'Nie używasz kierunkowskazów w ogóle, ponieważ na rondzie jedzie się w jednym kierunku.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Wjazd na skrzyżowanie o ruchu okrężnym C-12 nie wymaga włączania lewego kierunkowskazu; kierujący sygnalizuje prawym kierunkowskazem dopiero zamiar opuszczenia ronda.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s03',
+        titlePl: 'Droga dla rowerów (C-13), pieszych (C-16) oraz C-13/C-16 (kreska pozioma vs pionowa)',
+        bodyParagraphsPl: <String>[
+          'Znak C-13 oznacza drogę przeznaczoną dla kierujących rowerami (a także hulajnogami elektrycznymi i UTO), którzy mają obowiązek z niej korzystać, jeżeli jest wyznaczona dla kierunku ich jazdy. Znak C-16 oznacza drogę przeznaczoną dla pieszych (zakończenia to odpowiednio C-13a i C-16a).',
+          'Gdy na jednej niebieskiej tarczy znajdują się oba symbole (C-13/C-16) oddzielone KRESKĄ POZIOMĄ, ruch pieszych i rowerów odbywa się wspólnie na całej szerokości tej drogi. W takiej sytuacji PIESZY ma pierwszeństwo, a rowerzysta musi ustępować mu miejsca i zachować szczególną ostrożność.',
+          'Gdy symbole na tarczy C-13/C-16 oddzielone są KRESKĄ PIONOWĄ, oznacza to rozdzielenie na dwa odrębne pasy — dla pieszych i dla rowerów — dokładnie po tej stronie, po której widnieją symbole na znaku. Każdy uczestnik musi trzymać się swojej części i nie wkraczać na pas drugiego.',
+        ],
+        keyRuleHighlightPl:
+          'C-13/C-16 kreska POZIOMA = ruch wspólny (pieszy ma pierwszeństwo!); kreska PIONOWA = dwa osobne pasy po stronach ze znaku!',
+        relatedSignCodes: <String>['C-13', 'C-13a', 'C-16', 'C-16a'],
+        wordTrapWarningPl:
+          'Na egzaminie WORD bardzo często pytają o pierwszeństwo na C-13/C-16: przy kresce poziomej rowerzysta ZAWSZE ustępuje pieszemu. Przy kresce pionowej pieszy na części rowerowej narusza przepisy, a rowerzysta porusza się wydzieloną ścieżką.',
+        legalBasisPl:
+          '§ 37 i § 40 Rozporządzenia ZSD; art. 33 ust. 1–5 PoRD',
+        mnemonicTipPl:
+          'Kreska POZIOMA to wspólna „półka” (dzielimy jedną przestrzeń — słabszy pieszy rządzi). Kreska PIONOWA to „mur/ściana” między pasami (każdy po swojej stronie muru).',
+        practicalExamplePl:
+          'Skręcając w drogę poprzeczną na egzaminie, zwracaj uwagę czy obok jezdni biegnie C-13/C-16 — rowerzysta jadący na wprost przez przejazd rowerowy na tym ciągu ma pierwszeństwo przed pojazdem skręcającym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kreska POZIOMA na C-13/C-16: wspólna droga, pieszy ma pierwszeństwo',
+            rightLabelPl: 'Kreska PIONOWA na C-13/C-16: rozdzielone pasy wg stron na znaku',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rowerzysta korzysta z C-13 wyznaczonej dla jego kierunku jazdy',
+            rightLabelPl: 'Jazda rowerem po jezdni obok wyznaczonej drogi C-13: wykroczenie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Rowerzysta jedzie drogą oznaczoną tarczą łączoną C-13/C-16 z kreską POZIOMĄ rozdzielającą symbol roweru i pieszego. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Rowerzysta, ponieważ porusza się pojazdem i jest szybszy.',
+            'Pieszy — przy kresce poziomej ruch odbywa się wspólnie, a rowerzysta ma obowiązek ustępować pierwszeństwa pieszym.',
+            'Zależy od tego, czy symbol roweru jest u góry, czy u dołu tarczy.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Kreska pozioma na znaku łączonym C-13/C-16 oznacza wspólną drogę dla pieszych i rowerzystów; w takim ruchu mieszanym pierwszeństwo zawsze przysługuje pieszemu.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s04',
+        titlePl: 'Prędkość minimalna (C-14), łańcuchy (C-18) i towary niebezpieczne (C-17)',
+        bodyParagraphsPl: <String>[
+          'Znak C-14 („prędkość minimalna”) nakazuje kierującemu jazdę z prędkością nie mniejszą niż określona na znaku (np. 40 lub 50 km/h), chyba że zmuszają do zwolnienia warunki ruchu (zator, zła pogoda) lub inne przepisy. Znak C-15 oznacza koniec nakazu zachowania prędkości minimalnej.',
+          'Znak C-18 („nakaz używania łańcuchów przeciwśniegowych”) zobowiązuje kierującego pojazdem silnikowym do założenia łańcuchów na co najmniej dwa koła napędowe. Pod znakiem może znajdować się tabliczka ograniczająca nakaz do wybranych kategorii pojazdów (np. powyżej 3,5 t) lub tylko na czas występowania śniegu. Koniec nakazu wyznacza C-19.',
+          'Znak C-17 („nakazany kierunek jazdy dla pojazdów z towarami niebezpiecznymi”) dotyczy kierujących pojazdami przewożącymi towary niebezpieczne wymagające oznakowania tablicami barwy pomarańczowej — kieruje je na wyznaczoną trasę omijającą np. centra miast lub tunele.',
+        ],
+        keyRuleHighlightPl:
+          'C-14 = minimalna prędkość (zakaz jazdy wolniej, jeśli nic Cię nie blokuje); C-18 = łańcuchy na min. 2 koła napędowe; C-17 = kierunek dla ADR.',
+        relatedSignCodes: <String>['C-14', 'C-15', 'C-17', 'C-18', 'C-19'],
+        wordTrapWarningPl:
+          'Pułapka na C-14: pojazd, który konstrukcyjnie nie może rozwinąć prędkości wskazanej na C-14 (np. ciągnik rolniczy lub pojazd wolnobieżny przy C-14 „50”), w ogóle nie ma prawa wjechać na ten odcinek drogi!',
+        legalBasisPl:
+          '§§ 38, 41 i 42 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Niebieska tarcza z liczbą (C-14) to „MINIMUM” (musisz tyle jechać), czerwona obwódka z liczbą (B-33) to „MAKSIMUM” (nie wolno szybciej).',
+        practicalExamplePl:
+          'W terenach górskich na stromych podjazdach przed zimowymi przełęczami spotkasz C-18 — bez łańcuchów na osi napędowej w warunkach zaśnieżenia nie wolno kontynuować jazdy za znakiem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-14: niebieskie tło = prędkość MINIMALNA (odwołuje C-15)',
+            rightLabelPl: 'B-33: biała tarcza z czerwoną obwódką = prędkość MAKSYMALNA',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-18: łańcuchy na co najmniej dwóch kołach napędowych (koniec: C-19)',
+            rightLabelPl: 'Wjazd z C-18 bez łańcuchów na ośnieżoną drogę lub C-14 pojazdem wolnobieżnym: ZAKAZ',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz ciągnikiem rolniczym rozwijającym maksymalnie 30 km/h i napotykasz znak C-14 z liczbą „50”. Czy możesz wjechać na ten odcinek drogi?',
+          optionsPl: <String>[
+            'Tak, pod warunkiem że włączysz żółte światło ostrzegawcze i pojedziesz przy prawej krawędzi.',
+            'Nie — na odcinek oznaczony znakiem C-14 nie mogą wjeżdżać pojazdy, które ze względów konstrukcyjnych nie są w stanie osiągnąć wskazanej prędkości minimalnej.',
+            'Tak, ponieważ C-14 nie dotyczy pojazdów rolniczych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak C-14 zobowiązuje do jazdy co najmniej z podaną prędkością, dlatego wyklucza wjazd pojazdów niezdolnych konstrukcyjnie do jej osiągnięcia.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s05',
+        titlePl: 'Droga z pierwszeństwem (D-1 i D-2) + Tabliczki T-6a / T-6b (łamane pierwszeństwo)',
+        bodyParagraphsPl: <String>[
+          'Znak D-1 („droga z pierwszeństwem”) to żółty romb w białej obwódce, który informuje o poruszaniu się drogą główną z pierwszeństwem przed wszystkimi wlotami podporządkowanymi aż do znaku D-2 („koniec drogi z pierwszeństwem”).',
+          'Pod znakiem D-1 może znajdować się tabliczka T-6a lub T-6b, która pokazuje rzeczywisty przebieg drogi z pierwszeństwem na skrzyżowaniu (tzw. łamane pierwszeństwo). Gruba czarna linia zawsze oznacza drogę z pierwszeństwem, natomiast cieńsze linie to wloty dróg podporządkowanych — ich układ i grubość odzwierciedlają kierunek oraz kategorię krzyżujących się dróg.',
+          'Kiedy włączasz kierunkowskaz na drodze z łamanym pierwszeństwem? ZAWSZE wtedy, gdy ZMIENIASZ kierunek jazdy (skręcasz w lewo lub w prawo) — zarówno wtedy, gdy jedziesz dalej drogą główną zakręcającą w bok, jak i wtedy, gdy zjeżdżasz z niej w boczną drogę! Gdy jedziesz geometrycznie prosto (nawet opuszczając łamaną drogę z pierwszeństwem w podporządkowaną), kierunkowskazu nie włączasz.',
+        ],
+        keyRuleHighlightPl:
+          'Kierunkowskaz włączasz ZAWSZE przy zmianie kierunku jazdy (skręcie) — niezależnie od tego, czy podążasz za grubą linią T-6a, czy z niej zjeżdżasz!',
+        relatedSignCodes: <String>['D-1', 'D-2', 'T-6a', 'T-6b', 'A-7'],
+        wordTrapWarningPl:
+          'Najczęstszy błąd przed skrętem z D-1+T-6a: „Przecież jadę z pierwszeństwem, więc nie muszę migać!”. Błąd! Pierwszeństwo dotyczy kolejności przejazdu, a kierunkowskaz informuje innych o skręcie — brak migacza przy łamanym pierwszeństwie to natychmiastowy błąd na egzaminie.',
+        legalBasisPl:
+          '§ 43 Rozporządzenia ZSD; art. 22 ust. 5 i art. 25 PoRD',
+        mnemonicTipPl:
+          'Znak D-1 mówi KTO JEDZIE PIERWSZY, a kierownica mówi CZY MIGASZ. Kręcisz kierownicą na skrzyżowaniu = włączasz kierunkowskaz.',
+        practicalExamplePl:
+          'Na skrzyżowaniu z D-1 i T-6a (gruba linia skręca w lewo) kierowca jadący z przeciwka drogą podporządkowaną na wprost ma pierwszeństwo przed nikim — musisz jednak włączyć lewy kierunkowskaz, by wiedział, że nie jedziesz prosto.',
+        visualDiagramId: 'broken_priority_t6',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skręcasz po grubej linii T-6a w lewo/prawo: WŁĄCZASZ kierunkowskaz',
+            rightLabelPl: 'Jedziesz geometrycznie prosto z łamanej głównej w podporządkowaną: BEZ kierunkowskazu',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-1: początek / kontynuacja drogi z pierwszeństwem (kończy D-2)',
+            rightLabelPl: 'Brak kierunkowskazu przy skręcie z pierwszeństwem na T-6a: błąd WORD',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą z pierwszeństwem oznaczoną D-1 z tabliczką T-6a (gruba linia skręca w prawo), ale na skrzyżowaniu jedziesz prosto w drogę podporządkowaną. Czy włączasz kierunkowskaz?',
+          optionsPl: <String>[
+            'Tak, lewy kierunkowskaz, ponieważ opuszczasz drogę z pierwszeństwem.',
+            'Nie — jedziesz na wprost i nie zmieniasz kierunku jazdy.',
+            'Tak, prawy kierunkowskaz przed wjazdem na skrzyżowanie.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Kierunkowskaz sygnalizuje zmianę kierunku jazdy lub pasa ruchu (art. 22 ust. 5 PoRD). Jadąc prosto nie zmieniasz kierunku jazdy, nawet jeśli opuszczasz łamany przebieg drogi głównej.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s06',
+        titlePl: 'Droga jednokierunkowa (D-3) i Droga bez przejazdu (D-4a / D-4b)',
+        bodyParagraphsPl: <String>[
+          'Znak D-3 („droga jednokierunkowa”) informuje, że ruch pojazdów na danej jezdni odbywa się tylko w jednym kierunku. Wyjątkiem mogą być rowerzyści, jeśli pod znakiem (lub na wlocie przeciwnym pod B-2) umieszczono tabliczkę T-22 „Nie dotyczy rowerów” albo wyznaczono kontrapas.',
+          'Co wolno, a czego nie wolno na D-3? Wolno parkować (zatrzymywać się i mieć postój) zarówno przy PRAWEJ, jak i przy LEWEJ krawędzi jezdni — i to zarówno w obszarze zabudowanym, jak i POZA obszarem zabudowanym! Do skrętu w lewo z drogi jednokierunkowej ustawiasz się przy LEWEJ krawędzi jezdni (art. 22 ust. 2 pkt 2 PoRD).',
+          'Na drodze jednokierunkowej ZABRONIONE jest zawracanie (wymagałoby jazdy pod prąd!), natomiast wolno cofać (o ile nie zagraża to bezpieczeństwu i nie ma odrębnego zakazu). Znaki D-4a („droga bez przejazdu”) i D-4b („wjazd na drogę bez przejazdu”) informują o ślepej ulicy — nie zakazują wjazdu, a skrzyżowanie z drogą bez przejazdu nadal podlega zwykłym regułom pierwszeństwa!',
+        ],
+        keyRuleHighlightPl:
+          'Na D-3: skręt w lewo od LEWEJ krawędzi, parkowanie przy LEWEJ krawędzi dozwolone w zabudowanym i poza nim, ZAKAZ zawracania!',
+        relatedSignCodes: <String>['D-3', 'D-4a', 'D-4b', 'B-2'],
+        wordTrapWarningPl:
+          'Pułapka WORD nr 1: „Czy z drogi bez przejazdu D-4a wyjeżdżający ma obowiązek ustąpić wszystkim?” NIE! Znak D-4a nie odbiera pierwszeństwa — na skrzyżowaniu równorzędnym pojazd wyjeżdżający z D-4a z Twojej prawej strony nadal ma pierwszeństwo!',
+        legalBasisPl:
+          '§ 44 Rozporządzenia ZSD; art. 22 ust. 2 pkt 2, art. 25 ust. 1 i art. 46 ust. 2 PoRD',
+        mnemonicTipPl:
+          'D-3 daje Ci lewą stronę jezdni na własność: skręcasz w lewo od lewej krawędzi i parkujesz po lewej stronie nawet poza miastem — tylko NIGDY nie zawracaj!',
+        practicalExamplePl:
+          'Gdy egzaminator mówi „na najbliższym skrzyżowaniu skręcimy w lewo”, upewnij się czy nie stoisz na drodze ze znakiem D-3 — ustawienie się na środku zamiast przy lewej krawędzi utrudni przejazd innym i skutkuje błędem manewru.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-3: parkowanie po lewej stronie (w i poza zabudowanym) oraz skręt w lewo od lewej krawędzi',
+            rightLabelPl: 'Zawracanie na drodze jednokierunkowej D-3: ZABRONIONE (jazda pod prąd)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-4a (ślepa ulica): na równorzędnym skrzyżowaniu obowiązuje zasada prawej ręki',
+            rightLabelPl: 'Traktowanie D-4a jak drogi wewnętrznej / wyjazdu z bramy: BŁĄD',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą jednokierunkową (D-3) poza obszarem zabudowanym i chcesz zaparkować przy lewej krawędzi jezdni (brak znaków B-35/B-36). Czy wolno Ci to zrobić?',
+          optionsPl: <String>[
+            'Nie — poza obszarem zabudowanym parkowanie przy lewej krawędzi jest zawsze zabronione.',
+            'Tak — na drodze jednokierunkowej wolno zatrzymać i zaparkować pojazd przy lewej krawędzi jezdni zarówno w obszarze zabudowanym, jak i poza nim.',
+            'Tak, ale tylko na czas krótszy niż 1 minuta.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 46 ust. 2 PoRD zakaz zatrzymywania i postoju po lewej stronie poza obszarem zabudowanym dotyczy jezdni dwukierunkowych; na jezdni jednokierunkowej (D-3) postój po lewej stronie jest dozwolony.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s07',
+        titlePl: 'Przejście dla pieszych (D-6), przejazd rowerowy (D-6a) i łączone (D-6b)',
+        bodyParagraphsPl: <String>[
+          'Znak D-6 oznacza przejście dla pieszych, D-6a — przejazd dla rowerzystów, a D-6b — przejście dla pieszych i przejazd dla rowerzystów obok siebie (na jezdni wyznacza je odpowiednio P-10 i P-11).',
+          'Kierujący pojazdem zbliżający się do przejścia dla pieszych (D-6 / D-6b) ma obowiązek zachować szczególną ostrożność, zmniejszyć prędkość tak, aby nie narazić pieszego na niebezpieczeństwo, i USTĄPIĆ PIERWSZEŃSTWA pieszemu znajdującemu się na przejściu albo WCHODZĄCEMU na to przejście (art. 26 ust. 1 PoRD). Zasada ta dotyczy także tramwaju względem pieszego już na przejściu, lecz przed pieszym dopiero wchodzącym tramwaj ma pierwszeństwo!',
+          'Na przejściu dla pieszych (D-6), przejeździe dla rowerzystów (D-6a) oraz BEZPOŚREDNIO PRZED NIMI obowiązuje bezwzględny ZAKAZ WYPRZEDZANIA — z jedynym wyjątkiem przejścia/przejazdu o ruchu kierowanym (działająca sygnalizacja świetlna lub policjant). Zabronione jest także omijanie pojazdu, który zatrzymał się w celu ustąpienia pieszemu!',
+        ],
+        keyRuleHighlightPl:
+          'Przed D-6 / D-6b ustępujesz pieszemu już WCHODZĄCEMU na pasy i masz bezwzględny ZAKAZ wyprzedzania (wyjątek: ruch kierowany)!',
+        relatedSignCodes: <String>['D-6', 'D-6a', 'D-6b'],
+        wordTrapWarningPl:
+          'Na wielopasmowej jezdni w mieście: jeśli auto na sąsiednim pasie zwalnia lub zatrzymuje się przed D-6, NIGDY go nie wyprzedzaj ani nie omijaj — to najcięższe wykroczenie egzaminacyjne (natychmiastowy wynik negatywny + mandat 1500 zł / 15 pkt karnych)!',
+        legalBasisPl:
+          '§ 47 Rozporządzenia ZSD; art. 13 ust. 1a i art. 26 ust. 1–3 PoRD',
+        mnemonicTipPl:
+          'Widzisz niebieski kwadrat D-6/D-6a/D-6b: noga z gazu, wzrok na chodnik po obu stronach i zero wyprzedzania, dopóki nie ma działających świateł!',
+        practicalExamplePl:
+          'Na 2-pasmowej alei w mieście przed przejściem D-6 z wyłączoną sygnalizacją (miga żółte) jedziesz prawym pasem, a lewy pas jedzie wolniej — wyprzedzenie auta na lewym pasie przed pasami to przerwanie egzaminu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Samochód przed D-6: ustępuje pieszemu na przejściu i WCHODZĄCEMU',
+            rightLabelPl: 'Wyprzedzanie na D-6 / D-6a / D-6b bez sygnalizacji: ZAKAZ (15 pkt)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ruch kierowany (zielone światło / policjant): wyprzedzanie na D-6 dopuszczalne',
+            rightLabelPl: 'Omijanie auta stojącego przed D-6 w celu przepuszczenia pieszego: ZAKAZ',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą dwupasmową i zbliżasz się do przejścia dla pieszych D-6 bez sygnalizacji świetlnej. Na lewym pasie nieco przed Tobą wolno toczy się inny samochód. Czy możesz go wyprzedzić przed przejściem?',
+          optionsPl: <String>[
+            'Tak, ponieważ na jezdni z dwoma pasami w jednym kierunku zakaz nie obowiązuje.',
+            'Nie — na przejściu dla pieszych i bezpośrednio przed nim wyprzedzanie jest zabronione (wyjątkiem jest wyłącznie ruch kierowany).',
+            'Tak, pod warunkiem że na chodniku nie widać żadnego pieszego.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 26 ust. 3 pkt 1 PoRD kierującemu zabrania się wyprzedzania pojazdu na przejściu dla pieszych i bezpośrednio przed nim, z wyjątkiem przejścia, na którym ruch jest kierowany.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s08',
+        titlePl: 'Przystanki (D-15, D-16, D-17), Parkingi (D-18, D-18a, D-18b, P+R) i TAXI (D-19/20)',
+        bodyParagraphsPl: <String>[
+          'Znaki D-15 (przystanek autobusowy), D-16 (trolejbusowy) i D-17 (tramwajowy) oznaczają miejsca zatrzymywania pojazdów komunikacji zbiorowej. W obszarze zabudowanym kierujący zbliżający się do oznaczonego przystanku autobusowego lub trolejbusowego ma obowiązek zmniejszyć prędkość (a w razie potrzeby zatrzymać się), aby umożliwić autobusowi włączenie się do ruchu z przystanku lub zatoki, gdy sygnalizuje to lewym kierunkowskazem (art. 18 PoRD).',
+          'W odległości mniejszej niż 15 metrów od słupka lub tablicy oznaczającej przystanek (a przy przystanku z zatoką — na całej jej długości) obowiązuje ZAKAZ zatrzymywania się. Zakaz zatrzymywania i postoju innych pojazdów niż taksówki obowiązuje także na postoju taksówek między znakami D-19 („postój taksówek”) a D-20 („koniec postoju taksówek”) — albo w odległości do 20 m przed D-19, jeśli brak D-20.',
+          'Znak D-18 oznacza ogólnodostępny parking, D-18a — parking z miejscem zastrzeżonym (np. dla osoby z niepełnosprawnością lub instytucji), a D-18b — parking zadaszony. W miastach spotkasz też parkingi typu P+R („Parkuj i Jedź”), zachęcające do pozostawienia auta i przesiadki na komunikację publiczną.',
+        ],
+        keyRuleHighlightPl:
+          'W obszarze zabudowanym ułatwiasz wyjazd autobusowi z D-15; na postoju TAXI (D-19..D-20) nie wolno zatrzymać się nawet na 5 sekund!',
+        relatedSignCodes: <String>['D-15', 'D-16', 'D-17', 'D-18', 'D-18a', 'D-18b', 'D-19', 'D-20'],
+        wordTrapWarningPl:
+          'Pułapka WORD: „Czy wolno zatrzymać się na postoju taksówek D-19 na 10 sekund, żeby wysadzić pasażera?” NIE! Art. 49 ust. 1 pkt 11 PoRD zabrania zarówno postoju, jak i zatrzymania pojazdu innego niż taksówka na odcinku D-19..D-20.',
+        legalBasisPl:
+          '§§ 51–53 Rozporządzenia ZSD; art. 18 i art. 49 ust. 1 pkt 9 i 11 PoRD',
+        mnemonicTipPl:
+          'Przystanek D-15 = 15 metrów zakazu zatrzymania i pomoc autobusowi w mieście. Postój TAXI D-19 = zero zatrzymywania dla zwykłych aut!',
+        practicalExamplePl:
+          'Gdy w mieście przed Tobą autobus stojący w zatoce z D-15 włącza lewy kierunkowskaz, zdejmujesz nogę z gazu i umożliwiasz mu bezpieczne wjechanie na Twój pas — wymuszenie lub przyspieszenie przed nim to błąd egzaminacyjny.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-15 w obszarze zabudowanym: ułatwiasz wyjazd autobusowi z przystanku/zatoki',
+            rightLabelPl: 'Zatrzymanie w odległości < 15 m od słupka przystanku lub w zatoce: ZAKAZ',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-18: parking otwarty; D-18a: zastrzeżony; D-18b: zadaszony',
+            rightLabelPl: 'Zatrzymanie auta osobowego między D-19 a D-20 (TAXI): ZAKAZ',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy na odcinku oznaczonym znakami D-19 (postój taksówek) i D-20 (koniec postoju taksówek) wolno Ci zatrzymać prywatny samochód na 20 sekund, aby wysadzić pasażera?',
+          optionsPl: <String>[
+            'Tak, ponieważ jest to tylko zatrzymanie do 1 minuty, a nie postój.',
+            'Nie — na postoju taksówek obowiązuje ustawowy zakaz zarówno postoju, jak i zatrzymywania pojazdów innych niż taksówki.',
+            'Tak, pod warunkiem że w tym momencie na postoju nie stoi żadna taksówka.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 49 ust. 1 pkt 11 PoRD zabrania się zatrzymania pojazdu na postoju taksówek (z wyjątkiem taksówek).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s09',
+        titlePl: 'Pasy ruchu (D-11, D-12 BUS, D-13, D-14 koniec pasa ruchu) i jazda na suwak',
+        bodyParagraphsPl: <String>[
+          'Znak D-11 („początek pasa ruchu dla autobusów”) oraz D-12 („pas ruchu dla autobusów”, tzw. buspas) wskazują pas przeznaczony dla autobusów i trolejbusów komunikacji publicznej. Kto jeszcze może legalnie jechać buspasem? Pojazdy uprzywilejowane podczas akcji, pojazdy elektryczne (EV) oraz napędzane wodorem w ustawowym okresie uprawnienia, a także inne pojazdy (np. TAXI, motocykle, MTON lub pojazdy z min. 2–3 pasażerami) WYŁĄCZNIE wtedy, gdy odpowiedni napis lub symbol widnieje na tabliczkach pod D-11/D-12 lub na samym pasie.',
+          'Znak D-13 oznacza początek pasa ruchu powolnego (dla pojazdów nieosiągających określonej prędkości na wzniesieniu), natomiast D-14 oznacza KONIEC PASA RUCHU (po prawej lub po lewej stronie).',
+          'Kiedy przy znaku D-14 działa obowiązkowa JAZDA NA SUWAK (art. 22 ust. 4a PoRD)? Wyłącznie w warunkach ZNACZNEGO ZMNIEJSZENIA PRĘDKOŚCI (korek/zator)! Wówczas jadący pasem kontynuowanym ma obowiązek umożliwić wjazd na ten pas jednemu pojazdowi z pasa kończącego się (bezpośrednio przed końcem pasa, na przemian 1:1). Gdy ruch jest płynny, kierowca z pasa zanikającego ustępuje pierwszeństwa jadącym pasem sąsiednim!',
+        ],
+        keyRuleHighlightPl:
+          'Buspas D-12: autobusy + EV (ustawowo) + dopisane na tabliczkach (np. TAXI, motocykle). Suwak przy D-14 działa TYLKO w korku!',
+        relatedSignCodes: <String>['D-11', 'D-12', 'D-13', 'D-13a', 'D-14'],
+        wordTrapWarningPl:
+          'Pułapka z jazdą na suwak: wjeżdżając pasem zanikającym przy D-14 przy PŁYNNYM ruchu (bez korka), NIE masz pierwszeństwa z tytułu suwaka — zmieniasz pas na ogólnych zasadach i musisz ustąpić pojazdom na sąsiednim pasie!',
+        legalBasisPl:
+          '§§ 49–50 Rozporządzenia ZSD; art. 22 ust. 4 i 4a oraz art. 148a PoRD',
+        mnemonicTipPl:
+          'Suwak jak zamek błyskawiczny w kurtce: działa tylko wtedy, gdy oba rzędy aut stoją lub pełzają blisko siebie w korku — 1 z głównego, 1 z kończącego się.',
+        practicalExamplePl:
+          'W mieście pod znakiem D-12 widnieje napis „BUS” oraz dopisek „TAXI, DOP” — motocyklista bez dodatkowego dopisku „Motocykle” nie może korzystać z tego buspasa, natomiast kierowca auta elektrycznego (EV) na zielonych tablicach może.',
+        visualDiagramId: 'zipper_merge_suwak',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-14 w korku (znaczne zmniejszenie prędkości): obowiązkowy suwak 1:1',
+            rightLabelPl: 'D-14 przy płynnym ruchu: pas zanikający ustępuje jadącym pasem głównym',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-12: autobusy, EV (w ustawowym okresie), pojazdy dopisane (TAXI/motocykle)',
+            rightLabelPl: 'Jazda zwykłym autem spalinowym po buspasie D-12 (chyba że skręt): wykroczenie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz w warunkach znacznego zmniejszenia prędkości (korek) lewym pasem, który właśnie się kończy (znak D-14). Jak przebiega zmiana pasa?',
+          optionsPl: <String>[
+            'Musisz czekać, aż wszyscy na prawym pasie przejadą, bo kończy się Twój pas.',
+            'Obowiązuje jazda na suwak — kierujący pasem prawym tuż przed końcem Twojego pasa ma obowiązek umożliwić Ci zmianę pasa (po jednym pojeździe na zmianę).',
+            'Wjeżdżasz 300 m wcześniej, bo na samym końcu pasa tracisz pierwszeństwo.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 22 ust. 4a PoRD w warunkach znacznego zmniejszenia prędkości na jezdni z więcej niż jednym pasem ruchu w tym samym kierunku, gdy nie można kontynuować jazdy pasem, kierujący sąsiednim pasem musi umożliwić wjazd jednemu pojazdowi bezpośrednio przed końcem zanikającego pasa.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s10',
+        titlePl: 'Autostrada (D-9 / D-10) vs Droga ekspresowa (D-7 / D-8) — kluczowe różnice',
+        bodyParagraphsPl: <String>[
+          'Znak D-9 oznacza początek autostrady (koniec: D-10), a D-7 — początek drogi ekspresowej (koniec: D-8). Oba typy dróg charakteryzują się brakiem skrzyżowań kolizyjnych w jednym poziomie (wyłącznie węzły bezkolizyjne) oraz zakazem ruchu pieszych, rowerów, motorowerów, ciągników rolniczych, pojazdów zaprzęgowych i wolnobieżnych.',
+          'Najważniejsza różnica w prędkości dla samochodów osobowych, motocykli i ciężarowych do 3,5 t: na autostradzie (D-9) limit wynosi 140 km/h, na drodze ekspresowej DWUJEZDNIOWEJ (D-7) — 120 km/h, natomiast na drodze ekspresowej JEDNOJEZDNIOWEJ — 100 km/h! (Dla aut > 3,5 t i zespołów pojazdów limit wynosi 80 km/h na obu drogach).',
+          'Różnica techniczno-prawna dotyczy m.in. holowania i prędkości minimalnej: na autostradę nie wolno wjechać pojazdem, który nie może rozwinąć min. 40 km/h, a HOLOWANIE na autostradzie jest ZABRONIONE z wyjątkiem holowania przez pojazdy przeznaczone do pomocy drogowej (laweta/holownik) do najbliższego wyjazdu lub MOP! Na obu drogach obowiązuje zakaz cofania, zawracania i zatrzymywania poza wyznaczonymi miejscami.',
+        ],
+        keyRuleHighlightPl:
+          'Autostrada D-9 = 140 km/h i zakaz zwykłego holowania; Ekspresowa D-7 = 120 km/h (dwujezdniowa) / 100 km/h (jednojezdniowa)!',
+        relatedSignCodes: <String>['D-7', 'D-8', 'D-9', 'D-10'],
+        wordTrapWarningPl:
+          'Wielka pułapka WORD: pytanie ze zdjęciem znaku D-7 na drodze z JEDNĄ jezdnią (po 1 pasie w każdą stronę). Wtedy dopuszczalna prędkość samochodu osobowego to 100 km/h, a NIE 120 km/h!',
+        legalBasisPl:
+          '§ 48 Rozporządzenia ZSD; art. 2 pkt 3–4, art. 20 ust. 1 i art. 31 ust. 2 PoRD',
+        mnemonicTipPl:
+          'Zapamiętaj schodki prędkości osobówki: Autostrada 140 → Ekspresowa 2 jezdnie 120 → Ekspresowa 1 jezdnia 100. Na A (D-9) zwykła linka holownicza jest zakazana!',
+        practicalExamplePl:
+          'Gdy auto zepsuje się na autostradzie D-9, nie wolno wzywać znajomego z linką holowniczą — musisz wystawić trójkąt 100 m za pojazdem i wezwać uprawniony pojazd pomocy drogowej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-9 Autostrada: 140 km/h (auto <= 3,5 t); brak zwykłego holowania',
+            rightLabelPl: 'D-7 Ekspresowa: 120 km/h (2 jezdnie) / 100 km/h (1 jezdnia)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Brak skrzyżowań kolizyjnych i zakaz dla rowerów/ciągników na D-7 i D-9',
+            rightLabelPl: 'Zawracanie, cofanie lub zwykłe holowanie przez osobówkę na D-9: ZAKAZ',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wjeżdżasz samochodem osobowym na drogę oznaczoną znakiem D-7 (droga ekspresowa), która ma jedną jezdnię (po jednym pasie w każdym kierunku). Jaka jest dopuszczalna prędkość?',
+          optionsPl: <String>[
+            '120 km/h, ponieważ na każdej drodze ekspresowej limit jest taki sam.',
+            '100 km/h — limit 120 km/h dotyczy wyłącznie drogi ekspresowej dwujezdniowej.',
+            '90 km/h jak na zwykłej drodze poza obszarem zabudowanym.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 20 ust. 1 PoRD dopuszczalna prędkość samochodu osobowego na drodze ekspresowej jednojezdniowej wynosi 100 km/h, a na dwujezdniowej 120 km/h.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m07_s11',
+        titlePl: 'Tunel (D-37 / D-38), Strefa płatnego parkowania (D-44 / D-45) i Zmiany (D-48 / D-49)',
+        bodyParagraphsPl: <String>[
+          'Znak D-37 oznacza wjazd do tunelu, a D-38 jego koniec. W tunelu masz obowiązek włączyć ŚWIATŁA MIJANIA (nie wystarczą światła do jazdy dziennej!), obowiązuje zakaz zawracania, cofania i zatrzymywania się. W tunelu o długości ponad 500 m poza obszarem zabudowanym zachowujesz podczas jazdy odstęp min. 50 m (dla aut <= 3,5 t) lub 80 m (dla > 3,5 t), a podczas zatrzymania w korku — minimum 5 metrów od pojazdu przed Tobą!',
+          'Znaki D-44 („strefa płatnego parkowania”) i D-45 („koniec strefy płatnego parkowania”) oznaczają obszar, w którym za postój pojazdu w wyznaczonych miejscach i określonych godzinach trzeba wnieść opłatę (parkomat lub aplikacja mobilna).',
+          'Znak D-48 („zmiana pierwszeństwa”) uprzedza o wprowadzeniu nowej organizacji ruchu i zmianie pierwszeństwa na najbliższym skrzyżowaniu (nie jedź „na pamięć”!). Znak D-49 („pobór opłat”) informuje o zbliżaniu się do miejsca, w którym za przejazd drogą pobierana jest opłata (np. bramki autostradowe lub system elektroniczny).',
+        ],
+        keyRuleHighlightPl:
+          'W tunelu D-37 włączasz światła MIJANIA i w korku trzymasz min. 5 m odstępu; D-44 = płatny postój; D-48 = zmiana pierwszeństwa!',
+        relatedSignCodes: <String>['D-37', 'D-38', 'D-44', 'D-45', 'D-48', 'D-49'],
+        wordTrapWarningPl:
+          'Pułapka tunelowa na WORD: wjeżdżając do dobrze oświetlonego tunelu w słoneczny dzień na światłach do jazdy dziennej (DRL) popełniasz wykroczenie — w tunelu ZAWSZE muszą świecić światła mijania (art. 51 ust. 1–2 PoRD)!',
+        legalBasisPl:
+          '§§ 55–58 Rozporządzenia ZSD; art. 19 ust. 4, art. 47a i art. 51 PoRD',
+        mnemonicTipPl:
+          'Tunel D-37 = „Mijania + 5 metrów w korku”. D-48 = „Uwaga, tu zmieniono pierwszeństwo — nie jedź na pamięć!”.',
+        practicalExamplePl:
+          'Jeśli wjeżdżasz do tunelu na trasie szybkiego ruchu i ruch przed Tobą staje w korku, zatrzymaj się tak, aby widzieć tylne opony auta przed sobą plus zapas — zachowasz wymagane 5 m na wypadek ewakuacji lub przejazdu służb.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tunel D-37: światła MIJANIA, w korku min. 5 m odstępu, zakaz cofania',
+            rightLabelPl: 'Jazda w tunelu na samych światłach do jazdy dziennej (DRL): WYKROCZENIE',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-44/D-45: strefa płatnego parkowania; D-48: zmiana pierwszeństwa; D-49: opłaty',
+            rightLabelPl: 'Przejazd pod D-48 „na pamięć” według starej organizacji ruchu: ZAGROŻENIE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się w słoneczne południe do tunelu oznaczonego znakiem D-37 (ponad 500 m, poza obszarem zabudowanym) i w środku zatrzymujesz się w korku. Jakie światła musisz mieć włączone i jaki odstęp zachować?',
+          optionsPl: <String>[
+            'Wystarczą światła do jazdy dziennej, a odstęp może wynosić 1 metr.',
+            'Musisz włączyć światła mijania i zachować co najmniej 5 metrów odstępu od pojazdu przed Tobą.',
+            'Musisz włączyć światła drogowe oraz awaryjne.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'W tunelu zawsze wymagane są światła mijania (art. 51 PoRD), a podczas zatrzymania wynikającego z warunków lub przepisów ruchu w tunelu powyżej 500 m poza obszarem zabudowanym odstęp wynosi co najmniej 5 m (art. 47a PoRD).',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
