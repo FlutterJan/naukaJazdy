@@ -617,7 +617,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ## 📊 Tablica Postępu — Paczka 2 (Prompty 26–50)
 
 ### BLOK D: System Kodów Szkół Jazdy (`OSK-XXXX-XXXX`), Konta Kursantów, Synchronizacja Telefon ↔ Laptop & Co-Branding
-- [ ] **PROMPT 26:** Architektura kont i synchronizacji wielourządzeniowej (`OskCloudAuthService` & `OskCloudSyncService`) — hybrydowy model *Offline-First + Cloud Sync* z bezstratnym łączeniem postępów (CRDT Merge-by-Max-Progress)
+- [x] **PROMPT 26:** Architektura kont i synchronizacji wielourządzeniowej (`OskCloudAuthService` & `OskCloudSyncService`) — hybrydowy model *Offline-First + Cloud Sync* z bezstratnym łączeniem postępów (CRDT Merge-by-Max-Progress)
 - [ ] **PROMPT 27:** Silnik Kodów Dostępowych i Voucherów OSK (`OskVoucherService` & `OskVoucherRedeemSheet`) — aktywacja kodu ze szkoły jazdy (`OSK-<SZKOŁA>-<KOD>`), automatyczne odblokowanie PRO na 90/180 dni i przypięcie do OSK
 - [ ] **PROMPT 28:** System Co-Brandingu / White-Label Szkoły Jazdy (`OskSchoolBrandingModel` & `OskSchoolHeaderBanner`) — wyświetlanie logo, nazwy, miasta, nr rejestru OSK i kontaktu do instruktora w całej aplikacji kursanta
 - [ ] **PROMPT 29:** Błyskawiczne Parowanie Telefon ↔ Laptop (`OskCrossDevicePairingService` & `OskDeviceSyncScreen`) — przenoszenie i synchronizacja pełnego postępu kursanta w 3 sekundy za pomocą 6-cyfrowego kodu parowania / kodu QR
@@ -653,7 +653,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 26: Architektura kont i synchronizacji wielourządzeniowej (`OskCloudAuthService` & `OskCloudSyncService`)
+### - [x] PROMPT 26: Architektura kont i synchronizacji wielourządzeniowej (`OskCloudAuthService` & `OskCloudSyncService`)
 
 ```text
 ZADANIE:
