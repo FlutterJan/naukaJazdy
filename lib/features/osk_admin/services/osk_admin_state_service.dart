@@ -1,0 +1,1067 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Zakładki robocze Panelu Administracyjnego OSK.
+enum OskAdminTab {
+  students(
+    label: '1. Kursanci (Lista i Postępy)',
+    shortLabel: '1. Kursanci',
+  ),
+  vouchers(
+    label: '2. Kody Dostępu & Druk Kart QR',
+    shortLabel: '2. Kody & QR',
+  ),
+  groups(
+    label: '3. Grupy Kursowe & Harmonogram',
+    shortLabel: '3. Grupy',
+  ),
+  analytics(
+    label: '4. Analityka Zdawalności & Pułapki Szkoły',
+    shortLabel: '4. Analityka',
+  ),
+  documents(
+    label: '5. Dokumentacja i Protokoły dla Starostwa',
+    shortLabel: '5. Dokumentacja',
+  ),
+  branding(
+    label: '6. Ustawienia Brandingu Szkoły (White-Label)',
+    shortLabel: '6. Branding',
+  );
+
+  final String label;
+  final String shortLabel;
+
+  const OskAdminTab({
+    required this.label,
+    required this.shortLabel,
+  });
+}
+
+/// Status gotowości kursanta w lejku szkoleniowym OSK.
+enum OskStudentStatus {
+  readyForCar('Gotowy do auta'),
+  inProgress('W trakcie e-learningu'),
+  needsIntervention('Wymaga interwencji');
+
+  final String label;
+
+  const OskStudentStatus(this.label);
+}
+
+/// Rekord kursanta wyświetlany i zarządzany w Panelu Administracyjnym OSK.
+@immutable
+class OskAdminStudentRecord {
+  final String id;
+  final String fullName;
+  final String pkkNumber;
+  final String phone;
+  final String email;
+  final String languageCode;
+  final String category;
+  final String groupName;
+  final int completedModules;
+  final int totalModules;
+  final double studyHoursCompleted;
+  final int? internalExamScore;
+  final int internalExamAttempts;
+  final int lastActivityDaysAgo;
+  final bool firstDriveTomorrow;
+  final String weakestTopic;
+  final String assignedInstructor;
+  final DateTime enrolledAt;
+
+  const OskAdminStudentRecord({
+    required this.id,
+    required this.fullName,
+    required this.pkkNumber,
+    required this.phone,
+    required this.email,
+    required this.languageCode,
+    required this.category,
+    required this.groupName,
+    required this.completedModules,
+    this.totalModules = 15,
+    required this.studyHoursCompleted,
+    this.internalExamScore,
+    this.internalExamAttempts = 0,
+    required this.lastActivityDaysAgo,
+    this.firstDriveTomorrow = false,
+    required this.weakestTopic,
+    required this.assignedInstructor,
+    required this.enrolledAt,
+  });
+
+  bool get isTheoryPassed =>
+      completedModules >= totalModules &&
+      internalExamScore != null &&
+      internalExamScore! >= 68;
+
+  bool get needsIntervention =>
+      lastActivityDaysAgo > 7 ||
+      (internalExamScore != null && internalExamScore! < 68);
+
+  OskStudentStatus get status {
+    if (isTheoryPassed) {
+      return OskStudentStatus.readyForCar;
+    }
+    if (needsIntervention) {
+      return OskStudentStatus.needsIntervention;
+    }
+    return OskStudentStatus.inProgress;
+  }
+
+  double get progressRatio {
+    if (totalModules <= 0) return 0.0;
+    return (completedModules / totalModules).clamp(0.0, 1.0);
+  }
+}
+
+/// Profil administracyjny Ośrodka Szkolenia Kierowców.
+@immutable
+class OskAdminSchoolProfile {
+  final String schoolCode;
+  final String schoolName;
+  final String registryNumber;
+  final String city;
+  final String address;
+  final String leadInstructorName;
+  final String wordCenterName;
+  final int accentColorHex;
+  final int availableVouchersCount;
+  final int totalVouchersPool;
+
+  const OskAdminSchoolProfile({
+    required this.schoolCode,
+    required this.schoolName,
+    required this.registryNumber,
+    required this.city,
+    required this.address,
+    required this.leadInstructorName,
+    required this.wordCenterName,
+    this.accentColorHex = 0xFF2563EB,
+    this.availableVouchersCount = 18,
+    this.totalVouchersPool = 50,
+  });
+
+  OskAdminSchoolProfile copyWith({
+    String? schoolCode,
+    String? schoolName,
+    String? registryNumber,
+    String? city,
+    String? address,
+    String? leadInstructorName,
+    String? wordCenterName,
+    int? accentColorHex,
+    int? availableVouchersCount,
+    int? totalVouchersPool,
+  }) {
+    return OskAdminSchoolProfile(
+      schoolCode: schoolCode ?? this.schoolCode,
+      schoolName: schoolName ?? this.schoolName,
+      registryNumber: registryNumber ?? this.registryNumber,
+      city: city ?? this.city,
+      address: address ?? this.address,
+      leadInstructorName: leadInstructorName ?? this.leadInstructorName,
+      wordCenterName: wordCenterName ?? this.wordCenterName,
+      accentColorHex: accentColorHex ?? this.accentColorHex,
+      availableVouchersCount:
+          availableVouchersCount ?? this.availableVouchersCount,
+      totalVouchersPool: totalVouchersPool ?? this.totalVouchersPool,
+    );
+  }
+}
+
+/// Agregowane wskaźniki KPI wyświetlane na górze Panelu OSK.
+@immutable
+class OskAdminKpiSummary {
+  final int totalActiveStudents;
+  final int readyForCarCount;
+  final int inProgressCount;
+  final int needsInterventionCount;
+  final double averageInternalExamScore;
+  final int predictedWordPassRatePercent;
+
+  const OskAdminKpiSummary({
+    required this.totalActiveStudents,
+    required this.readyForCarCount,
+    required this.inProgressCount,
+    required this.needsInterventionCount,
+    required this.averageInternalExamScore,
+    required this.predictedWordPassRatePercent,
+  });
+}
+
+/// Pełny stan Panelu Administracyjnego OSK.
+@immutable
+class OskAdminState {
+  final bool isAuthenticated;
+  final bool isDemoMode;
+  final OskAdminSchoolProfile school;
+  final List<OskAdminStudentRecord> students;
+  final OskAdminTab activeTab;
+  final OskStudentStatus? statusFilter;
+  final String searchQuery;
+  final String? authError;
+  final List<String> generatedVoucherCodes;
+  final String? statusFeedback;
+
+  const OskAdminState({
+    this.isAuthenticated = false,
+    this.isDemoMode = false,
+    required this.school,
+    this.students = const <OskAdminStudentRecord>[],
+    this.activeTab = OskAdminTab.students,
+    this.statusFilter,
+    this.searchQuery = '',
+    this.authError,
+    this.generatedVoucherCodes = const <String>[],
+    this.statusFeedback,
+  });
+
+  factory OskAdminState.initial() {
+    return const OskAdminState(
+      isAuthenticated: false,
+      isDemoMode: false,
+      school: OskAdminSchoolProfile(
+        schoolCode: 'OSK-EXPERT-WAW',
+        schoolName: 'OSK Expert Warszawa Centrum',
+        registryNumber: '00421464P',
+        city: 'Warszawa',
+        address: 'ul. Marszałkowska 84/12, 00-514 Warszawa',
+        leadInstructorName: 'Marek Kowalczyk',
+        wordCenterName: 'WORD Warszawa Odlewnicza',
+        accentColorHex: 0xFF2563EB,
+        availableVouchersCount: 18,
+        totalVouchersPool: 50,
+      ),
+    );
+  }
+
+  /// Wyliczane na żywo 6 wskaźników KPI na podstawie aktualnej listy kursantów.
+  OskAdminKpiSummary get kpi {
+    final int total = students.length;
+    if (total == 0) {
+      return const OskAdminKpiSummary(
+        totalActiveStudents: 0,
+        readyForCarCount: 0,
+        inProgressCount: 0,
+        needsInterventionCount: 0,
+        averageInternalExamScore: 0.0,
+        predictedWordPassRatePercent: 0,
+      );
+    }
+
+    int ready = 0;
+    int inProgress = 0;
+    int intervention = 0;
+    int examSum = 0;
+    int examCount = 0;
+    int passedExamCount = 0;
+
+    for (final OskAdminStudentRecord student in students) {
+      switch (student.status) {
+        case OskStudentStatus.readyForCar:
+          ready++;
+          break;
+        case OskStudentStatus.inProgress:
+          inProgress++;
+          break;
+        case OskStudentStatus.needsIntervention:
+          intervention++;
+          break;
+      }
+      if (student.internalExamScore != null) {
+        examSum += student.internalExamScore!;
+        examCount++;
+        if (student.internalExamScore! >= 68) {
+          passedExamCount++;
+        }
+      }
+    }
+
+    final double avgScore = examCount > 0 ? examSum / examCount : 0.0;
+    final double basePassRate = examCount > 0
+        ? (passedExamCount / examCount) * 100.0
+        : (ready / total) * 100.0;
+    final double activityBonus = ((ready + (inProgress * 0.6)) / total) * 12.0;
+    final int predictedRate =
+        ((basePassRate * 0.88) + activityBonus).round().clamp(0, 99);
+
+    return OskAdminKpiSummary(
+      totalActiveStudents: total,
+      readyForCarCount: ready,
+      inProgressCount: inProgress,
+      needsInterventionCount: intervention,
+      averageInternalExamScore: avgScore,
+      predictedWordPassRatePercent: predictedRate,
+    );
+  }
+
+  /// Przefiltrowana lista kursantów według wybranego statusu KPI i frazy.
+  List<OskAdminStudentRecord> get filteredStudents {
+    final String query = searchQuery.trim().toLowerCase();
+    return students.where((OskAdminStudentRecord s) {
+      if (statusFilter != null && s.status != statusFilter) {
+        return false;
+      }
+      if (query.isEmpty) {
+        return true;
+      }
+      return s.fullName.toLowerCase().contains(query) ||
+          s.pkkNumber.toLowerCase().contains(query) ||
+          s.groupName.toLowerCase().contains(query) ||
+          s.languageCode.toLowerCase().contains(query) ||
+          s.weakestTopic.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
+
+  OskAdminState copyWith({
+    bool? isAuthenticated,
+    bool? isDemoMode,
+    OskAdminSchoolProfile? school,
+    List<OskAdminStudentRecord>? students,
+    OskAdminTab? activeTab,
+    OskStudentStatus? statusFilter,
+    bool clearStatusFilter = false,
+    String? searchQuery,
+    String? authError,
+    bool clearAuthError = false,
+    List<String>? generatedVoucherCodes,
+    String? statusFeedback,
+    bool clearStatusFeedback = false,
+  }) {
+    return OskAdminState(
+      isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      isDemoMode: isDemoMode ?? this.isDemoMode,
+      school: school ?? this.school,
+      students: students ?? this.students,
+      activeTab: activeTab ?? this.activeTab,
+      statusFilter:
+          clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
+      searchQuery: searchQuery ?? this.searchQuery,
+      authError: clearAuthError ? null : (authError ?? this.authError),
+      generatedVoucherCodes:
+          generatedVoucherCodes ?? this.generatedVoucherCodes,
+      statusFeedback: clearStatusFeedback
+          ? null
+          : (statusFeedback ?? this.statusFeedback),
+    );
+  }
+}
+
+/// Serwis danych i logiki biznesowej dla Panelu Administracyjnego OSK.
+class OskAdminStateService {
+  const OskAdminStateService._();
+
+  static const String defaultDemoSchoolCode = 'OSK-EXPERT-WAW';
+  static const String defaultDemoPin = '2026';
+
+  /// Waliduje dane logowania instruktora/właściciela OSK.
+  static String? validateLogin({
+    required String schoolCode,
+    required String pinOrPassword,
+  }) {
+    final String code = schoolCode.trim().toUpperCase();
+    final String pin = pinOrPassword.trim();
+
+    if (code.length < 4) {
+      return 'Podaj prawidłowy kod ośrodka OSK (min. 4 znaki, np. OSK-EXPERT-WAW).';
+    }
+    if (pin.length < 4) {
+      return 'PIN lub hasło instruktora musi mieć co najmniej 4 znaki.';
+    }
+    if (code == defaultDemoSchoolCode &&
+        pin != defaultDemoPin &&
+        pin.length < 6) {
+      return 'Nieprawidłowy PIN instruktora dla $defaultDemoSchoolCode (wskazówka: $defaultDemoPin).';
+    }
+    return null;
+  }
+
+  /// Tworzy profil szkoły na podstawie kodu ośrodka przy logowaniu.
+  static OskAdminSchoolProfile buildSchoolProfileForCode(String rawCode) {
+    final String code = rawCode.trim().toUpperCase();
+    if (code == defaultDemoSchoolCode) {
+      return OskAdminState.initial().school;
+    }
+    return OskAdminSchoolProfile(
+      schoolCode: code,
+      schoolName: 'Ośrodek Szkolenia Kierowców ($code)',
+      registryNumber: '0048${code.hashCode.abs() % 90000 + 10000}P',
+      city: 'Polska',
+      address: 'ul. Szkoleniowa 12, Centrum OSK',
+      leadInstructorName: 'Instruktor Prowadzący',
+      wordCenterName: 'WORD Regionalny',
+      accentColorHex: 0xFF2563EB,
+      availableVouchersCount: 14,
+      totalVouchersPool: 30,
+    );
+  }
+
+  /// Generuje komplet 25 realistycznych polskich i zagranicznych kursantów
+  /// do trybu „1-Click Live Demo (25 Kursantów)” na spotkania sprzedażowe B2B.
+  static List<OskAdminStudentRecord> buildLiveDemo25Students() {
+    final DateTime now = DateTime(2026, 11, 22);
+    return <OskAdminStudentRecord>[
+      // 1-8: Gotowi do wejścia do auta (Teoria zdana >= 68/74)
+      OskAdminStudentRecord(
+        id: 'STU-001',
+        fullName: 'Zuzanna Kowalczyk',
+        pkkNumber: '0261104892103456712',
+        phone: '+48 501 240 811',
+        email: 'zuzanna.kowalczyk@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 72,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 0,
+        firstDriveTomorrow: true,
+        weakestTopic: 'Brak krytycznych luk (97%)',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 24)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-002',
+        fullName: 'Jakub Zieliński',
+        pkkNumber: '0261105112398451204',
+        phone: '+48 602 391 120',
+        email: 'jakub.zielinski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 74,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 1,
+        firstDriveTomorrow: true,
+        weakestTopic: 'Brak krytycznych luk (100%)',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 28)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-003',
+        fullName: 'Olena Kovalenko',
+        pkkNumber: '0261107823401192834',
+        phone: '+48 730 412 904',
+        email: 'olena.kovalenko@example.com',
+        languageCode: 'UA',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 70,
+        internalExamAttempts: 2,
+        lastActivityDaysAgo: 1,
+        firstDriveTomorrow: true,
+        weakestTopic: 'Skrzyżowania z tramwajem (A-21)',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 31)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-004',
+        fullName: 'Michał Wiśniewski',
+        pkkNumber: '0261106234918273645',
+        phone: '+48 512 889 441',
+        email: 'michal.wisniewski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 71,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 2,
+        firstDriveTomorrow: false,
+        weakestTopic: 'Znak B-36 vs B-35 (zakaz zatrzymywania)',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 26)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-005',
+        fullName: 'Karolina Szymańska',
+        pkkNumber: '0261103948571239401',
+        phone: '+48 698 114 233',
+        email: 'karolina.szymanska@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 69,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 1,
+        firstDriveTomorrow: true,
+        weakestTopic: 'Pierwsza pomoc RKO 30:2',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 29)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-006',
+        fullName: 'Liam O\'Connor',
+        pkkNumber: '0261109912348765120',
+        phone: '+48 534 700 912',
+        email: 'liam.oconnor@example.com',
+        languageCode: 'EN',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 72,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 0,
+        firstDriveTomorrow: false,
+        weakestTopic: 'Łamane pierwszeństwo T-6a / T-6c',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 22)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-007',
+        fullName: 'Natalia Kamińska',
+        pkkNumber: '0261104455667788991',
+        phone: '+48 609 321 776',
+        email: 'natalia.kaminska@example.pl',
+        languageCode: 'PL',
+        category: 'A',
+        groupName: 'A/B-2026/11 Weekendowa',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 73,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 2,
+        firstDriveTomorrow: false,
+        weakestTopic: 'Prędkość na drodze ekspresowej 2-jezdniowej',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 25)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-008',
+        fullName: 'Piotr Lewandowski',
+        pkkNumber: '0261101122334455667',
+        phone: '+48 505 883 210',
+        email: 'piotr.lewandowski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 68,
+        internalExamAttempts: 2,
+        lastActivityDaysAgo: 1,
+        firstDriveTomorrow: true,
+        weakestTopic: 'Wyprzedzanie na przejściu dla pieszych',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 33)),
+      ),
+
+      // 9-18: W trakcie modułów e-learningu (aktywni <= 7 dni)
+      OskAdminStudentRecord(
+        id: 'STU-009',
+        fullName: 'Wiktoria Dąbrowska',
+        pkkNumber: '0261108765432109876',
+        phone: '+48 504 219 034',
+        email: 'wiktoria.dabrowska@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 7,
+        studyHoursCompleted: 14.5,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 1,
+        weakestTopic: 'Moduł 7: Piesi, rowerzyści i UTO',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 14)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-010',
+        fullName: 'Dmytro Shevchenko',
+        pkkNumber: '0261105544332211009',
+        phone: '+48 791 334 822',
+        email: 'dmytro.shevchenko@example.com',
+        languageCode: 'UA',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 7,
+        studyHoursCompleted: 15.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 2,
+        weakestTopic: 'Moduł 7: Strefa zamieszkania D-40 (20 km/h)',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 16)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-011',
+        fullName: 'Aleksander Wójcik',
+        pkkNumber: '0261102233445566778',
+        phone: '+48 661 908 112',
+        email: 'aleksander.wojcik@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 11,
+        studyHoursCompleted: 22.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 0,
+        weakestTopic: 'Moduł 11: Trudne warunki i aquaplaning',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 18)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-012',
+        fullName: 'Maja Kozłowska',
+        pkkNumber: '0261103344556677889',
+        phone: '+48 509 772 341',
+        email: 'maja.kozlowska@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 13,
+        studyHoursCompleted: 26.5,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 1,
+        weakestTopic: 'Moduł 13: Pierwsza pomoc i RKO',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 19)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-013',
+        fullName: 'Lukas Weber',
+        pkkNumber: '0261106677889900112',
+        phone: '+48 722 501 669',
+        email: 'lukas.weber@example.de',
+        languageCode: 'DE',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 9,
+        studyHoursCompleted: 18.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 3,
+        weakestTopic: 'Moduł 9: Przejazdy kolejowe G-1a..G-4',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 15)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-014',
+        fullName: 'Szymon Jankowski',
+        pkkNumber: '0261107788990011223',
+        phone: '+48 600 412 885',
+        email: 'szymon.jankowski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 5,
+        studyHoursCompleted: 10.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 2,
+        weakestTopic: 'Moduł 5: Limity prędkości i hamowanie',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 10)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-015',
+        fullName: 'Iryna Bondarenko',
+        pkkNumber: '0261108899001122334',
+        phone: '+48 531 992 401',
+        email: 'iryna.bondarenko@example.com',
+        languageCode: 'UA',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 12,
+        studyHoursCompleted: 24.5,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 1,
+        weakestTopic: 'Moduł 12: Pod maską i światła kontrolne',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 20)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-016',
+        fullName: 'Bartosz Mazurek',
+        pkkNumber: '0261109900112233445',
+        phone: '+48 518 654 320',
+        email: 'bartosz.mazurek@example.pl',
+        languageCode: 'PL',
+        category: 'C',
+        groupName: 'C-2026/11 Zawodowa',
+        completedModules: 8,
+        studyHoursCompleted: 16.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 4,
+        weakestTopic: 'Znaki tonażowe B-18 i B-5',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 17)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-017',
+        fullName: 'Alicja Pawlak',
+        pkkNumber: '0261101029384756102',
+        phone: '+48 692 140 558',
+        email: 'alicja.pawlak@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 4,
+        studyHoursCompleted: 8.5,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 1,
+        weakestTopic: 'Moduł 4: Sygnalizacja S-1 vs S-2 strzałka',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 8)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-018',
+        fullName: 'Kacper Michalski',
+        pkkNumber: '0261105647382910456',
+        phone: '+48 507 331 990',
+        email: 'kacper.michalski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 14,
+        studyHoursCompleted: 28.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 2,
+        weakestTopic: 'Moduł 14: Eco-Driving i systemy ADAS',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 21)),
+      ),
+
+      // 19-25: Wymagają interwencji (brak aktywności >7 dni lub oblany egzamin wewnętrzny < 68)
+      OskAdminStudentRecord(
+        id: 'STU-019',
+        fullName: 'Mateusz Grabowski',
+        pkkNumber: '0261107483920192837',
+        phone: '+48 503 811 249',
+        email: 'mateusz.grabowski@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 6,
+        studyHoursCompleted: 12.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 9,
+        weakestTopic: 'Brak aktywności od 9 dni (Moduł 6)',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 23)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-020',
+        fullName: 'Julia Król',
+        pkkNumber: '0261108392019283746',
+        phone: '+48 665 440 128',
+        email: 'julia.krol@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 63,
+        internalExamAttempts: 2,
+        lastActivityDaysAgo: 3,
+        weakestTopic: 'Oblany egzamin wewn. (63/74) – pierwszeństwo',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 35)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-021',
+        fullName: 'Taras Melnyk',
+        pkkNumber: '0261109201928374655',
+        phone: '+48 789 223 114',
+        email: 'taras.melnyk@example.com',
+        languageCode: 'UA',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 7,
+        studyHoursCompleted: 13.5,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 11,
+        weakestTopic: 'Brak aktywności od 11 dni (Moduł 7)',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 27)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-022',
+        fullName: 'Patryk Wieczorek',
+        pkkNumber: '0261101928374655443',
+        phone: '+48 511 904 332',
+        email: 'patryk.wieczorek@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 65,
+        internalExamAttempts: 1,
+        lastActivityDaysAgo: 4,
+        weakestTopic: 'Oblany egzamin wewn. (65/74) – znaki B-36/T-25',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 30)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-023',
+        fullName: 'Emilia Piotrowska',
+        pkkNumber: '0261102837465544332',
+        phone: '+48 604 517 899',
+        email: 'emilia.piotrowska@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Weekendowa',
+        completedModules: 3,
+        studyHoursCompleted: 6.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 14,
+        weakestTopic: 'Brak aktywności od 14 dni (Moduł 3)',
+        assignedInstructor: 'Tomasz Mazur',
+        enrolledAt: now.subtract(const Duration(days: 29)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-024',
+        fullName: 'Elena Popescu',
+        pkkNumber: '0261103746554433221',
+        phone: '+48 733 610 205',
+        email: 'elena.popescu@example.com',
+        languageCode: 'EN',
+        category: 'B',
+        groupName: 'B-2026/11 UA/EN',
+        completedModules: 15,
+        studyHoursCompleted: 30.0,
+        internalExamScore: 61,
+        internalExamAttempts: 2,
+        lastActivityDaysAgo: 8,
+        weakestTopic: 'Oblany egzamin wewn. (61/74) + 8 dni przerwy',
+        assignedInstructor: 'Anna Nowak',
+        enrolledAt: now.subtract(const Duration(days: 38)),
+      ),
+      OskAdminStudentRecord(
+        id: 'STU-025',
+        fullName: 'Dawid Krawczyk',
+        pkkNumber: '0261104655443322110',
+        phone: '+48 515 778 640',
+        email: 'dawid.krawczyk@example.pl',
+        languageCode: 'PL',
+        category: 'B',
+        groupName: 'B-2026/11 Dzienna',
+        completedModules: 7,
+        studyHoursCompleted: 14.0,
+        internalExamScore: null,
+        internalExamAttempts: 0,
+        lastActivityDaysAgo: 10,
+        weakestTopic: 'Utknął na Module 7 (10 dni bez logowania)',
+        assignedInstructor: 'Marek Kowalczyk',
+        enrolledAt: now.subtract(const Duration(days: 26)),
+      ),
+    ];
+  }
+
+  /// Tworzy początkowy zestaw przykładowych kodów dla nowo zalogowanej szkoły.
+  static List<String> buildDefaultVoucherCodes(String schoolCode) {
+    final String prefix = schoolCode
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '')
+        .padRight(3, 'X')
+        .substring(0, 3);
+    return <String>[
+      'OSK-$prefix-B30-7K9P',
+      'OSK-$prefix-B30-4M2Q',
+      'OSK-$prefix-B30-9R5T',
+      'OSK-$prefix-A30-3W8N',
+    ];
+  }
+}
+
+/// Kontroler autoryzacji i stanu Panelu Administracyjnego OSK.
+class OskInstructorAuthController extends Notifier<OskAdminState> {
+  int _voucherSequence = 100;
+
+  @override
+  OskAdminState build() => OskAdminState.initial();
+
+  /// Loguje właściciela lub instruktora za pomocą kodu ośrodka i PIN-u/hasła.
+  bool loginWithCredentials({
+    required String schoolCode,
+    required String pinOrPassword,
+  }) {
+    final String? validationError = OskAdminStateService.validateLogin(
+      schoolCode: schoolCode,
+      pinOrPassword: pinOrPassword,
+    );
+    if (validationError != null) {
+      state = state.copyWith(
+        authError: validationError,
+        isAuthenticated: false,
+      );
+      return false;
+    }
+
+    final OskAdminSchoolProfile school =
+        OskAdminStateService.buildSchoolProfileForCode(schoolCode);
+    final List<OskAdminStudentRecord> demoRoster =
+        OskAdminStateService.buildLiveDemo25Students()
+            .take(8)
+            .toList(growable: false);
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      isDemoMode: false,
+      school: school,
+      students: demoRoster,
+      generatedVoucherCodes: OskAdminStateService.buildDefaultVoucherCodes(
+        school.schoolCode,
+      ),
+      activeTab: OskAdminTab.students,
+      clearAuthError: true,
+      clearStatusFilter: true,
+      statusFeedback: 'Zalogowano do panelu ${school.schoolName}.',
+    );
+    return true;
+  }
+
+  /// Jednym kliknięciem uruchamia tryb Live Demo z 25 realistycznymi kursantami.
+  void launchOneClickLiveDemo() {
+    final OskAdminSchoolProfile demoSchool = OskAdminState.initial().school;
+    state = state.copyWith(
+      isAuthenticated: true,
+      isDemoMode: true,
+      school: demoSchool,
+      students: OskAdminStateService.buildLiveDemo25Students(),
+      generatedVoucherCodes: OskAdminStateService.buildDefaultVoucherCodes(
+        demoSchool.schoolCode,
+      ),
+      activeTab: OskAdminTab.students,
+      clearAuthError: true,
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback:
+          'Uruchomiono Tryb Prezentacji Na Żywo: załadowano 25 kursantów.',
+    );
+  }
+
+  /// Wylogowuje instruktora z Panelu OSK.
+  void logout() {
+    state = OskAdminState.initial();
+  }
+
+  /// Zmienia aktywną zakładkę roboczą Panelu OSK.
+  void selectTab(OskAdminTab tab) {
+    state = state.copyWith(activeTab: tab);
+  }
+
+  /// Filtruje listę kursantów po statusie (np. po kliknięciu w kartę KPI).
+  void toggleStatusFilter(OskStudentStatus? filter) {
+    if (filter == null) {
+      state = state.copyWith(
+        clearStatusFilter: true,
+        activeTab: OskAdminTab.students,
+      );
+      return;
+    }
+    final bool sameFilter = state.statusFilter == filter;
+    state = state.copyWith(
+      statusFilter: sameFilter ? null : filter,
+      clearStatusFilter: sameFilter,
+      activeTab: OskAdminTab.students,
+    );
+  }
+
+  /// Aktualizuje frazę wyszukiwania na liście kursantów.
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  /// Generuje paczkę nowych kodów dostępu OSK dla kursantów.
+  List<String> generateStudentVouchers({
+    int count = 5,
+    String category = 'B',
+  }) {
+    final int safeCount = count.clamp(1, 50);
+    final String prefix = state.school.schoolCode
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '')
+        .padRight(3, 'X')
+        .substring(0, 3);
+    final List<String> created = <String>[];
+    for (int i = 0; i < safeCount; i++) {
+      _voucherSequence++;
+      final String suffix =
+          (_voucherSequence * 7919).toRadixString(36).toUpperCase().padLeft(4, '0');
+      final String code =
+          'OSK-$prefix-${category.toUpperCase()}30-${suffix.substring(0, 4)}';
+      created.add(code);
+    }
+
+    state = state.copyWith(
+      generatedVoucherCodes: <String>[
+        ...created,
+        ...state.generatedVoucherCodes,
+      ],
+      school: state.school.copyWith(
+        availableVouchersCount: state.school.availableVouchersCount + safeCount,
+        totalVouchersPool: state.school.totalVouchersPool + safeCount,
+      ),
+      activeTab: OskAdminTab.vouchers,
+      statusFeedback:
+          'Wygenerowano $safeCount nowych kodów dostępu dla kategorii $category.',
+    );
+    return created;
+  }
+
+  /// Przygotowuje zbiorczy raport ewidencji zajęć dla Starostwa.
+  String exportStarostwoReport() {
+    final OskAdminKpiSummary kpi = state.kpi;
+    final String summary =
+        'Raport Starostwa (${state.school.registryNumber}): '
+        '${kpi.totalActiveStudents} kursantów, '
+        '${kpi.readyForCarCount} dopuszczonych do jazd (egzamin wewn. zaliczony).';
+    state = state.copyWith(
+      activeTab: OskAdminTab.documents,
+      statusFeedback: summary,
+    );
+    return summary;
+  }
+
+  /// Aktualizuje ustawienia brandingu White-Label szkoły w stanie panelu.
+  void updateSchoolBranding({
+    required String schoolName,
+    required String registryNumber,
+    required String city,
+    required String leadInstructorName,
+    required int accentColorHex,
+  }) {
+    state = state.copyWith(
+      school: state.school.copyWith(
+        schoolName: schoolName.trim().isEmpty
+            ? state.school.schoolName
+            : schoolName.trim(),
+        registryNumber: registryNumber.trim().isEmpty
+            ? state.school.registryNumber
+            : registryNumber.trim(),
+        city: city.trim().isEmpty ? state.school.city : city.trim(),
+        leadInstructorName: leadInstructorName.trim().isEmpty
+            ? state.school.leadInstructorName
+            : leadInstructorName.trim(),
+        accentColorHex: accentColorHex,
+      ),
+      statusFeedback: 'Zapisano ustawienia brandingu White-Label szkoły.',
+    );
+  }
+}
+
+/// Główny provider Riverpod dla Panelu Administracyjnego OSK.
+final oskAdminStateProvider =
+    NotifierProvider<OskInstructorAuthController, OskAdminState>(
+      OskInstructorAuthController.new,
+    );

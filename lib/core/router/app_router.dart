@@ -30,6 +30,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_device_sync_screen.dar
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -1034,6 +1035,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskCarPassQrScreen(),
+        ),
+      ),
+
+      // Panel Administracyjny dla Właściciela i Instruktora OSK (16:9)
+      GoRoute(
+        path: '/osk-admin',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskAdminPortalScreen(),
         ),
       ),
     ],

@@ -332,6 +332,31 @@ class ProfileScreen extends ConsumerWidget {
                         trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/osk/training-card'),
                       ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const Key('profile_osk_admin_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text(
+                          'Panel Administracyjny OSK',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Portal właściciela i instruktora OSK: kursanci, kody QR i tryb Live Demo',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => context.push('/osk-admin'),
+                      ),
                     ],
                   ),
                 ),
