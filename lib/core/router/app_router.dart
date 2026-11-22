@@ -33,6 +33,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_b2b_order_checkout_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -1078,6 +1079,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskB2bSalesPitchDemoScreen(),
+        ),
+      ),
+
+      // Samoobsługowy Generator Zamówień B2B, Proformy i Umowy RODO OSK
+      GoRoute(
+        path: '/osk-b2b/checkout',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskB2bOrderCheckoutScreen(),
         ),
       ),
     ],

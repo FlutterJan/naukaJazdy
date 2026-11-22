@@ -642,7 +642,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 44:** Interaktywny Trener Pierwszej Pomocy Przedmedycznej i Metronom RKO 30:2 (`OskFirstAidInteractiveTrainerScreen`) — symulator wypadku drogowego i metronom 110 BPM do ćwiczeń na fantomie w sali OSK
 - [x] **PROMPT 45:** Integracja Dziennika 30 Godzin Jazd Praktycznych z Panelem Instruktora (`OskPracticalLessonsChecklistService`) — ocena opanowania 20 obowiązkowych zadań egzaminacyjnych w ruchu miejskim i egzamin wewnętrzny praktyczny
 - [x] **PROMPT 46:** Ekran Prezentacji B2B dla Właścicieli Szkół Jazdy + Kalkulator Oszczędności OSK (`OskB2bSalesPitchDemoScreen`) — porównanie kosztów z konkurencją i odbiór 10 darmowych kodów testowych przez szkołę
-- [ ] **PROMPT 47:** Samoobsługowy Generator Zamówień Pakietów Kodów, Faktur/Rachunków B2B oraz Umowy Powierzenia RODO (`OskB2bOrderAndInvoicingService`) dla właścicieli OSK
+- [x] **PROMPT 47:** Samoobsługowy Generator Zamówień Pakietów Kodów, Faktur/Rachunków B2B oraz Umowy Powierzenia RODO (`OskB2bOrderAndInvoicingService`) dla właścicieli OSK
 - [ ] **PROMPT 48:** Strażnik Rzetelności Egzaminu Wewnętrznego (`OskExamIntegrityGuardService`) — wykrywanie opuszczenia okna przeglądarki / przełączenia karty podczas egzaminu wewnętrznego i zapis w protokole
 - [ ] **PROMPT 49:** Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`) — od wygenerowania kodu przez kierownika OSK, przez zaliczenie kursu na laptopie, po protokół dla Starostwa
 - [ ] **PROMPT 50:** Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`) — optymalizacja czasu startu, skrótów klawiszowych, 4 języków i 100% zielonych testów
@@ -1160,7 +1160,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 47: Samoobsługowy Generator Zamówień Pakietów Kodów, Rachunków/Faktur B2B oraz Umowy RODO (`OskB2bOrderAndInvoicingService`)
+### - [x] PROMPT 47: Samoobsługowy Generator Zamówień Pakietów Kodów, Rachunków/Faktur B2B oraz Umowy RODO (`OskB2bOrderAndInvoicingService`)
 
 ```text
 ZADANIE:
