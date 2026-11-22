@@ -35,7 +35,7 @@
 - [x] **PROMPT 17:** Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskModuleModel`, `OskLessonSlideModel`, `OskStudentProgressModel`, `OskCourseRepository`) zgodna z Rozporządzeniem Ministra Infrastruktury (30h lekcyjnych)
 - [x] **PROMPT 18:** Kompletna baza merytoryczna 15 Modułów Wykładowych OSK — Część 1 (Moduły 01–08: Przepisy ogólne, Znaki, Skrzyżowania, Sygnalizacja, Prędkość, Manewry, Piesi i Rowerzyści)
 - [x] **PROMPT 19:** Kompletna baza merytoryczna 15 Modułów Wykładowych OSK — Część 2 (Moduły 09–15: Kolej/Tramwaje, Autostrady, Trudne warunki, Budowa auta/Pod maską, Pierwsza pomoc RKO, Eco-Driving, Odpowiedzialność prawna)
-- [ ] **PROMPT 20:** Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker) — wymóg art. 23 ustawy: minimalny czas na slajdzie, pauza przy bezczynności/zmianie karty i ewidencja godzin nauki
+- [x] **PROMPT 20:** Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker) — wymóg art. 23 ustawy: minimalny czas na slajdzie, pauza przy bezczynności/zmianie karty i ewidencja godzin nauki
 - [ ] **PROMPT 21:** Odtwarzacz E-Wykładów `OskLecturePlayerScreen` — interaktywne slajdy ze znakami SVG 1:1, czytaniem lektora (TTS), notatkami kursanta i przyciskiem „✨ Dopytaj AI Instruktora”
 - [ ] **PROMPT 22:** Bramki Modułowe `OskModuleCheckpointQuizScreen` — obowiązkowy test zaliczeniowy (min. 80%) na końcu każdego z 15 modułów odblokowujący kolejny moduł
 - [ ] **PROMPT 23:** Główny ekran ścieżki `OskCourseRoadmapScreen` („Przepustka do Auta”) — 5-etapowy lejek szkoleniowy wymagający zaliczenia wykładów, *Top 100 Pułapek* i *Centrum Powtórek* przed egzaminem wewnętrznym
@@ -475,7 +475,7 @@ Połącz Część 1 i Część 2 w `OskCourseCurriculumCatalog.allModules` (dok�
 
 ---
 
-### - [ ] PROMPT 20: Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker wg art. 23 ustawy)
+### - [x] PROMPT 20: Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker wg art. 23 ustawy)
 
 ```text
 ZADANIE:
