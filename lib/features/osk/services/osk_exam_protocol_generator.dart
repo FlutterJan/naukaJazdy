@@ -7,6 +7,7 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_exam_integrity_guard_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
 
 /// Pojedynczy wiersz tabeli 32 pytań w Oficjalnym Protokole Egzaminu Wewnętrznego OSK.
@@ -104,6 +105,10 @@ class OskExamProtocolDocument {
   final int specializedCorrectCount;
   final int specializedTotalCount;
   final bool passed;
+  final int focusLostCount;
+  final int integrityScorePercent;
+  final bool terminatedByIntegrityGuard;
+  final String integrityVerificationSummary;
 
   // Sekcja IV — Wykaz wylosowanych pytań (32 wiersze)
   final List<OskProtocolQuestionRow> questionRows;
@@ -140,6 +145,11 @@ class OskExamProtocolDocument {
     required this.specializedCorrectCount,
     required this.specializedTotalCount,
     required this.passed,
+    this.focusLostCount = 0,
+    this.integrityScorePercent = 100,
+    this.terminatedByIntegrityGuard = false,
+    this.integrityVerificationSummary =
+        'Weryfikacja samodzielności sesji: 100% (0 opuszczeń okna egzaminacyjnego)',
     required this.questionRows,
     this.studentSignatureLabel = 'Podpis Osoby Szkolonej',
     this.instructorSignatureLabel =
@@ -262,6 +272,13 @@ class OskExamProtocolGenerator {
       modules: modules,
     );
 
+    final String integritySummary =
+        OskExamIntegrityGuardService.buildProtocolVerificationSummary(
+      focusLostCount: attempt.focusLostCount,
+      integrityScorePercent: attempt.integrityScorePercent,
+      terminatedByIntegrityGuard: attempt.terminatedByIntegrityGuard,
+    );
+
     return OskExamProtocolDocument(
       protocolId: protocolId,
       checksum: checksum,
@@ -291,6 +308,10 @@ class OskExamProtocolGenerator {
           ? WordExamGenerator.specializedQuestionsCount
           : specializedTotal,
       passed: attempt.passed,
+      focusLostCount: attempt.focusLostCount,
+      integrityScorePercent: attempt.integrityScorePercent,
+      terminatedByIntegrityGuard: attempt.terminatedByIntegrityGuard,
+      integrityVerificationSummary: integritySummary,
       questionRows: List<OskProtocolQuestionRow>.unmodifiable(rows),
       instructorReport: report,
     );
@@ -478,6 +499,7 @@ class OskExamProtocolGenerator {
       ..writeln('  Uzyskana liczba punktów: ${doc.formattedScore} (wymagane min. ${doc.passingScore} pkt)')
       ..writeln('  Część podstawowa (1–20): ${doc.basicCorrectCount} / ${doc.basicTotalCount} poprawnych')
       ..writeln('  Część specjalist. (21–32): ${doc.specializedCorrectCount} / ${doc.specializedTotalCount} poprawnych')
+      ..writeln('  ${doc.integrityVerificationSummary}')
       ..writeln('  WYNIK KOŃCOWY:           ${doc.resultStatement}')
       ..writeln('')
       ..writeln('SEKCJA IV — WYKAZ WYLOSOWANYCH PYTAŃ (${doc.questionRows.length})')
@@ -615,6 +637,7 @@ class OskExamProtocolGenerator {
       <div><strong>Uzyskane punkty:</strong> ${_escapeHtml(doc.formattedScore)} (min. ${doc.passingScore} pkt)</div>
       <div><strong>Część podstawowa (1–20):</strong> ${doc.basicCorrectCount} / ${doc.basicTotalCount} poprawnych</div>
       <div><strong>Część specjalistyczna (21–32):</strong> ${doc.specializedCorrectCount} / ${doc.specializedTotalCount} poprawnych</div>
+      <div><strong>Rzetelność sesji:</strong> ${_escapeHtml(doc.integrityVerificationSummary)}</div>
     </div>
     <div class="result-box $resultClass">${_escapeHtml(doc.resultStatement)}</div>
   </div>

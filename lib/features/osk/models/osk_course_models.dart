@@ -554,6 +554,10 @@ class OskInternalExamAttemptRecord {
   final int maxScore;
   final int durationSeconds;
   final List<OskInternalExamQuestionRecord> questions;
+  final int focusLostCount;
+  final int integrityScorePercent;
+  final bool terminatedByIntegrityGuard;
+  final String integrityNote;
 
   const OskInternalExamAttemptRecord({
     required this.attemptId,
@@ -562,10 +566,14 @@ class OskInternalExamAttemptRecord {
     this.maxScore = maxPoints,
     this.durationSeconds = 0,
     required this.questions,
+    this.focusLostCount = 0,
+    this.integrityScorePercent = 100,
+    this.terminatedByIntegrityGuard = false,
+    this.integrityNote = '',
   });
 
-  /// Czy egzamin został zdany (wymagane co najmniej 68/74 pkt).
-  bool get passed => score >= passingPoints;
+  /// Czy egzamin został zdany (wymagane co najmniej 68/74 pkt i brak przerwania za naruszenie samodzielności).
+  bool get passed => !terminatedByIntegrityGuard && score >= passingPoints;
 
   /// Sformatowany wynik punktowy w formacie `X/74`.
   String get formattedScore => '$score/$maxScore';
@@ -579,6 +587,10 @@ class OskInternalExamAttemptRecord {
         'questions': questions
             .map((OskInternalExamQuestionRecord q) => q.toJson())
             .toList(),
+        'focusLostCount': focusLostCount,
+        'integrityScorePercent': integrityScorePercent,
+        'terminatedByIntegrityGuard': terminatedByIntegrityGuard,
+        'integrityNote': integrityNote,
       };
 
   factory OskInternalExamAttemptRecord.fromJson(Map<String, dynamic> json) {
@@ -595,6 +607,12 @@ class OskInternalExamAttemptRecord {
           .whereType<Map<String, dynamic>>()
           .map(OskInternalExamQuestionRecord.fromJson)
           .toList(growable: false),
+      focusLostCount: (json['focusLostCount'] as num?)?.toInt() ?? 0,
+      integrityScorePercent:
+          (json['integrityScorePercent'] as num?)?.toInt() ?? 100,
+      terminatedByIntegrityGuard:
+          (json['terminatedByIntegrityGuard'] as bool?) ?? false,
+      integrityNote: (json['integrityNote'] as String?) ?? '',
     );
   }
 
@@ -607,7 +625,11 @@ class OskInternalExamAttemptRecord {
         other.score == score &&
         other.maxScore == maxScore &&
         other.durationSeconds == durationSeconds &&
-        listEquals(other.questions, questions);
+        listEquals(other.questions, questions) &&
+        other.focusLostCount == focusLostCount &&
+        other.integrityScorePercent == integrityScorePercent &&
+        other.terminatedByIntegrityGuard == terminatedByIntegrityGuard &&
+        other.integrityNote == integrityNote;
   }
 
   @override
@@ -618,6 +640,10 @@ class OskInternalExamAttemptRecord {
         maxScore,
         durationSeconds,
         Object.hashAll(questions),
+        focusLostCount,
+        integrityScorePercent,
+        terminatedByIntegrityGuard,
+        integrityNote,
       );
 }
 

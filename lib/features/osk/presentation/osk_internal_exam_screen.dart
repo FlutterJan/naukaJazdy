@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_exam_integrity_guard_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 
@@ -38,8 +39,8 @@ class OskInternalExamScreen extends ConsumerStatefulWidget {
       _OskInternalExamScreenState();
 }
 
-class _OskInternalExamScreenState
-    extends ConsumerState<OskInternalExamScreen> {
+class _OskInternalExamScreenState extends ConsumerState<OskInternalExamScreen>
+    with WidgetsBindingObserver {
   late final OskInternalExamService _service;
   late final bool _ownsService;
   late final TextEditingController _pinController;
@@ -53,9 +54,11 @@ class _OskInternalExamScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsService = widget.service == null;
     _service = widget.service ?? OskInternalExamService();
     _service.addListener(_onServiceChanged);
+    _service.integrityGuard.addListener(_onIntegrityChanged);
 
     final OskInternalExamState initial = _service.state;
     _pinController = TextEditingController();
@@ -69,7 +72,9 @@ class _OskInternalExamScreenState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _service.integrityGuard.removeListener(_onIntegrityChanged);
     _service.removeListener(_onServiceChanged);
     if (_ownsService) {
       _service.dispose();
@@ -86,6 +91,22 @@ class _OskInternalExamScreenState
     if (!mounted) return;
     _syncTicker();
     setState(() {});
+  }
+
+  void _onIntegrityChanged() {
+    if (!mounted) return;
+    if (_service.integrityGuard.shouldTerminateExam &&
+        _service.state.phase == OskInternalExamPhase.inProgress &&
+        !_service.state.isSaving) {
+      unawaited(_service.abortDueToIntegrityViolation());
+    }
+    setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_service.state.phase != OskInternalExamPhase.inProgress) return;
+    _service.integrityGuard.handleAppLifecycleStateChanged(state);
   }
 
   void _syncTicker() {
@@ -111,6 +132,16 @@ class _OskInternalExamScreenState
     if (question == null) return KeyEventResult.ignored;
 
     final LogicalKeyboardKey key = event.logicalKey;
+    final bool isCopyOrCutShortcut = key == LogicalKeyboardKey.copy ||
+        key == LogicalKeyboardKey.cut ||
+        ((HardwareKeyboard.instance.isControlPressed ||
+                HardwareKeyboard.instance.isMetaPressed) &&
+            (key == LogicalKeyboardKey.keyC || key == LogicalKeyboardKey.keyX));
+    if (isCopyOrCutShortcut) {
+      _service.integrityGuard.recordCopyShortcutAttempt();
+      return KeyEventResult.handled;
+    }
+
     if (question.isYesNo) {
       if (key == LogicalKeyboardKey.keyT ||
           key == LogicalKeyboardKey.digit1 ||
@@ -438,6 +469,13 @@ class _OskInternalExamScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildExamStatusHeader(colors, examState, question),
+            if (_service.integrityGuard.activeWarningMessage != null) ...[
+              const SizedBox(height: 12),
+              _buildIntegrityWarningBanner(
+                colors,
+                _service.integrityGuard.activeWarningMessage!,
+              ),
+            ],
             const SizedBox(height: 16),
             Expanded(
               child: isDesktop
@@ -486,6 +524,42 @@ class _OskInternalExamScreenState
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildIntegrityWarningBanner(
+    AppColorExtension colors,
+    String message,
+  ) {
+    return Container(
+      key: const Key('osk_exam_integrity_warning_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.warningSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.warning),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.security_rounded, color: colors.warning, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('osk_exam_integrity_warning_dismiss'),
+            onPressed: _service.integrityGuard.dismissWarning,
+            icon: Icon(Icons.close_rounded, color: colors.textSecondary, size: 18),
+            tooltip: 'Zamknij ostrzeżenie',
+          ),
+        ],
       ),
     );
   }
@@ -802,6 +876,35 @@ class _OskInternalExamScreenState
                   ),
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  OskExamIntegrityGuardService.buildProtocolVerificationSummary(
+                    focusLostCount: attempt.focusLostCount,
+                    integrityScorePercent: attempt.integrityScorePercent,
+                    terminatedByIntegrityGuard:
+                        attempt.terminatedByIntegrityGuard,
+                  ),
+                  key: const Key('osk_exam_integrity_summary'),
+                  style: AppTypography.labelMedium.copyWith(
+                    color: attempt.focusLostCount == 0 &&
+                            !attempt.terminatedByIntegrityGuard
+                        ? colors.success
+                        : colors.warning,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                if (attempt.terminatedByIntegrityGuard &&
+                    attempt.integrityNote.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    attempt.integrityNote,
+                    key: const Key('osk_exam_integrity_termination_note'),
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.error,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 22),
                 if (passed) ...[
                   SizedBox(

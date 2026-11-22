@@ -8,6 +8,7 @@ import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_exam_integrity_guard_service.dart';
 
 /// Etap cyklu życia Oficjalnego Egzaminu Wewnętrznego OSK.
 enum OskInternalExamPhase {
@@ -174,6 +175,8 @@ class OskInternalExamService extends ChangeNotifier {
   final WordExamGenerator _examGenerator;
   final String Function() _instructorPinProvider;
   final DateTime Function() _clock;
+  final OskExamIntegrityGuardService _integrityGuard;
+  final bool _ownsIntegrityGuard;
 
   late OskInternalExamState _state;
   int _currentQuestionElapsedSeconds = 0;
@@ -183,12 +186,16 @@ class OskInternalExamService extends ChangeNotifier {
     WordExamGenerator? examGenerator,
     String Function()? instructorPinProvider,
     DateTime Function()? clock,
+    OskExamIntegrityGuardService? integrityGuard,
     LicenseCategory initialCategory = LicenseCategory.b,
   })  : _courseRepository = courseRepository ?? OskCourseRepository.instance,
         _examGenerator = examGenerator ?? WordExamGenerator.instance,
         _instructorPinProvider =
             instructorPinProvider ?? (() => KioskStationConfig.defaultPin),
-        _clock = clock ?? DateTime.now {
+        _clock = clock ?? DateTime.now,
+        _ownsIntegrityGuard = integrityGuard == null,
+        _integrityGuard =
+            integrityGuard ?? OskExamIntegrityGuardService(clock: clock) {
     final OskStudentCourseProgress progress = _courseRepository.progress;
     final bool unlockedByModules = progress.areAllModulesCompleted;
     _state = OskInternalExamState(
@@ -207,6 +214,15 @@ class OskInternalExamService extends ChangeNotifier {
   }
 
   OskInternalExamState get state => _state;
+  OskExamIntegrityGuardService get integrityGuard => _integrityGuard;
+
+  @override
+  void dispose() {
+    if (_ownsIntegrityGuard) {
+      _integrityGuard.dispose();
+    }
+    super.dispose();
+  }
 
   /// Odświeża uprawnienia kursanta na podstawie zaliczenia 15 modułów wykładowych.
   void refreshEligibility() {
@@ -283,6 +299,7 @@ class OskInternalExamService extends ChangeNotifier {
     String pkkNumber = '',
     String oskSchoolName = '',
     required LicenseCategory category,
+    bool strictProctoringEnabled = false,
   }) async {
     if (!_state.isUnlocked) {
       _state = _state.copyWith(
@@ -328,6 +345,10 @@ class OskInternalExamService extends ChangeNotifier {
       final QuestionModel firstQuestion = generatedSheet.questions.first;
       final bool firstIsBasic = firstQuestion.isYesNo;
       _currentQuestionElapsedSeconds = 0;
+      _integrityGuard.startMonitoring(
+        strictProctoringEnabled: strictProctoringEnabled,
+        currentQuestionNumber: 1,
+      );
 
       _state = _state.copyWith(
         phase: OskInternalExamPhase.inProgress,
@@ -446,6 +467,7 @@ class OskInternalExamService extends ChangeNotifier {
     final QuestionModel nextQuestion = activeSheet.questions[nextIndex];
     final bool nextIsBasic = nextQuestion.isYesNo;
     _currentQuestionElapsedSeconds = 0;
+    _integrityGuard.updateCurrentQuestionNumber(nextIndex + 1);
 
     _state = _state.copyWith(
       currentQuestionIndex: nextIndex,
@@ -458,9 +480,29 @@ class OskInternalExamService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Automatycznie przerywa egzamin z wynikiem negatywnym po przekroczeniu
+  /// limitu opuszczeń okna w trybie rygorystycznym Strażnika Rzetelności.
+  Future<OskInternalExamAttemptRecord?> abortDueToIntegrityViolation() async {
+    if (_state.phase != OskInternalExamPhase.inProgress || _state.isSaving) {
+      return null;
+    }
+    final String note = _integrityGuard.terminationReason ??
+        'Egzamin przerwany automatycznie z powodu naruszenia samodzielności sesji.';
+    return finishExam(
+      terminatedByIntegrityGuard: true,
+      integrityNote: note,
+    );
+  }
+
   /// Kończy egzamin (po 32. pytaniu lub po kliknięciu „Zakończ egzamin”)
   /// i trwale zapisuje pełny rekord podejścia w `OskCourseRepository`.
-  Future<OskInternalExamAttemptRecord> finishExam() async {
+  Future<OskInternalExamAttemptRecord> finishExam({
+    bool terminatedByIntegrityGuard = false,
+    String integrityNote = '',
+  }) async {
+    _state = _state.copyWith(isSaving: true);
+    notifyListeners();
+    _integrityGuard.stopMonitoring();
     final WordExamSheet? activeSheet = _state.sheet;
     final List<QuestionModel> allQuestions =
         activeSheet?.questions ?? const <QuestionModel>[];
@@ -490,6 +532,11 @@ class OskInternalExamService extends ChangeNotifier {
           sum + (r.isCorrect ? r.pointsValue : 0),
     );
     final DateTime now = _clock();
+    final bool isTerminated =
+        terminatedByIntegrityGuard || _integrityGuard.wasTerminatedForViolation;
+    final String resolvedNote = integrityNote.isNotEmpty
+        ? integrityNote
+        : (_integrityGuard.terminationReason ?? '');
     final OskInternalExamAttemptRecord attempt = OskInternalExamAttemptRecord(
       attemptId: 'osk_exam_${now.microsecondsSinceEpoch}',
       attemptedAt: now,
@@ -499,10 +546,11 @@ class OskInternalExamService extends ChangeNotifier {
       questions: List<OskInternalExamQuestionRecord>.unmodifiable(
         completeRecords,
       ),
+      focusLostCount: _integrityGuard.focusLostCount,
+      integrityScorePercent: _integrityGuard.integrityScorePercent,
+      terminatedByIntegrityGuard: isTerminated,
+      integrityNote: resolvedNote,
     );
-
-    _state = _state.copyWith(isSaving: true);
-    notifyListeners();
 
     await _courseRepository.recordInternalExamAttempt(attempt);
     if (identical(_courseRepository, OskCourseRepository.instance)) {
@@ -523,6 +571,7 @@ class OskInternalExamService extends ChangeNotifier {
   /// Przygotowuje nowe podejście do egzaminu bez utraty danych kursanta.
   void resetForNewAttempt() {
     _currentQuestionElapsedSeconds = 0;
+    _integrityGuard.reset();
     _state = _state.copyWith(
       phase: _state.isUnlocked
           ? OskInternalExamPhase.preExamRegistration

@@ -461,6 +461,11 @@ class _OskExamProtocolScreenState extends ConsumerState<OskExamProtocolScreen> {
                 'Część specjalistyczna (21–32)',
                 '${doc.specializedCorrectCount} / ${doc.specializedTotalCount} poprawnych',
               ),
+              _buildMetaPair(
+                colors,
+                'Rzetelność sesji',
+                doc.integrityVerificationSummary,
+              ),
             ],
           ),
           const SizedBox(height: 12),
