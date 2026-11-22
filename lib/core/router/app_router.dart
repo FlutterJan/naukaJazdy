@@ -44,6 +44,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_scr
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_landing_page_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_b2b_order_checkout_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_sales_proposal_generator_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -269,7 +270,8 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
       final bool isPublicB2bRoute = state.matchedLocation == '/dla-szkol-jazdy' ||
           state.matchedLocation == '/osk-admin' ||
           state.matchedLocation == '/osk-b2b' ||
-          state.matchedLocation == '/osk-b2b/checkout';
+          state.matchedLocation == '/osk-b2b/checkout' ||
+          state.matchedLocation == '/osk-b2b/proposal';
       if (!completed && !isOnOnboarding && !isPublicB2bRoute) {
         return '/onboarding';
       }
@@ -1236,6 +1238,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskB2bOrderCheckoutScreen(),
+        ),
+      ),
+
+      // Generator Spersonalizowanej Oferty Handlowej A4 z 10 Kodami PRO
+      GoRoute(
+        path: '/osk-b2b/proposal',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskSalesProposalGeneratorScreen(),
         ),
       ),
     ],

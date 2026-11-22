@@ -1278,7 +1278,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ### BLOK I: Wdrożenie Chmurowe, Landing Page B2B `/dla-szkol-jazdy`, Generator Ofert Handlowych A4 i Certyfikacja
 - [x] **PROMPT 68:** Reguły Bezpieczeństwa i Repozytorium Chmurowe multi-tenant dla OSK (`OskCloudMultiTenantRepository`) — ścisła izolacja danych między szkołami jazdy (`schoolId`) z pełnym trybem lokalnym
 - [x] **PROMPT 69:** Publiczny Landing Page B2B `/dla-szkol-jazdy` (`OskB2bLandingPageScreen`) — strona sprzedażowa pod wysyłkę mailową/SMS do właścicieli OSK z żywym demo i odbiorem 10 kodów
-- [ ] **PROMPT 70:** Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`) — gotowy wydruk do wręczenia właścicielowi OSK na spotkaniu
+- [x] **PROMPT 70:** Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`) — gotowy wydruk do wręczenia właścicielowi OSK na spotkaniu
 - [ ] **PROMPT 71:** Interaktywna Porównywarka Na Żywo „Stary Program OSK (2010) vs. Nauka Jazdy AI (2026)” (`OskCompetitorLiveComparisonModal`) na spotkania z kierownikami szkół
 - [ ] **PROMPT 72:** Skrypt Budowy i Dystrybucji Wersji Web dla OSK (`tool/build_osk_web_release.sh`) + optymalizacja assetów i pamięci podręcznej przeglądarki
 - [ ] **PROMPT 73:** Testy Obciążeniowe Dużego Ośrodka Szkolenia (`test/features/osk_admin/osk_large_school_stress_test.dart`) — symulacja 500 kursantów, 500 kodów i 15 000 odpowiedzi w Panelu OSK
@@ -1711,7 +1711,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 70: Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`)
+### - [x] PROMPT 70: Generator Spersonalizowanej Oferty Handlowej A4 z 10 Działającymi Kodami dla Konkretnej Szkoły Jazdy (`OskSalesProposalGeneratorScreen`)
 
 ```text
 ZADANIE:
