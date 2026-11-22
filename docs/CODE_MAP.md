@@ -120,6 +120,8 @@
   * `legal/privacy_policy_screen.dart`, `legal/terms_of_use_screen.dart`, `legal/data_sources_disclaimer_screen.dart`, `legal/legal_document_scaffold.dart`, `legal/legal_screens.dart`.
 * **Onboarding (`lib/features/onboarding/`):**
   * `onboarding_screen.dart` — konfiguracja języka, kategorii prawa jazdy i daty egzaminu przy pierwszym uruchomieniu.
+* **Stanowisko Biura OSK (`lib/features/osk/`):**
+  * `presentation/kiosk_exam_station_screen.dart`, `data/kiosk_exam_registry_store.dart` & `test/features/osk/kiosk_exam_station_test.dart` — Tryb Kiosk (`KioskExamStationScreen`, `KioskExamRegistryStore`, trasa `/osk/kiosk`) z blokadą PIN instruktora, rejestrem egzaminów wewnętrznych i generatorem protokołów A4.
 
 ### `lib/shared/widgets/` (Współdzielone Komponenty UI)
 * `lib/shared/layout/desktop_app_scaffold.dart` & `test/shared/layout/desktop_app_scaffold_test.dart` — responsywny szkielet desktopowy 16:9 (`DesktopAppScaffold`, `DesktopSidebar`, `DesktopNavDestination`) z lewym panelem `272 px`, co-brandingiem OSK, szybkimi przełącznikami kategorii/języka i widżetem „Status Przepustki do Auta”.

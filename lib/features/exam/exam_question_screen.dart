@@ -93,6 +93,12 @@ class ExamQuestionScreen extends StatefulWidget {
   final Duration tickDuration;
   @visibleForTesting
   final DateTime Function()? nowProvider;
+  final void Function(
+    int score,
+    int maxPoints,
+    Duration elapsed,
+    List<Map<String, dynamic>> results,
+  )? onExamCompleted;
 
   const ExamQuestionScreen({
     super.key,
@@ -113,6 +119,7 @@ class ExamQuestionScreen extends StatefulWidget {
     this.ttsService,
     this.tickDuration = const Duration(seconds: 1),
     this.nowProvider,
+    this.onExamCompleted,
   });
 
   /// Wyznacza płynny kolor paska czasu: zielony -> żółty -> czerwony (ostatnie 5 s).
@@ -1034,6 +1041,18 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       await _effectivePreloader.evictUnusedPreloads();
 
       if (!mounted) return;
+      if (widget.onExamCompleted != null) {
+        final int maxPoints = _effectiveFormat == ExamFormat.sprint
+            ? WordExamGenerator.sprintMaxPoints
+            : WordExamGenerator.maxPoints;
+        widget.onExamCompleted!(
+          finalScoreToShow,
+          maxPoints,
+          elapsed,
+          newResultsList,
+        );
+        return;
+      }
       final router = GoRouter.maybeOf(context);
       if (router != null) {
         router.pushReplacement(
@@ -1083,7 +1102,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       final int nextPos = widget.akutlanyIndexPyt + 1;
       final int resolvedBaseline =
           _suddenDeathBaseline ?? _suddenDeathBestRecord;
-      if (router != null) {
+      if (router != null && widget.onExamCompleted == null) {
         router.pushReplacement(
           '/exam/simulation/${widget.indexTestu}?q=$nextPos',
           extra: TestSimulationRouteArgs(
@@ -1120,6 +1139,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
               ttsService: widget.ttsService,
               tickDuration: widget.tickDuration,
               nowProvider: widget.nowProvider,
+              onExamCompleted: widget.onExamCompleted,
             ),
           ),
         );

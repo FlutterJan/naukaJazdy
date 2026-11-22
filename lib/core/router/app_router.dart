@@ -24,6 +24,7 @@ import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -962,6 +963,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
             ),
           );
         },
+      ),
+
+      // Pełnoekranowe Stanowisko Egzaminacyjne w Biurze OSK (Tryb Kiosk)
+      GoRoute(
+        path: '/osk/kiosk',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const KioskExamStationScreen(),
+        ),
       ),
     ],
   );

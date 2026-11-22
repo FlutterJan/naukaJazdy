@@ -229,6 +229,33 @@ class ProfileScreen extends ConsumerWidget {
                         trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/exam/history'),
                       ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const Key('profile_osk_kiosk_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          CupertinoIcons.desktopcomputer,
+                          color: colorScheme.primary,
+                        ),
+                        title: Text(
+                          T.t('Stanowisko Egzaminacyjne OSK (Tryb Kiosk)'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          T.t(
+                            'Tryb na laptopy w sali wykładowej OSK z blokadą PIN instruktora i rejestrem',
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => context.push('/osk/kiosk'),
+                      ),
                     ],
                   ),
                 ),

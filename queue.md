@@ -29,7 +29,7 @@
 - [x] **PROMPT 13:** Kontroler Klawiatury Fizycznej (`ExamKeyboardShortcutsController`) — obsługa klawiszy `T`/`N`, `A`/`B`/`C`, `1`/`2`/`3`, `Spacja`, `Enter`, `I` (AI Instruktor) na laptopach wraz z oznaczeniami `[T]` / `[N]`
 - [x] **PROMPT 14:** Desktopowy Dashboard Bento 16:9 (`dashboard_screen.dart`) — 3-kolumnowa siatka na laptopy z kartą „Przepustka do Auta (Status Kursu OSK)” i analityką gotowości
 - [x] **PROMPT 15:** Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) — instalacja na pulpicie Windows/macOS w biurach OSK, polski ekran ładowania i obsługa skrótów
-- [ ] **PROMPT 16:** Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`lib/features/osk/presentation/kiosk_exam_station_screen.dart`) z blokadą PIN instruktora
+- [x] **PROMPT 16:** Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`lib/features/osk/presentation/kiosk_exam_station_screen.dart`) z blokadą PIN instruktora
 
 ### BLOK C: Silnik „Przepustka do Auta” — 30-Godzinny E-Kurs OSK, Anti-Skip Timer i Egzamin Wewnętrzny
 - [ ] **PROMPT 17:** Architektura danych Kursu OSK (`OskCourseCurriculumModel`, `OskModuleModel`, `OskLessonSlideModel`, `OskStudentProgressModel`, `OskCourseRepository`) zgodna z Rozporządzeniem Ministra Infrastruktury (30h lekcyjnych)
@@ -372,7 +372,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 16: Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`kiosk_exam_station_screen.dart`)
+### - [x] PROMPT 16: Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`kiosk_exam_station_screen.dart`)
 
 ```text
 ZADANIE:
