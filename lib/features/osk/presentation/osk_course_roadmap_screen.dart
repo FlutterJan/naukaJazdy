@@ -706,6 +706,12 @@ class _RoadmapHeaderCard extends StatelessWidget {
                 icon: const Icon(Icons.assignment_ind_outlined, size: 18),
                 label: const Text('Karta Przeprowadzonych Zajęć'),
               ),
+              OutlinedButton.icon(
+                key: const Key('osk_open_car_pass_button'),
+                onPressed: () => context.push('/osk/car-pass'),
+                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                label: const Text('Cyfrowa Przepustka QR'),
+              ),
               if (isReadyForCar)
                 FilledButton.icon(
                   key: const Key('osk_download_protocol_button'),

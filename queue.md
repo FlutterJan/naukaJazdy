@@ -624,7 +624,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 30:** Rozszerzenie `SubscriptionService` o uprawnienia B2B (`EntitlementSource.oskSchoolVoucher`) — pełna zgodność z Apple App Store Guideline 3.1.3(a) i Google Play dla kodów szkoleniowych OSK
 - [x] **PROMPT 31:** Wielojęzyczny Tryb Szkolenia Obcokrajowców w OSK (`OskForeignStudentBilingualHelper` — `PL + UA / EN / DE`) — dwujęzyczny podgląd wykładu i słownik 120 kluczowych pojęć egzaminacyjnych WORD
 - [x] **PROMPT 32:** Elektroniczna Karta Przeprowadzonych Zajęć Teoretycznych i Praktycznych (`OskStudentTrainingCardScreen`) — cyfrowy odpowiednik urzędowej karty zajęć kursanta (30h teorii + 30h praktyki)
-- [ ] **PROMPT 33:** Cyfrowa „Przepustka do Auta” z Kodem Weryfikacyjnym dla Instruktora (`OskCarPassQrScreen`) — ekran weryfikacyjny z podpisem kryptograficznym pokazywany instruktorowi przed pierwszą jazdą w „L-ce”
+- [x] **PROMPT 33:** Cyfrowa „Przepustka do Auta” z Kodem Weryfikacyjnym dla Instruktora (`OskCarPassQrScreen`) — ekran weryfikacyjny z podpisem kryptograficznym pokazywany instruktorowi przed pierwszą jazdą w „L-ce”
 
 ### BLOK E: Panel Administracyjny Właściciela i Instruktora OSK (Web Dashboard 16:9 w Przeglądarce)
 - [ ] **PROMPT 34:** Architektura i autoryzacja Panelu Administracyjnego OSK (`OskAdminPortalScreen` & `OskInstructorAuthController` pod `/osk-admin`) + tryb „1-Click Live Demo z 25 Kursantami” na spotkania sprzedażowe
@@ -824,7 +824,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 33: Cyfrowa „Przepustka do Auta” z Kodem Weryfikacyjnym dla Instruktora (`OskCarPassQrScreen`)
+### - [x] PROMPT 33: Cyfrowa „Przepustka do Auta” z Kodem Weryfikacyjnym dla Instruktora (`OskCarPassQrScreen`)
 
 ```text
 ZADANIE:

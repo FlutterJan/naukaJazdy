@@ -24,6 +24,7 @@ import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_car_pass_qr_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_device_sync_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
@@ -1023,6 +1024,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskStudentTrainingCardScreen(),
+        ),
+      ),
+
+      // Cyfrowa Przepustka do Auta z kodem QR dla instruktora
+      GoRoute(
+        path: '/osk/car-pass',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskCarPassQrScreen(),
         ),
       ),
     ],
