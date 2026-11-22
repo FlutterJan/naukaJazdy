@@ -2036,6 +2036,28 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       studentId: studentKey,
     );
   }
+
+  /// Zastępuje stan Panelu OSK danymi odtworzonymi lub scalonymi z kopii zapasowej.
+  void applyRestoredBackupState({
+    required OskAdminSchoolProfile school,
+    required List<OskAdminStudentRecord> students,
+    required List<String> generatedVoucherCodes,
+    required List<OskAdminVoucherRecord> voucherRecords,
+    required List<OskInstructorScheduleSlot> scheduleSlots,
+    String? statusFeedback,
+  }) {
+    state = state.copyWith(
+      school: school,
+      students: List<OskAdminStudentRecord>.unmodifiable(students),
+      generatedVoucherCodes: List<String>.unmodifiable(generatedVoucherCodes),
+      voucherRecords: List<OskAdminVoucherRecord>.unmodifiable(voucherRecords),
+      scheduleSlots: List<OskInstructorScheduleSlot>.unmodifiable(scheduleSlots),
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback: statusFeedback ??
+          'Przywrócono bazę szkoły ${school.schoolName} (${students.length} kursantów).',
+    );
+  }
 }
 
 /// Główny provider Riverpod dla Panelu Administracyjnego OSK.

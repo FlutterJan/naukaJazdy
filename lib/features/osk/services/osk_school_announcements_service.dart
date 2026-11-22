@@ -283,6 +283,19 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     await prefs.setString(_storageKey, encoded);
   }
 
+  /// Zastępuje całą listę ogłoszeń szkoły (np. przy odtwarzaniu lub scalaniu kopii zapasowej).
+  Future<void> replaceAnnouncements(List<OskSchoolAnnouncement> items) async {
+    _announcements
+      ..clear()
+      ..addAll(items);
+    _announcements.sort(
+      (OskSchoolAnnouncement a, OskSchoolAnnouncement b) =>
+          b.createdAt.compareTo(a.createdAt),
+    );
+    await _saveToPrefs();
+    notifyListeners();
+  }
+
   /// Publikuje nowe ogłoszenie z Panelu Administracyjnego OSK.
   Future<OskSchoolAnnouncement> publishAnnouncement({
     required OskAnnouncementType type,

@@ -239,6 +239,23 @@ class KioskExamRegistryStore {
     return updated;
   }
 
+  static Future<void> saveRecords(
+    List<KioskExamRecord> records, {
+    SharedPreferences? prefs,
+  }) async {
+    final SharedPreferences resolved =
+        prefs ?? await SharedPreferences.getInstance();
+    final List<KioskExamRecord> sorted = List<KioskExamRecord>.of(records)
+      ..sort((KioskExamRecord a, KioskExamRecord b) =>
+          b.completedAt.compareTo(a.completedAt));
+    await resolved.setString(
+      registryPrefsKey,
+      jsonEncode(
+        sorted.map((KioskExamRecord e) => e.toJson()).toList(growable: false),
+      ),
+    );
+  }
+
   static Future<void> clearRecords({SharedPreferences? prefs}) async {
     final SharedPreferences resolved =
         prefs ?? await SharedPreferences.getInstance();

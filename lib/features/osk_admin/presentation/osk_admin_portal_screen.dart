@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_vouc
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_instructor_schedule_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_school_database_backup_service.dart';
 
 /// Główny Panel Administracyjny dla Właściciela i Instruktora Szkoły Jazdy
 /// (OSK Admin Portal 16:9) dostępny pod ścieżką `/osk-admin`.
@@ -761,6 +762,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
       case OskAdminTab.branding:
         return _BrandingTabView(
           key: const ValueKey<String>('tab_branding'),
+          adminState: adminState,
           school: adminState.school,
           onSaveBranding: ({
             required String schoolName,
@@ -1296,7 +1298,8 @@ class _OskAdminTabBar extends StatelessWidget {
   }
 }
 
-class _BrandingTabView extends StatefulWidget {
+class _BrandingTabView extends ConsumerStatefulWidget {
+  final OskAdminState adminState;
   final OskAdminSchoolProfile school;
   final void Function({
     required String schoolName,
@@ -1308,20 +1311,23 @@ class _BrandingTabView extends StatefulWidget {
 
   const _BrandingTabView({
     super.key,
+    required this.adminState,
     required this.school,
     required this.onSaveBranding,
   });
 
   @override
-  State<_BrandingTabView> createState() => _BrandingTabViewState();
+  ConsumerState<_BrandingTabView> createState() => _BrandingTabViewState();
 }
 
-class _BrandingTabViewState extends State<_BrandingTabView> {
+class _BrandingTabViewState extends ConsumerState<_BrandingTabView> {
   late final TextEditingController _nameController;
   late final TextEditingController _registryController;
   late final TextEditingController _cityController;
   late final TextEditingController _instructorController;
   late int _selectedColorHex;
+  bool _isBackupBusy = false;
+  String? _lastBackupChecksum;
 
   @override
   void initState() {
@@ -1466,9 +1472,280 @@ class _BrandingTabViewState extends State<_BrandingTabView> {
             icon: const Icon(Icons.save_rounded, size: 18),
             label: const Text('Zapisz branding White-Label'),
           ),
+          const SizedBox(height: 24),
+          Divider(color: colors.border),
+          const SizedBox(height: 20),
+          _buildSchoolBackupSection(context, colors),
         ],
       ),
     );
+  }
+
+  Widget _buildSchoolBackupSection(
+    BuildContext context,
+    AppColorExtension colors,
+  ) {
+    return Container(
+      key: const Key('osk_admin_backup_section'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.verified_user_rounded, color: colors.primary, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Kopia Zapasowa i Przenoszenie Bazy Szkoły (.oskbackup)',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Eksportuje branding szkoły, wszystkich kursantów (15 modułów, czas nauki, wyniki), '
+            'kody dostępowe, grupy kursowe, ogłoszenia, grafik jazd i protokoły dla Starostwa '
+            'z weryfikacją integralności SHA-256.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          if (_lastBackupChecksum != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              'Ostatnia suma kontrolna SHA-256: ${_lastBackupChecksum!.substring(0, 16)}…',
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.success,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: <Widget>[
+              FilledButton.icon(
+                key: const Key('osk_admin_export_backup_button'),
+                onPressed: _isBackupBusy ? null : _handleExportBackup,
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: const Text(
+                  '💾 Pobierz Pełną Kopię Zapasową Bazy Szkoły (Plik JSON / Schowek)',
+                ),
+              ),
+              OutlinedButton.icon(
+                key: const Key('osk_admin_restore_backup_button'),
+                onPressed: _isBackupBusy ? null : _handleOpenRestoreDialog,
+                icon: const Icon(Icons.restore_page_rounded, size: 18),
+                label: const Text(
+                  '📂 Przywróć / Scal Bazę Szkoły z Kopii Zapasowej',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleExportBackup() async {
+    setState(() => _isBackupBusy = true);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final OskSchoolDatabaseBackupService service =
+          ref.read(oskSchoolDatabaseBackupServiceProvider);
+      final OskSchoolDatabaseBackupExportResult result =
+          await service.exportAndShareSchoolBackup(
+        adminState: widget.adminState,
+      );
+      if (!mounted) return;
+      setState(() => _lastBackupChecksum = result.checksumSha256);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Zapisano i skopiowano do schowka: ${result.fileName} '
+            '(${result.studentsCount} kursantów, ${result.vouchersCount} kodów, '
+            '${result.protocolsCount} protokołów, SHA-256: ${result.checksumSha256.substring(0, 10)}…).',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Błąd eksportu kopii zapasowej: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBackupBusy = false);
+      }
+    }
+  }
+
+  Future<void> _handleOpenRestoreDialog() async {
+    final TextEditingController jsonController = TextEditingController();
+    OskBackupRestoreMode selectedMode = OskBackupRestoreMode.merge;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setDialogState) {
+            return AlertDialog(
+              title: const Text('Przywróć / Scal Bazę Szkoły (.oskbackup)'),
+              content: SizedBox(
+                width: 560,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Wybierz tryb odtwarzania danych (weryfikacja SHA-256 wykonywana automatycznie):',
+                    ),
+                    const SizedBox(height: 10),
+                    SegmentedButton<OskBackupRestoreMode>(
+                      segments: const <ButtonSegment<OskBackupRestoreMode>>[
+                        ButtonSegment<OskBackupRestoreMode>(
+                          value: OskBackupRestoreMode.merge,
+                          label: Text('Scal bezstratnie'),
+                          icon: Icon(Icons.merge_rounded, size: 16),
+                        ),
+                        ButtonSegment<OskBackupRestoreMode>(
+                          value: OskBackupRestoreMode.replace,
+                          label: Text('Zastąp bazę'),
+                          icon: Icon(Icons.swap_horiz_rounded, size: 16),
+                        ),
+                      ],
+                      selected: <OskBackupRestoreMode>{selectedMode},
+                      onSelectionChanged: (Set<OskBackupRestoreMode> next) {
+                        setDialogState(() => selectedMode = next.first);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: jsonController,
+                      maxLines: 6,
+                      decoration: const InputDecoration(
+                        labelText:
+                            'Wklej zawartość pliku .oskbackup / JSON (opcjonalnie)',
+                        border: OutlineInputBorder(),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Anuluj'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.of(dialogContext).pop();
+                    await _runRestoreFromPicker(selectedMode);
+                  },
+                  icon: const Icon(Icons.folder_open_rounded, size: 18),
+                  label: const Text('Wybierz plik .oskbackup'),
+                ),
+                FilledButton.icon(
+                  onPressed: () async {
+                    final String raw = jsonController.text.trim();
+                    Navigator.of(dialogContext).pop();
+                    if (raw.isEmpty) {
+                      await _runRestoreFromClipboard(selectedMode);
+                    } else {
+                      await _runRestoreFromRawJson(raw, selectedMode);
+                    }
+                  },
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Przywróć ze schowka / tekstu'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    jsonController.dispose();
+  }
+
+  Future<void> _runRestoreFromPicker(OskBackupRestoreMode mode) async {
+    await _executeRestore(() async {
+      return ref.read(oskSchoolDatabaseBackupServiceProvider).importFromPickedFile(
+            currentAdminState: widget.adminState,
+            mode: mode,
+            adminController: ref.read(oskAdminStateProvider.notifier),
+          );
+    });
+  }
+
+  Future<void> _runRestoreFromClipboard(OskBackupRestoreMode mode) async {
+    await _executeRestore(() async {
+      return ref.read(oskSchoolDatabaseBackupServiceProvider).importFromClipboard(
+            currentAdminState: widget.adminState,
+            mode: mode,
+            adminController: ref.read(oskAdminStateProvider.notifier),
+          );
+    });
+  }
+
+  Future<void> _runRestoreFromRawJson(
+    String rawJson,
+    OskBackupRestoreMode mode,
+  ) async {
+    await _executeRestore(() async {
+      return ref.read(oskSchoolDatabaseBackupServiceProvider).importFromJsonString(
+            rawJson: rawJson,
+            currentAdminState: widget.adminState,
+            mode: mode,
+            adminController: ref.read(oskAdminStateProvider.notifier),
+          );
+    });
+  }
+
+  Future<void> _executeRestore(
+    Future<OskSchoolDatabaseBackupRestoreResult?> Function() action,
+  ) async {
+    setState(() => _isBackupBusy = true);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final OskSchoolDatabaseBackupRestoreResult? result = await action();
+      if (!mounted || result == null) return;
+      setState(() => _lastBackupChecksum = result.checksumSha256);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Zweryfikowano SHA-256 i odtworzono bazę ${result.schoolName}: '
+            '${result.studentsCount} kursantów, ${result.vouchersCount} kodów, '
+            '${result.protocolsCount} protokołów.',
+          ),
+        ),
+      );
+    } on OskSchoolBackupValidationException catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Błąd odtwarzania bazy OSK: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBackupBusy = false);
+      }
+    }
   }
 }
 
