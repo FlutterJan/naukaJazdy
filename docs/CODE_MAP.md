@@ -110,7 +110,7 @@
 * **Kompendium Wiedzy (`lib/features/knowledge/`, `lib/features/compendium/`):**
   * `lib/features/knowledge/services/legal_article_citation_resolver.dart` & `test/features/knowledge/legal_article_citation_resolver_test.dart` — automatyczny resolver podstawy prawnej PoRD 2026 i Rozporządzenia ZSD (`LegalArticleCitationResolver`, `LegalCitation`, `LegalBasisPill` w `ExamExplanationCard` i `AiInstructorSheet`).
   * `lib/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart` & `test/features/compendium/osk_penalty_recidivism_simulator_test.dart` — Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`, trasa `/compendium/penalty-simulator`, kalkulator prędkości 2x, alert >50 km/h i koszyk młodego kierowcy 20 pkt).
-  * `highway_code_cheatsheet_screen.dart` & `models/highway_code_cheatsheet_model.dart` — ściąga z Prawa o ruchu drogowym (prędkości, wymiary, alkohol, taryfikator).
+  * `highway_code_cheatsheet_screen.dart`, `models/highway_code_cheatsheet_model.dart` & `test/features/knowledge/highway_code_legal_audit_test.dart` — ściąga PoRD 2026 (8 profili prędkości, trójkąt Art. 50, zakazy Art. 49, alkohol, badania 3-2-1, punkty 20/24 i taryfikator).
   * `intersections_guide_screen.dart`, `models/intersection_lesson_model.dart`, `widgets/intersection_diagram_painter.dart` — przewodnik po skrzyżowaniach i pierwszeństwie.
   * `dashboard_lights_screen.dart`, `models/dashboard_light_model.dart`, `widgets/dashboard_light_icon.dart` — kontrolki deski rozdzielczej.
 * **Część Praktyczna (`lib/features/practical/`):**

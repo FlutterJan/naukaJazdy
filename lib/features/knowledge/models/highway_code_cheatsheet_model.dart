@@ -1,34 +1,62 @@
 import 'package:flutter/material.dart';
 
-/// Profil pojazdu w interaktywnej tabeli limitów prędkości (Art. 20 PoRD).
+/// Profil pojazdu w interaktywnej tabeli limitów prędkości (Art. 20 PoRD 2026).
 enum SpeedVehicleProfile {
   passengerCarB(
-    labelPl: 'Samochód osobowy (Kat. B)',
-    shortLabelPl: 'Kat. B (osobowy)',
+    labelPl: 'Samochód osobowy, motocykl, ciężarowy do 3,5 t',
+    shortLabelPl: 'Kat. B / A (≤ 3,5 t)',
     legalNotePl:
-        'Dotyczy samochodów osobowych, motocykli oraz aut ciężarowych o DMC do 3,5 t bez przyczepy.',
+        'Dotyczy samochodów osobowych, motocykli oraz samochodów ciężarowych o DMC do 3,5 t bez przyczepy (Art. 20 ust. 1–1a PoRD).',
     icon: Icons.directions_car_rounded,
   ),
   withTrailer(
-    labelPl: 'Z przyczepą',
+    labelPl: 'Zespół pojazdów z przyczepą',
     shortLabelPl: 'Z przyczepą',
     legalNotePl:
-        'Zespół pojazdów (np. auto osobowe z przyczepą): poza obszarem zabudowanym na jednojezdniowej max 70 km/h, na pozostałych drogach max 80 km/h.',
+        'Zespół pojazdów (np. auto osobowe z przyczepą): poza obszarem zabudowanym na jednojezdniowej max 70 km/h, na pozostałych drogach max 80 km/h (Art. 20 ust. 3 pkt 1 PoRD).',
     icon: Icons.rv_hookup_rounded,
   ),
   truckC(
-    labelPl: 'Ciężarowy (Kat. C)',
-    shortLabelPl: 'Ciężarowy (Kat. C)',
+    labelPl: 'Samochód ciężarowy > 3,5 t i autobus',
+    shortLabelPl: 'Ciężarowy > 3,5 t / Autobus',
     legalNotePl:
-        'Samochód ciężarowy o DMC powyżej 3,5 t (Art. 20 ust. 3 pkt 2 PoRD). Pamiętaj o zakazie wyprzedzania na autostradach i ekspresówkach!',
+        'Samochód ciężarowy o DMC powyżej 3,5 t oraz standardowy autobus (Art. 20 ust. 3 pkt 2 PoRD): 70 km/h na jednojezdniowej, 80 km/h na dwujezdniowej, S i A.',
     icon: Icons.local_shipping_rounded,
   ),
   busD(
-    labelPl: 'Autobus (Kat. D)',
+    labelPl: 'Autobus (Kat. D) — standard i 100 km/h',
     shortLabelPl: 'Autobus (Kat. D)',
     legalNotePl:
         'Standardowy autobus: 70 / 80 km/h. Autobus spełniający dodatkowe warunki techniczne (Art. 20 ust. 4 PoRD) na S i A może jechać 100 km/h.',
     icon: Icons.directions_bus_rounded,
+  ),
+  bus100(
+    labelPl: 'Autobus spełniający dodatkowe warunki techniczne',
+    shortLabelPl: 'Autobus 100 km/h',
+    legalNotePl:
+        'Autobus z wpisem „100” w dowodzie rejestracyjnym (Art. 20 ust. 4 PoRD): na autostradzie i drodze ekspresowej do 100 km/h, na zwykłej jednojezdniowej 70 km/h.',
+    icon: Icons.airport_shuttle_rounded,
+  ),
+  tractorT(
+    labelPl: 'Ciągnik rolniczy (Kat. T)',
+    shortLabelPl: 'Ciągnik (30 km/h)',
+    legalNotePl:
+        'Ciągnik rolniczy (również z przyczepą): maksymalnie 30 km/h w obszarze zabudowanym i poza nim (Art. 20 ust. 6 pkt 1 PoRD). Zakaz wjazdu na S i A!',
+    icon: Icons.agriculture_rounded,
+  ),
+  slowMovingVehicle(
+    labelPl: 'Pojazd wolnobieżny',
+    shortLabelPl: 'Wolnobieżny (25 km/h)',
+    legalNotePl:
+        'Pojazd silnikowy, którego konstrukcja ogranicza prędkość jazdy do 25 km/h (z wyłączeniem ciągnika rolniczego, Art. 2 pkt 34 PoRD). W strefie zamieszkania max 20 km/h.',
+    icon: Icons.construction_rounded,
+  ),
+  electricScooterUto(
+    labelPl: 'Hulajnoga elektryczna i UTO',
+    shortLabelPl: 'Hulajnoga / UTO (20 km/h)',
+    legalNotePl:
+        'Hulajnoga elektryczna i urządzenie transportu osobistego (Art. 20 ust. 6 pkt 4 PoRD): maksymalnie 20 km/h na drodze dla rowerów i jezdni (gdy limit ≤ 30 km/h); na chodniku z prędkością pieszego.',
+    icon: Icons.electric_scooter_rounded,
   );
 
   final String labelPl;
@@ -211,6 +239,85 @@ List<RoadSpeedLimitEntry> speedLimitsForProfile(SpeedVehicleProfile profile) {
           isWarningTrap: true,
         ),
       ],
+    SpeedVehicleProfile.bus100 => const <RoadSpeedLimitEntry>[
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Strefa zamieszkania (D-40)',
+          roadSubtitlePl: 'Obowiązuje wszystkich kierujących',
+          speedLimitKmh: 20,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Obszar zabudowany (D-42)',
+          roadSubtitlePl: 'Jednolity limit przez całą dobę',
+          speedLimitKmh: 50,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Droga jednojezdniowa dwukierunkowa',
+          roadSubtitlePl: 'Poza obszarem zabudowanym',
+          speedLimitKmh: 70,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Droga dwujezdniowa (min. 2 pasy)',
+          roadSubtitlePl: 'Zwykła droga dwujezdniowa',
+          speedLimitKmh: 80,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Droga ekspresowa (1- i 2-jezdniowa)',
+          roadSubtitlePl: 'Autobus spełniający dodatkowe warunki techniczne (Art. 20 ust. 4)',
+          speedLimitKmh: 100,
+          isWarningTrap: true,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Autostrada (D-9)',
+          roadSubtitlePl: 'Autobus z wpisem „100” w dowodzie rejestracyjnym',
+          speedLimitKmh: 100,
+          isWarningTrap: true,
+        ),
+      ],
+    SpeedVehicleProfile.tractorT => const <RoadSpeedLimitEntry>[
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Strefa zamieszkania (D-40)',
+          roadSubtitlePl: 'Bezwzględne pierwszeństwo pieszych',
+          speedLimitKmh: 20,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Obszar zabudowany (D-42)',
+          roadSubtitlePl: 'Ciągnik rolniczy (również z przyczepą)',
+          speedLimitKmh: 30,
+          isWarningTrap: true,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Poza obszarem zabudowanym (zwykła droga)',
+          roadSubtitlePl: 'Zakaz wjazdu na drogi ekspresowe (D-7) i autostrady (D-9)',
+          speedLimitKmh: 30,
+          isWarningTrap: true,
+        ),
+      ],
+    SpeedVehicleProfile.slowMovingVehicle => const <RoadSpeedLimitEntry>[
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Strefa zamieszkania (D-40)',
+          roadSubtitlePl: 'Bezwzględne pierwszeństwo pieszych',
+          speedLimitKmh: 20,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Obszar zabudowany i poza nim',
+          roadSubtitlePl: 'Konstrukcyjne ograniczenie prędkości (Art. 2 pkt 34 PoRD); zakaz wjazdu na S i A',
+          speedLimitKmh: 25,
+          isWarningTrap: true,
+        ),
+      ],
+    SpeedVehicleProfile.electricScooterUto => const <RoadSpeedLimitEntry>[
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Strefa zamieszkania (D-40)',
+          roadSubtitlePl: 'Bezwzględne pierwszeństwo pieszych',
+          speedLimitKmh: 20,
+        ),
+        RoadSpeedLimitEntry(
+          roadTypePl: 'Droga dla rowerów / pas dla rowerów / jezdnia (limit ≤ 30 km/h)',
+          roadSubtitlePl: 'Ustawowy limit prędkości dla hulajnogi elektrycznej i UTO',
+          speedLimitKmh: 20,
+          isWarningTrap: true,
+        ),
+      ],
   };
 }
 
@@ -280,7 +387,8 @@ const List<CheatsheetMetricFact> wordKeyDimensionsAndDates =
     title: 'Odstęp od przejścia dla pieszych, przejazdu rowerowego i skrzyżowania',
     description:
         'Zabrania się zatrzymania na skrzyżowaniu/przejściu/przejeździe kolejowym oraz bliżej '
-        'niż 10 m przed i za nimi. Na drodze jednokierunkowej zakaz dotyczy tylko odcinka PRZED przejściem!',
+        'niż 10 m przed i za nimi. Na drodze dwukierunkowej o 1 pasie ruchu (oraz jednokierunkowej) '
+        'zakaz dotyczy tylko odcinka 10 m PRZED przejściem/przejazdem — za nimi zatrzymanie jest dozwolone!',
     isWordTrap: true,
   ),
   CheatsheetMetricFact(
@@ -464,5 +572,248 @@ const List<TrafficFineEntry> keyOffenseTariffEntries2026 = <TrafficFineEntry>[
     finePln: '300 zł',
     recidivismPln: '—',
     penaltyPoints: '6 pkt',
+  ),
+];
+
+/// Zasada ustawiania trójkąta ostrzegawczego i świateł awaryjnych (Art. 50 PoRD).
+@immutable
+class WarningTriangleRuleEntry {
+  final String roadZonePl;
+  final String distanceLabel;
+  final int? minDistanceMeters;
+  final int? maxDistanceMeters;
+  final bool hazardLightsRequired;
+  final String hazardLightsNotePl;
+  final String legalBasis;
+
+  const WarningTriangleRuleEntry({
+    required this.roadZonePl,
+    required this.distanceLabel,
+    this.minDistanceMeters,
+    this.maxDistanceMeters,
+    required this.hazardLightsRequired,
+    required this.hazardLightsNotePl,
+    required this.legalBasis,
+  });
+}
+
+/// Tabela odległości ustawiania trójkąta ostrzegawczego i świateł awaryjnych 2026 (Art. 50 PoRD).
+const List<WarningTriangleRuleEntry> warningTriangleAndHazardRules2026 =
+    <WarningTriangleRuleEntry>[
+  WarningTriangleRuleEntry(
+    roadZonePl: 'Autostrada (D-9) i droga ekspresowa (D-7)',
+    distanceLabel: '100 m za pojazdem',
+    minDistanceMeters: 100,
+    maxDistanceMeters: 100,
+    hazardLightsRequired: true,
+    hazardLightsNotePl:
+        'Zawsze włączone światła awaryjne (w razie ich braku lub awarii — światła pozycyjne).',
+    legalBasis: 'Art. 50 ust. 2 pkt 1 PoRD',
+  ),
+  WarningTriangleRuleEntry(
+    roadZonePl: 'Poza obszarem zabudowanym (pozostałe drogi)',
+    distanceLabel: '30–50 m za pojazdem',
+    minDistanceMeters: 30,
+    maxDistanceMeters: 50,
+    hazardLightsRequired: true,
+    hazardLightsNotePl:
+        'Światła awaryjne (a gdy pojazd nie jest w nie wyposażony — światła pozycyjne) przy postoju w miejscu zabronionym lub niewidocznym.',
+    legalBasis: 'Art. 50 ust. 2 pkt 2 lit. a PoRD',
+  ),
+  WarningTriangleRuleEntry(
+    roadZonePl: 'Obszar zabudowany (D-42)',
+    distanceLabel: 'Za pojazdem lub na nim (wysokość ≤ 1 m)',
+    minDistanceMeters: 0,
+    maxDistanceMeters: 1,
+    hazardLightsRequired: true,
+    hazardLightsNotePl:
+        'Światła awaryjne (lub pozycyjne) wymagane w miejscu zabronionym; trójkąt za pojazdem lub na pojeździe na wysokości nie większej niż 1 m.',
+    legalBasis: 'Art. 50 ust. 2 pkt 2 lit. b PoRD',
+  ),
+];
+
+/// Zasada zakazu zatrzymywania i postoju (Art. 49 PoRD).
+@immutable
+class StoppingProhibitionRuleEntry {
+  final String locationPl;
+  final String distanceOrWidthLabel;
+  final double numericValueMeters;
+  final String exceptionOrDetailPl;
+  final String legalBasis;
+
+  const StoppingProhibitionRuleEntry({
+    required this.locationPl,
+    required this.distanceOrWidthLabel,
+    required this.numericValueMeters,
+    required this.exceptionOrDetailPl,
+    required this.legalBasis,
+  });
+}
+
+/// Tabela wymiarów i odległości zakazów zatrzymywania 2026 (Art. 49 PoRD).
+const List<StoppingProhibitionRuleEntry> stoppingProhibitionRules2026 =
+    <StoppingProhibitionRuleEntry>[
+  StoppingProhibitionRuleEntry(
+    locationPl: 'Skrzyżowanie, przejazd kolejowy i tramwajowy',
+    distanceOrWidthLabel: '10 m przed i za',
+    numericValueMeters: 10.0,
+    exceptionOrDetailPl:
+        'Zakaz zatrzymywania na skrzyżowaniu/przejeździe oraz w odległości mniejszej niż 10 m przed i za nimi.',
+    legalBasis: 'Art. 49 ust. 1 pkt 1 PoRD',
+  ),
+  StoppingProhibitionRuleEntry(
+    locationPl: 'Przejście dla pieszych i przejazd dla rowerzystów',
+    distanceOrWidthLabel: '10 m przed (i 10 m za przy ≥ 2 pasach)',
+    numericValueMeters: 10.0,
+    exceptionOrDetailPl:
+        'Na drodze dwukierunkowej o 1 pasie ruchu (lub jednokierunkowej): zakaz 10 m przed przejściem/przejazdem, a za nim zatrzymanie jest dozwolone.',
+    legalBasis: 'Art. 49 ust. 1 pkt 2 PoRD',
+  ),
+  StoppingProhibitionRuleEntry(
+    locationPl: 'Przystanek komunikacji publicznej (D-15 / D-16 / D-17)',
+    distanceOrWidthLabel: '15 m od słupka/tablicy lub cała zatoka',
+    numericValueMeters: 15.0,
+    exceptionOrDetailPl:
+        'Zakaz zatrzymywania bliżej niż 15 m od słupka/tablicy przystanku, a przy zatoce (lub linii P-17) — na całej jej długości.',
+    legalBasis: 'Art. 49 ust. 1 pkt 9 PoRD',
+  ),
+  StoppingProhibitionRuleEntry(
+    locationPl: 'Parkowanie na chodniku (pojazd o DMC ≤ 2,5 t)',
+    distanceOrWidthLabel: 'min. 1,5 m wolnego chodnika',
+    numericValueMeters: 1.5,
+    exceptionOrDetailPl:
+        'Szerokość chodnika pozostawiona dla pieszych nie może być mniejsza niż 1,5 m i nie może utrudniać im ruchu.',
+    legalBasis: 'Art. 47 ust. 1 pkt 2 PoRD',
+  ),
+];
+
+/// Próg zawartości alkoholu w organizmie kierowcy w Polsce (2026).
+@immutable
+class AlcoholLimitEntry {
+  final String stateNamePl;
+  final String bloodPromilleRange;
+  final String breathMgPerLRange;
+  final String legalClassificationPl;
+  final String sanctionSummaryPl;
+
+  const AlcoholLimitEntry({
+    required this.stateNamePl,
+    required this.bloodPromilleRange,
+    required this.breathMgPerLRange,
+    required this.legalClassificationPl,
+    required this.sanctionSummaryPl,
+  });
+}
+
+/// Tabela limitów alkoholu w Polsce 2026.
+const List<AlcoholLimitEntry> alcoholLimits2026 = <AlcoholLimitEntry>[
+  AlcoholLimitEntry(
+    stateNamePl: 'Stan trzeźwości',
+    bloodPromilleRange: '< 0,2 ‰',
+    breathMgPerLRange: '< 0,1 mg/l',
+    legalClassificationPl: 'Dozwolone prowadzenie pojazdu',
+    sanctionSummaryPl: 'Brak sankcji — kierujący może prowadzić pojazd.',
+  ),
+  AlcoholLimitEntry(
+    stateNamePl: 'Stan po użyciu alkoholu',
+    bloodPromilleRange: '0,2 ‰ – 0,5 ‰',
+    breathMgPerLRange: '0,1 – 0,25 mg/l',
+    legalClassificationPl: 'Wykroczenie (Art. 87 § 1 KW)',
+    sanctionSummaryPl:
+        'Grzywna min. 2 500 zł lub areszt, zakaz prowadzenia pojazdów od 6 mies. do 3 lat, 15 pkt karnych.',
+  ),
+  AlcoholLimitEntry(
+    stateNamePl: 'Stan nietrzeźwości',
+    bloodPromilleRange: '> 0,5 ‰',
+    breathMgPerLRange: '> 0,25 mg/l',
+    legalClassificationPl: 'Przestępstwo (Art. 178a § 1 KK)',
+    sanctionSummaryPl:
+        'Kara pozbawienia wolności do 3 lat, zakaz prowadzenia min. 3 lata, świadczenie min. 5 000 zł, 15 pkt karnych (≥ 1,5 ‰: przepadek pojazdu).',
+  ),
+];
+
+/// Harmonogram okresowych badań technicznych pojazdów (Art. 81 PoRD 2026).
+@immutable
+class TechnicalInspectionEntry {
+  final String vehicleCategoryPl;
+  final String scheduleLabel;
+  final List<int> intervalYears;
+  final String legalNotePl;
+
+  const TechnicalInspectionEntry({
+    required this.vehicleCategoryPl,
+    required this.scheduleLabel,
+    required this.intervalYears,
+    required this.legalNotePl,
+  });
+}
+
+/// Tabela okresowych badań technicznych 2026 (system 3 – 2 – 1 rok i wyjątki).
+const List<TechnicalInspectionEntry> technicalInspectionSchedule2026 =
+    <TechnicalInspectionEntry>[
+  TechnicalInspectionEntry(
+    vehicleCategoryPl: 'Nowy samochód osobowy, motocykl, ciężarowy ≤ 3,5 t',
+    scheduleLabel: '3 – 2 – 1 rok',
+    intervalYears: <int>[3, 2, 1],
+    legalNotePl:
+        'Pierwsze badanie przed upływem 3 lat od 1. rejestracji, drugie przed upływem 2 lat od pierwszego, kolejne co 1 rok.',
+  ),
+  TechnicalInspectionEntry(
+    vehicleCategoryPl: 'Auto z LPG, TAXI, nauka jazdy („L”), uprzywilejowany',
+    scheduleLabel: 'Co 1 rok od początku',
+    intervalYears: <int>[1, 1, 1],
+    legalNotePl:
+        'Wyjątek od zasady 3–2–1: coroczne badanie techniczne już od pierwszego roku eksploatacji.',
+  ),
+  TechnicalInspectionEntry(
+    vehicleCategoryPl: 'Ciągnik rolniczy i przyczepa rolnicza',
+    scheduleLabel: '3 – 2 – 2 lata',
+    intervalYears: <int>[3, 2, 2],
+    legalNotePl:
+        'Pierwsze badanie przed upływem 3 lat od 1. rejestracji, a każde kolejne co 2 lata.',
+  ),
+  TechnicalInspectionEntry(
+    vehicleCategoryPl: 'Przyczepa lekka (DMC ≤ 750 kg)',
+    scheduleLabel: 'Bezterminowo',
+    intervalYears: <int>[],
+    legalNotePl:
+        'Przyczepy lekkie nie podlegają okresowym badaniom technicznym.',
+  ),
+];
+
+/// Limit punktów karnych w Polsce 2026 (Art. 135a / Art. 98 ustawy o kierujących).
+@immutable
+class PenaltyPointsLimitEntry {
+  final String driverGroupPl;
+  final int maxPointsLimit;
+  final String consequencePl;
+  final String reductionRulePl;
+
+  const PenaltyPointsLimitEntry({
+    required this.driverGroupPl,
+    required this.maxPointsLimit,
+    required this.consequencePl,
+    required this.reductionRulePl,
+  });
+}
+
+/// Tabela limitów punktów karnych 2026 (20 pkt młody kierowca / 24 pkt pozostali).
+const List<PenaltyPointsLimitEntry> penaltyPointsLimits2026 =
+    <PenaltyPointsLimitEntry>[
+  PenaltyPointsLimitEntry(
+    driverGroupPl: 'Młody kierowca (do 1 roku od 1. prawa jazdy)',
+    maxPointsLimit: 20,
+    consequencePl:
+        'Przekroczenie 20 pkt skutkuje natychmiastowym cofnięciem uprawnień do kierowania pojazdami.',
+    reductionRulePl:
+        'Brak możliwości udziału w kursie reedukacyjnym w WORD zmniejszającym liczbę punktów.',
+  ),
+  PenaltyPointsLimitEntry(
+    driverGroupPl: 'Pozostali kierowcy (staż > 1 roku)',
+    maxPointsLimit: 24,
+    consequencePl:
+        'Przekroczenie 24 pkt oznacza skierowanie na kontrolne sprawdzenie kwalifikacji (egzamin teoretyczny i praktyczny) oraz badanie psychologiczne.',
+    reductionRulePl:
+        'Punkty usuwają się po 1 roku od daty opłacenia mandatu (kurs w WORD raz na 6 mies. redukuje 6 pkt).',
   ),
 ];
