@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/accessibility/pjm_and_dyslexia_support.dart';
 import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -936,7 +937,7 @@ class _QuestionPointsBadge extends StatelessWidget {
   }
 }
 
-class _QuestionPageBody extends StatelessWidget {
+class _QuestionPageBody extends ConsumerWidget {
   final QuestionModel question;
   final String languageCode;
   final int? selectedValue;
@@ -991,19 +992,51 @@ class _QuestionPageBody extends StatelessWidget {
     );
   }
 
-  Widget _buildAccessibilityAndAiSection() {
+  Widget _buildAccessibilityAndAiSection(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (settings.pjmModeEnabled) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PjmTranslationAvailabilityBadge(
+              question: question,
+              isPanelOpen: isPjmOpen,
+              onTap: onTogglePjm,
+            ),
+          ),
+          if (question.hasPjmTranslation) ...[
+            const SizedBox(height: 10),
+            PjmInterpreterVideoPanel(
+              question: question,
+              preloader: preloader,
+            ),
+          ],
+          const SizedBox(height: 10),
+        ],
         ValueListenableBuilder<bool>(
           valueListenable: ttsService.isSpeakingListenable,
           builder: (context, isSpeaking, _) {
-            return QuestionAccessibilityBar(
-              isSpeaking: isSpeaking,
-              hasPjm: question.hasPjmVideo,
-              isPjmOpen: isPjmOpen,
-              onToggleTts: onToggleTts,
-              onTogglePjm: onTogglePjm,
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                QuestionAccessibilityBar(
+                  isSpeaking: isSpeaking,
+                  hasPjm: question.hasPjmVideo,
+                  isPjmOpen: isPjmOpen,
+                  onToggleTts: onToggleTts,
+                  onTogglePjm: onTogglePjm,
+                ),
+                if (settings.dyslexiaTtsModeEnabled) ...[
+                  const SizedBox(height: 8),
+                  DyslexiaReadAloudButton(
+                    isSpeaking: isSpeaking,
+                    onPressed: onToggleTts,
+                  ),
+                ],
+              ],
             );
           },
         ),
@@ -1061,8 +1094,10 @@ class _QuestionPageBody extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
+    final bool dyslexiaEnabled =
+        ref.watch(appSettingsProvider).dyslexiaTtsModeEnabled;
     final List<String> answers = question.getAnswers(languageCode);
 
     return LayoutBuilder(
@@ -1134,17 +1169,21 @@ class _QuestionPageBody extends StatelessWidget {
                               child: Text(
                                 question.getQuestion(languageCode),
                                 textAlign: TextAlign.start,
-                                style: AppTypography.bodyLarge.copyWith(
-                                  color: colors.textPrimary,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.45,
+                                style: PjmAndAccessibilitySupport
+                                    .applyDyslexiaTextStyle(
+                                  AppTypography.bodyLarge.copyWith(
+                                    color: colors.textPrimary,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.45,
+                                  ),
+                                  enabled: dyslexiaEnabled,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 14),
                             _buildAnswerOptions(answers),
                             const SizedBox(height: 12),
-                            _buildAccessibilityAndAiSection(),
+                            _buildAccessibilityAndAiSection(context, ref),
                             _buildExplanationCard(context),
                           ],
                         ),
@@ -1190,16 +1229,20 @@ class _QuestionPageBody extends StatelessWidget {
                     child: Text(
                       question.getQuestion(languageCode),
                       textAlign: TextAlign.center,
-                      style: AppTypography.bodyLarge.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w500,
-                        height: 1.45,
+                      style:
+                          PjmAndAccessibilitySupport.applyDyslexiaTextStyle(
+                        AppTypography.bodyLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                          height: 1.45,
+                        ),
+                        enabled: dyslexiaEnabled,
                       ),
                     ),
                   ),
                   _buildAnswerOptions(answers),
                   const SizedBox(height: 12),
-                  _buildAccessibilityAndAiSection(),
+                  _buildAccessibilityAndAiSection(context, ref),
                   _buildExplanationCard(context),
                   const SizedBox(height: 16),
                   _QuestionMetaFooterRow(

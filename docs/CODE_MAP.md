@@ -58,6 +58,7 @@
 * `lib/core/services/quick_actions_service.dart` — skróty z ikony aplikacji na ekranie głównym iOS/Android.
 * `lib/core/services/review_prompt_service.dart` — wyzwalanie oceny w App Store / Google Play po udanym egzaminie.
 * `lib/core/services/spaced_repetition_service.dart` — algorytm powtórek SM-2 dla trudnych pytań.
+* `lib/core/accessibility/pjm_and_dyslexia_support.dart` & `test/core/pjm_and_accessibility_support_test.dart` — moduł PJM (kolumny `9..12` CSV, `PjmInterpreterVideoPanel`, `PjmTranslationAvailabilityBadge`) i tryb dysleksji + TTS (`DyslexiaReadAloudButton`, `AccessibilityModeQuickToggles`, `AccessibilitySettingsCard`).
 
 ### `lib/data/` (Modele Danych, Presety i Repozytoria)
 * `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).

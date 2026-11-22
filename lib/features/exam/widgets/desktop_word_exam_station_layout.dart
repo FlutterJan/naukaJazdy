@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/accessibility/pjm_and_dyslexia_support.dart';
 import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
@@ -38,6 +39,10 @@ class DesktopWordExamStationLayout extends StatelessWidget {
   final Widget? trainingFeedbackSection;
   final Widget? relatedSignsStrip;
   final Widget primaryActionButton;
+  final Widget? topAccessibilityToggles;
+  final bool dyslexiaModeEnabled;
+  final Widget? pjmStatusBadge;
+  final Widget? pjmPanelSection;
 
   const DesktopWordExamStationLayout({
     super.key,
@@ -66,6 +71,10 @@ class DesktopWordExamStationLayout extends StatelessWidget {
     this.trainingFeedbackSection,
     this.relatedSignsStrip,
     required this.primaryActionButton,
+    this.topAccessibilityToggles,
+    this.dyslexiaModeEnabled = false,
+    this.pjmStatusBadge,
+    this.pjmPanelSection,
   });
 
   @override
@@ -101,6 +110,7 @@ class DesktopWordExamStationLayout extends StatelessWidget {
                 pulseAnimation: pulseAnimation,
                 reduceMotion: reduceMotion,
                 onFinishExamPressed: onFinishExamPressed,
+                topAccessibilityToggles: topAccessibilityToggles,
               ),
               const SizedBox(height: 14),
               Expanded(
@@ -115,6 +125,8 @@ class DesktopWordExamStationLayout extends StatelessWidget {
                         questionId: questionId,
                         isYesNo: isYesNo,
                         showHintShortcut: showHintShortcut,
+                        dyslexiaModeEnabled: dyslexiaModeEnabled,
+                        pjmStatusBadge: pjmStatusBadge,
                       ),
                     ),
                     const SizedBox(width: 18),
@@ -123,6 +135,7 @@ class DesktopWordExamStationLayout extends StatelessWidget {
                       child: _DesktopRightAnswerPane(
                         answersSection: answersSection,
                         accessibilitySection: accessibilitySection,
+                        pjmPanelSection: pjmPanelSection,
                         trainingFeedbackSection: trainingFeedbackSection,
                         relatedSignsStrip: relatedSignsStrip,
                         primaryActionButton: primaryActionButton,
@@ -157,6 +170,7 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
   final Animation<double> pulseAnimation;
   final bool reduceMotion;
   final VoidCallback onFinishExamPressed;
+  final Widget? topAccessibilityToggles;
 
   const _DesktopWordTopStatusBar({
     required this.licenseCategoryCode,
@@ -175,6 +189,7 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
     required this.pulseAnimation,
     required this.reduceMotion,
     required this.onFinishExamPressed,
+    this.topAccessibilityToggles,
   });
 
   @override
@@ -249,6 +264,7 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
                     backgroundColor: colors.warningSurface,
                     borderColor: colors.warning.withValues(alpha: 0.35),
                   ),
+                if (topAccessibilityToggles != null) topAccessibilityToggles!,
               ],
             ),
           ),
@@ -455,6 +471,8 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
   final String questionId;
   final bool isYesNo;
   final bool showHintShortcut;
+  final bool dyslexiaModeEnabled;
+  final Widget? pjmStatusBadge;
 
   const _DesktopLeftMediaAndQuestionPane({
     required this.mediaSection,
@@ -462,6 +480,8 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
     required this.questionId,
     required this.isYesNo,
     required this.showHintShortcut,
+    this.dyslexiaModeEnabled = false,
+    this.pjmStatusBadge,
   });
 
   @override
@@ -511,11 +531,15 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
                           child: Text(
                             questionText,
                             key: const Key('desktop_word_question_text'),
-                            style: AppTypography.headlineMedium.copyWith(
-                              fontSize: 23,
-                              height: 1.32,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textPrimary,
+                            style: PjmAndAccessibilitySupport
+                                .applyDyslexiaTextStyle(
+                              AppTypography.headlineMedium.copyWith(
+                                fontSize: 23,
+                                height: 1.32,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                              ),
+                              enabled: dyslexiaModeEnabled,
                             ),
                           ),
                         ),
@@ -530,6 +554,10 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
                             color: colors.textSecondary,
                           ),
                         ),
+                        if (pjmStatusBadge != null) ...[
+                          const SizedBox(width: 10),
+                          pjmStatusBadge!,
+                        ],
                         const Spacer(),
                         Flexible(
                           child: KeyboardShortcutsStrip(
@@ -553,6 +581,7 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
 class _DesktopRightAnswerPane extends StatelessWidget {
   final Widget answersSection;
   final Widget accessibilitySection;
+  final Widget? pjmPanelSection;
   final Widget? trainingFeedbackSection;
   final Widget? relatedSignsStrip;
   final Widget primaryActionButton;
@@ -560,6 +589,7 @@ class _DesktopRightAnswerPane extends StatelessWidget {
   const _DesktopRightAnswerPane({
     required this.answersSection,
     required this.accessibilitySection,
+    this.pjmPanelSection,
     this.trainingFeedbackSection,
     this.relatedSignsStrip,
     required this.primaryActionButton,
@@ -603,6 +633,10 @@ class _DesktopRightAnswerPane extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (pjmPanelSection != null) ...[
+                    pjmPanelSection!,
+                    const SizedBox(height: 12),
+                  ],
                   answersSection,
                   if (trainingFeedbackSection != null) ...[
                     const SizedBox(height: 12),

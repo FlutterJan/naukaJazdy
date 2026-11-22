@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/accessibility/pjm_and_dyslexia_support.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -1405,41 +1406,62 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
 
     Widget buildAccessibilitySection() {
-      return ValueListenableBuilder<bool>(
-        valueListenable: _ttsService.isSpeakingListenable,
-        builder: (context, isSpeaking, _) {
-          final bool hasPjm = _loadedQuestionModel?.hasPjmVideo ?? false;
-          return QuestionAccessibilityBar(
-            isSpeaking: isSpeaking,
-            hasPjm: hasPjm,
-            isPjmOpen: _isPjmPipOpen,
-            onToggleTts: () {
-              final bool canRevealExplanation =
-                  _isTrainingMode && _hasConfirmedTrainingAnswer;
-              _ttsService.toggleSpeakRaw(
-                utteranceKey:
-                    'exam_${widget.indexTestu}_${widget.akutlanyIndexPyt}_${canRevealExplanation ? 'exp' : 'q'}',
-                questionText: pytanie,
-                isYesNo: isYesNot,
-                answers: isYesNot
-                    ? const <String>[]
-                    : <String>[odpowiedz1, odpowiedz2, odpowiedz3],
-                language: _currentAppLanguage,
-                includeExplanation: canRevealExplanation,
-                correctAnswer: canRevealExplanation ? dane[1] : null,
-                explanationPl: canRevealExplanation
-                    ? (_loadedQuestionModel?.explanationPl ?? dane[8])
-                    : null,
+      return Consumer(
+        builder: (context, ref, _) {
+          final bool dyslexiaTtsEnabled =
+              ref.watch(appSettingsProvider).dyslexiaTtsModeEnabled;
+          return ValueListenableBuilder<bool>(
+            valueListenable: _ttsService.isSpeakingListenable,
+            builder: (context, isSpeaking, _) {
+              final bool hasPjm = _loadedQuestionModel?.hasPjmVideo ?? false;
+              void handleTtsToggle() {
+                final bool canRevealExplanation =
+                    _isTrainingMode && _hasConfirmedTrainingAnswer;
+                _ttsService.toggleSpeakRaw(
+                  utteranceKey:
+                      'exam_${widget.indexTestu}_${widget.akutlanyIndexPyt}_${canRevealExplanation ? 'exp' : 'q'}',
+                  questionText: pytanie,
+                  isYesNo: isYesNot,
+                  answers: isYesNot
+                      ? const <String>[]
+                      : <String>[odpowiedz1, odpowiedz2, odpowiedz3],
+                  language: _currentAppLanguage,
+                  includeExplanation: canRevealExplanation,
+                  correctAnswer: canRevealExplanation ? dane[1] : null,
+                  explanationPl: canRevealExplanation
+                      ? (_loadedQuestionModel?.explanationPl ?? dane[8])
+                      : null,
+                );
+              }
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  QuestionAccessibilityBar(
+                    isSpeaking: isSpeaking,
+                    hasPjm: hasPjm,
+                    isPjmOpen: _isPjmPipOpen,
+                    onToggleTts: handleTtsToggle,
+                    onTogglePjm: hasPjm
+                        ? () {
+                            setState(() {
+                              _selectedPjmClipIndex = 0;
+                              _isPjmPipOpen = !_isPjmPipOpen;
+                            });
+                          }
+                        : null,
+                  ),
+                  if (dyslexiaTtsEnabled) ...[
+                    const SizedBox(height: 8),
+                    DyslexiaReadAloudButton(
+                      isSpeaking: isSpeaking,
+                      onPressed: handleTtsToggle,
+                    ),
+                  ],
+                ],
               );
             },
-            onTogglePjm: hasPjm
-                ? () {
-                    setState(() {
-                      _selectedPjmClipIndex = 0;
-                      _isPjmPipOpen = !_isPjmPipOpen;
-                    });
-                  }
-                : null,
           );
         },
       );
@@ -1775,34 +1797,75 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                           countdownSeconds <=
                               ExamQuestionScreen.criticalPulseSeconds;
 
-                      return DesktopWordExamStationLayout(
-                        licenseCategoryCode: licenseCode,
-                        partCounterLabel: desktopPartCounterLabel,
-                        pointsValue: pkt,
-                        isTrainingMode: _isTrainingMode,
-                        phaseLabel: phaseLabel,
-                        countdownSeconds: countdownSeconds,
-                        totalSeconds: _phaseTotalSeconds,
-                        timerProgress: barProgress,
-                        timerColor: barColor,
-                        isClockPaused: paused,
-                        isBuffering: bufferingPause,
-                        isPlayingVideo: isPlayingVideoPhase,
-                        isCriticalTime: isCriticalNow,
-                        pulseAnimation: _pulseController,
-                        onFinishExamPressed: () => showAlertDialog(context),
-                        mediaSection: buildMediaSection(),
-                        questionText: pytanie,
-                        questionId: nrPytania,
-                        isYesNo: isYesNot,
-                        showHintShortcut: _isTrainingMode,
-                        answersSection: buildAnswersSection(),
-                        accessibilitySection: buildAccessibilitySection(),
-                        trainingFeedbackSection: evaluation != null
-                            ? buildTrainingFeedbackSection()
-                            : null,
-                        relatedSignsStrip: relatedSignsWidget,
-                        primaryActionButton: buildPrimaryActionButton(),
+                      return Consumer(
+                        builder: (context, ref, _) {
+                          final settingsState = ref.watch(appSettingsProvider);
+                          final QuestionModel? activeModel =
+                              _loadedQuestionModel;
+                          final bool showPjmPanel =
+                              settingsState.pjmModeEnabled &&
+                                  activeModel != null &&
+                                  activeModel.hasPjmTranslation;
+
+                          return DesktopWordExamStationLayout(
+                            licenseCategoryCode: licenseCode,
+                            partCounterLabel: desktopPartCounterLabel,
+                            pointsValue: pkt,
+                            isTrainingMode: _isTrainingMode,
+                            phaseLabel: phaseLabel,
+                            countdownSeconds: countdownSeconds,
+                            totalSeconds: _phaseTotalSeconds,
+                            timerProgress: barProgress,
+                            timerColor: barColor,
+                            isClockPaused: paused,
+                            isBuffering: bufferingPause,
+                            isPlayingVideo: isPlayingVideoPhase,
+                            isCriticalTime: isCriticalNow,
+                            pulseAnimation: _pulseController,
+                            onFinishExamPressed: () => showAlertDialog(context),
+                            mediaSection: buildMediaSection(),
+                            questionText: pytanie,
+                            questionId: nrPytania,
+                            isYesNo: isYesNot,
+                            showHintShortcut: _isTrainingMode,
+                            answersSection: buildAnswersSection(),
+                            accessibilitySection: buildAccessibilitySection(),
+                            trainingFeedbackSection: evaluation != null
+                                ? buildTrainingFeedbackSection()
+                                : null,
+                            relatedSignsStrip: relatedSignsWidget,
+                            primaryActionButton: buildPrimaryActionButton(),
+                            topAccessibilityToggles:
+                                const AccessibilityModeQuickToggles(
+                                    compact: true),
+                            dyslexiaModeEnabled:
+                                settingsState.dyslexiaTtsModeEnabled,
+                            pjmStatusBadge: settingsState.pjmModeEnabled &&
+                                    activeModel != null
+                                ? PjmTranslationAvailabilityBadge(
+                                    question: activeModel,
+                                    isPanelOpen: _isPjmPipOpen,
+                                    onTap: activeModel.hasPjmTranslation
+                                        ? () {
+                                            setState(() {
+                                              _selectedPjmClipIndex = 0;
+                                              _isPjmPipOpen = !_isPjmPipOpen;
+                                            });
+                                          }
+                                        : null,
+                                  )
+                                : null,
+                            pjmPanelSection: showPjmPanel
+                                ? PjmInterpreterVideoPanel(
+                                    question: activeModel,
+                                    videoControllerBuilder:
+                                        widget.videoControllerBuilder,
+                                    videoSurfaceBuilder:
+                                        widget.videoSurfaceBuilder,
+                                  )
+                                : null,
+                          );
+                        },
                       );
                     },
                   );

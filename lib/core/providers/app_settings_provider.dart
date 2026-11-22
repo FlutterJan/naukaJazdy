@@ -41,6 +41,9 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       AppSettingsKeys.streakSaverEnabled;
   static const String keyWordCountdownEnabled =
       AppSettingsKeys.wordCountdownEnabled;
+  static const String keyPjmModeEnabled = AppSettingsKeys.pjmModeEnabled;
+  static const String keyDyslexiaTtsModeEnabled =
+      AppSettingsKeys.dyslexiaTtsModeEnabled;
 
   SharedPreferences? _prefs;
   bool _hasStartedAsyncLoad = false;
@@ -224,6 +227,20 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     final prefs = await _getPrefs();
     await prefs.setBool(keyWordCountdownEnabled, enabled);
     await _syncNotifications(prefs);
+  }
+
+  /// Włącza lub wyłącza tryb Polskiego Języka Migowego (PJM).
+  Future<void> setPjmModeEnabled(bool enabled) async {
+    state = state.copyWith(pjmModeEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyPjmModeEnabled, enabled);
+  }
+
+  /// Włącza lub wyłącza tryb przyjazny dysleksji i czytanie głosowe pytań (TTS).
+  Future<void> setDyslexiaTtsModeEnabled(bool enabled) async {
+    state = state.copyWith(dyslexiaTtsModeEnabled: enabled, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setBool(keyDyslexiaTtsModeEnabled, enabled);
   }
 
   /// Odświeża stan ustawień bezpośrednio z [prefs] (np. po migracji z wersji 1.0).

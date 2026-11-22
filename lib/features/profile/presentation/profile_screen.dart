@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/accessibility/pjm_and_dyslexia_support.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/connectivity_service.dart';
@@ -591,6 +592,8 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              const AccessibilitySettingsCard(),
               const SizedBox(height: 16),
 
               // Inteligentne lokalne powiadomienia push (codzienne, Streak Saver, WORD)

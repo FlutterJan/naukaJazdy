@@ -17,6 +17,8 @@ abstract final class AppSettingsKeys {
   static const String dailyReminderMinute = 'app_daily_reminder_minute';
   static const String streakSaverEnabled = 'app_streak_saver_enabled';
   static const String wordCountdownEnabled = 'app_word_countdown_enabled';
+  static const String pjmModeEnabled = 'app_pjm_mode_enabled';
+  static const String dyslexiaTtsModeEnabled = 'app_dyslexia_tts_mode_enabled';
 }
 
 /// Dostępne kategorie prawa jazdy w aplikacji (domyślnie `LicenseCategory.b`).
@@ -126,6 +128,8 @@ class AppSettingsState {
   final int dailyReminderMinute;
   final bool streakSaverEnabled;
   final bool wordCountdownEnabled;
+  final bool pjmModeEnabled;
+  final bool dyslexiaTtsModeEnabled;
   final bool isLoaded;
 
   const AppSettingsState({
@@ -143,6 +147,8 @@ class AppSettingsState {
     this.dailyReminderMinute = defaultDailyReminderMinute,
     this.streakSaverEnabled = true,
     this.wordCountdownEnabled = true,
+    this.pjmModeEnabled = false,
+    this.dyslexiaTtsModeEnabled = false,
     this.isLoaded = false,
   });
 
@@ -191,6 +197,10 @@ class AppSettingsState {
         prefs.getBool(AppSettingsKeys.streakSaverEnabled) ?? true;
     final bool wordCountdownEnabled =
         prefs.getBool(AppSettingsKeys.wordCountdownEnabled) ?? true;
+    final bool pjmModeEnabled =
+        prefs.getBool(AppSettingsKeys.pjmModeEnabled) ?? false;
+    final bool dyslexiaTtsModeEnabled =
+        prefs.getBool(AppSettingsKeys.dyslexiaTtsModeEnabled) ?? false;
 
     return AppSettingsState(
       licenseCategory: licenseCategory,
@@ -207,6 +217,8 @@ class AppSettingsState {
       dailyReminderMinute: dailyReminderMinute,
       streakSaverEnabled: streakSaverEnabled,
       wordCountdownEnabled: wordCountdownEnabled,
+      pjmModeEnabled: pjmModeEnabled,
+      dyslexiaTtsModeEnabled: dyslexiaTtsModeEnabled,
       isLoaded: true,
     );
   }
@@ -235,6 +247,8 @@ class AppSettingsState {
     int? dailyReminderMinute,
     bool? streakSaverEnabled,
     bool? wordCountdownEnabled,
+    bool? pjmModeEnabled,
+    bool? dyslexiaTtsModeEnabled,
     bool? isLoaded,
   }) {
     return AppSettingsState(
@@ -252,6 +266,9 @@ class AppSettingsState {
       dailyReminderMinute: dailyReminderMinute ?? this.dailyReminderMinute,
       streakSaverEnabled: streakSaverEnabled ?? this.streakSaverEnabled,
       wordCountdownEnabled: wordCountdownEnabled ?? this.wordCountdownEnabled,
+      pjmModeEnabled: pjmModeEnabled ?? this.pjmModeEnabled,
+      dyslexiaTtsModeEnabled:
+          dyslexiaTtsModeEnabled ?? this.dyslexiaTtsModeEnabled,
       isLoaded: isLoaded ?? this.isLoaded,
     );
   }
@@ -274,6 +291,8 @@ class AppSettingsState {
         other.dailyReminderMinute == dailyReminderMinute &&
         other.streakSaverEnabled == streakSaverEnabled &&
         other.wordCountdownEnabled == wordCountdownEnabled &&
+        other.pjmModeEnabled == pjmModeEnabled &&
+        other.dyslexiaTtsModeEnabled == dyslexiaTtsModeEnabled &&
         other.isLoaded == isLoaded;
   }
 
@@ -293,6 +312,8 @@ class AppSettingsState {
         dailyReminderMinute,
         streakSaverEnabled,
         wordCountdownEnabled,
+        pjmModeEnabled,
+        dyslexiaTtsModeEnabled,
         isLoaded,
       );
 }

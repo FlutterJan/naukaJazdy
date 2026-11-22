@@ -250,6 +250,22 @@ class QuestionModel {
   /// Czy pytanie posiada co najmniej jedno przypisane nagranie wideo PJM w CSV.
   bool get hasPjmVideo => availablePjmClips.isNotEmpty;
 
+  /// Nazwa medium tłumaczenia migowego (PJM) treści pytania z kolumny 9 CSV.
+  String? get pjmQuestionMedia => pjmQuestionVideo;
+
+  /// Nazwa medium tłumaczenia migowego (PJM) odpowiedzi A z kolumny 10 CSV.
+  String? get pjmAnswerAMedia => pjmAnswerAVideo;
+
+  /// Nazwa medium tłumaczenia migowego (PJM) odpowiedzi B z kolumny 11 CSV.
+  String? get pjmAnswerBMedia => pjmAnswerBVideo;
+
+  /// Nazwa medium tłumaczenia migowego (PJM) odpowiedzi C z kolumny 12 CSV.
+  String? get pjmAnswerCMedia => pjmAnswerCVideo;
+
+  /// Czy pytanie posiada tłumaczenie na Polski Język Migowy (kolumna 9 CSV).
+  bool get hasPjmTranslation =>
+      pjmQuestionMedia != null && pjmQuestionMedia!.isNotEmpty;
+
   /// Zwraca treść pytania dla [langCode] z bezpiecznym fallbackiem do `'pl'`.
   String getQuestion(String langCode) {
     final code = normalizeLangCode(langCode);
