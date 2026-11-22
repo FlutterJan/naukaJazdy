@@ -24,6 +24,15 @@ class OskSchoolBrandingModel {
   final String logoInitials;
   final String? logoUrl;
 
+  /// Link do wizytówki Google Maps (Google Moja Firma) do zbierania opinii 5★.
+  final String googleMapsReviewUrl;
+
+  /// Tekst bonusu za polecenie znajomego do szkoły jazdy.
+  final String referralBonusText;
+
+  static const String defaultReferralBonusText =
+      'Poleć nasz OSK znajomemu – otrzymasz 1 godzinę jazdy doszkalającej przed WORD gratis!';
+
   const OskSchoolBrandingModel({
     required this.schoolId,
     required this.schoolName,
@@ -37,7 +46,14 @@ class OskSchoolBrandingModel {
     this.accentColorHex = 0xFF2563EB,
     this.logoInitials = '',
     this.logoUrl,
+    this.googleMapsReviewUrl = '',
+    this.referralBonusText = '',
   });
+
+  /// Tekst bonusu za polecenie (ustawiony przez szkołę lub domyślny).
+  String get effectiveReferralBonusText => referralBonusText.trim().isNotEmpty
+      ? referralBonusText.trim()
+      : defaultReferralBonusText;
 
   /// Kolor przewodni szkoły jako obiekt `Color`.
   Color get accentColor => Color(accentColorHex);
@@ -85,6 +101,8 @@ class OskSchoolBrandingModel {
     String? logoInitials,
     String? logoUrl,
     bool clearLogoUrl = false,
+    String? googleMapsReviewUrl,
+    String? referralBonusText,
   }) {
     return OskSchoolBrandingModel(
       schoolId: schoolId ?? this.schoolId,
@@ -99,6 +117,8 @@ class OskSchoolBrandingModel {
       accentColorHex: accentColorHex ?? this.accentColorHex,
       logoInitials: logoInitials ?? this.logoInitials,
       logoUrl: clearLogoUrl ? null : (logoUrl ?? this.logoUrl),
+      googleMapsReviewUrl: googleMapsReviewUrl ?? this.googleMapsReviewUrl,
+      referralBonusText: referralBonusText ?? this.referralBonusText,
     );
   }
 
@@ -115,6 +135,10 @@ class OskSchoolBrandingModel {
         'accentColorHex': accentColorHex,
         'logoInitials': logoInitials,
         if (logoUrl != null && logoUrl!.trim().isNotEmpty) 'logoUrl': logoUrl,
+        if (googleMapsReviewUrl.trim().isNotEmpty)
+          'googleMapsReviewUrl': googleMapsReviewUrl,
+        if (referralBonusText.trim().isNotEmpty)
+          'referralBonusText': referralBonusText,
       };
 
   factory OskSchoolBrandingModel.fromJson(Map<String, Object?> json) {
@@ -137,6 +161,9 @@ class OskSchoolBrandingModel {
       accentColorHex: colorHex,
       logoInitials: (json['logoInitials'] as String?)?.trim() ?? '',
       logoUrl: (json['logoUrl'] as String?)?.trim(),
+      googleMapsReviewUrl:
+          (json['googleMapsReviewUrl'] as String?)?.trim() ?? '',
+      referralBonusText: (json['referralBonusText'] as String?)?.trim() ?? '',
     );
   }
 
@@ -156,6 +183,8 @@ class OskSchoolBrandingModel {
       'h': accentColorHex,
       if (logoInitials.isNotEmpty) 'l': logoInitials,
       if (logoUrl != null && logoUrl!.trim().isNotEmpty) 'u': logoUrl,
+      if (googleMapsReviewUrl.trim().isNotEmpty) 'g': googleMapsReviewUrl,
+      if (referralBonusText.trim().isNotEmpty) 'b': referralBonusText,
     };
     final List<int> bytes = utf8.encode(jsonEncode(compact));
     return base64UrlEncode(bytes).replaceAll('=', '');
@@ -191,6 +220,8 @@ class OskSchoolBrandingModel {
         accentColorHex: colorRaw is num ? colorRaw.toInt() : 0xFF2563EB,
         logoInitials: (map['l'] as String?)?.trim() ?? '',
         logoUrl: (map['u'] as String?)?.trim(),
+        googleMapsReviewUrl: (map['g'] as String?)?.trim() ?? '',
+        referralBonusText: (map['b'] as String?)?.trim() ?? '',
       );
     } catch (_) {
       return null;
@@ -212,7 +243,9 @@ class OskSchoolBrandingModel {
         other.leadInstructorName == leadInstructorName &&
         other.accentColorHex == accentColorHex &&
         other.logoInitials == logoInitials &&
-        other.logoUrl == logoUrl;
+        other.logoUrl == logoUrl &&
+        other.googleMapsReviewUrl == googleMapsReviewUrl &&
+        other.referralBonusText == referralBonusText;
   }
 
   @override
@@ -229,6 +262,8 @@ class OskSchoolBrandingModel {
         accentColorHex,
         logoInitials,
         logoUrl,
+        googleMapsReviewUrl,
+        referralBonusText,
       );
 }
 
@@ -262,6 +297,9 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
       leadInstructorName: 'mgr inż. Piotr Nowak',
       accentColorHex: 0xFF2563EB,
       logoInitials: 'AS',
+      googleMapsReviewUrl: 'https://g.page/r/osk-autostart-wroclaw/review',
+      referralBonusText:
+          'Poleć nasz OSK znajomemu – otrzymasz 1 godzinę jazdy doszkalającej przed WORD gratis!',
     ),
     OskSchoolBrandingModel(
       schoolId: 'EXPERT',

@@ -1271,7 +1271,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 62:** System Grafikowania i Rezerwacji Jazd Praktycznych (`OskDrivingScheduleBookingService` & `OskStudentBookingScreen`) — rezerwacja terminów jazd odblokowywana automatycznie po zdaniu Egzaminu Wewnętrznego
 - [x] **PROMPT 63:** Dzienny Grafik Instruktora i Elektroniczne Potwierdzenie Odbytej Jazdy (`OskInstructorScheduleView`) — zatwierdzanie godzin, przebiegu km i tematów jazdy przez instruktora i kursanta
 - [x] **PROMPT 64:** Tablica Ogłoszeń i Komunikatów Szkoły Jazdy (`OskSchoolAnnouncementsService`) — wysyłanie powiadomień do kursantów OSK (np. termin zajęć z ratownikiem medycznym lub zmiany w biurze)
-- [ ] **PROMPT 65:** Generator Opinii 5★ Google Maps i Poleceń dla Szkoły Jazdy (`OskSchoolReferralAndReviewBooster`) — automatyczne zbieranie pozytywnych opinii i poleceń dla OSK po zdanym egzaminie
+- [x] **PROMPT 65:** Generator Opinii 5★ Google Maps i Poleceń dla Szkoły Jazdy (`OskSchoolReferralAndReviewBooster`) — automatyczne zbieranie pozytywnych opinii i poleceń dla OSK po zdanym egzaminie
 - [ ] **PROMPT 66:** Interaktywny Przewodnik Formalności PKK Krok po Kroku (`OskPkkFormalitiesGuideScreen`) — od badań lekarskich i wniosku PKK w Starostwie, przez Info-Car, po odbiór mPrawa Jazdy w mObywatelu
 - [ ] **PROMPT 67:** Szyfrowany Eksport / Import Pełnej Bazy Szkoły Jazdy Offline (`.oskbackup`) (`OskSchoolDatabaseBackupService`) — pełne bezpieczeństwo dokumentacji biura OSK bez internetu
 
@@ -1604,7 +1604,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 65: Generator Opinii 5★ Google Maps i Poleceń dla Szkoły Jazdy (`OskSchoolReferralAndReviewBooster`)
+### - [x] PROMPT 65: Generator Opinii 5★ Google Maps i Poleceń dla Szkoły Jazdy (`OskSchoolReferralAndReviewBooster`)
 
 ```text
 ZADANIE:

@@ -932,6 +932,8 @@ class _OskSchoolBrandingEditorDialogState
   late final TextEditingController _addressCtrl;
   late final TextEditingController _websiteCtrl;
   late final TextEditingController _initialsCtrl;
+  late final TextEditingController _googleMapsReviewCtrl;
+  late final TextEditingController _referralBonusCtrl;
   late int _selectedAccentHex;
   String? _generatedVoucherCode;
 
@@ -950,6 +952,9 @@ class _OskSchoolBrandingEditorDialogState
     _addressCtrl = TextEditingController(text: base.address);
     _websiteCtrl = TextEditingController(text: base.websiteUrl);
     _initialsCtrl = TextEditingController(text: base.logoInitials);
+    _googleMapsReviewCtrl =
+        TextEditingController(text: base.googleMapsReviewUrl);
+    _referralBonusCtrl = TextEditingController(text: base.referralBonusText);
     _selectedAccentHex = base.accentColorHex;
   }
 
@@ -965,6 +970,8 @@ class _OskSchoolBrandingEditorDialogState
     _addressCtrl.dispose();
     _websiteCtrl.dispose();
     _initialsCtrl.dispose();
+    _googleMapsReviewCtrl.dispose();
+    _referralBonusCtrl.dispose();
     super.dispose();
   }
 
@@ -988,6 +995,8 @@ class _OskSchoolBrandingEditorDialogState
       websiteUrl: _websiteCtrl.text.trim(),
       logoInitials: _initialsCtrl.text.trim(),
       accentColorHex: _selectedAccentHex,
+      googleMapsReviewUrl: _googleMapsReviewCtrl.text.trim(),
+      referralBonusText: _referralBonusCtrl.text.trim(),
     );
   }
 
@@ -1126,6 +1135,26 @@ class _OskSchoolBrandingEditorDialogState
               TextField(
                 controller: _websiteCtrl,
                 decoration: const InputDecoration(labelText: 'Strona WWW'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('osk_branding_google_maps_url_field'),
+                controller: _googleMapsReviewCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Link do wizytówki Google Maps (opinie 5★)',
+                  hintText: 'https://g.page/r/.../review',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('osk_branding_referral_bonus_field'),
+                controller: _referralBonusCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Bonus za polecenie znajomego',
+                  hintText:
+                      'Np. Poleć nasz OSK znajomemu – 1h jazdy przed WORD gratis!',
+                ),
               ),
               const SizedBox(height: 12),
               Text(

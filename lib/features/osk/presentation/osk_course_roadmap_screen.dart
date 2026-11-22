@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_ai_mistake_clinic_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
@@ -22,6 +23,7 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart
 import 'package:nauka_jazdy/features/osk/widgets/osk_daily_study_plan_card.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_announcement_banner.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_review_booster_card.dart';
 
 /// Główny ekran ścieżki szkoleniowej „Twój Kurs OSK – Przepustka do Auta”.
 ///
@@ -586,6 +588,27 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                           unresolvedMistakesOverride:
                               widget.unresolvedMistakesOverride,
                         ),
+                        if (OskSchoolReviewBoosterCard.shouldDisplay(
+                          passedModulesCount: passedModulesCount,
+                          hasPassedInternalExam: progress.hasPassedInternalExam,
+                          internalExamScore: progress.bestInternalExamScore,
+                        ))
+                          OskSchoolReviewBoosterCard(
+                            margin: const EdgeInsets.only(top: 20),
+                            branding: OskSchoolBrandingRegistry.instance
+                                .resolveBranding(
+                              accessCode: progress.oskAccessCode,
+                              schoolName: progress.oskSchoolName,
+                            ),
+                            studentName: progress.studentFullName.isNotEmpty
+                                ? progress.studentFullName
+                                : 'Kursant',
+                            pkkNumber: progress.pkkNumber,
+                            internalExamScore: progress.bestInternalExamScore,
+                            passedModulesCount: passedModulesCount,
+                            hasPassedInternalExam:
+                                progress.hasPassedInternalExam,
+                          ),
                       ],
                     ),
                   ),

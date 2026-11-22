@@ -9,9 +9,11 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_exam_integrity_guard_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_review_booster_card.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 
 /// Ekran przeprowadzania Oficjalnego Egzaminu Wewnętrznego Teoretycznego OSK
@@ -941,6 +943,19 @@ class _OskInternalExamScreenState extends ConsumerState<OskInternalExamScreen>
                         textAlign: TextAlign.center,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 18),
+                  OskSchoolReviewBoosterCard(
+                    branding: OskSchoolBrandingRegistry.instance
+                        .resolveBranding(
+                      schoolName: examState.oskSchoolName,
+                    ),
+                    studentName: examState.studentFullName.isNotEmpty
+                        ? examState.studentFullName
+                        : 'Kursant',
+                    pkkNumber: examState.pkkNumber,
+                    internalExamScore: attempt.score,
+                    hasPassedInternalExam: passed,
                   ),
                 ] else ...[
                   SizedBox(

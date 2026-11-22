@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_referral_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_announcements_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
@@ -571,6 +574,34 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                       ref
                           .read(oskAdminStateProvider.notifier)
                           .toggleStatusFilter(status);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _OskAdminMarketingStatsStrip(
+                    schoolCode: adminState.school.schoolCode,
+                    schoolName: adminState.school.schoolName,
+                    referralService: ref.watch(oskSchoolReferralServiceProvider),
+                    onConfigurePressed: () async {
+                      final OskSchoolBrandingModel initial =
+                          OskSchoolBrandingRegistry.instance.resolveBranding(
+                                schoolId: adminState.school.schoolCode,
+                                schoolName: adminState.school.schoolName,
+                              ) ??
+                              OskSchoolBrandingModel(
+                                schoolId: adminState.school.schoolCode,
+                                schoolName: adminState.school.schoolName,
+                                city: adminState.school.city,
+                                oskRegistryNumber:
+                                    adminState.school.registryNumber,
+                                leadInstructorName:
+                                    adminState.school.leadInstructorName,
+                                accentColorHex:
+                                    adminState.school.accentColorHex,
+                              );
+                      await OskSchoolBrandingEditorDialog.show(
+                        context,
+                        initialBranding: initial,
+                      );
                     },
                   ),
                   const SizedBox(height: 18),
@@ -1437,6 +1468,129 @@ class _BrandingTabViewState extends State<_BrandingTabView> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _OskAdminMarketingStatsStrip extends StatelessWidget {
+  final String schoolCode;
+  final String schoolName;
+  final OskSchoolReferralService referralService;
+  final VoidCallback onConfigurePressed;
+
+  const _OskAdminMarketingStatsStrip({
+    required this.schoolCode,
+    required this.schoolName,
+    required this.referralService,
+    required this.onConfigurePressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    return ListenableBuilder(
+      listenable: referralService,
+      builder: (BuildContext context, Widget? _) {
+        final OskSchoolMarketingStats stats =
+            referralService.statsForSchool(schoolCode);
+        return Container(
+          key: const Key('osk_admin_marketing_stats_card'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.border),
+          ),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: <Widget>[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: colors.warningSurface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.star_rounded,
+                      color: colors.warning,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Opinie 5★ Google Maps ($schoolName)',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '${stats.reviewClicksCount} kliknięć w wizytówkę',
+                        key: const Key('osk_admin_review_clicks_count'),
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.group_add_rounded,
+                      color: colors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Wygenerowane polecenia szkoły',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '${stats.referralsGeneratedCount} zaproszeń kursantów',
+                        key: const Key('osk_admin_referrals_count'),
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              OutlinedButton.icon(
+                key: const Key('osk_admin_configure_marketing_button'),
+                onPressed: onConfigurePressed,
+                icon: const Icon(Icons.tune_rounded, size: 18),
+                label: const Text('Link Google Maps i bonus'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
