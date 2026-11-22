@@ -307,6 +307,31 @@ class ProfileScreen extends ConsumerWidget {
                         trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/osk/device-sync'),
                       ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const Key('profile_osk_training_card_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.assignment_ind_outlined,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text(
+                          'Elektroniczna Karta Zajęć OSK',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Zestawienie 30h teorii, pierwszej pomocy, 30h jazd i egzaminu wewnętrznego',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => context.push('/osk/training-card'),
+                      ),
                     ],
                   ),
                 ),

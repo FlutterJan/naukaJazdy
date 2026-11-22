@@ -15,6 +15,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_module_checkpoint_quiz_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 
@@ -159,6 +160,22 @@ class _OskCourseRoadmapScreenState
         content: Text('Zapisano dane kursanta i szkoły jazdy OSK.'),
       ),
     );
+  }
+
+  void _openTrainingCard() {
+    final GoRouter? router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/osk/training-card');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OskStudentTrainingCardScreen(
+            oskRepository: _repository,
+            curriculum: _curriculum,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _openProtocolDialog(OskStudentCourseProgress progress) async {
@@ -476,6 +493,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                           onEditProfile: () => _openEditProfileDialog(progress),
                           onDownloadProtocol: () =>
                               _openProtocolDialog(progress),
+                          onOpenTrainingCard: _openTrainingCard,
                         ),
                         const SizedBox(height: 24),
                         _StageStepperContainer(
@@ -553,6 +571,7 @@ class _RoadmapHeaderCard extends StatelessWidget {
   final Duration animDuration;
   final VoidCallback onEditProfile;
   final VoidCallback onDownloadProtocol;
+  final VoidCallback onOpenTrainingCard;
 
   const _RoadmapHeaderCard({
     required this.progress,
@@ -561,6 +580,7 @@ class _RoadmapHeaderCard extends StatelessWidget {
     required this.animDuration,
     required this.onEditProfile,
     required this.onDownloadProtocol,
+    required this.onOpenTrainingCard,
   });
 
   @override
@@ -679,6 +699,12 @@ class _RoadmapHeaderCard extends StatelessWidget {
                 onPressed: onEditProfile,
                 icon: const Icon(Icons.badge_outlined, size: 18),
                 label: const Text('Wpisz / Zmień dane kursanta i kod OSK'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('osk_open_training_card_button'),
+                onPressed: onOpenTrainingCard,
+                icon: const Icon(Icons.assignment_ind_outlined, size: 18),
+                label: const Text('Karta Przeprowadzonych Zajęć'),
               ),
               if (isReadyForCar)
                 FilledButton.icon(
