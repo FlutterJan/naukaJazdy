@@ -36,6 +36,7 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_interactive_intersecti
 import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_motorcycle_specialist_module_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/specialist/osk_professional_truck_bus_module_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_b2b_order_checkout_screen.dart';
@@ -1137,6 +1138,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskMotorcycleSpecialistModuleScreen(),
+        ),
+      ),
+
+      // Specjalistyczny Moduł Zawodowy Kat. C / C+E / D i Symulator Tachografu
+      GoRoute(
+        path: '/osk/truck-bus',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskProfessionalTruckBusModuleScreen(),
         ),
       ),
 

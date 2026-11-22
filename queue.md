@@ -1266,7 +1266,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ### BLOK H: Specjalistyczne Kategorie Zawodowe (`A / C / D / T`), Kalendarz Rezerwacji Jazd i Narzędzia Retencji OSK
 - [x] **PROMPT 59:** Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`) — obsługa łańcucha, przeciwskręt, slalom wolny („ósemka”) i szybki oraz strój ochronny WORD
-- [ ] **PROMPT 60:** Specjalistyczny Moduł Zawodowy `Kat. C / C+E / D` (`OskProfessionalTruckBusModuleScreen`) — symulator Tachografu Cyfrowego i Czasu Pracy Kierowcy (Rozporządzenie WE 561/2006: `4,5h -> 45 min`, `9h/10h`, `56h/90h`)
+- [x] **PROMPT 60:** Specjalistyczny Moduł Zawodowy `Kat. C / C+E / D` (`OskProfessionalTruckBusModuleScreen`) — symulator Tachografu Cyfrowego i Czasu Pracy Kierowcy (Rozporządzenie WE 561/2006: `4,5h -> 45 min`, `9h/10h`, `56h/90h`)
 - [ ] **PROMPT 61:** Specjalistyczny Moduł `Kat. T` oraz Przyczep `B+E` (`OskTractorTrailerModuleScreen`) — ciągniki rolnicze, pojazdy wolnobieżne, hamulce najazdowe/pneumatyczne i sprzęganie zestawu
 - [ ] **PROMPT 62:** System Grafikowania i Rezerwacji Jazd Praktycznych (`OskDrivingScheduleBookingService` & `OskStudentBookingScreen`) — rezerwacja terminów jazd odblokowywana automatycznie po zdaniu Egzaminu Wewnętrznego
 - [ ] **PROMPT 63:** Dzienny Grafik Instruktora i Elektroniczne Potwierdzenie Odbytej Jazdy (`OskInstructorScheduleView`) — zatwierdzanie godzin, przebiegu km i tematów jazdy przez instruktora i kursanta
@@ -1500,7 +1500,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 60: Specjalistyczny Moduł Zawodowy `Kat. C / C+E / D` i Symulator Tachografu (`OskProfessionalTruckBusModuleScreen`)
+### - [x] PROMPT 60: Specjalistyczny Moduł Zawodowy `Kat. C / C+E / D` i Symulator Tachografu (`OskProfessionalTruckBusModuleScreen`)
 
 ```text
 ZADANIE:
