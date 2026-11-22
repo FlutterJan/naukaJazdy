@@ -1265,7 +1265,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 58:** Atlas Samochodów Egzaminacyjnych WORD w Polsce (`OskWordExamCarsGuideScreen`) — dokładne schematy pod maską i włączników świateł dla `Toyota Yaris IV`, `Hyundai i20`, `Suzuki Swift`, `Skoda Fabia IV`, `Kia Rio`
 
 ### BLOK H: Specjalistyczne Kategorie Zawodowe (`A / C / D / T`), Kalendarz Rezerwacji Jazd i Narzędzia Retencji OSK
-- [ ] **PROMPT 59:** Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`) — obsługa łańcucha, przeciwskręt, slalom wolny („ósemka”) i szybki oraz strój ochronny WORD
+- [x] **PROMPT 59:** Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`) — obsługa łańcucha, przeciwskręt, slalom wolny („ósemka”) i szybki oraz strój ochronny WORD
 - [ ] **PROMPT 60:** Specjalistyczny Moduł Zawodowy `Kat. C / C+E / D` (`OskProfessionalTruckBusModuleScreen`) — symulator Tachografu Cyfrowego i Czasu Pracy Kierowcy (Rozporządzenie WE 561/2006: `4,5h -> 45 min`, `9h/10h`, `56h/90h`)
 - [ ] **PROMPT 61:** Specjalistyczny Moduł `Kat. T` oraz Przyczep `B+E` (`OskTractorTrailerModuleScreen`) — ciągniki rolnicze, pojazdy wolnobieżne, hamulce najazdowe/pneumatyczne i sprzęganie zestawu
 - [ ] **PROMPT 62:** System Grafikowania i Rezerwacji Jazd Praktycznych (`OskDrivingScheduleBookingService` & `OskStudentBookingScreen`) — rezerwacja terminów jazd odblokowywana automatycznie po zdaniu Egzaminu Wewnętrznego
@@ -1476,7 +1476,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 59: Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`)
+### - [x] PROMPT 59: Specjalistyczny Moduł Motocyklowy `Kat. A / A1 / A2 / AM` (`OskMotorcycleSpecialistModuleScreen`)
 
 ```text
 ZADANIE:
