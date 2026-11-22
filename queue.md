@@ -645,7 +645,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 47:** Samoobsługowy Generator Zamówień Pakietów Kodów, Faktur/Rachunków B2B oraz Umowy Powierzenia RODO (`OskB2bOrderAndInvoicingService`) dla właścicieli OSK
 - [x] **PROMPT 48:** Strażnik Rzetelności Egzaminu Wewnętrznego (`OskExamIntegrityGuardService`) — wykrywanie opuszczenia okna przeglądarki / przełączenia karty podczas egzaminu wewnętrznego i zapis w protokole
 - [x] **PROMPT 49:** Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`) — od wygenerowania kodu przez kierownika OSK, przez zaliczenie kursu na laptopie, po protokół dla Starostwa
-- [ ] **PROMPT 50:** Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`) — optymalizacja czasu startu, skrótów klawiszowych, 4 języków i 100% zielonych testów
+- [x] **PROMPT 50:** Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`) — optymalizacja czasu startu, skrótów klawiszowych, 4 języków i 100% zielonych testów
 
 ---
 
@@ -1233,7 +1233,7 @@ Test E2E musi w jednym spójnym scenariuszu przetestować:
 
 ---
 
-### - [ ] PROMPT 50: Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`)
+### - [x] PROMPT 50: Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`)
 
 ```text
 ZADANIE:

@@ -218,18 +218,21 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: animDuration,
-          child: adminState.isAuthenticated
-              ? _buildAuthenticatedPortal(
-                  context: context,
-                  adminState: adminState,
-                  animDuration: animDuration,
-                )
-              : _buildAuthScreen(
-                  context: context,
-                  adminState: adminState,
-                ),
+        child: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: AnimatedSwitcher(
+            duration: animDuration,
+            child: adminState.isAuthenticated
+                ? _buildAuthenticatedPortal(
+                    context: context,
+                    adminState: adminState,
+                    animDuration: animDuration,
+                  )
+                : _buildAuthScreen(
+                    context: context,
+                    adminState: adminState,
+                  ),
+          ),
         ),
       ),
     );

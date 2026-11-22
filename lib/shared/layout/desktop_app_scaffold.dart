@@ -92,42 +92,51 @@ class DesktopAppScaffold extends ConsumerWidget {
         return Scaffold(
           key: const Key('desktop_app_scaffold'),
           backgroundColor: colors.background,
-          body: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DesktopSidebar(
-                activeDestination: activeDestination,
-                onDestinationSelected: onDestinationSelected,
-                theoryProgressOverride: theoryProgressOverride,
-                onOskCodePressed: onOskCodePressed,
-              ),
-              VerticalDivider(
-                width: 1,
-                thickness: 1,
-                color: colors.border,
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    key: const Key('desktop_content_container'),
-                    constraints: const BoxConstraints(
-                      maxWidth: maxContentWidth,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontalMargin,
-                        vertical: 12.0,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: body,
+          body: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FocusTraversalGroup(
+                  policy: OrderedTraversalPolicy(),
+                  child: DesktopSidebar(
+                    activeDestination: activeDestination,
+                    onDestinationSelected: onDestinationSelected,
+                    theoryProgressOverride: theoryProgressOverride,
+                    onOskCodePressed: onOskCodePressed,
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: colors.border,
+                ),
+                Expanded(
+                  child: FocusTraversalGroup(
+                    policy: OrderedTraversalPolicy(),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        key: const Key('desktop_content_container'),
+                        constraints: const BoxConstraints(
+                          maxWidth: maxContentWidth,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalMargin,
+                            vertical: 12.0,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: body,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

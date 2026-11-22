@@ -483,9 +483,11 @@ class _OskLecturePlayerScreenState
           key: const Key('osk_lecture_player_screen'),
           backgroundColor: colors.background,
           body: SafeArea(
-            child: Column(
-              children: [
-                _buildTopBar(context, colors, timerState, reduceMotion),
+            child: FocusTraversalGroup(
+              policy: OrderedTraversalPolicy(),
+              child: Column(
+                children: [
+                  _buildTopBar(context, colors, timerState, reduceMotion),
                 if (timerState.isPaused) _buildPauseBanner(colors, timerState),
                 Expanded(
                   child: slide == null
@@ -519,6 +521,7 @@ class _OskLecturePlayerScreenState
                 ),
                 _buildBottomControlBar(context, colors, timerState),
               ],
+            ),
             ),
           ),
         ),

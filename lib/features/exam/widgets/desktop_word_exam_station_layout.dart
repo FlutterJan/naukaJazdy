@@ -79,10 +79,12 @@ class DesktopWordExamStationLayout extends StatelessWidget {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _DesktopWordTopStatusBar(
+          child: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _DesktopWordTopStatusBar(
                 licenseCategoryCode: licenseCategoryCode,
                 partCounterLabel: partCounterLabel,
                 pointsValue: pointsValue,
@@ -133,8 +135,9 @@ class DesktopWordExamStationLayout extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _DesktopWordTopStatusBar extends StatelessWidget {

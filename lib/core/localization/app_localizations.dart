@@ -2,15 +2,19 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/accessibility_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/ai_instructor_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/cheatsheet_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/common_and_navigation_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/feedback_and_review_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/gamification_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/intersections_and_lights_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/knowledge_and_practical_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/learning_and_exam_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/notifications_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/offline_media_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/paywall_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/practical_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/share_and_legal_l10n.dart';
+import 'package:nauka_jazdy/core/localization/dictionaries/signs_l10n.dart';
 import 'package:nauka_jazdy/core/localization/dictionaries/statistics_l10n.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 
@@ -41,6 +45,10 @@ class T {
     ...commonAndNavigationL10n,
     ...learningAndExamL10n,
     ...knowledgeAndPracticalL10n,
+    ...cheatsheetL10n,
+    ...intersectionsAndLightsL10n,
+    ...practicalL10n,
+    ...signsL10n,
     ...aiInstructorL10n,
     ...statisticsL10n,
     ...gamificationL10n,
