@@ -282,6 +282,31 @@ class ProfileScreen extends ConsumerWidget {
                         trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/osk/kiosk'),
                       ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const Key('profile_osk_device_sync_tile'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.devices_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text(
+                          'Parowanie Telefon ↔ Laptop (OSK-SYNC)',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Przenieś postępy w 3 sekundy kodem QR, tokenem OSK-SYNC lub przez chmurę OSK',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () => context.push('/osk/device-sync'),
+                      ),
                     ],
                   ),
                 ),

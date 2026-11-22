@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Repozytorium trwałych postępów 30-godzinnego Kursu Teoretycznego OSK
@@ -180,6 +182,10 @@ class OskCourseRepository {
       updatedAt: DateTime.now(),
     );
     await _commit(next);
+    if (identical(this, instance) &&
+        clampedScore >= OskCourseCurriculumModel.defaultPassingQuizPercent) {
+      unawaited(OskCloudSyncService.instance.syncNow());
+    }
   }
 
   /// Dodaje pełny rekord podejścia do oficjalnego egzaminu wewnętrznego OSK (32 pytania).

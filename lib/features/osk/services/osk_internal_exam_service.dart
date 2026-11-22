@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -5,6 +7,7 @@ import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 
 /// Etap cyklu życia Oficjalnego Egzaminu Wewnętrznego OSK.
 enum OskInternalExamPhase {
@@ -502,6 +505,9 @@ class OskInternalExamService extends ChangeNotifier {
     notifyListeners();
 
     await _courseRepository.recordInternalExamAttempt(attempt);
+    if (identical(_courseRepository, OskCourseRepository.instance)) {
+      unawaited(OskCloudSyncService.instance.syncNow());
+    }
 
     _state = _state.copyWith(
       phase: OskInternalExamPhase.finished,

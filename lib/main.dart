@@ -17,6 +17,7 @@ import 'package:nauka_jazdy/core/services/quick_actions_service.dart';
 import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_error_fallback.dart';
 import 'package:nauka_jazdy/shared/widgets/offline_status_banner.dart';
@@ -109,6 +110,7 @@ Future<void> main() async {
   OfflineMediaManager.instance.syncFromPrefs(prefs);
   unawaited(OfflineMediaManager.instance.initialize());
   unawaited(ConnectivityService.instance.initialize());
+  unawaited(OskCloudSyncService.instance.syncNow());
   await NotificationService.instance.initialize(prefs: prefs);
   final initialSettings = AppSettingsState.fromSharedPreferences(prefs);
   if (initialSettings.notificationsEnabled) {

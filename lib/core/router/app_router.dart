@@ -25,6 +25,7 @@ import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_device_sync_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
@@ -990,6 +991,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskExamProtocolScreen(),
+        ),
+      ),
+
+      // Błyskawiczne Parowanie Telefon <-> Laptop (OSK-SYNC / QR / Cloud Sync)
+      GoRoute(
+        path: '/osk/device-sync',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskDeviceSyncScreen(),
         ),
       ),
     ],
