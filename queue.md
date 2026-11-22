@@ -19,7 +19,7 @@
 - [x] **PROMPT 06:** Przebudowa `OskCourseRoadmapScreen` i `OskStudentTrainingCardScreen` pod 22 moduły pogrupowane w 4 bloki tematyczne (*Przepisy i Znaki*, *Manewry i Bezpieczeństwo*, *Pojazd i Technika*, *Ratownictwo i Prawo*)
 
 ### BLOK M2: Kompletna Encyklopedyczna Treść Wszystkich 22 Modułów Wykładowych (Po 10–12 Bogatych Slajdów na Moduł)
-- [ ] **PROMPT 07:** **Moduł 01 (2h):** Podstawowe pojęcia PoRD (art. 2), rodzaje dróg, skrzyżowania vs wyjazdy, zasada ostrożności i hierarchia norm (art. 3–5) — 10 głębokich slajdów
+- [x] **PROMPT 07:** **Moduł 01 (2h):** Podstawowe pojęcia PoRD (art. 2), rodzaje dróg, skrzyżowania vs wyjazdy, zasada ostrożności i hierarchia norm (art. 3–5) — 10 głębokich slajdów
 - [ ] **PROMPT 08:** **Moduł 02 (1h):** Obszar zabudowany (`D-42/43`), Strefa zamieszkania (`D-40/41`), Strefa ruchu (`D-52/53`) i Droga wewnętrzna — pełna matryca porównawcza praw i obowiązków
 - [ ] **PROMPT 09:** **Moduł 03 (2h):** Kierujący ruchem (6 postaw policjanta z diagramami, uprawnione służby) oraz Sygnalizacja świetlna (`S-1..S-7`, strzałka warunkowa `S-2`, sygnalizatory dla tramwajów i rowerów)
 - [ ] **PROMPT 10:** **Moduł 04 (1h):** Znaki ostrzegawcze (`A-1..A-34`) — odległości ustawiania (`do 100 m` vs `150–300 m`), tabliczki `T-1/T-2/T-3` i wszystkie haczyki WORD
@@ -190,7 +190,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 07: Moduł 01 (2h) — Podstawowe pojęcia PoRD, drogi, skrzyżowania i hierarchia (10 slajdów)
+### - [x] PROMPT 07: Moduł 01 (2h) — Podstawowe pojęcia PoRD, drogi, skrzyżowania i hierarchia (10 slajdów)
 
 ```text
 ZADANIE:
