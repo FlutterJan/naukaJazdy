@@ -644,7 +644,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 46:** Ekran Prezentacji B2B dla Właścicieli Szkół Jazdy + Kalkulator Oszczędności OSK (`OskB2bSalesPitchDemoScreen`) — porównanie kosztów z konkurencją i odbiór 10 darmowych kodów testowych przez szkołę
 - [x] **PROMPT 47:** Samoobsługowy Generator Zamówień Pakietów Kodów, Faktur/Rachunków B2B oraz Umowy Powierzenia RODO (`OskB2bOrderAndInvoicingService`) dla właścicieli OSK
 - [x] **PROMPT 48:** Strażnik Rzetelności Egzaminu Wewnętrznego (`OskExamIntegrityGuardService`) — wykrywanie opuszczenia okna przeglądarki / przełączenia karty podczas egzaminu wewnętrznego i zapis w protokole
-- [ ] **PROMPT 49:** Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`) — od wygenerowania kodu przez kierownika OSK, przez zaliczenie kursu na laptopie, po protokół dla Starostwa
+- [x] **PROMPT 49:** Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`) — od wygenerowania kodu przez kierownika OSK, przez zaliczenie kursu na laptopie, po protokół dla Starostwa
 - [ ] **PROMPT 50:** Finalny Audyt Produkcyjny Web + Mobile B2B (`Release Readiness & Performance Benchmark`) — optymalizacja czasu startu, skrótów klawiszowych, 4 języków i 100% zielonych testów
 
 ---
@@ -1209,7 +1209,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 49: Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`)
+### - [x] PROMPT 49: Kompletny Test Integracyjny E2E Ścieżki B2B (`test/e2e/osk_b2b_journey_test.dart`)
 
 ```text
 ZADANIE:
