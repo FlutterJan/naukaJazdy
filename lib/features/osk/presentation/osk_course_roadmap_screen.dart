@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_module_checkpoint_quiz_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
@@ -354,21 +355,15 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
 
   void _handleStartInternalExam({required bool prerequisitesMet}) {
     HapticService.lightImpact();
-    if (!prerequisitesMet) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ukończ Etapy 1–3 (15 modułów, min. 80 pułapek WORD i 0 zaległych błędów), aby odblokować Egzamin Wewnętrzny OSK.',
-          ),
-        ),
-      );
-      return;
-    }
     if (widget.onStartInternalExam != null) {
       widget.onStartInternalExam!();
       return;
     }
-    context.go('/exam');
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const OskInternalExamScreen(),
+      ),
+    );
   }
 
   static String _formatDateTime(DateTime date) {

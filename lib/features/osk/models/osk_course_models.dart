@@ -454,37 +454,63 @@ class OskCourseCurriculumModel {
 class OskInternalExamQuestionRecord {
   final int questionId;
   final int officialNumber;
+  final String officialQuestionCode;
   final int points;
   final String selectedAnswer;
   final String correctAnswer;
   final bool isCorrect;
+  final int timeSpentSeconds;
 
   const OskInternalExamQuestionRecord({
     required this.questionId,
     required this.officialNumber,
-    required this.points,
+    this.officialQuestionCode = '',
+    int? points,
+    int? pointsValue,
     required this.selectedAnswer,
     required this.correctAnswer,
     required this.isCorrect,
-  });
+    this.timeSpentSeconds = 0,
+  }) : points = pointsValue ?? points ?? 1;
+
+  /// Alias dla wartości punktowej pytania (`1`, `2` lub `3`).
+  int get pointsValue => points;
+
+  /// Zwraca oficjalny kod pytania (lub numer porządkowy, gdy kod jest pusty).
+  String get resolvedOfficialQuestionCode =>
+      officialQuestionCode.trim().isNotEmpty
+          ? officialQuestionCode.trim()
+          : officialNumber.toString();
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'questionId': questionId,
         'officialNumber': officialNumber,
+        'officialQuestionCode': resolvedOfficialQuestionCode,
         'points': points,
+        'pointsValue': points,
         'selectedAnswer': selectedAnswer,
         'correctAnswer': correctAnswer,
         'isCorrect': isCorrect,
+        'timeSpentSeconds': timeSpentSeconds,
       };
 
   factory OskInternalExamQuestionRecord.fromJson(Map<String, dynamic> json) {
+    final int officialNumber = (json['officialNumber'] as num?)?.toInt() ?? 0;
+    final int parsedPoints = ((json['pointsValue'] as num?) ??
+                (json['points'] as num?))
+            ?.toInt() ??
+        1;
     return OskInternalExamQuestionRecord(
       questionId: (json['questionId'] as num?)?.toInt() ?? 0,
-      officialNumber: (json['officialNumber'] as num?)?.toInt() ?? 0,
-      points: (json['points'] as num?)?.toInt() ?? 1,
+      officialNumber: officialNumber,
+      officialQuestionCode:
+          (json['officialQuestionCode'] as String?) ?? officialNumber.toString(),
+      points: parsedPoints.clamp(1, 3),
       selectedAnswer: (json['selectedAnswer'] as String?) ?? '',
       correctAnswer: (json['correctAnswer'] as String?) ?? '',
       isCorrect: (json['isCorrect'] as bool?) ?? false,
+      timeSpentSeconds:
+          ((json['timeSpentSeconds'] as num?)?.toInt() ?? 0).clamp(0, 3600),
     );
   }
 
@@ -494,20 +520,24 @@ class OskInternalExamQuestionRecord {
     return other is OskInternalExamQuestionRecord &&
         other.questionId == questionId &&
         other.officialNumber == officialNumber &&
+        other.officialQuestionCode == officialQuestionCode &&
         other.points == points &&
         other.selectedAnswer == selectedAnswer &&
         other.correctAnswer == correctAnswer &&
-        other.isCorrect == isCorrect;
+        other.isCorrect == isCorrect &&
+        other.timeSpentSeconds == timeSpentSeconds;
   }
 
   @override
   int get hashCode => Object.hash(
         questionId,
         officialNumber,
+        officialQuestionCode,
         points,
         selectedAnswer,
         correctAnswer,
         isCorrect,
+        timeSpentSeconds,
       );
 }
 
