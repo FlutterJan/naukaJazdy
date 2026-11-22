@@ -28,7 +28,7 @@
 - [x] **PROMPT 12:** Stanowisko Egzaminacyjne WORD 1:1 na Laptopy (`DesktopWordExamStationLayout` w `exam_question_screen.dart`) — dwukolumnowy ekran 16:9 identyczny z komputerem w WORD
 - [x] **PROMPT 13:** Kontroler Klawiatury Fizycznej (`ExamKeyboardShortcutsController`) — obsługa klawiszy `T`/`N`, `A`/`B`/`C`, `1`/`2`/`3`, `Spacja`, `Enter`, `I` (AI Instruktor) na laptopach wraz z oznaczeniami `[T]` / `[N]`
 - [x] **PROMPT 14:** Desktopowy Dashboard Bento 16:9 (`dashboard_screen.dart`) — 3-kolumnowa siatka na laptopy z kartą „Przepustka do Auta (Status Kursu OSK)” i analityką gotowości
-- [ ] **PROMPT 15:** Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) — instalacja na pulpicie Windows/macOS w biurach OSK, polski ekran ładowania i obsługa skrótów
+- [x] **PROMPT 15:** Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) — instalacja na pulpicie Windows/macOS w biurach OSK, polski ekran ładowania i obsługa skrótów
 - [ ] **PROMPT 16:** Tryb „Stanowisko Egzaminacyjne w Biurze OSK (Kiosk Mode)” (`lib/features/osk/presentation/kiosk_exam_station_screen.dart`) z blokadą PIN instruktora
 
 ### BLOK C: Silnik „Przepustka do Auta” — 30-Godzinny E-Kurs OSK, Anti-Skip Timer i Egzamin Wewnętrzny
@@ -349,7 +349,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 15: Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) dla sal wykładowych OSK
+### - [x] PROMPT 15: Konfiguracja PWA & Desktop Web (`web/index.html`, `web/manifest.json`) dla sal wykładowych OSK
 
 ```text
 ZADANIE:

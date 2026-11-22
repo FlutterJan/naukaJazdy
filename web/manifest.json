@@ -1,12 +1,25 @@
 {
-    "name": "nauka_jazdy",
-    "short_name": "nauka_jazdy",
-    "start_url": ".",
+    "name": "Nauka Jazdy – Testy WORD 2026 & Platforma OSK",
+    "short_name": "Nauka Jazdy",
+    "id": "./",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "display_override": [
+        "window-controls-overlay",
+        "standalone",
+        "minimal-ui"
+    ],
+    "background_color": "#0B1220",
+    "theme_color": "#2563EB",
+    "description": "Oficjalna baza 3549 pytań WORD 2026, symulator egzaminu państwowego 1:1, e-wykłady OSK, tablica wykładowcy 16:9 i AI Instruktor.",
+    "lang": "pl",
+    "dir": "ltr",
+    "orientation": "any",
+    "categories": [
+        "education",
+        "productivity"
+    ],
     "prefer_related_applications": false,
     "icons": [
         {
@@ -30,6 +43,47 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Egzamin WORD 2026",
+            "short_name": "Egzamin",
+            "description": "Uruchom pełną symulację egzaminu państwowego WORD",
+            "url": "./#/exam",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Nauka pytań",
+            "short_name": "Nauka",
+            "description": "Przeglądaj 22 działy tematyczne z wyjaśnieniami AI",
+            "url": "./#/learn",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Znaki drogowe i Tablica OSK",
+            "short_name": "Znaki",
+            "description": "Oficjalne znaki drogowe 1:1 oraz tryb tablicy wykładowcy",
+            "url": "./#/signs",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
         }
     ]
 }

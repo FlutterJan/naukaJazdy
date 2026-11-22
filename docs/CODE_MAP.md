@@ -131,6 +131,9 @@
 * `assets/road_signs_pl.json` — baza `359` polskich znaków drogowych w 4 językach.
 * Czcionki: `assets/Inter.ttf`, `assets/Inter-Italic.ttf`.
 
+### `web/` (PWA & Desktop Web)
+* `web/index.html`, `web/manifest.json` & `test/core/web_manifest_config_test.dart` — konfiguracja PWA dla sal wykładowych OSK i laptopów (`standalone`, `orientation: any`, SEO/OpenGraph, polski splash CSS `#0B1220` z kołem kierownicy i skróty PWA).
+
 ---
 
 ## 3. Design System: Kolory, Typografia i Zasady Animacji UI
