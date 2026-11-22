@@ -571,6 +571,7 @@ void main() {
       await tester.scrollUntilVisible(
         backupCard,
         350,
+        maxScrolls: 100,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();

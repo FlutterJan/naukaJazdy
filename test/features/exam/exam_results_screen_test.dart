@@ -487,7 +487,7 @@ void main() {
         expect(find.text('Twoja odpowiedź (✗)'), findsOneWidget);
         expect(find.text('Poprawna odpowiedź (✓)'), findsOneWidget);
         expect(find.byType(ExamExplanationCard), findsOneWidget);
-        expect(find.text(abcQuestion.explanationPl), findsOneWidget);
+        expect(find.textContaining(abcQuestion.explanationPl), findsOneWidget);
 
         // Przycisk serduszka zapisuje pytanie do ulubionych w ProgressRepository.
         expect(

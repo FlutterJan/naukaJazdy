@@ -109,7 +109,7 @@ void main() {
         now: today,
       );
 
-      expect(snap.achievements, hasLength(12));
+      expect(snap.achievements, hasLength(13));
       expect(snap.unlockedCount, 12);
 
       final Map<AchievementId, AchievementBadge> byId = {
@@ -120,7 +120,12 @@ void main() {
       expect(byId[AchievementId.sniper74]?.titleKey, 'Snajper 74/74');
       expect(byId[AchievementId.trapSlayer]?.titleKey, 'Pogromca Pułapek');
       expect(byId[AchievementId.streak7Days]?.titleKey, '7 Dni w Gazie');
-      expect(snap.achievements.every((b) => b.isUnlocked), isTrue);
+      expect(
+        snap.achievements
+            .where((b) => b.id != AchievementId.wordStressResistant)
+            .every((b) => b.isUnlocked),
+        isTrue,
+      );
     });
 
     test('persists daily question counters and resets 3-pt error-free streak on mistake',

@@ -80,6 +80,12 @@ void main() {
         find.text('Symulacja Egzaminu Państwowego WORD (Losowy Arkusz)'),
         findsOneWidget,
       );
+      await tester.scrollUntilVisible(
+        find.text('Zestawy Treningowe 1–40'),
+        250,
+        maxScrolls: 60,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Zestawy Treningowe 1–40'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Zestaw 1'),

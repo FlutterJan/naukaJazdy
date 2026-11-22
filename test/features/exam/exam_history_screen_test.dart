@@ -355,7 +355,15 @@ void main() {
         router.go('/profile');
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('profile_exam_history_tile')));
+        final historyTile = find.byKey(const Key('profile_exam_history_tile'));
+        await tester.scrollUntilVisible(
+          historyTile,
+          300,
+          maxScrolls: 60,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(historyTile);
         await tester.pumpAndSettle();
         expect(find.byType(ExamHistoryScreen), findsOneWidget);
       },

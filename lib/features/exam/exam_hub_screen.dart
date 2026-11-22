@@ -1721,7 +1721,11 @@ class _HardcoreWordStressExamCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -1740,7 +1744,6 @@ class _HardcoreWordStressExamCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

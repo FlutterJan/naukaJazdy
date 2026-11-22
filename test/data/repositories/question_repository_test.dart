@@ -28,12 +28,13 @@ void main() {
       expect(q99.mediaFileName, 'AK_D05_06_org');
       expect(q99.points, 3);
 
-      // Pytanie 290 ma puste tłumaczenie UA - weryfikacja fallbacku do PL.
+      // Pytanie 290 ma pełne tłumaczenie UA po uzupełnieniu w PROMPT 81.
       final q290 = repository.getQuestionById(290);
       expect(q290, isNotNull);
       expect(q290!.isYesNo, isFalse);
-      expect(q290.getQuestion('uk'), q290.getQuestion('pl'));
-      expect(q290.getAnswers('uk'), q290.getAnswers('pl'));
+      expect(q290.getQuestion('uk'), isNotEmpty);
+      expect(q290.getQuestion('uk'), isNot(equals(q290.getQuestion('pl'))));
+      expect(q290.getAnswers('uk'), hasLength(3));
       expect(q290.getAnswers('pl'), hasLength(3));
 
       expect(repository.getQuestionById(-999), isNull);
@@ -42,7 +43,7 @@ void main() {
       expect(allB, hasLength(2052));
 
       final cat0B = repository.getQuestionsForThematicCategory(0, 'B');
-      expect(cat0B, hasLength(122));
+      expect(cat0B, hasLength(124));
 
       expect(repository.getQuestionsForThematicCategory(-1, 'B'), isEmpty);
       expect(repository.getQuestionsForThematicCategory(99, 'B'), isEmpty);

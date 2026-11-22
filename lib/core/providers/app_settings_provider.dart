@@ -253,3 +253,29 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     await _syncNotifications(prefs);
   }
 }
+
+/// Bezpieczny builder ustawień: korzysta z `Consumer` gdy w drzewie jest
+/// `ProviderScope`, a w izolowanych testach widżetowych bez `ProviderScope`
+/// zwraca domyślny `AppSettingsState`.
+class AppSettingsScopeBuilder extends StatelessWidget {
+  final Widget Function(BuildContext context, AppSettingsState settings) builder;
+
+  const AppSettingsScopeBuilder({
+    super.key,
+    required this.builder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasProviderScope = context
+            .findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+        null;
+    if (!hasProviderScope) {
+      return builder(context, const AppSettingsState());
+    }
+    return Consumer(
+      builder: (BuildContext context, WidgetRef ref, _) =>
+          builder(context, ref.watch(appSettingsProvider)),
+    );
+  }
+}

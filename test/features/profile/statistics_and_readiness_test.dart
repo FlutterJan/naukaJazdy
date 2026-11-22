@@ -360,7 +360,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProfileScreen), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('profile_statistics_tile')));
+      final statsTile = find.byKey(const Key('profile_statistics_tile'));
+      await tester.scrollUntilVisible(
+        statsTile,
+        300,
+        maxScrolls: 60,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(statsTile);
       await tester.pumpAndSettle();
       expect(find.byType(StatisticsScreen), findsOneWidget);
     });

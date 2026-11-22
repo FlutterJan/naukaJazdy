@@ -49,53 +49,74 @@ class WordPassProbabilityGaugeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.analytics_rounded,
-                  color: accent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      isInstructorView
-                          ? 'Predykcja zdania WORD (Kat. ${report.licenseCode})'
-                          : 'Szansa zdania WORD za 1. razem',
-                      style: AppTypography.titleMedium.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints headerConstraints) {
+              final bool stackDetailsButton =
+                  onOpenDetailsTap != null &&
+                  (headerConstraints.maxWidth < 340 ||
+                      MediaQuery.textScalerOf(context).scale(1.0) > 1.35);
+              final Widget detailsButton = TextButton.icon(
+                key: const Key('word_pass_gauge_details_btn'),
+                onPressed: onOpenDetailsTap,
+                icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                label: const Text('Szczegóły'),
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.analytics_rounded,
+                          color: accent,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Model matematyczny 4 wag (symulacje, 3 pkt, 22 działy, pułapki)',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              isInstructorView
+                                  ? 'Predykcja zdania WORD (Kat. ${report.licenseCode})'
+                                  : 'Szansa zdania WORD za 1. razem',
+                              style: AppTypography.titleMedium.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Model matematyczny 4 wag (symulacje, 3 pkt, 22 działy, pułapki)',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      if (onOpenDetailsTap != null && !stackDetailsButton)
+                        detailsButton,
+                    ],
+                  ),
+                  if (stackDetailsButton) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: detailsButton,
                     ),
                   ],
-                ),
-              ),
-              if (onOpenDetailsTap != null)
-                TextButton.icon(
-                  key: const Key('word_pass_gauge_details_btn'),
-                  onPressed: onOpenDetailsTap,
-                  icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                  label: const Text('Szczegóły'),
-                ),
-            ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           LayoutBuilder(

@@ -1870,7 +1870,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 97:** Kompleksowy Test Automatyczny Poprawności Merytorycznej Wszystkich 3549 Pytań (`test/data/questions_legal_and_linguistic_audit_test.dart`) — strażnik CI/CD blokujący jakąkolwiek sprzeczność `Tak/Nie`, puste tłumaczenie `PL/EN/DE/UA`, brakujący plik znaku SVG lub niezgodność z tablicą prędkości PoRD 2026
 - [x] **PROMPT 98:** Pełny Audyt UX/UI na 5 Rozdzielczościach (`iPhone SE`, `iPhone 16 Pro Max`, `Android 1080x1920`, `iPad Pro 13"`, `Laptop 1440x900 16:9`) — automatyczny test wykrywający jakiekolwiek błędy `RenderFlex overflowed` na wszystkich ekranach aplikacji
 - [x] **PROMPT 99:** Dokumentacja Handlowa i Wdrożeniowa dla Właściciela Systemu (`OSK_B2B_SALES_PLAYBOOK.md`) — gotowe skrypty rozmów telefonicznych z właścicielami OSK, szablony maili, cennik hurtowy, wzór umowy B2B/RODO i instrukcja obsługi Panelu Kierownika
-- [ ] **PROMPT 100:** 🏆 WIELKI FINAŁ 100/100 — Master Certification & Golden Build (`Web + Android .aab + iOS`) — weryfikacja wszystkich 100 odhaczonych promptów w `queue.md`, 100% zielonych testów i pełna gotowość do podboju rynku szkół jazdy w Polsce
+- [x] **PROMPT 100:** 🏆 WIELKI FINAŁ 100/100 — Master Certification & Golden Build (`Web + Android .aab + iOS`) — weryfikacja wszystkich 100 odhaczonych promptów w `queue.md`, 100% zielonych testów i pełna gotowość do podboju rynku szkół jazdy w Polsce
 
 ---
 
@@ -2378,7 +2378,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE:
 
 ---
 
-### - [ ] PROMPT 100: 🏆 WIELKI FINAŁ 100/100 — Master Certification & Golden Build (`Web + Android .aab + iOS`)
+### - [x] PROMPT 100: 🏆 WIELKI FINAŁ 100/100 — Master Certification & Golden Build (`Web + Android .aab + iOS`)
 
 ```text
 ZADANIE:

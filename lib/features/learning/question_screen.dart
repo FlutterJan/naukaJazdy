@@ -937,7 +937,7 @@ class _QuestionPointsBadge extends StatelessWidget {
   }
 }
 
-class _QuestionPageBody extends ConsumerWidget {
+class _QuestionPageBody extends StatelessWidget {
   final QuestionModel question;
   final String languageCode;
   final int? selectedValue;
@@ -992,8 +992,10 @@ class _QuestionPageBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildAccessibilityAndAiSection(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsProvider);
+  Widget _buildAccessibilityAndAiSection(
+    BuildContext context,
+    AppSettingsState settings,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1094,14 +1096,15 @@ class _QuestionPageBody extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = context.appColors;
-    final bool dyslexiaEnabled =
-        ref.watch(appSettingsProvider).dyslexiaTtsModeEnabled;
     final List<String> answers = question.getAnswers(languageCode);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    return AppSettingsScopeBuilder(
+      builder: (context, settings) {
+        final bool dyslexiaEnabled = settings.dyslexiaTtsModeEnabled;
+        return LayoutBuilder(
+          builder: (context, constraints) {
         final bool twoColumn = AdaptiveLayout.useTwoColumnQuestionLayout(
           context,
           constraints,
@@ -1183,7 +1186,7 @@ class _QuestionPageBody extends ConsumerWidget {
                             const SizedBox(height: 14),
                             _buildAnswerOptions(answers),
                             const SizedBox(height: 12),
-                            _buildAccessibilityAndAiSection(context, ref),
+                            _buildAccessibilityAndAiSection(context, settings),
                             _buildExplanationCard(context),
                           ],
                         ),
@@ -1242,7 +1245,7 @@ class _QuestionPageBody extends ConsumerWidget {
                   ),
                   _buildAnswerOptions(answers),
                   const SizedBox(height: 12),
-                  _buildAccessibilityAndAiSection(context, ref),
+                  _buildAccessibilityAndAiSection(context, settings),
                   _buildExplanationCard(context),
                   const SizedBox(height: 16),
                   _QuestionMetaFooterRow(
@@ -1254,6 +1257,8 @@ class _QuestionPageBody extends ConsumerWidget {
               ),
             ),
           ),
+        );
+      },
         );
       },
     );

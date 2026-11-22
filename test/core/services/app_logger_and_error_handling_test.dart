@@ -261,6 +261,7 @@ void main() {
       await tester.scrollUntilVisible(
         diagnosticCardFinder,
         400,
+        maxScrolls: 100,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();

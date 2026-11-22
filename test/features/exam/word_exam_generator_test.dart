@@ -329,14 +329,20 @@ void main() {
         expect(find.text('Tryb Treningowy Egzaminu'), findsOneWidget);
 
         // Sekcja 40 predefiniowanych arkuszy treningowych z lib/listyTestow.dart.
-        await tester.ensureVisible(
+        await tester.scrollUntilVisible(
           find.byKey(const Key('training_sets_section_header')),
+          300,
+          maxScrolls: 60,
+          scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
         expect(find.text('Zestawy Treningowe 1–40'), findsOneWidget);
 
-        await tester.ensureVisible(
+        await tester.scrollUntilVisible(
           find.byKey(const Key('training_set_card_0')),
+          300,
+          maxScrolls: 60,
+          scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
         expect(find.text('Zestaw 1'), findsOneWidget);

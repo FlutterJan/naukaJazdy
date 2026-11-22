@@ -172,6 +172,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CustomScrollView), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.pumpAndSettle();
       final Finder builtTrapCards = find.byWidgetPredicate(
         (w) => w.key?.toString().contains('exam_trap_card_') ?? false,
       );

@@ -90,8 +90,11 @@ void main() {
         expect(find.text('Rekord serii: 7 pyt.'), findsOneWidget);
 
         // 4. Siatka Zestawów 1-40: zielony pierścień dla >= 92% (68/74), czerwony dla 67/74 (91%).
-        await tester.ensureVisible(
+        await tester.scrollUntilVisible(
           find.byKey(const Key('training_set_card_0')),
+          300,
+          maxScrolls: 60,
+          scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
         expect(find.text('92%'), findsOneWidget);

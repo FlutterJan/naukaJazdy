@@ -131,7 +131,7 @@ void main() {
           .toList();
       expect(coloredBoxes, contains(AppColors.success));
       expect(coloredBoxes, contains(AppColors.error));
-      expect(find.text('122 pytania'), findsOneWidget);
+      expect(find.text('124 pytania'), findsOneWidget);
 
       // 4. Filtrowanie: Opanowane (100%) -> widoczne Znaki nakazu, brak Znaków ostrzegawczych.
       await tester.tap(find.text('Opanowane (100%)'));

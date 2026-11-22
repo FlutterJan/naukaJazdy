@@ -1556,10 +1556,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
 
     Widget buildAccessibilitySection() {
-      return Consumer(
-        builder: (context, ref, _) {
-          final bool dyslexiaTtsEnabled =
-              ref.watch(appSettingsProvider).dyslexiaTtsModeEnabled;
+      return AppSettingsScopeBuilder(
+        builder: (context, settingsState) {
+          final bool dyslexiaTtsEnabled = settingsState.dyslexiaTtsModeEnabled;
           return ValueListenableBuilder<bool>(
             valueListenable: _ttsService.isSpeakingListenable,
             builder: (context, isSpeaking, _) {
@@ -1977,9 +1976,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                           countdownSeconds <=
                               ExamQuestionScreen.criticalPulseSeconds;
 
-                      return Consumer(
-                        builder: (context, ref, _) {
-                          final settingsState = ref.watch(appSettingsProvider);
+                      return AppSettingsScopeBuilder(
+                        builder: (context, settingsState) {
                           final QuestionModel? activeModel =
                               _loadedQuestionModel;
                           final bool showPjmPanel =

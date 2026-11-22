@@ -152,10 +152,10 @@ void main() {
         equals(dashboardThematicCategories.toSet()),
       );
 
-      // Dział 10 (indeks 9 -> 10.csv) obejmuje wszystkie 373 pytania z manewrów.
+      // Dział 10 (indeks 9 -> 10.csv) obejmuje wszystkie 374 pytania z manewrów.
       final List<QuestionModel> maneuversQuestions =
           repository.getAllQuestionsForThematicCategory(9);
-      expect(maneuversQuestions, hasLength(373));
+      expect(maneuversQuestions, hasLength(374));
       expect(
         maneuversQuestions.every(
           (q) =>

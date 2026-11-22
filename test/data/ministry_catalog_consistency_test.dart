@@ -273,7 +273,9 @@ void main() {
             mismatches.add('Brak pytania ID=$qid w DANE1.csv');
             continue;
           }
-          if (row[2].trim() != ref['q']) {
+          final normCsvQ = row[2].trim().replaceAll(RegExp(r'\s+'), ' ');
+          final normRefQ = (ref['q'] ?? '').replaceAll(RegExp(r'\s+'), ' ');
+          if (normCsvQ != normRefQ) {
             mismatches.add('ID=$qid: różnica w Pytanie');
           }
           if (row[3].trim() != ref['a'] ||

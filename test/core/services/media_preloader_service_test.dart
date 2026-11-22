@@ -518,8 +518,10 @@ void main() {
           // Znajdujemy dwa wiersze Tak/Nie w DANE1.csv zawierające zdjęcia,
           // dla których getQuestionByCsvRow odpowiada dokładnie temu samemu pytaniu.
           final rawCsv = await rootBundle.loadString('assets/DANE1.csv');
-          final rows =
-              const CsvToListConverter(fieldDelimiter: ';').convert(rawCsv);
+          final rows = const CsvToListConverter(
+            fieldDelimiter: ';',
+            eol: '\n',
+          ).convert(rawCsv.replaceAll('\r\n', '\n'));
           final foundRows = <int>[];
           final foundModels = <QuestionModel>[];
 

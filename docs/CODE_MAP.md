@@ -36,7 +36,7 @@
 ### `lib/core/` (Infrastruktura, Motyw, Lokalizacja, Usługi)
 * `lib/core/platform/platform_env.dart` (`platform_env_io.dart`, `platform_env_web.dart`), `platform_io.dart` & `test/core/platform_env_test.dart` — wieloplatformowa fasada `PlatformEnv` i adapter `dart:io`/Web bez bezpośrednich importów `dart:io` w `lib/`.
 * `lib/core/providers/app_settings_models.dart` — `AppLanguage`, `LicenseCategory`, `AppSettingsState`.
-* `lib/core/providers/app_settings_provider.dart` — `AppSettingsNotifier`, `appSettingsProvider`, `sharedPreferencesProvider`.
+* `lib/core/providers/app_settings_provider.dart` — `AppSettingsNotifier`, `appSettingsProvider`, `sharedPreferencesProvider`, `AppSettingsScopeBuilder`.
 * `lib/core/router/app_router.dart` — konfiguracja `GoRouter` (`/onboarding`, `/dashboard`, `/learn`, `/exam`, `/saved`, `/profile`, `/paywall`, `/signs`, `/cheatsheet`, `/intersections`, `/dashboard-lights`, `/practical-exam`, `/driving-lessons`, `/statistics`, `/exam-traps`, `/flashcards`, `/question-search`, `/legal/*`).
 * `lib/core/theme/app_colors.dart` — paleta `AppColors` oraz `AppColorExtension` (`context.appColors`).
 * `lib/core/theme/app_typography.dart` — skala typograficzna `AppTypography` (font `Inter`).
