@@ -1,5 +1,145 @@
 import 'package:flutter/foundation.dart';
 
+/// Bloki tematyczne kursu teoretycznego OSK (grupowanie modułów na mapie kursu i karcie zajęć).
+enum OskModuleBlock {
+  rulesAndSigns,
+  maneuversAndSafety,
+  vehicleAndTech,
+  rescueAndLaw,
+}
+
+/// Wiersz tabeli porównawczej „Wolno vs Nie wolno” lub kontrastu dwóch przepisów na slajdzie OSK.
+@immutable
+class OskSlideComparisonRow {
+  final String leftLabelPl;
+  final String rightLabelPl;
+  final bool leftGood;
+  final bool rightGood;
+
+  const OskSlideComparisonRow({
+    required this.leftLabelPl,
+    required this.rightLabelPl,
+    this.leftGood = true,
+    this.rightGood = false,
+  });
+
+  OskSlideComparisonRow copyWith({
+    String? leftLabelPl,
+    String? rightLabelPl,
+    bool? leftGood,
+    bool? rightGood,
+  }) {
+    return OskSlideComparisonRow(
+      leftLabelPl: leftLabelPl ?? this.leftLabelPl,
+      rightLabelPl: rightLabelPl ?? this.rightLabelPl,
+      leftGood: leftGood ?? this.leftGood,
+      rightGood: rightGood ?? this.rightGood,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'leftLabelPl': leftLabelPl,
+        'rightLabelPl': rightLabelPl,
+        'leftGood': leftGood,
+        'rightGood': rightGood,
+      };
+
+  factory OskSlideComparisonRow.fromJson(Map<String, dynamic> json) {
+    return OskSlideComparisonRow(
+      leftLabelPl: (json['leftLabelPl'] as String?) ?? '',
+      rightLabelPl: (json['rightLabelPl'] as String?) ?? '',
+      leftGood: (json['leftGood'] as bool?) ?? true,
+      rightGood: (json['rightGood'] as bool?) ?? false,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is OskSlideComparisonRow &&
+        other.leftLabelPl == leftLabelPl &&
+        other.rightLabelPl == rightLabelPl &&
+        other.leftGood == leftGood &&
+        other.rightGood == rightGood;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(leftLabelPl, rightLabelPl, leftGood, rightGood);
+}
+
+/// Wbudowane mikro-pytanie kontrolne na końcu slajdu wykładowego OSK.
+@immutable
+class OskSlideInlineCheck {
+  final String questionPl;
+  final List<String> optionsPl;
+  final int correctOptionIndex;
+  final String explanationPl;
+
+  const OskSlideInlineCheck({
+    required this.questionPl,
+    required this.optionsPl,
+    required this.correctOptionIndex,
+    required this.explanationPl,
+  });
+
+  OskSlideInlineCheck copyWith({
+    String? questionPl,
+    List<String>? optionsPl,
+    int? correctOptionIndex,
+    String? explanationPl,
+  }) {
+    return OskSlideInlineCheck(
+      questionPl: questionPl ?? this.questionPl,
+      optionsPl: optionsPl ?? this.optionsPl,
+      correctOptionIndex: correctOptionIndex ?? this.correctOptionIndex,
+      explanationPl: explanationPl ?? this.explanationPl,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'questionPl': questionPl,
+        'optionsPl': optionsPl,
+        'correctOptionIndex': correctOptionIndex,
+        'explanationPl': explanationPl,
+      };
+
+  factory OskSlideInlineCheck.fromJson(Map<String, dynamic> json) {
+    final List<String> parsedOptions =
+        ((json['optionsPl'] as List<dynamic>?) ?? const <dynamic>[])
+            .map((dynamic e) => e.toString())
+            .toList(growable: false);
+    final int rawIndex = (json['correctOptionIndex'] as num?)?.toInt() ?? 0;
+    final int safeIndex = parsedOptions.isEmpty
+        ? 0
+        : rawIndex.clamp(0, parsedOptions.length - 1);
+    return OskSlideInlineCheck(
+      questionPl: (json['questionPl'] as String?) ?? '',
+      optionsPl: parsedOptions,
+      correctOptionIndex: safeIndex,
+      explanationPl: (json['explanationPl'] as String?) ?? '',
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is OskSlideInlineCheck &&
+        other.questionPl == questionPl &&
+        listEquals(other.optionsPl, optionsPl) &&
+        other.correctOptionIndex == correctOptionIndex &&
+        other.explanationPl == explanationPl;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        questionPl,
+        Object.hashAll(optionsPl),
+        correctOptionIndex,
+        explanationPl,
+      );
+}
+
 /// Pojedynczy slajd wykładowy w ramach modułu 30-godzinnego Kursu Teoretycznego OSK.
 @immutable
 class OskLessonSlide {
@@ -10,6 +150,12 @@ class OskLessonSlide {
   final List<String> relatedSignCodes;
   final String wordTrapWarningPl;
   final int minimumReadSeconds;
+  final String? legalBasisPl;
+  final String? mnemonicTipPl;
+  final String? practicalExamplePl;
+  final String? visualDiagramId;
+  final List<OskSlideComparisonRow> comparisonRows;
+  final OskSlideInlineCheck? inlineCheck;
 
   const OskLessonSlide({
     required this.id,
@@ -19,6 +165,12 @@ class OskLessonSlide {
     this.relatedSignCodes = const <String>[],
     required this.wordTrapWarningPl,
     this.minimumReadSeconds = 30,
+    this.legalBasisPl,
+    this.mnemonicTipPl,
+    this.practicalExamplePl,
+    this.visualDiagramId,
+    this.comparisonRows = const <OskSlideComparisonRow>[],
+    this.inlineCheck,
   });
 
   OskLessonSlide copyWith({
@@ -29,6 +181,12 @@ class OskLessonSlide {
     List<String>? relatedSignCodes,
     String? wordTrapWarningPl,
     int? minimumReadSeconds,
+    String? legalBasisPl,
+    String? mnemonicTipPl,
+    String? practicalExamplePl,
+    String? visualDiagramId,
+    List<OskSlideComparisonRow>? comparisonRows,
+    OskSlideInlineCheck? inlineCheck,
   }) {
     return OskLessonSlide(
       id: id ?? this.id,
@@ -38,6 +196,12 @@ class OskLessonSlide {
       relatedSignCodes: relatedSignCodes ?? this.relatedSignCodes,
       wordTrapWarningPl: wordTrapWarningPl ?? this.wordTrapWarningPl,
       minimumReadSeconds: minimumReadSeconds ?? this.minimumReadSeconds,
+      legalBasisPl: legalBasisPl ?? this.legalBasisPl,
+      mnemonicTipPl: mnemonicTipPl ?? this.mnemonicTipPl,
+      practicalExamplePl: practicalExamplePl ?? this.practicalExamplePl,
+      visualDiagramId: visualDiagramId ?? this.visualDiagramId,
+      comparisonRows: comparisonRows ?? this.comparisonRows,
+      inlineCheck: inlineCheck ?? this.inlineCheck,
     );
   }
 
@@ -49,9 +213,22 @@ class OskLessonSlide {
         'relatedSignCodes': relatedSignCodes,
         'wordTrapWarningPl': wordTrapWarningPl,
         'minimumReadSeconds': minimumReadSeconds,
+        if (legalBasisPl != null) 'legalBasisPl': legalBasisPl,
+        if (mnemonicTipPl != null) 'mnemonicTipPl': mnemonicTipPl,
+        if (practicalExamplePl != null)
+          'practicalExamplePl': practicalExamplePl,
+        if (visualDiagramId != null) 'visualDiagramId': visualDiagramId,
+        if (comparisonRows.isNotEmpty)
+          'comparisonRows': comparisonRows
+              .map((OskSlideComparisonRow r) => r.toJson())
+              .toList(),
+        if (inlineCheck != null) 'inlineCheck': inlineCheck!.toJson(),
       };
 
   factory OskLessonSlide.fromJson(Map<String, dynamic> json) {
+    final List<dynamic> rawComparisonRows =
+        (json['comparisonRows'] as List<dynamic>?) ?? const <dynamic>[];
+    final dynamic rawInlineCheck = json['inlineCheck'];
     return OskLessonSlide(
       id: (json['id'] as String?) ?? '',
       titlePl: (json['titlePl'] as String?) ?? '',
@@ -67,6 +244,17 @@ class OskLessonSlide {
       wordTrapWarningPl: (json['wordTrapWarningPl'] as String?) ?? '',
       minimumReadSeconds:
           ((json['minimumReadSeconds'] as num?)?.toInt() ?? 30).clamp(5, 600),
+      legalBasisPl: json['legalBasisPl'] as String?,
+      mnemonicTipPl: json['mnemonicTipPl'] as String?,
+      practicalExamplePl: json['practicalExamplePl'] as String?,
+      visualDiagramId: json['visualDiagramId'] as String?,
+      comparisonRows: rawComparisonRows
+          .whereType<Map<String, dynamic>>()
+          .map(OskSlideComparisonRow.fromJson)
+          .toList(growable: false),
+      inlineCheck: rawInlineCheck is Map<String, dynamic>
+          ? OskSlideInlineCheck.fromJson(rawInlineCheck)
+          : null,
     );
   }
 
@@ -80,7 +268,13 @@ class OskLessonSlide {
         other.keyRuleHighlightPl == keyRuleHighlightPl &&
         listEquals(other.relatedSignCodes, relatedSignCodes) &&
         other.wordTrapWarningPl == wordTrapWarningPl &&
-        other.minimumReadSeconds == minimumReadSeconds;
+        other.minimumReadSeconds == minimumReadSeconds &&
+        other.legalBasisPl == legalBasisPl &&
+        other.mnemonicTipPl == mnemonicTipPl &&
+        other.practicalExamplePl == practicalExamplePl &&
+        other.visualDiagramId == visualDiagramId &&
+        listEquals(other.comparisonRows, comparisonRows) &&
+        other.inlineCheck == inlineCheck;
   }
 
   @override
@@ -92,10 +286,16 @@ class OskLessonSlide {
         Object.hashAll(relatedSignCodes),
         wordTrapWarningPl,
         minimumReadSeconds,
+        legalBasisPl,
+        mnemonicTipPl,
+        practicalExamplePl,
+        visualDiagramId,
+        Object.hashAll(comparisonRows),
+        inlineCheck,
       );
 }
 
-/// Pojedynczy moduł tematyczny (1..15) kursu OSK z przypisanym wymiarem godzin lekcyjnych.
+/// Pojedynczy moduł tematyczny kursu OSK z przypisanym wymiarem godzin lekcyjnych.
 @immutable
 class OskModule {
   final int moduleNumber;
@@ -106,6 +306,7 @@ class OskModule {
   final List<int> relatedThematicCategoryIndices;
   final List<OskLessonSlide> slides;
   final int passingQuizScorePercent;
+  final OskModuleBlock block;
 
   const OskModule({
     required this.moduleNumber,
@@ -117,6 +318,7 @@ class OskModule {
     this.slides = const <OskLessonSlide>[],
     this.passingQuizScorePercent =
         OskCourseCurriculumModel.defaultPassingQuizPercent,
+    this.block = OskModuleBlock.rulesAndSigns,
   });
 
   /// Wymiar czasu w minutach zegarowych (1 godzina lekcyjna = 45 minut).
@@ -138,6 +340,7 @@ class OskModule {
     List<int>? relatedThematicCategoryIndices,
     List<OskLessonSlide>? slides,
     int? passingQuizScorePercent,
+    OskModuleBlock? block,
   }) {
     return OskModule(
       moduleNumber: moduleNumber ?? this.moduleNumber,
@@ -150,6 +353,7 @@ class OskModule {
       slides: slides ?? this.slides,
       passingQuizScorePercent:
           passingQuizScorePercent ?? this.passingQuizScorePercent,
+      block: block ?? this.block,
     );
   }
 
@@ -162,6 +366,7 @@ class OskModule {
         'relatedThematicCategoryIndices': relatedThematicCategoryIndices,
         'slides': slides.map((OskLessonSlide s) => s.toJson()).toList(),
         'passingQuizScorePercent': passingQuizScorePercent,
+        'block': block.name,
       };
 
   factory OskModule.fromJson(Map<String, dynamic> json) {
@@ -187,7 +392,16 @@ class OskModule {
           ((json['passingQuizScorePercent'] as num?)?.toInt() ??
                   OskCourseCurriculumModel.defaultPassingQuizPercent)
               .clamp(1, 100),
+      block: _parseModuleBlock(json['block'] as String?),
     );
+  }
+
+  static OskModuleBlock _parseModuleBlock(String? raw) {
+    if (raw == null) return OskModuleBlock.rulesAndSigns;
+    for (final OskModuleBlock value in OskModuleBlock.values) {
+      if (value.name == raw) return value;
+    }
+    return OskModuleBlock.rulesAndSigns;
   }
 
   @override
@@ -204,7 +418,8 @@ class OskModule {
           relatedThematicCategoryIndices,
         ) &&
         listEquals(other.slides, slides) &&
-        other.passingQuizScorePercent == passingQuizScorePercent;
+        other.passingQuizScorePercent == passingQuizScorePercent &&
+        other.block == block;
   }
 
   @override
@@ -217,6 +432,7 @@ class OskModule {
         Object.hashAll(relatedThematicCategoryIndices),
         Object.hashAll(slides),
         passingQuizScorePercent,
+        block,
       );
 }
 

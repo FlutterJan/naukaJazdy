@@ -11,7 +11,7 @@
 ## 📊 Tablica Postępu — Rozbudowa Merytoryczna OSK 2.0 (Prompty 01–36)
 
 ### BLOK M1: Architektura Wykładów 2.0 (Diagramy, Tabele Porównawcze, Mikro-Pytania, Mnemotechniki)
-- [ ] **PROMPT 01:** Rozbudowa modeli `OskLessonSlide` i `OskModule` (`legalBasisPl`, `mnemonicTipPl`, `practicalExamplePl`, `comparisonRows`, `visualDiagramId`, `inlineCheckQuestion`) z zachowaniem pełnej kompatybilności JSON
+- [x] **PROMPT 01:** Rozbudowa modeli `OskLessonSlide` i `OskModule` (`legalBasisPl`, `mnemonicTipPl`, `practicalExamplePl`, `comparisonRows`, `visualDiagramId`, `inlineCheckQuestion`) z zachowaniem pełnej kompatybilności JSON
 - [ ] **PROMPT 02:** Silnik wektorowych diagramów dydaktycznych w wykładach (`OskSlideVisualDiagramPainter`) — 14 schematów sytuacyjnych 1:1 (6 postaw policjanta, suwak, korytarz życia, odwoływanie zakazów, parkowanie `10/15/1,5m`, trójkąt, martwe pole, wyprzedzanie `2 vs 3` pasy)
 - [ ] **PROMPT 03:** Przebudowa odtwarzacza `OskLecturePlayerScreen` na interaktywną lekcję 2.0 (Karty Porównawcze „Wolno vs Nie wolno”, Podstawa prawna, Mnemotechnika 5s, Przykład z trasy WORD oraz Mikro-Pytanie Kontrolne na slajdzie)
 - [ ] **PROMPT 04:** Precyzyjny dobór pytań w `OskModuleCheckpointQuizScreen` — filtrowanie pytań z bazy Ministerstwa po słowach kluczowych i kodach znaków danego modułu + raport luk wiedzy modułu
@@ -58,7 +58,7 @@
 
 ---
 
-### - [ ] PROMPT 01: Rozbudowa modeli `OskLessonSlide` i `OskModule` pod Wykłady 2.0
+### - [x] PROMPT 01: Rozbudowa modeli `OskLessonSlide` i `OskModule` pod Wykłady 2.0
 
 ```text
 ZADANIE:
