@@ -1869,7 +1869,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 - [x] **PROMPT 96:** Odchudzenie Paczki Produkcyjnej i Czyszczenie Niepotrzebnych Zasobów (`AssetBundleSizeOptimizer`) — wykluczenie surowych plików roboczych `.xlsx` z bundla produkcyjnego aplikacji (oszczędność ~4 MB w APK/IPA/Web) przy zachowaniu ich w katalogu `tool/reference_data/`
 - [x] **PROMPT 97:** Kompleksowy Test Automatyczny Poprawności Merytorycznej Wszystkich 3549 Pytań (`test/data/questions_legal_and_linguistic_audit_test.dart`) — strażnik CI/CD blokujący jakąkolwiek sprzeczność `Tak/Nie`, puste tłumaczenie `PL/EN/DE/UA`, brakujący plik znaku SVG lub niezgodność z tablicą prędkości PoRD 2026
 - [x] **PROMPT 98:** Pełny Audyt UX/UI na 5 Rozdzielczościach (`iPhone SE`, `iPhone 16 Pro Max`, `Android 1080x1920`, `iPad Pro 13"`, `Laptop 1440x900 16:9`) — automatyczny test wykrywający jakiekolwiek błędy `RenderFlex overflowed` na wszystkich ekranach aplikacji
-- [ ] **PROMPT 99:** Dokumentacja Handlowa i Wdrożeniowa dla Właściciela Systemu (`OSK_B2B_SALES_PLAYBOOK.md`) — gotowe skrypty rozmów telefonicznych z właścicielami OSK, szablony maili, cennik hurtowy, wzór umowy B2B/RODO i instrukcja obsługi Panelu Kierownika
+- [x] **PROMPT 99:** Dokumentacja Handlowa i Wdrożeniowa dla Właściciela Systemu (`OSK_B2B_SALES_PLAYBOOK.md`) — gotowe skrypty rozmów telefonicznych z właścicielami OSK, szablony maili, cennik hurtowy, wzór umowy B2B/RODO i instrukcja obsługi Panelu Kierownika
 - [ ] **PROMPT 100:** 🏆 WIELKI FINAŁ 100/100 — Master Certification & Golden Build (`Web + Android .aab + iOS`) — weryfikacja wszystkich 100 odhaczonych promptów w `queue.md`, 100% zielonych testów i pełna gotowość do podboju rynku szkół jazdy w Polsce
 
 ---
@@ -2358,7 +2358,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 99: Dokumentacja Handlowa i Playbook Sprzedaży B2B dla Właściciela Systemu (`OSK_B2B_SALES_PLAYBOOK.md`)
+### - [x] PROMPT 99: Dokumentacja Handlowa i Playbook Sprzedaży B2B dla Właściciela Systemu (`OSK_B2B_SALES_PLAYBOOK.md`)
 
 ```text
 ZADANIE:
