@@ -1255,7 +1255,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 ## 📊 Tablica Postępu — Paczka 3 (Prompty 51–75)
 
 ### BLOK G: Interaktywne Symulatory Sytuacyjne 2D i Zaawansowany AI Instruktor 2.0 (Killer-Features)
-- [ ] **PROMPT 51:** Interaktywne Laboratorium 30 Skrzyżowań WORD 2D (`OskInteractiveIntersectionLabScreen`) — kursant sam klika w pojazdy i tramwaje w kolejności przejazdu (`1 → 2 → 3 → 4`) z symulacją kolizji
+- [x] **PROMPT 51:** Interaktywne Laboratorium 30 Skrzyżowań WORD 2D (`OskInteractiveIntersectionLabScreen`) — kursant sam klika w pojazdy i tramwaje w kolejności przejazdu (`1 → 2 → 3 → 4`) z symulacją kolizji
 - [ ] **PROMPT 52:** Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`) — kalkulator podwójnych mandatów w recydywie i utraty prawa jazdy młodego kierowcy (limit 20 pkt)
 - [ ] **PROMPT 53:** Symulator Fizyki Drogi Zatrzymania (`OskBrakingDistancePhysicsLab`) — interaktywna symulacja drogi reakcji i drogi hamowania (suchy asfalt vs deszcz vs śnieg/lód dla `30..140 km/h`)
 - [ ] **PROMPT 54:** AI Egzaminator Głosowy na Placu Manewrowym (`OskVoiceExaminerSimulatorScreen`) — symulacja losowych poleceń głosowych egzaminatora WORD (TTS) pod maską i w kabinie z limitem czasu
@@ -1291,7 +1291,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 51: Interaktywne Laboratorium 30 Skrzyżowań WORD 2D (`OskInteractiveIntersectionLabScreen`)
+### - [x] PROMPT 51: Interaktywne Laboratorium 30 Skrzyżowań WORD 2D (`OskInteractiveIntersectionLabScreen`)
 
 ```text
 ZADANIE:
