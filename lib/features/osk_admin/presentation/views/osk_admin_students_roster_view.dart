@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
 /// Szybkie filtry pigułkowe w Centrum Dowodzenia Kursantami OSK.
@@ -191,67 +193,14 @@ class _OskAdminStudentsRosterViewState
   }
 
   Future<void> _openSendTaskDialog(OskAdminStudentRecord student) async {
-    final TextEditingController taskController = TextEditingController(
-      text: student.completedModules < student.totalModules
-          ? 'Dokończ Moduł ${student.completedModules + 1} + powtórz: ${student.weakestTopic}'
-          : 'Rozwiąż Top 100 Pułapek WORD przed Egzaminem Wewnętrznym',
-    );
-    final String? confirmedTask = await showDialog<String>(
+    final OskInstructorAssignment? created = await showOskAssignHomeworkDialog(
       context: context,
-      builder: (BuildContext dialogContext) {
-        final AppColorExtension colors = dialogContext.appColors;
-        return AlertDialog(
-          title: Text('Wyślij zadanie: ${student.fullName}'),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Kursant otrzyma powiadomienie w aplikacji oraz przypomnienie na ekranie startowym.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('osk_send_task_input'),
-                  controller: taskController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: 'Treść zadania powtórkowego',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Anuluj'),
-            ),
-            FilledButton.icon(
-              key: const Key('osk_send_task_confirm'),
-              onPressed: () {
-                final String text = taskController.text.trim();
-                if (text.isNotEmpty) {
-                  Navigator.of(dialogContext).pop(text);
-                }
-              },
-              icon: const Icon(Icons.send_rounded, size: 18),
-              label: const Text('Wyślij zadanie'),
-            ),
-          ],
-        );
-      },
+      studentId: student.id,
+      studentName: student.fullName,
+      instructorName: student.assignedInstructor,
     );
-    taskController.dispose();
-    if (confirmedTask != null && mounted) {
-      widget.onSendTask(student, confirmedTask);
+    if (created != null && mounted) {
+      widget.onSendTask(student, created.title);
     }
   }
 
@@ -907,7 +856,17 @@ class _DesktopStudentRosterRow extends StatelessWidget {
                       ),
                       minimumSize: const Size(0, 34),
                     ),
-                    child: const Text('Wyślij zadanie'),
+                    child: const Text('📚 Zleć zadanie przed kolejną jazdą'),
+                  ),
+                  ListenableBuilder(
+                    listenable: OskInstructorAssignmentsService.instance,
+                    builder: (BuildContext context, Widget? _) {
+                      final OskInstructorAssignment? latest =
+                          OskInstructorAssignmentsService.instance
+                              .getLatestAssignmentForStudent(student.id);
+                      if (latest == null) return const SizedBox.shrink();
+                      return _StudentAssignmentStatusBadge(assignment: latest);
+                    },
                   ),
                 ],
               ),
@@ -1010,11 +969,54 @@ class _CompactStudentRosterCard extends StatelessWidget {
                 FilledButton.tonal(
                   key: Key('osk_action_task_${student.id}'),
                   onPressed: onSendTaskTap,
-                  child: const Text('Wyślij zadanie'),
+                  child: const Text('📚 Zleć zadanie przed kolejną jazdą'),
+                ),
+                ListenableBuilder(
+                  listenable: OskInstructorAssignmentsService.instance,
+                  builder: (BuildContext context, Widget? _) {
+                    final OskInstructorAssignment? latest =
+                        OskInstructorAssignmentsService.instance
+                            .getLatestAssignmentForStudent(student.id);
+                    if (latest == null) return const SizedBox.shrink();
+                    return _StudentAssignmentStatusBadge(assignment: latest);
+                  },
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudentAssignmentStatusBadge extends StatelessWidget {
+  final OskInstructorAssignment assignment;
+
+  const _StudentAssignmentStatusBadge({required this.assignment});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final bool completed = assignment.isCompleted;
+    final Color fg = completed ? colors.success : colors.primary;
+    final Color bg = completed
+        ? colors.success.withValues(alpha: 0.14)
+        : colors.primary.withValues(alpha: 0.12);
+
+    return Container(
+      key: Key('osk_student_assignment_status_${assignment.studentId}'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: fg.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        assignment.adminStatusLabel,
+        style: AppTypography.labelSmall.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

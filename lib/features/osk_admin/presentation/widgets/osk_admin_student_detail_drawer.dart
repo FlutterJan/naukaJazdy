@@ -7,6 +7,8 @@ import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
 /// Pojedynczy rekord słabego działu wyliczony w Raporcie AI przed jazdą w mieście.
@@ -450,63 +452,27 @@ class _OskAdminStudentDetailDrawerState
   Future<void> _handleAssignHomework() async {
     final OskStudentAiUrbanReport report =
         OskAdminStudentDetailDrawer.buildAiUrbanReport(_student);
-    final String defaultTask =
+    final String defaultNote =
         'Powtórka celowana: ${report.weakAreas.first.topicTitle} oraz '
         '${report.weakAreas[1].topicTitle} (min. 20 pytań + symulacja).';
 
-    final TextEditingController controller =
-        TextEditingController(text: defaultTask);
-
-    final String? confirmedTask = await showDialog<String>(
+    final OskInstructorAssignment? created = await showOskAssignHomeworkDialog(
       context: context,
-      builder: (BuildContext dialogContext) {
-        final AppColorExtension colors = dialogContext.appColors;
-        return AlertDialog(
-          backgroundColor: colors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: colors.border),
-          ),
-          title: Text(
-            'Zleć celowaną pracę domową',
-            style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
-          ),
-          content: SizedBox(
-            width: 440,
-            child: TextField(
-              key: const Key('osk_student_homework_input'),
-              controller: controller,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Treść zadania dla kursanta',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Anuluj'),
-            ),
-            FilledButton(
-              key: const Key('osk_student_homework_submit'),
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
-              child: const Text('Wyślij zadanie'),
-            ),
-          ],
-        );
-      },
+      studentId: _student.id,
+      studentName: _student.fullName,
+      instructorName: _student.assignedInstructor,
+      initialNote: defaultNote,
+      confirmButtonKey: const Key('osk_student_homework_submit'),
     );
-    controller.dispose();
 
-    if (confirmedTask == null || confirmedTask.isEmpty || !mounted) return;
+    if (created == null || !mounted) return;
 
+    final String summary = '${created.title} — ${created.instructorNote}';
     setState(() {
       _localFeedback =
-          'Zlecono pracę domową dla ${_student.fullName}: $confirmedTask';
+          'Zlecono zadanie dla ${_student.fullName}: ${created.title}';
     });
-    widget.onAssignHomework?.call(_student, confirmedTask);
+    widget.onAssignHomework?.call(_student, summary);
   }
 
   void _openExamProtocolScreen([OskStudentInternalExamHistoryItem? attempt]) {
@@ -1122,9 +1088,46 @@ class _OskAdminStudentDetailDrawerState
               ),
               icon: const Icon(Icons.menu_book_rounded, size: 18),
               label: const Text(
-                '📚 Zleć celowaną pracę domową z najsłabszych działów',
+                '📚 Zleć zadanie przed kolejną jazdą',
               ),
             ),
+          ),
+          ListenableBuilder(
+            listenable: OskInstructorAssignmentsService.instance,
+            builder: (BuildContext context, Widget? _) {
+              final OskInstructorAssignment? latest =
+                  OskInstructorAssignmentsService.instance
+                      .getLatestAssignmentForStudent(_student.id);
+              if (latest == null) return const SizedBox.shrink();
+              final AppColorExtension colors = context.appColors;
+              final Color statusColor =
+                  latest.isCompleted ? colors.success : colors.primary;
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Container(
+                  key: Key('osk_drawer_assignment_status_${_student.id}'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: statusColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    'Ostatnie zadanie: ${latest.title} — ${latest.adminStatusLabel}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 10),
           SizedBox(
