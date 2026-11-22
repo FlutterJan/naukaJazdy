@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
-import 'package:nauka_jazdy/features/osk/services/osk_qr_matrix.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_voucher_print_preview_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_voucher_print_sheet_generator.dart';
 
 /// Filtr statusu kodów dostępu w Menedżerze Pakietów OSK.
 enum OskVoucherListFilter {
@@ -48,54 +49,15 @@ class OskAdminVoucherGeneratorView extends StatefulWidget {
     return buffer.toString();
   }
 
-  /// Buduje dokument HTML A4 gotowy do wydruku kart z kodami QR w przeglądarce.
+  /// Buduje dokument HTML/SVG A4 gotowy do wydruku kart z kodami QR w przeglądarce.
   static String buildPrintableA4Html({
     required OskAdminSchoolProfile school,
     required List<OskAdminVoucherRecord> records,
   }) {
-    final StringBuffer cards = StringBuffer();
-    for (final OskAdminVoucherRecord r in records) {
-      final String group = r.groupName ?? 'Kurs indywidualny';
-      cards.writeln('''
-      <div class="card">
-        <div class="school">${_escapeHtml(school.schoolName)}</div>
-        <div class="meta">Kat. ${_escapeHtml(r.category)} • ${_escapeHtml(r.durationLabel)}</div>
-        <div class="code">${_escapeHtml(r.code)}</div>
-        <div class="group">Grupa: ${_escapeHtml(group)}</div>
-        <div class="hint">Zeskanuj lub wpisz kod w aplikacji Nauka Jazdy PRO</div>
-      </div>''');
-    }
-    return '''<!DOCTYPE html>
-<html lang="pl">
-<head>
-  <meta charset="utf-8" />
-  <title>Karty Kodów QR OSK – ${_escapeHtml(school.schoolName)}</title>
-  <style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: Inter, Arial, sans-serif; color: #0F172A; margin: 0; }
-    h1 { font-size: 16px; margin-bottom: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .card { border: 1.5px dashed #CBD5E1; border-radius: 12px; padding: 14px; page-break-inside: avoid; }
-    .school { font-weight: 700; font-size: 13px; color: #2563EB; }
-    .meta { font-size: 11px; color: #64748B; margin-top: 2px; }
-    .code { font-family: monospace; font-size: 15px; font-weight: 700; margin: 10px 0 6px; letter-spacing: 0.5px; }
-    .group { font-size: 11px; color: #334155; }
-    .hint { font-size: 10px; color: #64748B; margin-top: 6px; }
-  </style>
-</head>
-<body>
-  <h1>Karty dostępu Nauka Jazdy PRO – ${_escapeHtml(school.schoolName)} (${records.length} szt.)</h1>
-  <div class="grid">$cards</div>
-</body>
-</html>''';
-  }
-
-  static String _escapeHtml(String value) {
-    return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
+    return OskVoucherPrintSheetGenerator.buildPrintableA4Html(
+      school: school,
+      records: records,
+    );
   }
 
   @override
@@ -229,14 +191,13 @@ class _OskAdminVoucherGeneratorViewState
     final List<OskAdminVoucherRecord> targetRecords =
         printable.isNotEmpty ? printable : _allRecords;
 
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return _VoucherQrPrintDialog(
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext routeContext) => OskVoucherPrintPreviewScreen(
           school: widget.adminState.school,
           records: targetRecords,
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -894,185 +855,6 @@ class _VoucherStatusBadge extends StatelessWidget {
         style: AppTypography.labelMedium.copyWith(
           color: fg,
           fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _VoucherQrPrintDialog extends StatelessWidget {
-  final OskAdminSchoolProfile school;
-  final List<OskAdminVoucherRecord> records;
-
-  const _VoucherQrPrintDialog({
-    required this.school,
-    required this.records,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final List<OskAdminVoucherRecord> previewList =
-        records.take(12).toList(growable: false);
-
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 680),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Karty A4 z Kodami QR (${records.length} szt.)',
-                          style: AppTypography.titleLarge.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Gotowy arkusz do wydruku i wręczenia kursantom w biurze ${school.schoolName}.',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Zamknij',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 2.0,
-                  ),
-                  itemCount: previewList.length,
-                  itemBuilder: (BuildContext ctx, int idx) {
-                    final OskAdminVoucherRecord item = previewList[idx];
-                    final OskQrMatrix qr = OskQrMatrix.fromText(item.code);
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Container(
-                            width: 84,
-                            height: 84,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: colors.border),
-                            ),
-                            child: CustomPaint(
-                              painter: OskQrCodePainter(matrix: qr),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                Text(
-                                  school.schoolName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.code,
-                                  style: AppTypography.labelLarge.copyWith(
-                                    color: colors.textPrimary,
-                                    fontFamily: 'monospace',
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Kat. ${item.category} • ${item.durationDays} dni',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                                if (item.groupName != null)
-                                  Text(
-                                    item.groupName!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Zamknij'),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
-                    key: const Key('voucher_copy_a4_html_button'),
-                    onPressed: () async {
-                      final String html =
-                          OskAdminVoucherGeneratorView.buildPrintableA4Html(
-                        school: school,
-                        records: records,
-                      );
-                      await Clipboard.setData(ClipboardData(text: html));
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Skopiowano arkusz HTML A4 (${records.length} kart QR) do schowka.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.print_rounded, size: 18),
-                    label: const Text('Kopiuj arkusz A4 HTML do druku'),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );
