@@ -27,6 +27,7 @@ import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_device_sync_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -1001,6 +1002,16 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
         pageBuilder: (context, state) => _buildAdaptivePage(
           state: state,
           child: const OskDeviceSyncScreen(),
+        ),
+      ),
+
+      // Interaktywny Słownik Obcokrajowca WORD (PL <-> UA / EN / DE)
+      GoRoute(
+        path: '/osk/glossary',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _buildAdaptivePage(
+          state: state,
+          child: const OskLegalGlossaryScreen(),
         ),
       ),
     ],

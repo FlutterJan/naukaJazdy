@@ -10,7 +10,9 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_foreign_student_bilingual_helper.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_study_timer_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 
@@ -63,11 +65,18 @@ class _OskLecturePlayerScreenState
   late int _currentSlideIndex;
   int _initialModuleSeconds = 0;
   int _sessionStartSeconds = 0;
+  late bool _bilingualModeEnabled;
+  late AppLanguage _bilingualTargetLanguage;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    final AppLanguage initialAppLang = ref.read(appSettingsProvider).language;
+    _bilingualModeEnabled = initialAppLang != AppLanguage.pl;
+    _bilingualTargetLanguage =
+        OskForeignStudentBilingualHelper.resolveForeignLanguage(initialAppLang);
 
     _repository = widget.repository ?? OskCourseRepository.instance;
     _ttsService = widget.ttsService ?? QuestionTtsService.instance;
@@ -733,28 +742,57 @@ class _OskLecturePlayerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: timerState.canAdvanceSlide
-                    ? colors.successSurface
-                    : primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                timerState.canAdvanceSlide
-                    ? 'Slajd zaliczony'
-                    : 'Wymagany czas czytania: ${timerState.remainingSlideSeconds} s',
-                style: AppTypography.labelMedium.copyWith(
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
                   color: timerState.canAdvanceSlide
-                      ? AppColors.success
-                      : colors.primary,
+                      ? colors.successSurface
+                      : primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  timerState.canAdvanceSlide
+                      ? 'Slajd zaliczony'
+                      : 'Wymagany czas czytania: ${timerState.remainingSlideSeconds} s',
+                  style: AppTypography.labelMedium.copyWith(
+                    color: timerState.canAdvanceSlide
+                        ? AppColors.success
+                        : colors.primary,
+                  ),
                 ),
               ),
-            ),
+              FilterChip(
+                key: const Key('osk_lecture_bilingual_toggle'),
+                selected: _bilingualModeEnabled,
+                onSelected: (bool selected) {
+                  HapticService.selectionClick();
+                  _timerService.registerActivity(
+                    type: OskStudyActivityType.tapOrClick,
+                  );
+                  setState(() {
+                    _bilingualModeEnabled = selected;
+                  });
+                },
+                label: const Text('🌐 Tryb Dwujęzyczny (Polski + Twój język)'),
+                selectedColor: primaryContainer,
+                checkmarkColor: colors.primary,
+                labelStyle: AppTypography.labelMedium.copyWith(
+                  color: _bilingualModeEnabled
+                      ? colors.primary
+                      : colors.textPrimary,
+                ),
+                side: BorderSide(
+                  color: _bilingualModeEnabled ? colors.primary : colors.border,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Text(
@@ -783,6 +821,10 @@ class _OskLecturePlayerScreenState
           _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
           const SizedBox(height: 14),
           _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+          if (_bilingualModeEnabled) ...[
+            const SizedBox(height: 16),
+            _buildBilingualAssistancePanel(context, colors, slide),
+          ],
           if (!isDesktop && hasSigns) ...[
             const SizedBox(height: 20),
             _buildRelatedSignsSection(colors, slide.relatedSignCodes),
@@ -957,6 +999,194 @@ class _OskLecturePlayerScreenState
               height: 1.45,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBilingualAssistancePanel(
+    BuildContext context,
+    AppColorExtension colors,
+    OskLessonSlide slide,
+  ) {
+    final OskBilingualSlideAssistance assistance =
+        OskForeignStudentBilingualHelper.buildSlideAssistance(
+      slide: slide,
+      targetLanguage: _bilingualTargetLanguage,
+    );
+    final OskGlossaryTerm command = assistance.featuredExaminerCommand;
+    const String cmdUtteranceKey = 'osk_lecture_bilingual_command';
+    final bool isCmdPlaying =
+        _ttsService.isSpeaking && _ttsService.activeKey == cmdUtteranceKey;
+
+    return Container(
+      key: const Key('osk_lecture_bilingual_panel'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '🌐 PL ↔ ${OskForeignStudentBilingualHelper.languageFlagAndCode(_bilingualTargetLanguage)}',
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.primary,
+                ),
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final AppLanguage lang
+                      in OskForeignStudentBilingualHelper.foreignLanguages)
+                    ChoiceChip(
+                      key: Key('osk_lecture_bilingual_lang_${lang.code}'),
+                      label: Text(
+                        OskForeignStudentBilingualHelper.languageFlagAndCode(
+                          lang,
+                        ),
+                      ),
+                      selected: _bilingualTargetLanguage == lang,
+                      onSelected: (_) {
+                        HapticService.selectionClick();
+                        setState(() {
+                          _bilingualTargetLanguage = lang;
+                        });
+                      },
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  TextButton.icon(
+                    key: const Key('osk_lecture_open_glossary_button'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => OskLegalGlossaryScreen(
+                            initialForeignLanguage: _bilingualTargetLanguage,
+                            ttsService: _ttsService,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.menu_book_rounded, size: 16),
+                    label: const Text('Słownik WORD (100)'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            assistance.translatedTitle,
+            style: AppTypography.titleSmall.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            assistance.translatedKeyRule,
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textPrimary,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            assistance.translatedWordTrap,
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textSecondary,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Komenda Egzaminatora WORD (PL):',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        command.polishTerm,
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        command.translationFor(_bilingualTargetLanguage),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  key: const Key('osk_lecture_bilingual_command_tts_button'),
+                  onPressed: () {
+                    HapticService.selectionClick();
+                    unawaited(
+                      OskForeignStudentBilingualHelper.speakPolishCommand(
+                        command.polishTerm,
+                        ttsService: _ttsService,
+                        utteranceKey: cmdUtteranceKey,
+                      ),
+                    );
+                  },
+                  icon: Icon(
+                    isCmdPlaying
+                        ? Icons.stop_circle_outlined
+                        : Icons.volume_up_rounded,
+                    size: 18,
+                  ),
+                  label: Text(isCmdPlaying ? 'Stop' : 'Wymowa PL'),
+                ),
+              ],
+            ),
+          ),
+          if (assistance.matchedTerms.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: assistance.matchedTerms.map((OskGlossaryTerm term) {
+                return Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(
+                    '${term.polishTerm} → ${term.translationFor(_bilingualTargetLanguage)}',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ],
         ],
       ),
     );
