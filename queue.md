@@ -1256,7 +1256,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ### BLOK G: Interaktywne Symulatory Sytuacyjne 2D i Zaawansowany AI Instruktor 2.0 (Killer-Features)
 - [x] **PROMPT 51:** Interaktywne Laboratorium 30 Skrzyżowań WORD 2D (`OskInteractiveIntersectionLabScreen`) — kursant sam klika w pojazdy i tramwaje w kolejności przejazdu (`1 → 2 → 3 → 4`) z symulacją kolizji
-- [ ] **PROMPT 52:** Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`) — kalkulator podwójnych mandatów w recydywie i utraty prawa jazdy młodego kierowcy (limit 20 pkt)
+- [x] **PROMPT 52:** Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`) — kalkulator podwójnych mandatów w recydywie i utraty prawa jazdy młodego kierowcy (limit 20 pkt)
 - [ ] **PROMPT 53:** Symulator Fizyki Drogi Zatrzymania (`OskBrakingDistancePhysicsLab`) — interaktywna symulacja drogi reakcji i drogi hamowania (suchy asfalt vs deszcz vs śnieg/lód dla `30..140 km/h`)
 - [ ] **PROMPT 54:** AI Egzaminator Głosowy na Placu Manewrowym (`OskVoiceExaminerSimulatorScreen`) — symulacja losowych poleceń głosowych egzaminatora WORD (TTS) pod maską i w kabinie z limitem czasu
 - [ ] **PROMPT 55:** Adaptacyjny Planer Nauki AI „Zdaję za X dni” (`OskAiAdaptiveStudyPlannerService`) — automatyczny dzienny rozkład modułów i powtórek dopasowany do daty egzaminu kursanta
@@ -1315,7 +1315,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 52: Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`)
+### - [x] PROMPT 52: Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`)
 
 ```text
 ZADANIE:

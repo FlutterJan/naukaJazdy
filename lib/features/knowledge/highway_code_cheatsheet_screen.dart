@@ -7,6 +7,7 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/models/highway_code_cheatsheet_model.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
@@ -857,6 +858,38 @@ class _Tariff2026Section extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('cheatsheet_open_penalty_simulator_btn'),
+              onPressed: () {
+                HapticService.lightImpact();
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  router.push('/compendium/penalty-simulator');
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          const OskPenaltyRecidivismSimulatorScreen(),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.calculate_rounded, size: 20),
+              label: const Text(
+                'Otwórz Symulator Punktów, Mandatów i Recydywy 2026',
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                backgroundColor: colors.error,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 12),

@@ -101,7 +101,8 @@
   * `widgets/broken_priority_simulator.dart` & `test/features/signs/broken_priority_simulator_test.dart` — interaktywny symulator 2D skrzyżowań z łamanym pierwszeństwem (`BrokenPriorityIntersectionSimulator`, `BrokenPrioritySimulatorScreen`) dla znaków `D-1`, `A-7`, `B-20`, `A-5`, `T-6a..T-6d`, `C-12`.
   * `classroom_board_screen.dart` & `test/features/signs/classroom_board_screen_test.dart` — Tryb Wykładowcy OSK / Rzutnik 16:9 (`ClassroomBoardScreen`) z porównywarką 1–4 znaków, wskaźnikiem laserowym, flamastrem/strzałką, wyszukiwarką kodów z klawiatury i przełącznikiem kontrastu rzutnika.
   * `models/twin_signs_catalog.dart`, `widgets/twin_signs_duel_view.dart` & `test/features/signs/twin_signs_duel_test.dart` — moduł „Bliźniacze Znaki WORD (25 Par)” (`wordTwinSignsCatalog`, `TwinSignsDuelView`, `RoadSignQuizMode.twinSigns`) z tabelą różnic i pojedynkiem 8 s.
-* **Kompendium Wiedzy (`lib/features/knowledge/`):**
+* **Kompendium Wiedzy (`lib/features/knowledge/`, `lib/features/compendium/`):**
+  * `lib/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart` & `test/features/compendium/osk_penalty_recidivism_simulator_test.dart` — Symulator Punktów Karnych, Mandatów i Recydywy Drogowej 2026 (`OskPenaltyRecidivismSimulatorScreen`, trasa `/compendium/penalty-simulator`, kalkulator prędkości 2x, alert >50 km/h i koszyk młodego kierowcy 20 pkt).
   * `highway_code_cheatsheet_screen.dart` & `models/highway_code_cheatsheet_model.dart` — ściąga z Prawa o ruchu drogowym (prędkości, wymiary, alkohol, taryfikator).
   * `intersections_guide_screen.dart`, `models/intersection_lesson_model.dart`, `widgets/intersection_diagram_painter.dart` — przewodnik po skrzyżowaniach i pierwszeństwie.
   * `dashboard_lights_screen.dart`, `models/dashboard_light_model.dart`, `widgets/dashboard_light_icon.dart` — kontrolki deski rozdzielczej.

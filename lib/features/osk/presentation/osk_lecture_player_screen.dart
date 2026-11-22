@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/question_tts_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
@@ -832,6 +834,10 @@ class _OskLecturePlayerScreenState
             const SizedBox(height: 20),
             _buildRelatedSignsSection(colors, slide.relatedSignCodes),
           ],
+          if (widget.module.moduleNumber == 15) ...[
+            const SizedBox(height: 20),
+            _buildModule15PenaltySimulatorBanner(context, colors),
+          ],
         ],
       ),
     );
@@ -873,6 +879,75 @@ class _OskLecturePlayerScreenState
           constraints: const BoxConstraints(maxWidth: 880),
           child: mainContentCard,
         ),
+      ),
+    );
+  }
+
+  Widget _buildModule15PenaltySimulatorBanner(
+    BuildContext context,
+    AppColorExtension colors,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.errorSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.error.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.gavel_rounded, color: colors.error, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Laboratorium Modułu 15: Symulator Mandatów i Recydywy 2026',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Przetestuj na żywo podwójne stawki w recydywie (2x), utratę prawa jazdy za >50 km/h oraz limit 20 pkt dla młodego kierowcy.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('osk_module15_penalty_simulator_btn'),
+            onPressed: () {
+              HapticService.lightImpact();
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.push('/compendium/penalty-simulator');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const OskPenaltyRecidivismSimulatorScreen(),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.calculate_rounded, size: 18),
+            label: const Text('Uruchom Symulator Punktów i Mandatów 2026'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              backgroundColor: colors.error,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
