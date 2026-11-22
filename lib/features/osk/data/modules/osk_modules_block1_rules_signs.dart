@@ -842,7 +842,7 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_03',
     titlePl: 'Kierujący ruchem i sygnalizacja świetlna (S-1..S-7)',
     subtitlePl:
-        '6 postaw policjanta kierującego ruchem, uprawnione służby oraz rodzaje sygnalizatorów drogowych i tramwajowych',
+        'Uprawnione służby (art. 6 PoRD), 6 postaw policjanta, sygnalizatory S-1..S-7, strzałka warunkowa S-2, tramwaje SB, przejazdy i awaria świateł',
     legalHoursCount: 2,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[8],
@@ -854,23 +854,524 @@ abstract final class OskModulesBlock1RulesSigns {
       'S-1',
       'S-2',
       'S-3',
+      'S-4',
+      'S-5',
+      'S-6',
+      'S-7',
+      'SB',
+      'żółte migające',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m03_s01',
-        titlePl: 'Gesty osoby kierującej ruchem i sygnalizatory S-1..S-7',
+        titlePl: 'Kto ma prawo kierować ruchem w Polsce? (art. 6 PoRD)',
         bodyParagraphsPl: <String>[
-          'Postawa przodem lub tyłem do nadjeżdżającego pojazdu oznacza zakaz wjazdu na skrzyżowanie, a postawa bokiem zezwala na ruch.',
-          'Sygnalizator S-2 z zieloną strzałką wymaga obowiązkowego zatrzymania pojazdu przed sygnalizatorem i ustąpienia pierwszeństwa pieszym oraz pojazdom na drodze poprzecznej.',
+          'Polecenia i sygnały dawane przez osobę kierującą ruchem stoją na samym szczycie hierarchii norm (art. 5 PoRD) — są ważniejsze niż sygnalizacja świetlna i znaki drogowe. Dlatego musisz dokładnie wiedzieć, kto w Polsce ma ustawowe prawo wydawać takie polecenia.',
+          'Zgodnie z art. 6 ust. 1 Prawa o ruchu drogowym polecenia i sygnały może dawać: policjant, żołnierz Żandarmerii Wojskowej (ŻW) lub wojskowego organu porządkowego, funkcjonariusz Straży Granicznej, inspektor Inspekcji Transportu Drogowego (ITD), umundurowany funkcjonariusz Służby Celno-Skarbowej oraz strażnik gminny (miejski).',
+          'Prawo do dawania poleceń lub sygnałów w ściśle określonym zakresie mają także: pracownik kolejowy na przejeździe kolejowym, osoba działająca w imieniu zarządcy drogi lub osoba wykonująca roboty na drodze (np. kierująca ruchem wahadłowym), osoba nadzorująca bezpieczne przejście dzieci przez jezdnię (tzw. „Stopek” / Agatka), kierowca autobusu szkolnego w miejscach zatrzymania tego autobusu, a także strażak Państwowej Straży Pożarnej lub członek Ochotniczej Straży Pożarnej i ratownik górski/medyczny podczas akcji ratowniczej oraz osoba pilotująca pojazd nienormatywny.',
         ],
         keyRuleHighlightPl:
-            'Sygnalizator kierunkowy S-3 gwarantuje bezkolizyjny przejazd we wskazanym kierunku — nie wolno na nim zawracać, jeśli strzałka wskazuje wyłącznie w lewo.',
-        relatedSignCodes: <String>['S-1', 'S-2', 'S-3'],
+            'Każda osoba uprawniona w art. 6 PoRD (od policjanta, ŻW, SG i straży miejskiej, po pracownika robót drogowych, „Stopka”, kierowcę autobusu szkolnego i strażaka podczas akcji) musi być wyraźnie widoczna (elementy odblaskowe) i dawać czytelne sygnały.',
+        relatedSignCodes: <String>['A-14', 'D-6', 'A-17'],
         wordTrapWarningPl:
-            'Podniesiona ręka policjanta oznacza zakaz wjazdu na skrzyżowanie dla wszystkich kierunków (jak żółte światło) i nakaz opuszczenia skrzyżowania przez tych, którzy już na nie wjechali.',
-        legalBasisPl: '§ 95–108 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+            'W pytaniach WORD często pojawia się haczyk o pracownika robót drogowych lub „Stopka” przy szkole — oni również są osobami uprawnionymi do kierowania ruchem na podstawie art. 6 PoRD i musisz bezwzględnie wykonać ich polecenie zatrzymania!',
+        legalBasisPl:
+            'Art. 5 ust. 1 oraz art. 6 ust. 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Służby mundurowe (Policja, ŻW, SG, ITD, Służba Celno-Skarbowa, Straż Miejska) + 4 sytuacje specjalne: Roboty drogowe, Przejście dzieci („Stopek”), Autobus szkolny, Akcja ratownicza (Strażak).',
+        practicalExamplePl:
+            'Na trasie egzaminacyjnej WORD w pobliżu szkoły osoba w kamizelce odblaskowej z tarczą STOP („Stopek”) wchodzi na przejście — egzaminator wymaga pełnego zatrzymania się przed przejściem, nawet jeśli sygnalizacja nie działa lub masz pierwszeństwo z D-1.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Uprawnieni z art. 6: Policjant, ŻW, SG, ITD, Straż Miejska, pracownik robót drogowych, „Stopek”, kierowca autobusu szkolnego, strażak w akcji',
+            rightLabelPl:
+                'Nieuprawnieni: przypadkowy przechodzień, ochroniarz parkingu bez upoważnienia na drodze publicznej, inny kierowca machający ręką',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy pracownik wykonujący roboty drogowe (prawidłowo oznakowany w kamizelce odblaskowej i z tarczą) ma prawo kierować ruchem wahadłowym na drodze publicznej?',
+          optionsPl: <String>[
+            'Nie, ruchem drogowym może kierować wyłącznie policjant lub strażak.',
+            'Tak — art. 6 ust. 1 PoRD wprost uprawnia osobę wykonującą roboty na drodze do dawania poleceń i sygnałów.',
+            'Tak, ale tylko na drogach wewnętrznych poza obszarem zabudowanym.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 6 ust. 1 pkt 5 PoRD osoba wykonująca roboty na drodze (działająca w imieniu zarządcy drogi) jest uprawniona do dawania poleceń i sygnałów uczestnikom ruchu.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s02',
+        titlePl: '6 Postaw Policjanta na skrzyżowaniu (Diagram 1:1)',
+        bodyParagraphsPl: <String>[
+          'Kiedy policjant wchodzi na środek skrzyżowania i kieruje ruchem, jego postawa ciała zastępuje światła sygnalizatora. Najważniejsza zasada jest geometryczna i intuicyjna: ciało policjanta tworzy „ścianę” albo „korytarz”.',
+          '1–2) Postawa PRZODEM lub TYŁEM do nadjeżdżającego pojazdu (niezależnie czy ręce są opuszczone, czy rozłożone poziomo w bok) oznacza BEZWZGLĘDNY ZAKAZ WJAZDU na skrzyżowanie — działa dokładnie tak jak czerwone światło. 3–4) Postawa BOKIEM do nadjeżdżającego pojazdu (ręce opuszczone wzdłuż tułowia lub wyciągnięte poziomo wzdłuż kierunku jazdy) oznacza ZEZWOLENIE NA WJAZD — działa jak światło zielone.',
+          '5) RĘKA PODNIESIONA PIONOWO DO GÓRY oznacza UWAGĘ i ZMIANĘ KIERUNKU RUCHU (odpowiednik światła żółtego): zakazuje wjazdu na skrzyżowanie dla wszystkich kierunków (chyba że zatrzymanie wymagałoby gwałtownego hamowania), a pojazdy znajdujące się już na skrzyżowaniu muszą je opuścić. 6) Przywołanie konkretnego pojazdu ręką (ruch dłonią w swoją stronę) albo wskazanie kierunku tarczą lub latarką ze światłem czerwonym pozwala lub nakazuje jazdę/zatrzymanie konkretnemu kierującemu.',
+        ],
+        keyRuleHighlightPl:
+            'Przód i tył policjanta = STÓJ (czerwone). Bok policjanta = JEDŹ (zielone). Ręka podniesiona do góry = ZMIANA / UWAGA (żółte dla wszystkich kierunków).',
+        relatedSignCodes: <String>['S-1', 'A-29', 'P-14'],
+        wordTrapWarningPl:
+            'Gdy policjant stoi bokiem z rękami rozłożonymi poziomo, kierowcy jadący od strony jego piersi i pleców mają ZAKAZ wjazdu — wielu kursantów myli rozłożone ręce z zezwoleniem z każdej strony!',
+        legalBasisPl:
+            '§ 108 Rozporządzenia w sprawie znaków i sygnałów drogowych (ZSD)',
+        mnemonicTipPl:
+            'Wyobraź sobie policjanta jako zaporę: jego pierś i plecy to ściana (STOP), a wzdłuż jego ramion płynie rzeka aut (JEDŹ). Ręka w górę = jak żółte światło przed zmianą.',
+        practicalExamplePl:
+            'Na dużym skrzyżowaniu podczas awarii świateł policjant podnosi prawą rękę pionowo do góry — zatrzymujesz się przed linią P-14, nawet jeśli sekundę wcześniej stał do Ciebie bokiem.',
         visualDiagramId: 'police_gestures_6',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Bokiem do Ciebie (ręce w dół lub poziomo): możesz wjechać na skrzyżowanie (jak zielone)',
+            rightLabelPl:
+                'Przodem lub tyłem do Ciebie: bezwzględny zakaz wjazdu (jak czerwone)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Ręka pionowo w górę: zatrzymaj się przed skrzyżowaniem (jak żółte), chyba że gwałtowne hamowanie',
+            rightLabelPl:
+                'Wjeżdżanie na skrzyżowanie przy podniesionej ręce policjanta, gdy możesz bezpiecznie stanąć',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Policjant stoi na środku skrzyżowania przodem do Ciebie, a obie ręce ma wyciągnięte poziomo w boki. Co to oznacza dla Twojego kierunku jazdy?',
+          optionsPl: <String>[
+            'Zezwolenie na wjazd i skręt w prawo.',
+            'Zakaz wjazdu na skrzyżowanie (odpowiednik czerwonego światła).',
+            'Nakaz jazdy wyłącznie prosto.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Postawa przodem lub tyłem (niezależnie od tego, czy ręce są opuszczone, czy rozłożone poziomo) oznacza bezwzględny zakaz wjazdu na skrzyżowanie.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s03',
+        titlePl: 'Skręt w lewo i ruch tramwajów przy kierowaniu ruchem przez policjanta',
+        bodyParagraphsPl: <String>[
+          'Częsty błąd na egzaminie teoretycznym dotyczy skrętu w lewo w obecności policjanta. Gdy policjant stoi do Ciebie BOKIEM, otwiera ruch nie tylko Tobie, lecz równocześnie pojazdom jadącym z naprzeciwka (bo do nich również stoi drugim bokiem!).',
+          'Oznacza to sytuację identyczną jak przy ogólnym świetle zielonym S-1: możesz wjechać na skrzyżowanie, ale skręcając w lewo masz obowiązek ustąpić pierwszeństwa pojazdom jadącym z naprzeciwka prosto lub skręcającym w prawo, a także pieszym przechodzącym przez jezdnię drogi poprzecznej, w którą skręcasz.',
+          'Wyjątkiem jest sytuacja, gdy policjant wyraźnym gestem ręki zatrzyma kierunek przeciwny i przywoła wyłącznie Twój pojazd do wykonania skrętu w lewo. Pamiętaj również o tramwajach: polecenia policjanta obowiązują motorniczego na równi z kierowcami — tramwaj musi się zatrzymać przed przodem/tyłem policjanta i podniesioną ręką, a przy otwarciu ruchu bokiem stosuje się ogólne zasady pierwszeństwa dla pojazdów szynowych na skrzyżowaniu z ruchem otwartym.',
+        ],
+        keyRuleHighlightPl:
+            'Postawa bokiem policjanta otwiera oba przeciwne kierunki jednocześnie — skręcając w lewo, nadal ustępujesz pojazdom jadącym z naprzeciwka prosto i w prawo!',
+        relatedSignCodes: <String>['S-1', 'D-6', 'A-21'],
+        wordTrapWarningPl:
+            'Uwaga na podchwytliwe pytanie WORD: „Policjant stoi do Ciebie bokiem. Czy skręcając w lewo masz pierwszeństwo przed pojazdem z naprzeciwka jadącym prosto?” Odpowiedź brzmi: NIE!',
+        legalBasisPl:
+            'Art. 5 ust. 1, art. 25 ust. 1 i art. 26 ust. 2 Ustawy PoRD oraz § 108 ZSD',
+        mnemonicTipPl:
+            'Bok policjanta = ogólne zielone S-1 dla Ciebie i dla naprzeciwka. Skręt w lewo zawsze wymaga puszczenia tych z naprzeciwka, chyba że policjant ręką wskaże inaczej.',
+        practicalExamplePl:
+            'Wjeżdżasz na skrzyżowanie przy postawie bokiem policjanta, chcąc skręcić w lewo. Zatrzymujesz się na środku skrzyżowania (zostawiając miejsce dla tych z naprzeciwka), przepuszczasz auta jadące z przeciwka prosto i dopiero kończysz skręt.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Policjant stoi do Ciebie bokiem z opuszczonymi rękami. Zamierzasz skręcić w lewo, a z naprzeciwka zbliża się samochód jadący prosto. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Ty, ponieważ policjant otworzył Ci ruch.',
+            'Samochód jadący z naprzeciwka prosto — ma on również otwarty ruch drugim bokiem policjanta.',
+            'Ten, kto pierwszy wjedzie na środek skrzyżowania.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Postawa bokiem otwiera jednocześnie oba przeciwne kierunki jazdy, więc przy skręcie w lewo obowiązuje zasada ustąpienia pojazdom jadącym z naprzeciwka prosto lub w prawo.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s04',
+        titlePl: 'Sygnalizator ogólny S-1 — znaczenie wszystkich 4 kombinacji świateł',
+        bodyParagraphsPl: <String>[
+          'Sygnalizator ogólny S-1 jest podstawowym sygnalizatorem na polskich skrzyżowaniach. Nadaje sygnały w czterech sekwencyjnych kombinacjach, z których każda ma precyzyjne znaczenie prawne określone w § 95 Rozporządzenia w sprawie znaków i sygnałów drogowych.',
+          '1) Światło ZIELONE oznacza zezwolenie na wjazd za sygnalizator (jednak nie zwalnia z zakazu wjazdu na skrzyżowanie, jeśli na nim lub za nim nie ma miejsca do kontynuowania jazdy — art. 25 ust. 4 PoRD). 2) Światło ŻÓŁTE oznacza ZAKAZ wjazdu za sygnalizator — wolno przejechać WYŁĄCZNIE wtedy, gdy w chwili zapalenia się tego sygnału pojazd znajduje się tak blisko sygnalizatora, że nie może być zatrzymany przed nim bez gwałtownego hamowania!',
+          '3) Światło CZERWONE oznacza bezwzględny zakaz wjazdu za sygnalizator (zatrzymujesz się przed linią P-14, a gdy jej brak — przed sygnalizatorem). 4) Światło CZERWONE i ŻÓŁTE nadawane JEDNOCZEŚNIE również oznacza ZAKAZ wjazdu za sygnalizator — zapowiada jedynie, że za chwilę zapali się sygnał zielony. Ruszanie przed zgaśnięciem czerwonego i żółtego to wykroczenie i oblany egzamin WORD!',
+        ],
+        keyRuleHighlightPl:
+            'Żółte światło oznacza ZAKAZ wjazdu (wyjątek: brak możliwości zatrzymania bez gwałtownego hamowania). Czerwone + żółte jednocześnie nadal oznacza ZAKAZ ruszania i wjazdu za sygnalizator!',
+        relatedSignCodes: <String>['S-1', 'P-14', 'A-29'],
+        wordTrapWarningPl:
+            'Częsta pułapka: „Czy sygnał czerwony i żółty jednocześnie zezwala na ruszenie pojazdem i powolne zbliżanie się do środka skrzyżowania?” — NIE! Dopiero samo światło zielone zezwala na wjazd za sygnalizator.',
+        legalBasisPl:
+            '§ 95 ust. 1–2 Rozporządzenia w sprawie znaków i sygnałów drogowych oraz art. 25 ust. 4 PoRD',
+        mnemonicTipPl:
+            '4 stany S-1: Zielone = JEDŹ (gdy masz miejsce za skrzyżowaniem); Żółte = STÓJ (chyba że gwałtowne hamowanie); Czerwone = STÓJ; Czerwone+Żółte = PRZYGOTUJ BIEG, ALE STOISZ!',
+        practicalExamplePl:
+            'Na egzaminie WORD stoisz jako pierwszy przed linią P-14. Zapala się czerwone z żółtym — wrzucasz pierwszy bieg, ale nie puszczasz sprzęgła przed zapaleniem się samego zielonego światła.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Samo zielone światło S-1 (gdy jest miejsce za skrzyżowaniem): wjazd dozwolony',
+            rightLabelPl:
+                'Czerwone + żółte jednocześnie: ZAKAZ wjazdu za sygnalizator (zapowiedź zielonego)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Żółte światło, gdy hamowanie byłoby gwałtowne i groziło najechaniem z tyłu: przejazd dopuszczalny',
+            rightLabelPl:
+                'Przyspieszanie na żółtym z dużej odległości, by „zdążyć przed czerwonym”: wykroczenie i przerwanie egzaminu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Stoisz przed linią zatrzymania P-14 na skrzyżowaniu z sygnalizatorem S-1. Zapala się jednocześnie światło czerwone i żółte. Co możesz zrobić?',
+          optionsPl: <String>[
+            'Możesz powoli wjechać za linię P-14, jeśli poprzeczne auta już stanęły.',
+            'Musisz pozostać przed sygnalizatorem — sygnał nadal zabrania wjazdu, zapowiada tylko zmianę na zielone.',
+            'Możesz przejechać skrzyżowanie tylko skręcając w prawo.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 95 ust. 1 pkt 4 ZSD sygnał czerwony i żółty nadawane jednocześnie oznaczają zakaz wjazdu za sygnalizator oraz informują, że za chwilę zapali się sygnał zielony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s05',
+        titlePl: 'Sygnalizator S-2 z zieloną strzałką warunkową — 3 bezwzględne warunki!',
+        bodyParagraphsPl: <String>[
+          'Sygnalizator S-2 (czerwone światło z dodatkową zieloną strzałką skierowaną w prawo lub w lewo) daje możliwość warunkowego wykonania skrętu mimo czerwonego światła, ale wyłącznie po spełnieniu TRZECH bezwzględnych warunków ustawowych (§ 96 ZSD). Brak choćby jednego z nich to błąd krytyczny na egzaminie WORD!',
+          'Warunek 1: MUSISZ zatrzymać pojazd (do pełnego 0 km/h!) przed sygnalizatorem lub linią zatrzymania P-14 — nawet jeśli widoczność jest doskonała, a na drodze nie ma ani jednego pieszego i ani jednego samochodu! Warunek 2: Musisz upewnić się, że nie spowodujesz utrudnienia ruchu pieszym i rowerzystom korzystającym z przejścia lub przejazdu.',
+          'Warunek 3: Musisz ustąpić pierwszeństwa wszystkim pojazdom poruszającym się na kierunku kolizyjnym (w tym nie możesz zajechać drogi ani zablokować pasa). Pamiętaj także o regule dotyczącej zawracania: sygnał S-2 ze strzałką skierowaną w LEWO zezwala również na zawracanie z lewego skrajnego pasa ruchu (chyba że zabrania tego znak B-23 lub układ pasów)!',
+        ],
+        keyRuleHighlightPl:
+            'S-2 = 3 warunki: 1) Pełne zatrzymanie przed sygnalizatorem/P-14 (zawsze!), 2) Ustąpienie pieszym i rowerzystom, 3) Ustąpienie pojazdom na kierunku kolizyjnym. Strzałka S-2 w lewo pozwala także zawracać (o ile brak B-23).',
+        relatedSignCodes: <String>['S-2', 'P-14', 'B-23'],
+        wordTrapWarningPl:
+            '„Przetoczenie się” na strzałce warunkowej S-2 z prędkością 3 km/h zamiast pełnego zatrzymania kół do zera przed linią P-14 skutkuje natychmiastowym niezaliczeniem egzaminu praktycznego WORD!',
+        legalBasisPl:
+            '§ 96 ust. 1–3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Strzałka S-2 to ukryty znak STOP: Najpierw ZATRZYMAJ (koła na 0!), potem PIESI/ROWERY, potem AUTA z lewej — dopiero jedziesz.',
+        practicalExamplePl:
+            'Podjeżdżasz do skrzyżowania, pali się czerwone + zielona strzałka S-2 w prawo. Zatrzymujesz auto całkowicie przed linią P-14 na 1–2 sekundy, patrzysz w prawo na przejście i w lewo na drogę poprzeczną, i dopiero ruszasz.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Pełne zatrzymanie przed P-14 na S-2, nawet przy zupełnie pustym skrzyżowaniu',
+            rightLabelPl:
+                'Powolne „przetoczenie się” na zielonej strzałce S-2 bez zatrzymania kół do 0 km/h',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zawracanie na S-2 ze strzałką warunkową w lewo (z lewego pasa, brak B-23, po zatrzymaniu)',
+            rightLabelPl:
+                'Wymuszenie pierwszeństwa na aucie jadącym poprzecznie na swoim zielonym świetle',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do sygnalizatora S-2 z zapaloną zieloną strzałką w prawo. Chodnik i jezdnia poprzeczna są całkowicie puste. Czy musisz się zatrzymać?',
+          optionsPl: <String>[
+            'Nie, skoro droga jest wolna, wystarczy zwolnić i upewnić się przed skrętem.',
+            'Tak — zielona strzałka warunkowa S-2 wymaga bezwzględnego zatrzymania pojazdu przed sygnalizatorem (linią P-14) w każdych warunkach.',
+            'Tak, ale tylko wtedy, gdy przy sygnalizatorze stoi znak B-20 STOP.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 96 ust. 3 ZSD skręcanie lub zawracanie na S-2 jest dozwolone pod warunkiem uprzedniego zatrzymania się przed sygnalizatorem i niespowodowania utrudnienia ruchu.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s06',
+        titlePl: 'Sygnalizator kierunkowy S-3 — gwarancja bezkolizyjności',
+        bodyParagraphsPl: <String>[
+          'Sygnalizator kierunkowy S-3 ma na soczewkach wyraźne czarne lub zielone strzałki wyznaczające konkretne kierunki jazdy (np. tylko w lewo, prosto, w prawo, prosto i w prawo, w lewo i w dół).',
+          'Największą zaletą sygnalizatora S-3 jest GWARANCJA BEZKOLIZYJNOŚCI: kiedy pali się na nim zielona strzałka, masz pewność, że żaden inny pojazd z kierunku kolizyjnego (w tym z naprzeciwka) ani żaden pieszy na przejściu poprzecznym nie ma w tej samej chwili światła zielonego. Możesz wykonać manewr płynnie bez ustępowania pojazdom z przeciwka.',
+          'UWAGA NA OGROMNĄ PUŁAPKĘ EGZAMINACYJNĄ: Czy na sygnalizatorze S-3 wskazującym wyłącznie w LEWO wolno zawrócić? BEZWZGLĘDNIE NIE! Ponieważ światło kierunkowe zezwala wyłącznie na kierunek wskazany strzałką, zawracanie na S-3 jest dozwolone TYLKO wtedy, gdy na sygnalizatorze znajduje się strzałka skierowana w lewo i w dół (zawracanie) albo gdy nie ma strzałek (czyli na S-1 lub S-2 w lewo)!',
+        ],
+        keyRuleHighlightPl:
+            'S-3 gwarantuje ruch BEZKOLIZYJNY (nikt z przeciwka ani piesi na poprzecznym przejściu nie mają zielonego). ALE na S-3 ze strzałką wyłącznie w lewo NIE WOLNO zawracać!',
+        relatedSignCodes: <String>['S-3', 'S-1', 'B-23'],
+        wordTrapWarningPl:
+            'To jedna z najczęstszych pułapek na teorii i praktyce WORD: na S-3 ze strzałką tylko w lewo zawrócenie jest zabronione (może kolidować z inną fazą lub ruchem pieszych/zawracających)! Zawracać na S-3 wolno tylko przy strzałce w lewo i w dół.',
+        legalBasisPl:
+            '§ 97 ust. 1–3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'S-3 = „3x Bezpiecznie, ale ściśle według strzałki”: jedziesz bezkolizyjnie, ale nie wymyślaj zawracania, jeśli strzałka nie zawija w dół!',
+        practicalExamplePl:
+            'Na szerokiej dwupasmówce w mieście pas do skrętu w lewo ma sygnalizator S-3 ze strzałką w lewo (bez zawracania). Egzaminator prosi o skręt w lewo — jedziesz śmiało bez zatrzymywania na środku, bo auta z przeciwka stoją na czerwonym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'S-3 w lewo: skręcasz bezkolizyjnie (z naprzeciwka mają czerwone)',
+            rightLabelPl:
+                'Zawracanie na S-3 pokazującym strzałkę TYLKO w lewo (bez ogonka w dół)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zawracanie na S-3 ze strzałką w lewo i w dół (dedykowana strzałka zawracania)',
+            rightLabelPl:
+                'Zatrzymywanie się na środku skrzyżowania na S-3 w lewo, by „przepuścić” stojących na czerwonym z przeciwka',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zajmujesz lewy pas przed skrzyżowaniem z sygnalizatorem kierunkowym S-3, na którym pali się zielona strzałka wskazująca wyłącznie w lewo. Czy możesz zawrócić?',
+          optionsPl: <String>[
+            'Tak, ponieważ skręt w lewo zawsze dopuszcza zawracanie, jeśli brak znaku B-23.',
+            'Nie — na sygnalizatorze kierunkowym S-3 można jechać tylko w kierunku wskazanym strzałką; zawracanie wymaga strzałki w lewo i w dół.',
+            'Tak, pod warunkiem zatrzymania się przed linią P-14.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 97 ust. 1 ZSD sygnał zielony na S-3 zezwala na ruch wyłącznie w kierunkach wskazanych strzałkami. Strzałka tylko w lewo zabrania zawracania.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s07',
+        titlePl: 'Porównanie S-1, S-2 i S-3 (Wielka Tabela Egzaminacyjna)',
+        bodyParagraphsPl: <String>[
+          'Rozróżnianie trzech podstawowych sygnalizatorów dla kierowców (S-1, S-2, S-3) to absolutny fundament egzaminu państwowego. Bardzo często różnią się one wyglądem o jeden mały szczegół (strzałka na soczewce vs strzałka obok czerwonego), ale konsekwencje prawne są zupełnie przeciwne.',
+          'Zapamiętaj kluczową zasadę: sygnalizator S-1 (pełne koło bez strzałek) oraz S-2 (czerwone + zielona strzałka warunkowa) dopuszczają ruch KOLIZYJNY (przy S-1 w lewo ustępujesz z naprzeciwka oraz pieszym na drodze poprzecznej; przy S-2 ustępujesz wszystkim). Natomiast sygnalizator S-3 (strzałki na wszystkich trzech komorach) zapewnia ruch BEZKOLIZYJNY.',
+          'Równie istotna jest kwestia zawracania z lewego skrajnego pasa (gdy brak znaku B-23): na S-1 wolno zawracać, na S-2 ze strzałką w lewo również wolno zawracać (po pełnym zatrzymaniu!), natomiast na S-3 wyłącznie wtedy, gdy strzałka na soczewce wskazuje zawracanie (w lewo i w dół).',
+        ],
+        keyRuleHighlightPl:
+            'S-1: bez zatrzymania na zielonym, kolizyjny przy skręcie, zawracanie TAK. S-2: zatrzymanie OBOWIĄZKOWE, kolizyjny ze wszystkimi, zawracanie w lewo TAK. S-3: bez zatrzymania na zielonym, BEZKOLIZYJNY, zawracanie TYLKO gdy strzałka w lewo i w dół.',
+        relatedSignCodes: <String>['S-1', 'S-2', 'S-3', 'P-14'],
+        wordTrapWarningPl:
+            'Kandydaci na egzaminie często mylą „zieloną strzałkę” S-2 z „zielonym kierunkowym” S-3! Różnica jest prosta: na S-2 pali się CZERWONE koło + dodatkowa strzałka obok; na S-3 świeci zielona strzałka wewnątrz głównej komory (czerwone jest zgaszone).',
+        legalBasisPl:
+            '§ 95, § 96 oraz § 97 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'S-1 = Ogólny (wszystko jak na zwykłym zielonym). S-2 = 2. szansa na czerwonym (STOP i ustąp!). S-3 = 3-komorowy ze strzałkami (bezkolizyjny, jedź tylko po strzałce!).',
+        practicalExamplePl:
+            'Na skrzyżowaniu w mieście masz przed sobą sygnalizator S-1 (zielone koło) i znak B-23 nie stoi — skręcając w lewo pamiętasz o puszczeniu pieszych na przejściu poprzecznym oraz aut z przeciwka. Dwa skrzyżowania dalej wisi S-3 w lewo — tam nikt nie ma prawa wejść ani wjechać na Twój tor.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'S-1 (zielone koło): brak obowiązku STOP, ale ruch KOLIZYJNY przy skręcie (puszczasz z przeciwka i pieszych)',
+            rightLabelPl:
+                'S-3 (zielona strzałka): brak obowiązku STOP, ruch BEZKOLIZYJNY (nikt inny nie ma zielonego)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'S-2 (czerwone + zielona strzałka): OBOWIĄZKOWE zatrzymanie 0 km/h i ustąpienie wszystkim',
+            rightLabelPl:
+                'Przejazd bez zatrzymania na S-2 lub wjazd na S-1 w lewo bez puszczenia aut z przeciwka',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zawracanie (brak B-23): DOZWOLONE na S-1 i na S-2 w lewo (po STOP)',
+            rightLabelPl:
+                'Zawracanie na S-3 ze strzałką TYLKO w lewo (bez strzałki zawracania w dół)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który z poniższych sygnalizatorów gwarantuje bezkolizyjny przejazd przez skrzyżowanie zarówno względem innych pojazdów, jak i pieszych?',
+          optionsPl: <String>[
+            'Sygnalizator ogólny S-1 z zielonym światłem.',
+            'Sygnalizator kierunkowy S-3 z zieloną strzałką.',
+            'Sygnalizator S-2 z dodatkową zieloną strzałką warunkową.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Wyłącznie sygnalizator kierunkowy S-3 gwarantuje, że w trakcie nadawania sygnału zielonego na kierunku kolizyjnym nie odbywa się ruch innych pojazdów ani pieszych.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s08',
+        titlePl: 'Sygnalizatory dla pasów ruchu (S-4 / S-7) i odwracanie kierunku pasa',
+        bodyParagraphsPl: <String>[
+          'Nad poszczególnymi pasami ruchu (szczególnie w tunelach, na długich mostach, przed punktami poboru opłat oraz na ulicach o zmiennym kierunku ruchu w zależności od natężenia w godzinach szczytu) stosuje się sygnalizatory nadpasowe S-4 i S-7.',
+          'Sygnalizator S-4 (zielona strzałka skierowana pionowo w dół) oznacza zezwolenie na wjazd i korzystanie z pasa ruchu, nad którym jest umieszczony. Sygnalizator S-7 (czerwony krzyż w kształcie litery X, czyli ukośne skrzyżowane ramiona) oznacza bezwzględny ZAKAZ wjazdu na ten pas ruchu — zazwyczaj pas jest wyłączony z ruchu z powodu wypadku, robót albo jedzie nim ruch z przeciwnego kierunku!',
+          'Między fazą zieloną a czerwoną może pojawiać się sygnał żółty (krzyż lub strzałka skośna w dół skierowana w lewo bądź w prawo) — oznacza on, że pas zostanie za chwilę zamknięty i musisz jak najszybciej bezpiecznie zmienić pas w kierunku wskazanym przez strzałkę.',
+        ],
+        keyRuleHighlightPl:
+            'S-4 (zielona strzałka w dół) = pas OTWARTY dla Ciebie. S-7 (czerwony krzyż X) = ZAKAZ wjazdu na ten pas (groźba zderzenia czołowego na pasie o zmiennym kierunku!).',
+        relatedSignCodes: <String>['S-4', 'S-7'],
+        wordTrapWarningPl:
+            'Czerwony krzyż S-7 dotyczy wyłącznie konkretnego pasa ruchu, nad którym wisi — nie oznacza zamknięcia całej jezdni, jeśli sąsiednie pasy mają zieloną strzałkę S-4!',
+        legalBasisPl:
+            '§ 98 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'S-4 = Strzałka w dół (JEDŹ tym pasem). S-7 = Czerwony X (X = przekreślony pas, NIE WJEŻDŻAJ).',
+        practicalExamplePl:
+            'Wjeżdżasz do tunelu miejskiego lub na most z trzema pasami. Nad prawym i środkowym świeci zielone S-4, a nad lewym czerwony krzyż S-7 — nie wyprzedzasz lewym pasem, bo pas lewy może być w tym momencie otwarty dla kierunku przeciwnego.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'S-4 (zielona strzałka w dół): możesz jechać pasem pod sygnalizatorem',
+            rightLabelPl:
+                'S-7 (czerwony krzyż X): zakaz wjazdu na pas ruchu pod sygnalizatorem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Nad lewym pasem ruchu w tunelu pali się czerwony krzyż (sygnalizator S-7), a nad prawym zielona strzałka w dół (S-4). Co to oznacza?',
+          optionsPl: <String>[
+            'Cały tunel jest zamknięty — musisz zawrócić przed wjazdem.',
+            'Zakaz wjazdu na lewy pas ruchu; możesz korzystać z prawego pasa.',
+            'Możesz wyprzedzić lewym pasem, jeśli nie widać pojazdów z przeciwka.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Sygnalizator S-7 (czerwony krzyż) zakazuje wjazdu na ten pas ruchu, nad którym jest umieszczony. Prawy pas z zieloną strzałką S-4 pozostaje otwarty.',
+        ),
         minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s09',
+        titlePl: 'Sygnalizatory dla pieszych (S-5), rowerzystów (S-6) i wspólne',
+        bodyParagraphsPl: <String>[
+          'Dla niechronionych uczestników ruchu stosuje się dedykowane sygnalizatory dwukomorowe: S-5 (dla pieszych — z sylwetką pieszego) oraz S-6 (dla rowerzystów — z symbolem roweru), a na wspólnych przejściach i przejazdach także sygnalizatory z łączonym symbolem pieszego i roweru.',
+          'Światło czerwone na S-5 i S-6 oznacza bezwzględny zakaz wejścia na przejście lub wjazdu na przejazd. Światło zielone ciągłe zezwala na wejście lub wjazd.',
+          'KLUCZOWA ZASADA EGZAMINACYJNA dotyczy ŚWIATŁA ZIELONEGO MIGAJĄCEGO na S-5 i S-6: oznacza ono, że za chwilę zapali się światło czerwone. Pieszemu i rowerzyście NIE WOLNO już wchodzić na przejście ani wjeżdżać na przejazd, a jeśli już znajdują się na jezdni, mają obowiązek możliwie szybko dokończyć przekraczanie jezdni i opuścić przejście lub przejazd!',
+        ],
+        keyRuleHighlightPl:
+            'Migające zielone światło na S-5 (pieszy) i S-6 (rowerzysta) oznacza: NIE WCHODŹ / NIE WJEŻDŻAJ, a jeśli już jesteś na jezdni — jak najszybciej dokończ przejście/przejazd!',
+        relatedSignCodes: <String>['S-5', 'S-6', 'D-6', 'D-6a'],
+        wordTrapWarningPl:
+            'Na egzaminie kierowca skręcający na zielonym świetle S-1 w drogę poprzeczną ma obowiązek ustąpić pieszemu z S-5 i rowerzyście z S-6, ponieważ ich światło zielone często pali się w tej samej fazie!',
+        legalBasisPl:
+            '§ 99 i § 100 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Migające zielone dla pieszego/roweru = to samo co żółte dla auta: z chodnika nie startuj, ze środka pasów zejdź sprawnie!',
+        practicalExamplePl:
+            'Skręcając w prawo na sygnalizatorze S-1 w mieście, zawsze spójrz w prawo przez ramię na sygnalizator S-5/S-6 oraz martwe pole — piesi i rowerzyści mogą mieć jednocześnie zielone światło na drodze poprzecznej.',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co oznacza migające zielone światło na sygnalizatorze S-5 dla pieszego stojącego jeszcze na chodniku przed przejściem?',
+          optionsPl: <String>[
+            'Może jeszcze wejść na przejście, jeśli przyspieszy kroku.',
+            'Zakaz wejścia na przejście; wyłącznie pieszy będący już na przejściu powinien je szybko opuścić.',
+            'Oznacza awarię sygnalizacji świetlnej.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 99 ust. 2 ZSD sygnał zielony migający dla pieszego oznacza, że za chwilę zapali się sygnał czerwony i pieszy ma obowiązek opuścić przejście — nie wolno już na nie wchodzić.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s10',
+        titlePl: 'Sygnalizacja dla tramwajów (SB / AT / BT) i światła na przejeździe kolejowym',
+        bodyParagraphsPl: <String>[
+          'Tramwaje korzystają z odrębnych sygnalizatorów białych (SB oraz AT/BT), by nie myliły się one kierowcom samochodów. Na klasycznym sygnalizatorze tramwajowym SB: PIONOWA biała kreska oznacza zezwolenie na jazdę (odpowiednik zielonego), natomiast POZIOMA biała kreska oznacza ZAKAZ wjazdu za sygnalizator (odpowiednik czerwonego). Dwie kropki lub skośne kreski wyznaczają jazdę w lewo lub w prawo.',
+          'Dlaczego kierowca kat. B musi znać sygnalizację tramwajową? Ponieważ na wspólnych skrzyżowaniach obserwacja poziomej kreski na SB podpowiada Ci, że tramwaj właśnie stoi na swoim czerwonym — zyskujesz dodatkową pewność co do intencji motorniczego (choć nigdy nie zastępuje to obserwacji torowiska!).',
+          'Na przejazdach kolejowych i tramwajowych stosuje się sygnalizację z czerwonym światłem (pojedynczym lub dwoma naprzemiennie migającymi). Zapalenie się czerwonego światła na przejeździe kolejowym oznacza BEZWZGLĘDNY ZAKAZ wjazdu na przejazd — NIE WOLNO wjeżdżać nawet wtedy, gdy rogatki (szlabany) są jeszcze w pełni podniesione albo dopiero zaczynają się podnosić (dopóki czerwone światło nie zgaśnie)!',
+        ],
+        keyRuleHighlightPl:
+            'Tramwaj (SB): kreska PIONOWA = jedź, kreska POZIOMA = stój. Przejazd kolejowy: czerwone światło = ZAKAZ wjazdu nawet przy podniesionych szlabanach (aż do całkowitego zgaśnięcia światła!).',
+        relatedSignCodes: <String>['SB', 'G-3', 'G-4', 'A-9', 'A-10'],
+        wordTrapWarningPl:
+            'Klasyczna pułapka WORD: szlaban na przejeździe już się podniósł do pionu, ale czerwone światła wciąż migają — ruszenie przed zgaśnięciem czerwonego światła to natychmiastowe oblanie egzaminu i bardzo wysoki mandat!',
+        legalBasisPl:
+            '§ 101–107 oraz § 98a Rozporządzenia w sprawie znaków i sygnałów drogowych i art. 28 ust. 3 PoRD',
+        mnemonicTipPl:
+            'Tramwaj SB: PIONOWA kreska = droga otwarta w przód (|), POZIOMA = szlaban przed tramwajem (—). Na przejeździe kolejowym czekasz do OSTATNIEGO mrugnięcia czerwonego!',
+        practicalExamplePl:
+            'Stoisz przed przejazdem kolejowym. Pociąg przejechał, półrogatki podnoszą się do góry, ale czerwone światła jeszcze migają przez 2 sekundy — trzymasz nogę na hamulcu i ruszasz dopiero po ich całkowitym zgaśnięciu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Sygnalizator SB pionowa kreska (|): zezwolenie na jazdę tramwaju; pozioma (—): stój',
+            rightLabelPl:
+                'Wjazd na przejazd kolejowy, gdy szlabany się podnoszą, ale czerwone światło nadal miga',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Pociąg przejechał przez przejazd kolejowy z zaporami. Rogatki już się całkowicie podniosły, ale czerwone światła na sygnalizatorze nadal migają. Kiedy wolno Ci wjechać na przejazd?',
+          optionsPl: <String>[
+            'Od razu po podniesieniu rogatek.',
+            'Dopiero po całkowitym zgaśnięciu czerwonych świateł sygnalizatora.',
+            'Możesz wjechać, jeśli upewnisz się, że nie nadjeżdża drugi pociąg.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 28 ust. 3 pkt 1 PoRD oraz § 98a ZSD wjazd na przejazd jest zabroniony zarówno w czasie podnoszenia/opuszczania zapór, jak i przez cały czas nadawania sygnału czerwonego.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m03_s11',
+        titlePl: 'Awaria sygnalizacji lub migające światło żółte',
+        bodyParagraphsPl: <String>[
+          'Co się dzieje, gdy na skrzyżowaniu sygnalizacja świetlna przełącza się w tryb ostrzegawczy (miga wyłącznie światło żółte) albo jest całkowicie wyłączona (wygaszona z powodu awarii zasilania lub nocnego wyłączenia)?',
+          'Natychmiast działa hierarchia norm z art. 5 PoRD: skoro zniknęły polecenia policjanta i działająca sygnalizacja kierująca ruchem, automatycznie przejmują kontrolę ZNAKI DROGOWE określające pierwszeństwo! Musisz natychmiast spojrzeć na słupki przed wlotem: jeśli masz D-1 (droga z pierwszeństwem) — jedziesz przed podporządkowanymi; jeśli masz A-7 (ustąp pierwszeństwa) lub B-20 (STOP) — ustępujesz drodze z pierwszeństwem, a na B-20 obowiązkowo zatrzymujesz pojazd do zera!',
+          'A co w sytuacji, gdy sygnalizacja nie działa (lub miga żółte), a przed skrzyżowaniem NIE MA żadnych znaków pierwszeństwa (ani D-1, ani A-7, ani B-20)? Wtedy schodzisz na sam dół hierarchii norm — skrzyżowanie staje się SKRZYŻOWANIEM RÓWNORZĘDNYM i stosujesz regułę prawej ręki (ustępujesz pojazdom nadjeżdżającym z prawej strony oraz pojazdom szynowym)!',
+        ],
+        keyRuleHighlightPl:
+            'Awaria świateł lub migające żółte = NATYCHMIASTOWY powrót do znaków pierwszeństwa (D-1 / A-7 / B-20), a jeśli brak znaków -> skrzyżowanie równorzędne (reguła prawej ręki)!',
+        relatedSignCodes: <String>['D-1', 'A-7', 'B-20', 'A-5'],
+        wordTrapWarningPl:
+            'Najgroźniejszy błąd na mieście WORD: gdy sygnalizacja działała przez cały dzień, a dziś miga żółte i pod sygnalizatorem wisi B-20 STOP — wielu kierowców przejeżdża z przyzwyczajenia bez zatrzymania, co oznacza natychmiastowe przerwanie egzaminu!',
+        legalBasisPl:
+            'Art. 5 ust. 1–3 oraz art. 25 ust. 1 Ustawy Prawo o ruchu drogowym; § 95 ust. 3 ZSD',
+        mnemonicTipPl:
+            'Piramida z art. 5 w praktyce: Zgasły światła? Spójrz na znak (D-1/A-7/B-20). Brak znaku? Prawa ręka!',
+        practicalExamplePl:
+            'Podczas nocnej ulewy na skrzyżowaniu egzaminacyjnym miga żółte światło. Nie szukasz w myślach „kto miał główną”, tylko natychmiast sprawdzasz kształt znaku na słupku po prawej: odwrócony trójkąt A-7 oznacza, że musisz ustąpić ulicy poprzecznej.',
+        visualDiagramId: 'road_hierarchy_pyramid',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Migające żółte lub wygaszona sygnalizacja + znak D-1 / A-7 / B-20: stosujesz znaki pierwszeństwa',
+            rightLabelPl:
+                'Ignorowanie znaku B-20 STOP lub A-7 podczas migającego żółtego światła',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Wygaszona sygnalizacja i BRAK znaków pierwszeństwa: zasada prawej ręki (równorzędne)',
+            rightLabelPl:
+                'Jazda „na pamięć”, bo ulica wydaje się szersza i ważniejsza mimo braku znaku D-1',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na skrzyżowaniu z powodu awarii nie działa sygnalizacja świetlna (wszystkie komory są wygaszone). Przed Twoim wlotem stoi znak B-20 STOP. Jak musisz postąpić?',
+          optionsPl: <String>[
+            'Przejechać z zachowaniem szczególnej ostrożności według reguły prawej ręki.',
+            'Bezwzględnie zatrzymać pojazd (znak B-20 STOP) i ustąpić pierwszeństwa pojazdom na drodze poprzecznej.',
+            'Zatrzymać się tylko wtedy, gdy nadjeżdża pojazd z prawej strony.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Gdy sygnalizacja nie działa, obowiązują znaki drogowe określające pierwszeństwo (art. 5 PoRD). Znak B-20 nakazuje bezwzględne zatrzymanie i ustąpienie pierwszeństwa.',
+        ),
+        minimumReadSeconds: 35,
       ),
     ],
   );
