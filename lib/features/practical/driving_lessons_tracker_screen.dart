@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
+import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -335,6 +336,12 @@ class _DrivingLessonsTrackerScreenState
 
                       // 2. Rozbicie na 7 przećwiczonych elementów
                       _PracticedElementsSummaryCard(summary: summary),
+                      const SizedBox(height: 14),
+
+                      // 2b. Karta Opanowania 20 Obowiązkowych Zadań Egzaminacyjnych WORD
+                      const OskPracticalSkillsChecklistCard(
+                        initiallyExpanded: false,
+                      ),
                       const SizedBox(height: 16),
 
                       // 3. Filtry i lista wpisów

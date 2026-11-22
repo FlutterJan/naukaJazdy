@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
+import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Elektroniczna Karta Przeprowadzonych Zajęć Teoretycznych i Praktycznych Kursanta.
@@ -769,6 +770,10 @@ class _OskStudentTrainingCardScreenState
                 label: const Text('Dziennik Jazd'),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          const OskPracticalSkillsChecklistCard(
+            initiallyExpanded: false,
           ),
         ],
       ),

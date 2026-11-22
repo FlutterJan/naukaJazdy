@@ -109,6 +109,7 @@
   * `practical_exam_screen.dart`, `models/practical_exam_model.dart`, `widgets/engine_bay_interactive_diagram.dart` — moduł *„Pod maską i światła”* (Zadanie 1 na placu manewrowym WORD).
   * `presentation/osk_maneuvering_yard_simulator_screen.dart` & `test/features/practical/osk_maneuvering_yard_simulator_test.dart` — Interaktywny Symulator Placu Manewrowego WORD (`OskManeuveringYardSimulatorScreen`, trasa `/osk/yard-simulator`: losowanie 5-min, 5 kroków przygotowania, Łuk 2D z suwakiem, Górka 0,2 m i Tabela 12 błędów).
   * `driving_lessons_tracker_screen.dart`, `models/driving_lesson_entry.dart`, `repositories/driving_lessons_repository.dart` — dziennik 30h jazd praktycznych.
+  * `models/osk_practical_skills_checklist.dart`, `services/osk_practical_lessons_checklist_service.dart`, `widgets/osk_practical_skills_checklist_card.dart` & `test/features/practical/osk_practical_skills_checklist_test.dart` — Karta Opanowania 20 Obowiązkowych Zadań Egzaminacyjnych WORD (0..3, gotowość %, lista manewrów do przećwiczenia) zintegrowana z Dziennikiem Jazd, `OskStudentTrainingCardScreen` i `OskAdminStudentDetailDrawer`.
 * **Centrum Powtórek (`lib/features/saved/`):**
   * `review_center_screen.dart` — zakładka Powtórki (Inteligentne powtórki SM-2, Moje Błędy, Zapisane/Ulubione, Wskazówki).
 * **Paywall & Subskrypcje (`lib/features/paywall/`):**

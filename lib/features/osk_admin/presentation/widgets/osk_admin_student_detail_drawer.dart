@@ -10,6 +10,8 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_
 import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
+import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
 
 /// Pojedynczy rekord słabego działu wyliczony w Raporcie AI przed jazdą w mieście.
 @immutable
@@ -650,6 +652,19 @@ class _OskAdminStudentDetailDrawerState
                         _buildAiUrbanReportCard(colors, aiReport),
                         const SizedBox(height: 16),
                         _buildInstructorActionsCard(colors),
+                        const SizedBox(height: 16),
+                        OskPracticalSkillsChecklistCard(
+                          studentId: _student.id,
+                          isInstructorMode: true,
+                          initiallyExpanded: false,
+                          initialChecklistOverride:
+                              OskPracticalLessonsChecklistService
+                                  .buildSeedChecklist(
+                            completedModules: _student.completedModules,
+                            practicalDrivesApproved:
+                                _student.effectivePracticalApproved,
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         _buildExamHistoryCard(colors, examHistory),
                         const SizedBox(height: 16),
