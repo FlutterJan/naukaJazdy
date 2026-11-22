@@ -74,6 +74,7 @@
 * `test/data/legal_accuracy_2026_test.dart` — weryfikacja zgodności merytorycznej `Podpowiedz` w `assets/DANE1.csv` ze stanem prawnym PoRD 2026 i braku uciętych wyjaśnień (`< 30 znaków`).
 * `tool/verify_against_ministry_catalog.dart` & `test/data/ministry_catalog_consistency_test.dart` — automatyczna walidacja krzyżowa i korekta `assets/DANE1.csv` + `assets/pogrupowaneBazy/18.csv` względem katalogu Ministerstwa (`katalog_pytania_egzminacyjne_kandydat_01072024.xlsx` / `pytaniaNaukaJazdy.xlsx`, 3549 pytań).
 * `tool/rebuild_thematic_csvs.dart` & `test/data/thematic_csv_sync_test.dart` — deterministyczna przebudowa 22 plików działowych `assets/pogrupowaneBazy/1..22.csv` z oczyszczonego `assets/DANE1.csv` (usunięcie złamanych `\n`, 100% spójności 3549 pytań wg `dashboardThematicCategories`).
+* `tool/complete_ukrainian_translations.dart`, `tool/data/ua_translation_cache.json` & `test/data/four_languages_100_percent_coverage_test.dart` — uzupełnienie brakujących 1497 tłumaczeń `[UA]` (`TrafficTermEntry`, `kTrafficTerminologyDictionary`, 100% pokrycia `PL/EN/DE/UA` dla 3549 pytań w `DANE1.csv` i `1..22.csv`).
 
 ### `lib/features/` (Moduły Funkcjonalne)
 * **Dashboard (`lib/features/dashboard/`):**
