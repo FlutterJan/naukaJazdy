@@ -2486,7 +2486,7 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_06',
     titlePl: 'Znaki zakazu (B) cz. 2 — prędkość, postój i odwoływanie zakazów',
     subtitlePl:
-        'Ograniczenia prędkości (B-33, B-43), zatrzymanie i postój (B-35..B-39) oraz twarde reguły odwoływania zakazów',
+        'Ograniczenia prędkości (B-33, B-43), zatrzymanie i postój (B-35..B-39, T-25a..c, T-26) oraz twarde reguły odwoływania zakazów',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[3],
@@ -2496,24 +2496,576 @@ abstract final class OskModulesBlock1RulesSigns {
       'zakaz postoju',
       'zakaz zatrzymywania',
       'B-33',
+      'B-34',
       'B-35',
       'B-36',
+      'B-37',
+      'B-38',
+      'B-39',
+      'B-41',
+      'B-42',
+      'B-43',
+      'B-44',
+      'T-25a',
+      'T-25c',
+      'D-42',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m06_s01',
-        titlePl: 'Zakazy postoju B-35/B-36 oraz odwoływanie zakazów',
+        titlePl:
+            'Ograniczenie prędkości (B-33) i podnoszenie limitu w mieście (np. B-33 70)',
         bodyParagraphsPl: <String>[
-          'Znak B-35 zabrania postoju pojazdu trwającego ponad 1 minutę, natomiast B-36 zabrania nawet 1 sekundy zatrzymania niewynikającego z warunków ruchu.',
-          'Zakazy wyrażone znakami B-25, B-26, B-29, B-33, B-35, B-36, B-37 i B-38 obowiązują do najbliższego skrzyżowania, chyba że zostaną wcześniej odwołane.',
+          'Znak B-33 („Ograniczenie prędkości”) zabrania przekraczania prędkości określonej liczbą kilometrów na godzinę umieszczoną na znaku. Zakaz obowiązuje dokładnie od miejsca ustawienia znaku (a nie dopiero za nim!) i dotyczy całej jezdni w danym kierunku jazdy.',
+          'W obszarze zabudowanym (D-42) ustawowy limit wynosi 50 km/h przez całą dobę, ale zarządca drogi może podnieść go znakiem B-33 (np. B-33 „70” na miejskiej arterii dwujezdniowej) albo obniżyć (np. B-33 „30” lub „40”). Uwaga: zgodnie z § 27 ust. 1a Rozporządzenia ZSD znak B-33 określający dopuszczalną prędkość większą niż 50 km/h umieszczony na obszarze zabudowanym dotyczy wyłącznie samochodu osobowego, motocykla oraz samochodu ciężarowego o dmc nieprzekraczającej 3,5 t!',
+          'Ograniczenie wyrażone znakiem B-33 kończy się w miejscu ustawienia znaku B-34 („Koniec ograniczenia prędkości”), znaku B-42 („Koniec zakazów”), innego znaku B-33 wskazującego nową wartość albo na najbliższym skrzyżowaniu (z wyjątkiem sytuacji szczególnych omówionych na slajdach 7–8).',
         ],
         keyRuleHighlightPl:
-            'Skrzyżowanie NIE odwołuje znaków strefowych (np. B-43 strefa ograniczonej prędkości) ani zakazu umieszczonego pod znakiem D-42 (obszar zabudowany).',
-        relatedSignCodes: <String>['B-33', 'B-35', 'B-36', 'B-43'],
+          'B-33 obowiązuje od miejsca ustawienia znaku! W obszarze zabudowanym znak B-33 > 50 km/h (np. 70) podnosi limit TYLKO dla aut osobowych, motocykli i ciężarówek do 3,5 t dmc — ciężarówki > 3,5 t i autobusy nadal jadą maks. 50 km/h (chyba że inny przepis mówi inaczej).',
+        relatedSignCodes: <String>['B-33', 'B-34', 'B-42', 'D-42'],
         wordTrapWarningPl:
-            'Połączenie z drogą wewnętrzną lub gruntową nie jest skrzyżowaniem, więc nie odwołuje znaku B-33 ani B-36.',
-        legalBasisPl: '§ 27–32 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+          'Pułapka WORD: Jedziesz samochodem osobowym z przyczepą po obszarze zabudowanym i mijasz B-33 „70”. Czy możesz jechać 70 km/h? TAK — ponieważ § 27 ust. 1a wymienia „samochód osobowy, motocykl i ciężarowy do 3,5 t dmc” (nie wyklucza lekkiej przyczepy, choć zespół > 3,5 t ma inne zasady poza zabudowanym). Z kolei kierowca ciężarówki > 3,5 t za znakiem B-33 „70” w mieście nadal ma limit 50 km/h!',
+        legalBasisPl:
+          '§ 27 ust. 1–1a oraz § 32 ust. 2 Rozporządzenia ZSD; art. 20 ust. 1 Prawa o ruchu drogowym',
+        mnemonicTipPl:
+          'B-33 „70” w mieście = prezent dla osobówki, motocykla i busa do 3,5 t; kolos > 3,5 t zostaje na 50 km/h!',
+        practicalExamplePl:
+          'Na trzypasmowej alei w mieście stoisz przed znakiem B-33 „70”. Po minięciu go rozpędzasz auto osobowe do 70 km/h, ale gdy tylko wjeżdżasz na kolejne skrzyżowanie bez powtórzonego znaku B-33 „70” (i bez podniesienia na D-42), limit automatycznie wraca do ustawowych 50 km/h!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Samochód osobowy, motocykl lub ciężarowy <= 3,5 t za B-33 „70” w mieście: jedzie do 70 km/h',
+            rightLabelPl:
+                'Samochód ciężarowy > 3,5 t lub autobus za B-33 „70” w mieście: jedzie 70 km/h (błąd, limit 50 km/h!)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zwolnienie do 40 km/h PRZED linią ustawienia znaku B-33 „40”',
+            rightLabelPl:
+                'Rozpoczęcie hamowania dopiero po minięciu znaku B-33 „40”',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz w obszarze zabudowanym samochodem ciężarowym o dmc 7,5 t i mijasz znak B-33 „70”. Jaka jest Twoja maksymalna dopuszczalna prędkość?',
+          optionsPl: <String>[
+            '70 km/h, ponieważ znak B-33 podnosi limit dla wszystkich pojazdów.',
+            '50 km/h, ponieważ B-33 > 50 km/h w zabudowanym dotyczy tylko aut osobowych, motocykli i ciężarówek do 3,5 t.',
+            '60 km/h w nocy i 50 km/h w dzień.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 27 ust. 1a Rozporządzenia ZSD znak B-33 określający prędkość większą niż 50 km/h na obszarze zabudowanym dotyczy wyłącznie samochodu osobowego, motocykla i ciężarowego o dmc do 3,5 t.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s02',
+        titlePl: 'Strefa ograniczonej prędkości (B-43 i B-44, np. Tempo 30)',
+        bodyParagraphsPl: <String>[
+          'Znak B-43 („Strefa ograniczonej prędkości”) to duży prostokątny znak z wpisaną tarczą B-33 (najczęściej „30”, rzadziej „20” lub „40”). Oznacza wjazd do całej strefy (np. dzielnicy mieszkaniowej lub centrum miasta), w której obowiązuje zakaz przekraczania prędkości określonej na znaku.',
+          'Fundamentalna różnica między B-33 a B-43 dotyczy odwoływania zakazu: zwykły znak B-33 przestaje obowiązywać za najbliższym skrzyżowaniem, natomiast strefy B-43 NIE odwołuje żadne skrzyżowanie wewnątrz strefy! Możesz minąć pięć lub dziesięć skrzyżowań — ograniczenie nadal trwa.',
+          'Strefa B-43 kończy się dopiero w miejscu ustawienia znaku B-44 („Koniec strefy ograniczonej prędkości” — szary przekreślony znak w prostokącie). Dodatkowo wewnątrz stref „Tempo 30” często wyznacza się skrzyżowania równorzędne oraz progi zwalniające (A-11a), które nie muszą być osobno poprzedzane znakami ostrzegawczymi, jeśli próg ma odpowiednie oznakowanie lub wynika ze strefy.',
+        ],
+        keyRuleHighlightPl:
+          'Złota zasada WORD: Skrzyżowanie NIE odwołuje strefy ograniczonej prędkości B-43! Strefę kończy WYŁĄCZNIE znak B-44 (lub wjazd w strefę zamieszkania D-40 z limitem 20 km/h).',
+        relatedSignCodes: <String>['B-43', 'B-44', 'B-33', 'D-40'],
+        wordTrapWarningPl:
+          'Najczęstszy błąd kursantów na placu i w mieście: wjeżdżasz w strefę B-43 „30”, skręcasz w prawo na pierwszym skrzyżowaniu i przyspieszasz do 50 km/h — natychmiastowy wynik negatywny egzaminu praktycznego za przekroczenie prędkości o 20 km/h!',
+        legalBasisPl:
+          '§ 31 ust. 1–2 oraz § 32 ust. 1–2 Rozporządzenia ZSD',
+        mnemonicTipPl:
+          'B-43 w BIAŁEJ RAMIE = „Brama do strefy”: dopóki nie wyjedziesz przez szarą bramę B-44, skrzyżowania nic nie kasują!',
+        practicalExamplePl:
+          'Wjeżdżasz w osiedlową strefę Tempo 30 (B-43). Przejeżdżasz przez trzy skrzyżowania równorzędne. Na każdym z nich nadal masz limit 30 km/h i ustępujesz pojazdom z prawej strony. Dopiero po minięciu przekreślonego B-44 wracasz do 50 km/h.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-33 „30” (okrągły): obowiązuje do najbliższego skrzyżowania lub znaku B-34/B-42',
+            rightLabelPl:
+                'B-43 „30” (prostokątna strefa): skrzyżowania wewnątrz NIE odwołują zakazu — trwa aż do B-44',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Utrzymanie 30 km/h za skrzyżowaniem wewnątrz strefy B-43',
+            rightLabelPl:
+                'Przyspieszenie do 50 km/h po przejechaniu skrzyżowania przed znakiem B-44',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wjechałeś do strefy ograniczonej prędkości B-43 „30”, a następnie przejechałeś przez dwa skrzyżowania. Jaka prędkość dopuszczalna obowiązuje Cię za drugim skrzyżowaniem?',
+          optionsPl: <String>[
+            '50 km/h, ponieważ skrzyżowanie odwołuje każde ograniczenie prędkości.',
+            '30 km/h, ponieważ strefę B-43 odwołuje dopiero znak B-44.',
+            '20 km/h, ponieważ w strefie zawsze obowiązuje limit jak w strefie zamieszkania.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znaki strefowe (B-43, B-39) nie są odwoływane przez skrzyżowania — ograniczenie trwa aż do znaku końca strefy B-44.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s03',
+        titlePl:
+            'B-35 (Zakaz postoju) vs B-36 (Zakaz zatrzymywania się) + chodnik i pobocze',
+        bodyParagraphsPl: <String>[
+          'Rozróżnienie zatrzymania od postoju jest fundamentem egzaminu teoretycznego: ZATRZYMANIE (art. 2 pkt 29 PoRD) to unieruchomienie pojazdu niewynikające z warunków lub przepisów ruchu drogowego, trwające nie dłużej niż 1 minutę, oraz każde unieruchomienie wynikające z tych warunków lub przepisów (np. korek, czerwone światło, ustąpienie pierwszeństwa). POSTÓJ (art. 2 pkt 30 PoRD) to unieruchomienie niewynikające z warunków lub przepisów ruchu, trwające dłużej niż 1 minutę.',
+          'Znak B-35 („Zakaz postoju” — jedna skośna czerwona linia na niebieskim tle) zabrania postoju pojazdu (> 1 min), ale DOPUSZCZA zatrzymanie trwające do 1 minuty (np. szybkie wysadzenie pasażera lub rozładunek w 40 sekund). Znak B-36 („Zakaz zatrzymywania się” — czerwony krzyż X na niebieskim tle) zabrania jakiegokolwiek zatrzymania niewynikającego z warunków ruchu — nawet na 5 sekund!',
+          'Kluczowa zasada z § 28 ust. 2 Rozporządzenia ZSD: zakazy wyrażone znakami B-35 i B-36 dotyczą TEJ STRONY DROGI, po której znaki te się znajdują! Obejmują więc jednocześnie jezdnię, pobocze ORAZ chodnik (drogę dla pieszych), chyba że pod znakiem umieszczono tabliczkę dopuszczającą postój lub zatrzymanie (np. T-30 wskazującą parkowanie na chodniku) albo miejsce jest wyznaczone znakami poziomymi.',
+        ],
+        keyRuleHighlightPl:
+          'B-35 (1 kreska) = zakaz > 1 min (do 1 min wolno!). B-36 (X) = zakaz nawet na 1 sekundę! Oba znaki dotyczą CAŁEJ strony drogi (jezdni, pobocza i chodnika), po której stoją!',
+        relatedSignCodes: <String>['B-35', 'B-36'],
+        wordTrapWarningPl:
+          'Pułapka WORD: „Czy za znakiem B-36 wolno zatrzymać samochód na chodniku na 30 sekund, aby wysadzić pasażera?” NIE! Znak B-36 obejmuje także pobocze i chodnik po tej stronie drogi, a 30 sekund to już niedozwolone zatrzymanie.',
+        legalBasisPl:
+          'Art. 2 pkt 29–30 Prawa o ruchu drogowym; § 28 ust. 1–2 Rozporządzenia ZSD',
+        mnemonicTipPl:
+          'Jeden ukośnik B-35 = 1 minuta wolna (postój zabroniony). Krzyż X na B-36 = przekreślone WSZYSTKO, nawet na sekundę — na jezdni, poboczu i chodniku!',
+        practicalExamplePl:
+          'Na ulicy przed dworcem stoi znak B-35. Możesz podjechać pod krawężnik, zatrzymać się na 45 sekund, wysadzić pasażera z walizką i odjechać. Gdyby jednak stał tam znak B-36, nawet 10-sekundowy postój na światłach awaryjnych po prawej stronie (także na chodniku) jest wykroczeniem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-35: zatrzymanie do 1 min (np. wysadzenie pasażera) jest dozwolone',
+            rightLabelPl:
+                'B-36: zatrzymanie choćby na 5 sekund jest całkowicie zabronione',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zatrzymanie przed znakiem B-36 na czerwonym świetle lub w korku (warunki ruchu)',
+            rightLabelPl:
+                'Wjazd na chodnik za znakiem B-35 lub B-36 w celu postoju bez tabliczki dopuszczającej',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy zakaz wyrażony znakiem B-36 („Zakaz zatrzymywania się”) ustawionym po prawej stronie drogi dotyczy również chodnika po tej stronie?',
+          optionsPl: <String>[
+            'Nie, znak B-36 dotyczy wyłącznie jezdni.',
+            'Tak, dotyczy tej strony drogi, po której stoi — czyli jezdni, pobocza i chodnika (chyba że tabliczka stanowi inaczej).',
+            'Dotyczy chodnika tylko wtedy, gdy ma on mniej niż 1,5 m szerokości.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 28 ust. 2 Rozporządzenia ZSD zakaz wyrażony znakiem B-35 lub B-36 dotyczy tej strony drogi, po której znak się znajduje, z wyjątkiem miejsc, gdzie za pomocą tabliczki dopuszczono postój lub zatrzymanie.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s04',
+        titlePl: 'Tabliczki T-25a, T-25b, T-25c i T-26 pod znakami zakazu postoju',
+        bodyParagraphsPl: <String>[
+          'Aby precyzyjnie wskazać odcinek obowiązywania zakazu postoju (B-35) lub zatrzymywania się (B-36), pod tarczą znaku umieszcza się białe tabliczki z czarnymi strzałkami: T-25a, T-25b, T-25c oraz T-26.',
+          'Tabliczka T-25a ma strzałkę skierowaną w GÓRĘ — oznacza POCZĄTEK zakazu (zakaz zaczyna się od tego znaku). Tabliczka T-25b ma dwie strzałki: w GÓRĘ i w DÓŁ — oznacza KONTYNUACJĘ zakazu (zakaz obowiązuje zarówno przed znakiem, jak i za nim). Tabliczka T-25c ma strzałkę skierowaną w DÓŁ — oznacza KONIEC zakazu (za tym znakiem wolno się zatrzymać lub zaparkować, o ile nie ma innych zakazów).',
+          'Tabliczka T-26 ma dwie lub jedną strzałkę skierowaną w BOK (poziomo) i jest stosowana na placach lub w zatokach: oznacza, że zakaz dotyczy wyłącznie strony placu/drogi wskazanej strzałką (np. wzdłuż wyznaczonej ściany placu), a nie pozostałych jego części.',
+        ],
+        keyRuleHighlightPl:
+          'Strzałka w GÓRĘ (T-25a) = początek; Góra + Dół (T-25b) = kontynuacja; Strzałka w DÓŁ (T-25c) = KONIEC zakazu! Strzałka w BOK (T-26) = po stronie placu.',
+        relatedSignCodes: <String>[
+          'T-25a',
+          'T-25b',
+          'T-25c',
+          'T-26',
+          'B-35',
+          'B-36',
+        ],
+        wordTrapWarningPl:
+          'Pułapka WORD na zdjęciach z trasy: kursanci widzą znak B-36 ze strzałką w dół (T-25c) i boją się zaparkować ZA tym znakiem! Tymczasem T-25c oznacza KONIEC zakazu — zakaz obowiązywał PRZED tym znakiem, a za nim jest już odwołany!',
+        legalBasisPl: '§ 28 ust. 3–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Czytaj z perspektywy jazdy przed siebie: strzałka W GÓRĘ = jedziesz w zakaz (początek); strzałka W DÓŁ = opuszczasz zakaz pod nogi (koniec)!',
+        practicalExamplePl:
+          'Jedziesz wzdłuż długiej ulicy: najpierw mijasz B-36 + T-25a (początek), po 150 m przed wyjazdem widzisz B-36 + T-25b (nadal trwa), a na końcu zatoki B-36 + T-25c (koniec — od tego miejsca możesz zaparkować).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Parkowanie ZA znakiem B-36 z tabliczką T-25c (strzałka w dół = koniec zakazu)',
+            rightLabelPl:
+                'Parkowanie PRZED znakiem B-36 z tabliczką T-25c lub ZA znakiem B-36 z T-25a',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'T-25b (strzałka góra-dół): zakaz obowiązuje zarówno przed, jak i za znakiem',
+            rightLabelPl:
+                'T-26 (strzałka w bok): zakaz obowiązuje po stronie placu wskazanej strzałką',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Mijasz znak B-36 („Zakaz zatrzymywania się”) z umieszczoną pod nim tabliczką T-25c (czarna strzałka skierowana w dół). Co to oznacza dla miejsca bezpośrednio ZA tym znakiem?',
+          optionsPl: <String>[
+            'Początek zakazu zatrzymywania się — od tego miejsca nie wolno stawać.',
+            'Koniec zakazu zatrzymywania się — za tym znakiem zakaz B-36 przestaje obowiązywać.',
+            'Zakaz obowiązuje wyłącznie po drugiej stronie jezdni.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Tabliczka T-25c (strzałka w dół) umieszczona pod znakiem B-35 lub B-36 oznacza miejsce, w którym zakaz się kończy.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s05',
+        titlePl:
+            'Dni nieparzyste (B-37) i parzyste (B-38) + Strefa ograniczonego postoju (B-39/B-40)',
+        bodyParagraphsPl: <String>[
+          'Znaki B-37 („Zakaz postoju w dni nieparzyste” — jedna biała pionowa kreska „I”) i B-38 („Zakaz postoju w dni parzyste” — dwie białe pionowe kreski „II”) stosuje się na wąskich ulicach, aby umożliwić naprzemienne sprzątanie lub odśnieżanie obu stron jezdni.',
+          'Kluczowa reguła egzaminacyjna (§ 29 ust. 2 Rozporządzenia ZSD): zakazy wyrażone znakami B-37 i B-38 NIE obowiązują od godziny 21:00 do godziny 24:00! Te 3 godziny wieczorem są ustawowo przeznaczone na spokojne przeparkowanie samochodu z jednej strony ulicy na drugą przed zmianą daty o północy.',
+          'Znak B-39 („Strefa ograniczonego postoju”) oznacza wjazd do strefy (często w centrach miast), w której zabroniony jest postój pojazdów na wszystkich drogach w strefie, z wyjątkiem miejsc wyznaczonych do postoju (np. znakami D-18 lub P-18). Tak jak w przypadku B-43, skrzyżowania wewnątrz strefy NIE odwołują B-39 — strefę kończy dopiero znak B-40 („Koniec strefy ograniczonego postoju”).',
+        ],
+        keyRuleHighlightPl:
+          'B-37 (I = nieparzyste) i B-38 (II = parzyste) NIE obowiązują od 21:00 do 24:00! Z kolei strefę B-39 kończy WYŁĄCZNIE znak B-40 (skrzyżowania wewnątrz jej nie odwołują).',
+        relatedSignCodes: <String>['B-37', 'B-38', 'B-39', 'B-40'],
+        wordTrapWarningPl:
+          'Pułapka WORD: Jest 15 maja (dzień nieparzysty), godzina 21:30. Czy możesz zaparkować po stronie ze znakiem B-37? TAK! Od 21:00 do 24:00 zakazy B-37 i B-38 nie obowiązują. Druga pułapka: czy B-37 zabrania zatrzymania na 30 sekund w dzień nieparzysty o 14:00? NIE — to zakaz POSTOJU (> 1 min), a nie zatrzymania!',
+        legalBasisPl: '§ 29 ust. 1–2 oraz § 30 ust. 1–2 Rozporządzenia ZSD',
+        mnemonicTipPl:
+          'I kreska = 1 (nieparzyste: B-37); II kreski = 2 (parzyste: B-38). Okno na przeparkowanie: 21:00–24:00 „Cisza nocna na zmianę strony”!',
+        practicalExamplePl:
+          'Mieszkasz przy ulicy z B-37 po prawej i B-38 po lewej. Wieczorem 10-go dnia miesiąca (parzysty) o 21:15 przestawiasz auto ze strony lewej na prawą (gdzie B-37 obowiązuje w dni nieparzyste, czyli od 00:00, ale między 21:00 a 24:00 nie ma zakazu po żadnej stronie).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Postój za znakiem B-37 w dzień nieparzysty między 21:00 a 24:00',
+            rightLabelPl:
+                'Postój za znakiem B-37 w dzień nieparzysty np. o godzinie 10:00 lub 01:00',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Strefa B-39: postój dozwolony tylko na wyznaczonych miejscach aż do znaku B-40',
+            rightLabelPl:
+                'Parkowanie poza wyznaczonym miejscem za pierwszym skrzyżowaniem w strefie B-39',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakich godzinach NIE obowiązują zakazy postoju wyrażone znakami B-37 (dni nieparzyste) oraz B-38 (dni parzyste)?',
+          optionsPl: <String>[
+            'Od godziny 20:00 do 06:00 rano.',
+            'Od godziny 21:00 do 24:00.',
+            'Obowiązują bez przerwy przez całą dobę, bez żadnych wyjątków godzinowych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 29 ust. 2 Rozporządzenia ZSD zakazy wyrażone znakami B-37 i B-38 nie obowiązują w godzinach od 21:00 do 24:00.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s06',
+        titlePl:
+            'Zasada ogólna odwoływania zakazów przez skrzyżowanie (Diagram)',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z § 32 ust. 2 Rozporządzenia w sprawie znaków i sygnałów drogowych, jeżeli zakaz wyrażony znakami: B-25 (zakaz wyprzedzania), B-26 (zakaz wyprzedzania przez ciężarówki), B-29 (zakaz używania sygnałów dźwiękowych), B-33 (ograniczenie prędkości), B-35 (zakaz postoju), B-36 (zakaz zatrzymywania się), B-37 oraz B-38 nie jest uprzednio odwołany znakiem oznaczającym koniec zakazu, to OBOWIĄZUJE ON DO NAJBLIŻSZEGO SKRZYŻOWANIA.',
+          'Dlaczego prawo działa właśnie tak? Ponieważ kierowcy wjeżdżający na naszą drogę z drogi poprzecznej na skrzyżowaniu nie widzieli znaku zakazu stojącego przed skrzyżowaniem! Gdyby skrzyżowanie nie odwoływało tych 8 zakazów, uczestnicy ruchu na tym samym odcinku drogi mieliby różne nakazy i limity.',
+          'Pamiętaj o stronie obowiązywania: B-25, B-26, B-29 i B-33 dotyczą wszystkich pojazdów jadących w danym kierunku na całej jezdni, natomiast B-35, B-36, B-37 i B-38 dotyczą wyłącznie tej strony drogi (jezdni, pobocza i chodnika), po której stoją.',
+        ],
+        keyRuleHighlightPl:
+          'Lista „Wielkiej Ósemki” odwoływanej przez skrzyżowanie (§ 32 ust. 2): B-25, B-26, B-29, B-33, B-35, B-36, B-37, B-38.',
+        relatedSignCodes: <String>[
+          'B-25',
+          'B-26',
+          'B-29',
+          'B-33',
+          'B-35',
+          'B-36',
+          'B-37',
+          'B-38',
+        ],
+        wordTrapWarningPl:
+          'Uwaga! Znak B-23 („Zakaz zawracania”) również często pojawia się w pytaniach — zgodnie z § 22 ust. 4 zakaz zawracania obowiązuje od miejsca ustawienia znaku do najbliższego skrzyżowania włącznie (nie wolno zawrócić na tym najbliższym skrzyżowaniu!). Z kolei B-21/B-22 dotyczą tylko najbliższego skrzyżowania.',
+        legalBasisPl:
+          '§ 32 ust. 1–2 oraz § 22 ust. 4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          '„Ósemka znika na krzyżówce”: wyprzedzanie (B-25/26), klakson (B-29), prędkość (B-33) i cztery zakazy stania (B-35/36/37/38) — po przejechaniu skrzyżowania zaczynają życie od nowa!',
+        practicalExamplePl:
+          'Mijasz znak B-33 „40” oraz B-25 (zakaz wyprzedzania). Przejeżdżasz przez skrzyżowanie dróg twardych — za nim nie ma już ani B-33, ani B-25. Wracasz do prędkości wynikającej z rodzaju drogi (np. 50 km/h w zabudowanym) i znów wolno wyprzedzać, jeśli nie ma innych zakazów.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-25, B-26, B-29, B-33: obowiązują całą jezdnię w danym kierunku do skrzyżowania',
+            rightLabelPl:
+                'B-35, B-36, B-37, B-38: obowiązują stronę drogi (jezdnia+pobocze+chodnik) do skrzyżowania',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Znak B-23 (zakaz zawracania): obowiązuje do najbliższego skrzyżowania WŁĄCZNIE',
+            rightLabelPl:
+                'Zawrócenie na najbliższym skrzyżowaniu za znakiem B-23 (wykroczenie!)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         visualDiagramId: 'prohibition_cancel_intersection',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który z wymienionych znaków przestaje obowiązywać automatycznie za najbliższym skrzyżowaniem (jeśli nie stoi pod D-42/E-17a)?',
+          optionsPl: <String>[
+            'B-43 (Strefa ograniczonej prędkości).',
+            'B-33 (Ograniczenie prędkości) oraz B-25 (Zakaz wyprzedzania).',
+            'B-39 (Strefa ograniczonego postoju).',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zwykłe znaki B-33 i B-25 należą do grupy z § 32 ust. 2 odwoływanej przez najbliższe skrzyżowanie, w przeciwieństwie do znaków strefowych B-43 i B-39.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s07',
+        titlePl: 'Kiedy skrzyżowanie NIE odwołuje zakazu? (5 Pułapek WORD!)',
+        bodyParagraphsPl: <String>[
+          'Egzaminatorzy WORD uwielbiają sytuacje, w których kierowca mija poprzeczną drogę i błędnie zakłada, że zakaz przestał obowiązywać. Oto 5 twardych wyjątków ustawowych:',
+          '1) Znaki strefowe: B-39 (strefa ograniczonego postoju), B-43 (strefa ograniczonej prędkości), D-40 (strefa zamieszkania), D-52 (strefa ruchu) oraz D-42 (obszar zabudowany) — żadne skrzyżowanie wewnątrz strefy ich nie odwołuje! Potrzebny jest znak końca strefy (B-40, B-44, D-41, D-53, D-43).\n2) Zakaz umieszczony pod tarczą D-42 lub E-17a („miejscowość”) — obowiązuje na całym obszarze zabudowanym / w całej miejscowości aż do wyjazdu.\n3) Połączenie z drogą gruntową, drogą wewnętrzną (wyjazd z osiedla, parkingu, stacji paliw) lub zjazdem do posesji — zgodnie z art. 2 pkt 10 PoRD NIE JEST skrzyżowaniem, więc nie odwołuje żadnego zakazu!',
+          '4) Droga dwujezdniowa z pasem rozdziału: zgodnie z § 32 ust. 3 Rozporządzenia ZSD skrzyżowanie na drodze dwujezdniowej, na którym wlot drogi poprzecznej znajduje się TYLKO Z LEWEJ STRONY i nie ma połączenia z naszą prawą jezdnią (np. wjazd na pas rozdziału lub zawrotka tylko z przeciwnej jezdni), NIE odwołuje zakazu!\n5) Węzeł / pas włączenia lub przejazd kolejowy / tramwajowy — przejazd kolejowy czy przecięcie z torowiskiem również nie są skrzyżowaniem w rozumieniu przepisów o odwoływaniu zakazów.',
+        ],
+        keyRuleHighlightPl:
+          '5 razy NIE dla odwołania: (1) Strefy B-39/B-43/D-40/D-52/D-42, (2) Zakaz pod D-42/E-17a, (3) Droga gruntowa / wewnętrzna / posesja, (4) Droga dwujezdniowa z wlotem tylko z lewej strony bez połączenia z prawą jezdnią, (5) Przejazd kolejowy!',
+        relatedSignCodes: <String>[
+          'B-33',
+          'B-39',
+          'B-43',
+          'D-40',
+          'D-42',
+          'E-17a',
+        ],
+        wordTrapWarningPl:
+          'Pułapka WORD nr 1 na filmach egzaminacyjnych: jedziesz drogą asfaltową za B-33 „40”, z prawej strony dochodzi droga gruntowa (szutrowa/polna). Czy ograniczenie 40 km/h się skończyło? NIE — połączenie drogi twardej z gruntową nie jest skrzyżowaniem!',
+        legalBasisPl:
+          'Art. 2 pkt 10 Prawa o ruchu drogowym; § 32 ust. 2–3 Rozporządzenia ZSD',
+        mnemonicTipPl:
+          'Nie każda przecinka to skrzyżowanie: gruntówka, brama posesji, strefa i lewy wlot za barierką dwujezdniówki NIGDY nie kasują zakazu!',
+        practicalExamplePl:
+          'Jedziesz dwujezdniową trasą z pasem zieleni pośrodku za znakiem B-33 „70”. Z lewej strony widzisz wlot ulicy do przeciwnej jezdni, oddzielony ciągłym pasem zieleni od Twojej jezdni. Nadal masz limit 70 km/h — to skrzyżowanie bez połączenia z Twoją jezdnią nie odwołało znaku.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Połączenie dwóch dróg o nawierzchni twardej (asfalt + kostka) = skrzyżowanie (odwołuje B-33)',
+            rightLabelPl:
+                'Połączenie drogi twardej z gruntową lub wewnętrzną = NIE jest skrzyżowaniem (B-33 trwa)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Droga dwujezdniowa: wlot tylko z lewej bez połączenia z naszą jezdnią = zakaz trwa',
+            rightLabelPl:
+                'Przejazd kolejowy na odcinku z B-25/B-33 = nie jest skrzyżowaniem (zakaz trwa)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        visualDiagramId: 'prohibition_cancel_intersection',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą dwujezdniową (rozdzieloną pasem zieleni) za znakiem B-33 „60”. Mijasz miejsce, gdzie droga poprzeczna dochodzi tylko z lewej strony i nie ma połączenia z Twoją prawą jezdnią. Czy zakaz 60 km/h przestał obowiązywać?',
+          optionsPl: <String>[
+            'Tak, każde skrzyżowanie na drodze dwujezdniowej odwołuje B-33.',
+            'Nie, zgodnie z § 32 ust. 3 skrzyżowanie na drodze dwujezdniowej z wlotem tylko z lewej strony i bez połączenia z prawą jezdnią nie odwołuje zakazu.',
+            'Tak, pod warunkiem że wlot ma sygnalizację świetlną.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Paragraf 32 ust. 3 Rozporządzenia ZSD wyraźnie wyłącza odwołanie zakazu przez skrzyżowanie na drodze dwujezdniowej, na którym wlot drogi poprzecznej znajduje się tylko z lewej strony i nie ma połączenia z prawą jezdnią.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s08',
+        titlePl: 'Zakazy umieszczone razem ze znakiem D-42 lub E-17a na jednym słupku',
+        bodyParagraphsPl: <String>[
+          'To jedna z najsłynniejszych pułapek teoretycznych i praktycznych w Polsce: wjeżdżasz do miasta i na jednym słupku pod białą tablicą D-42 („Obszar zabudowany”) albo pod zieloną tablicą E-17a („Miejscowość”) wisi znak zakazu — najczęściej B-33 „40” (albo B-29, B-35, B-36).',
+          'Co to oznacza? Zgodnie z § 32 ust. 2 Rozporządzenia ZSD, zakaz umieszczony pod znakiem D-42 lub E-17a obowiązuje NA CAŁYM OBSZARZE ZABUDOWANYM lub W CAŁEJ MIEJSCOWOŚCI — aż do znaku wyjazdu D-43 lub E-18a (z wyjątkiem odcinka, na którym zakaz został zmieniony lub odwołany innym znakiem).',
+          'W praktyce oznacza to, że przejechanie przez 1, 5 czy 10 kolejnych skrzyżowań wewnątrz tej miejscowości NIE odwołuje ograniczenia 40 km/h! Jeśli pod D-42 było B-33 „40”, to nawet 2 kilometry dalej, za kilkoma skrzyżowaniami, nadal obowiązuje Cię 40 km/h (chyba że na danym odcinku stoi inny znak B-33, np. „50” lub „30”).',
+        ],
+        keyRuleHighlightPl:
+          'D-42 + B-33 „40” (albo E-17a + B-33 „40”) na jednym słupku = 40 km/h w CAŁYM mieście aż do D-43/E-18a! Skrzyżowania wewnątrz NIE odwołują tego zakazu!',
+        relatedSignCodes: <String>['D-42', 'D-43', 'E-17a', 'E-18a', 'B-33'],
+        wordTrapWarningPl:
+          'Klasyczne pytanie WORD za 3 punkty: „Wjeżdżasz za znak D-42 z umieszczonym pod nim B-33 40 km/h. Po przejechaniu pierwszego skrzyżowania w tym mieście z jaką maksymalną prędkością możesz jechać?” Poprawna odpowiedź: 40 km/h (NIE 50 km/h!).',
+        legalBasisPl:
+          '§ 15 ust. 3 oraz § 32 ust. 2 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Znak pod D-42 lub E-17a „żeni się z całym miastem” — skrzyżowanie rozwodu nie daje, dopiero tablica wyjazdu D-43 / E-18a!',
+        practicalExamplePl:
+          'Wjeżdżasz do małego miasteczka, gdzie na wlocie stoi D-42, a bezpośrednio pod nim B-33 „40”. Na kolejnym skrzyżowaniu skręcasz w boczną ulicę. Mimo że nie ma tam znaku B-33, nadal obowiązuje Cię 40 km/h aż do wyjazdu za znak D-43.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'D-42 + B-33 „40” na jednym słupku: 40 km/h na całym obszarze zabudowanym aż do D-43',
+            rightLabelPl:
+                'Samodzielny znak B-33 „40” ustawiony 100 m ZA znakiem D-42: obowiązuje tylko do najbliższego skrzyżowania',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Jazda 40 km/h po minięciu skrzyżowań w mieście oznakowanym D-42 + B-33 „40”',
+            rightLabelPl:
+                'Przyspieszenie do 50 km/h za pierwszym skrzyżowaniem za parą D-42 + B-33 „40”',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na wjeździe do miejscowości pod znakiem D-42 („Obszar zabudowany”) umieszczono znak B-33 „40”. Przejechałeś już dwa skrzyżowania w tej miejscowości. Jaki limit prędkości nadal Cię obowiązuje?',
+          optionsPl: <String>[
+            '50 km/h, bo pierwsze skrzyżowanie odwołało B-33.',
+            '40 km/h, bo zakaz pod D-42 obowiązuje na całym obszarze zabudowanym aż do D-43 (o ile nie zmieniono go innym znakiem).',
+            '70 km/h w nocy i 50 km/h w dzień.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 32 ust. 2 Rozporządzenia ZSD zakaz umieszczony pod znakiem D-42 lub E-17a obowiązuje na całym obszarze zabudowanym lub w całej miejscowości i nie jest odwoływany przez skrzyżowania.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s09',
+        titlePl:
+            'Znaki odwołujące zakazy: B-34, B-41 oraz B-42 („Koniec zakazów”)',
+        bodyParagraphsPl: <String>[
+          'Zamiast czekać na najbliższe skrzyżowanie, zarządca drogi może wcześniej odwołać zakaz odpowiednim szarym znakiem przekreślonym pięcioma czarnymi ukośnymi liniami (lub jedną/kilkoma w zależności od wzoru):',
+          '• B-34 („Koniec ograniczenia prędkości”) — odwołuje ograniczenie prędkości wprowadzone wcześniej znakiem B-33.\n• B-41 („Koniec zakazu wyprzedzania przez samochody ciężarowe”) — odwołuje zakaz B-26 (dla ciężarówek > 3,5 t dmc).\n• B-28 („Koniec zakazu wyprzedzania”) — odwołuje zakaz B-25; B-30 („Koniec zakazu używania sygnałów dźwiękowych”) — odwołuje B-29.',
+          '• B-42 („Koniec zakazów”) — biały okrągły znak przekreślony czarnym pasem (bez symbolu w środku). UWAGA EGZAMINACYJNA: B-42 odwołuje WYŁĄCZNIE zakazy wyrażone znakami: B-23 (zakaz zawracania), B-25 (zakaz wyprzedzania), B-26 (zakaz wyprzedzania przez ciężarówki), B-29 (zakaz sygnałów dźwiękowych) oraz B-33 (ograniczenie prędkości)! Znak B-42 NIE odwołuje zakazu postoju B-35, zakazu zatrzymywania się B-36, B-37, B-38 ani żadnych stref (B-39, B-43)!',
+        ],
+        keyRuleHighlightPl:
+          'B-42 („Koniec zakazów”) odwołuje TYLKO 5 znaków: B-23, B-25, B-26, B-29 i B-33! NIE odwołuje B-35, B-36 (zakazów zatrzymywania/postoju) ani stref B-39/B-43!',
+        relatedSignCodes: <String>[
+          'B-34',
+          'B-41',
+          'B-42',
+          'B-28',
+          'B-30',
+          'B-35',
+          'B-36',
+        ],
+        wordTrapWarningPl:
+          'Pułapka WORD: Na drodze stoi B-36 (zakaz zatrzymywania się) i B-33 „40”. Za 200 m stoi znak B-42 („Koniec zakazów”). Czy za B-42 możesz się już zatrzymać? NIE! B-42 odwołał wyłącznie B-33 „40”, natomiast B-36 trwa dalej aż do najbliższego skrzyżowania lub tabliczki T-25c!',
+        legalBasisPl:
+          '§ 23 ust. 3, § 24 ust. 2, § 27 ust. 2, § 32 ust. 1 Rozporządzenia ZSD',
+        mnemonicTipPl:
+          'B-42 to „Koniec zakazów JAZDY” (prędkość, wyprzedzanie, zawracanie, klakson) — ale NIE „zakazów STANIA” (B-35/B-36 zostają nietknięte)!',
+        practicalExamplePl:
+          'Przed remontem ustawiono B-33 „40”, B-25 oraz B-36 (żeby nie blokować pasa). Za zwężeniem stoi sam znak B-42. Możesz przyspieszyć i wyprzedzać, ale nadal nie wolno Ci się zatrzymać po tej stronie aż do najbliższego skrzyżowania.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-42 odwołuje: B-23 (zawracanie), B-25/B-26 (wyprzedzanie), B-29 (klakson), B-33 (prędkość)',
+            rightLabelPl:
+                'B-42 NIE odwołuje: B-35, B-36, B-37, B-38 (zatrzymanie/postój) ani stref B-39, B-43',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-34 kończy wyłącznie B-33; B-41 kończy wyłącznie B-26',
+            rightLabelPl:
+                'Za znakiem B-34 wracasz do prędkości dopuszczalnej wynikającej z rodzaju drogi (np. 50/90/120/140)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Przed Tobą stoją kolejno znaki B-33 „40” oraz B-36 („Zakaz zatrzymywania się”). Po 300 metrach mijasz znak B-42 („Koniec zakazów”). Co się zmieniło za znakiem B-42?',
+          optionsPl: <String>[
+            'Przestały obowiązywać oba znaki: możesz przyspieszyć i zatrzymać się na poboczu.',
+            'Przestał obowiązywać wyłącznie znak B-33 „40”, natomiast zakaz zatrzymywania się (B-36) trwa nadal aż do skrzyżowania lub T-25c.',
+            'Przestał obowiązywać wyłącznie znak B-36, a B-33 „40” trwa nadal.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak B-42 odwołuje wyłącznie zakazy wyrażone znakami B-23, B-25, B-26, B-29 i B-33. Nie odwołuje zakazu zatrzymywania się (B-36) ani postoju (B-35).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m06_s10',
+        titlePl: 'Wielki Check-List Znaków B + 2 mikro-pytania podsumowujące',
+        bodyParagraphsPl: <String>[
+          'Podsumowanie całej rodziny znaków zakazu B (Moduły 05 i 06) przed testem kontrolnym:\n• B-1 vs B-2: B-1 zakazuje w obu kierunkach, B-2 zakazuje wjazdu tylko z naszej strony (droga jednokierunkowa).\n• Skręty i zawracanie: B-21/B-22 dotyczą TYLKO najbliższego skrzyżowania (B-21 zakazuje też zawracania!); B-23 zakazuje zawracania do najbliższego skrzyżowania WŁĄCZNIE.\n• Prędkość: B-33 obowiązuje od miejsca ustawienia znaku do skrzyżowania/B-34/B-42; w zabudowanym B-33 > 50 km/h dotyczy tylko osobówek, motocykli i ciężarówek <= 3,5 t; strefa B-43 trwa aż do B-44.',
+          '• Zatrzymanie i postój: B-35 (> 1 min), B-36 (nawet 1 s) dotyczą jezdni, pobocza i chodnika po stronie ustawienia znaku. Tabliczki: T-25a (góra = początek), T-25b (góra-dół = kontynuacja), T-25c (dół = koniec), T-26 (bok = po stronie placu). B-37/B-38 nie obowiązują w godz. 21:00–24:00.\n• Odwoływanie: skrzyżowanie odwołuje 8 znaków (B-25, B-26, B-29, B-33, B-35, B-36, B-37, B-38), CHYBA ŻE to strefa (B-39/B-43/D-40/D-52/D-42), znak pod D-42/E-17a, droga gruntowa/wewnętrzna lub wlot z lewej na drodze dwujezdniowej bez połączenia z naszą jezdnią. B-42 NIE odwołuje B-35 ani B-36!',
+          'Mikro-pytanie rozgrzewkowe nr 1 (sprawdź się przed kliknięciem poniżej):\n„Jedziesz w mieście i mijasz D-42 + B-33 40 na jednym słupku, a za pierwszym skrzyżowaniem widzisz znak B-42. Czy za znakiem B-42 możesz jechać 50 km/h?” — Odpowiedź: TAK, ponieważ § 32 ust. 2 mówi, że zakaz pod D-42 obowiązuje na całym obszarze zabudowanym, Z WYJĄTKIEM odcinka, na którym został zmieniony lub odwołany innym znakiem (a B-42 odwołuje B-33!). Mikro-pytanie nr 2 rozwiąż poniżej.',
+        ],
+        keyRuleHighlightPl:
+          'Check-list przed WORD: B-35 > 1 min | B-36 = 0 s (też chodnik!) | T-25c = koniec | B-37/38 wolne 21:00–24:00 | Strefy B-39/B-43 nie kasuje skrzyżowanie | B-42 nie kasuje B-35/B-36!',
+        relatedSignCodes: <String>[
+          'B-1',
+          'B-2',
+          'B-21',
+          'B-23',
+          'B-25',
+          'B-33',
+          'B-35',
+          'B-36',
+          'B-42',
+          'B-43',
+        ],
+        wordTrapWarningPl:
+          'Ostatnie ostrzeżenie przed testem modułu: na egzaminie państwowym dokładnie czytaj, czy pytanie dotyczy postoju (> 1 min), czy zatrzymania (<= 1 min), oraz czy na obrazku widać zwykły znak B-33, czy prostokątną strefę B-43 albo tarczę pod D-42!',
+        legalBasisPl:
+          '§§ 15–32 Rozporządzenia w sprawie znaków i sygnałów drogowych; art. 2 Prawa o ruchu drogowym',
+        mnemonicTipPl:
+          'Zanim odpowiesz w teście na pytanie ze znakiem B, zadaj 3 pytania: (1) Czy to strefa lub znak pod D-42? (2) Czy B-35/B-36 obejmuje chodnik? (3) Czy mijane połączenie to na pewno skrzyżowanie dróg twardych?',
+        practicalExamplePl:
+          'W 5 minut powtórki na parkingu przed egzaminem WORD weryfikujesz cały blok znaków zakazu: od B-1 i zakazu zawracania B-23, przez B-33 > 50 km/h w mieście, aż po tabliczki T-25a/b/c i wyjątki odwoływania na drodze dwujezdniowej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Skrzyżowanie dróg twardych: odwołuje B-25, B-26, B-29, B-33, B-35, B-36, B-37, B-38',
+            rightLabelPl:
+                'Droga gruntowa/wewnętrzna, strefa B-39/B-43, znak pod D-42/E-17a: NIE odwołuje zakazu',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'B-42 kończy B-23, B-25, B-26, B-29, B-33 (zakazy ruchu/prędkości)',
+            rightLabelPl:
+                'B-42 NIE kończy B-35, B-36, B-37, B-38 (zakazy zatrzymywania i postoju)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Mikro-pytanie podsumowujące nr 2: Parkujesz w mieście po prawej stronie na chodniku tuż za znakiem B-35 z tabliczką T-25a (strzałka w górę) na czas 10 minut. Czy postępujesz prawidłowo?',
+          optionsPl: <String>[
+            'Tak, ponieważ B-35 dotyczy tylko jezdni, a nie chodnika.',
+            'Nie, ponieważ B-35 z T-25a rozpoczyna zakaz postoju (> 1 min) po tej stronie drogi — obejmuje jezdnię, pobocze oraz chodnik.',
+            'Tak, pod warunkiem że zostawisz 1,5 m przejścia dla pieszych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak B-35 zakazuje postoju powyżej 1 minuty po tej stronie drogi, po której stoi (obejmuje jezdnię, pobocze i chodnik), a tabliczka T-25a oznacza początek obowiązywania tego zakazu.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
