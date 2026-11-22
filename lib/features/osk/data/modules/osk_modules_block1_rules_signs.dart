@@ -1381,7 +1381,7 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_04',
     titlePl: 'Znaki ostrzegawcze (A-1..A-34) i tabliczki T',
     subtitlePl:
-        'Odległości ustawiania znaków ostrzegawczych, zagrożenia na drodze i tabliczki T-1/T-2/T-3',
+        'Odległości ustawiania znaków, tabliczki T-1/T-2/T-3 oraz pełny przegląd znaków A-1..A-34',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[2],
@@ -1390,23 +1390,546 @@ abstract final class OskModulesBlock1RulesSigns {
       'odległość',
       'tabliczka T',
       'niebezpieczeństwo',
+      'zakręty',
+      'przejazd kolejowy',
+      'ustąp pierwszeństwa',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m04_s01',
-        titlePl: 'Zasady ustawiania znaków ostrzegawczych kategorii A',
+        titlePl: 'Zasady ustawiania znaków ostrzegawczych',
         bodyParagraphsPl: <String>[
-          'Na drogach o dopuszczalnej prędkości powyżej 60 km/h znaki ostrzegawcze ustawia się w odległości 150–300 m od miejsca niebezpiecznego.',
-          'Na pozostałych drogach znaki ostrzegawcze umieszcza się w odległości do 100 m przed zagrożeniem.',
+          'Znaki ostrzegawcze kategorii A (żółty trójkąt z czerwoną obwódką skierowany wierzchołkiem do góry) uprzedzają o miejscach na drodze, w których występuje lub może występować niebezpieczeństwo, i zobowiązują kierującego do zachowania szczególnej ostrożności.',
+          'Odległość ustawienia znaku ostrzegawczego zależy od dopuszczalnej prędkości na danej drodze: na drogach o dopuszczalnej prędkości powyżej 60 km/h (np. poza obszarem zabudowanym, na drogach ekspresowych i autostradach) znaki ustawia się w odległości 150–300 m od miejsca niebezpiecznego. Na pozostałych drogach (głównie w obszarze zabudowanym do 50–60 km/h) ustawia się je w odległości do 100 m przed zagrożeniem.',
+          'Wyjątkiem jest znak A-7 (ustąp pierwszeństwa), do którego nie stosuje się ogólnych odległości 150–300 m ani do 100 m. Znak A-7 umieszcza się tuż przed skrzyżowaniem: do 50 m na głównych drogach i w mieście oraz nawet do 25 m w strefach ruchu/zamieszkania i na pozostałych drogach podporządkowanych.',
         ],
         keyRuleHighlightPl:
-            'Znak A-7 (ustąp pierwszeństwa) w obszarze zabudowanym umieszcza się w odległości do 50 m od skrzyżowania, a poza nim do 150 m.',
+            'Prędkość > 60 km/h: 150–300 m przed zagrożeniem | Pozostałe drogi: do 100 m | Wyjątek A-7: do 50 m (lub do 25 m w strefie/drodze podporządkowanej)!',
         relatedSignCodes: <String>['A-7', 'A-5', 'A-15', 'A-30'],
         wordTrapWarningPl:
-            'Tabliczka T-1 podaje dokładną odległość do miejsca niebezpiecznego, natomiast T-2 ze strzałkami oznacza długość odcinka drogi, na którym występuje niebezpieczeństwo.',
-        legalBasisPl: '§ 3–14 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+            'Na egzaminie WORD często pojawia się pytanie o dokładny przedział dla dróg > 60 km/h (150–300 m, nie 100–200 m!) oraz wyjątek znaku A-7 (który nie stoi 300 m przed skrzyżowaniem, lecz do 50 m / do 25 m).',
+        legalBasisPl:
+            '§ 3 ust. 1–2 Rozporządzenia w sprawie znaków i sygnałów drogowych (ZSD)',
+        mnemonicTipPl:
+            'Szybko (>60 km/h) = daleko (150–300 m). Wolniej (≤60 km/h) = do 100 m. A-7 stoi prawie na skrzyżowaniu (do 50 m / 25 m).',
+        practicalExamplePl:
+          'Jadąc drogą krajową z limitem 90 km/h widzisz znak A-1 (zakręt w prawo) — oznacza to, że łuk zacznie się za 150 do 300 metrów, więc masz czas na spokojną redukcję prędkości przed wejściem w zakręt.',
         visualDiagramId: 'warning_sign_distances',
-        minimumReadSeconds: 30,
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Droga > 60 km/h: znak ostrzegawczy stoi 150–300 m przed miejscem niebezpiecznym',
+            rightLabelPl:
+                'Pozostałe drogi (≤ 60 km/h): znak ostrzegawczy stoi do 100 m przed miejscem niebezpiecznym',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Wyjątek A-7: ustawiany blisko skrzyżowania (do 50 m, a w strefie/drodze do 25 m)',
+            rightLabelPl:
+                'Błędne założenie, że A-7 poza miastem stoi 150–300 m przed skrzyżowaniem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej odległości od miejsca niebezpiecznego umieszcza się znaki ostrzegawcze (z wyjątkiem A-7) na drogach, na których dopuszczalna prędkość przekracza 60 km/h?',
+          optionsPl: <String>[
+            'Od 50 m do 100 m.',
+            'Od 150 m do 300 m.',
+            'Od 300 m do 500 m.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 3 ust. 1 pkt 1 ZSD na drogach o dopuszczalnej prędkości przekraczającej 60 km/h znaki ostrzegawcze umieszcza się w odległości 150–300 m od miejsca niebezpiecznego.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s02',
+        titlePl: 'Tabliczki odległościowe T-1, T-2 i T-3',
+        bodyParagraphsPl: <String>[
+          'Gdy miejsce niebezpieczne leży w innej odległości niż standardowa lub zagrożenie rozciąga się na długim fragmencie trasy, pod znakiem ostrzegawczym umieszcza się tabliczki z grupy T.',
+          'Tabliczka T-1 (np. napis „400 m” bez strzałek) podaje dokładną odległość od znaku ostrzegawczego do miejsca niebezpiecznego (np. roboty drogowe albo przejazd kolejowy zaczynają się dokładnie za 400 m). Tabliczki T-1a i T-1b wskazują odległość do miejsca niebezpiecznego położonego na drodze poprzecznej lub z boku.',
+          'Tabliczka T-2 (liczba ujęta między dwie strzałki skierowane w górę, np. „↑ 2 km ↑”) oznacza DŁUGOŚĆ ODCINKA DROGI, na którym powtarza się lub występuje niebezpieczeństwo (np. niebezpieczne zakręty przez kolejne 2 km). Koniec takiego odcinka wyznacza tabliczka T-3 (czarna strzałka skierowana w dół/napis „KONIEC” pod znakiem lub przy tabliczkach T-3a dla końca miejsca postoju).',
+        ],
+        keyRuleHighlightPl:
+            'T-1 = ZA ile metrów (dokładna odległość do miejsca) | T-2 ze strzałkami = PRZEZ jaki odcinek trwa zagrożenie | T-3 = KONIEC odcinka!',
+        relatedSignCodes: <String>['T-1', 'T-2', 'T-3', 'T-1a', 'T-1b', 'T-3a'],
+        wordTrapWarningPl:
+            'Klasyczna pułapka testowa WORD: pytanie pokazuje A-3 + T-2 („↑ 2 km ↑”) i pyta, czy zakręty zaczną się za 2 km. BŁĄD! T-2 ze strzałkami oznacza, że niebezpieczne zakręty ciągną się PRZEZ 2 km!',
+        legalBasisPl:
+            '§ 3 ust. 3–4 oraz Załącznik nr 1 do Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'T-2 ma dwie strzałki w górę, które „rozciągają” odcinek — PRZEZ 2 km. T-1 nie ma strzałek — wskazuje punkt ZA 400 m.',
+        practicalExamplePl:
+            'Widzisz znak A-11 (nierówna droga) z tabliczką T-2 „↑ 1,5 km ↑”. Oznacza to, że wyboista nawierzchnia będzie występować na odcinku najbliższych 1500 metrów.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'T-1 („400 m”): niebezpieczeństwo zacznie się dokładnie ZA 400 m od znaku',
+            rightLabelPl:
+                'T-2 („↑ 2 km ↑”): niebezpieczeństwo występuje PRZEZ cały odcinek 2 km',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'T-3: oznacza koniec odcinka niebezpiecznego wskazanego wcześniej przez T-2',
+            rightLabelPl:
+                'Mylenie T-2 z T-1 i zakładanie, że zagrożenie dopiero się zacznie za 2 km',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Pod znakiem ostrzegawczym A-3 (niebezpieczne zakręty) umieszczono tabliczkę T-2 z napisem „↑ 3 km ↑”. Co oznacza ten zestaw znaków?',
+          optionsPl: <String>[
+            'Niebezpieczne zakręty rozpoczną się dokładnie za 3 km.',
+            'Niebezpieczne zakręty występują na odcinku o długości 3 km.',
+            'Odcinek niebezpiecznych zakrętów kończy się za 3 km.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Tabliczka T-2 (ze strzałkami po bokach liczby) wskazuje długość odcinka drogi, na którym występuje niebezpieczeństwo (tutaj przez 3 km).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s03',
+        titlePl: 'Niebezpieczne zakręty (A-1..A-4) i zakaz wyprzedzania',
+        bodyParagraphsPl: <String>[
+          'Znaki ostrzegające o zakrętach dzielą się na pojedyncze oraz wielokrotne: A-1 to pojedynczy niebezpieczny zakręt w prawo, a A-2 to pojedynczy niebezpieczny zakręt w lewo.',
+          'Znaki A-3 i A-4 ostrzegają o dwóch lub więcej niebezpiecznych zakrętach następujących bezpośrednio po sobie: A-3 oznacza niebezpieczne zakręty, z których PIERWSZY jest w prawo, natomiast A-4 oznacza niebezpieczne zakręty, z których PIERWSZY jest w lewo.',
+          'Bardzo ważna konsekwencja z art. 24 ust. 7 pkt 2 PoRD: na zakręcie oznaczonym znakami ostrzegawczymi (A-1..A-4) obowiązuje USTAWOWY ZAKAZ WYPRZEDZANIA pojazdu silnikowego jadącego po jezdni — nawet jeśli nie stoi tam znak B-25 i nie ma linii ciągłej! Wyjątkiem jest wyprzedzanie na jezdni jednokierunkowej lub na jezdni dwukierunkowej o wyznaczonych pasach ruchu pod warunkiem niewjeżdżania na część jezdni przeznaczoną dla ruchu przeciwnego.',
+        ],
+        keyRuleHighlightPl:
+            'A-1/A-2 = 1 zakręt | A-3/A-4 = 2 lub więcej zakrętów (czytaj symbol od dołu w górę, w którą stronę idzie pierwszy łuk!) | Na zakręcie z A-1..A-4 NIE WYPRZEDZASZ!',
+        relatedSignCodes: <String>['A-1', 'A-2', 'A-3', 'A-4', 'B-25'],
+        wordTrapWarningPl:
+            'Pułapka WORD: na drodze dwukierunkowej jednojezdniowej bez wyznaczonych pasów z przerywaną linią (lub bez linii) stoi znak A-1. Kandydaci widzą przerywaną linię i wyprzedzają — to BŁĄD! Sam znak A-1..A-4 wprowadza zakaz wyprzedzania na zakręcie.',
+        legalBasisPl:
+            '§ 4 ZSD oraz art. 24 ust. 7 pkt 2 i ust. 9 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Czytaj znak od dołu (jak jedziesz autem): A-3 najpierw skręca w prawo, A-4 najpierw w lewo. Dwa załamania na strzałce = 2 lub więcej zakrętów.',
+        practicalExamplePl:
+            'Przed wzniesieniem i łukiem na drodze powiatowej widzisz A-3 + T-2 „↑ 1 km ↑”. Nawet jeśli przed Tobą jedzie wolny ciągnik na jezdni bez wyznaczonych pasów, nie możesz go wyprzedzać na oznaczonym zakręcie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-1 (1 zakręt w prawo) i A-2 (1 zakręt w lewo): pojedynczy łuk',
+            rightLabelPl:
+                'A-3 (pierwszy w prawo) i A-4 (pierwszy w lewo): co najmniej 2 zakręty',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Powstrzymanie się od wyprzedzania na zakręcie oznaczonym A-1..A-4 (droga jednojezdniowa bez pasów)',
+            rightLabelPl:
+                'Wyprzedzanie na zakręcie z A-2 tylko dlatego, że nie ma znaku B-25',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do zakrętu oznaczonego znakiem A-4 na drodze dwukierunkowej o jednym pasie ruchu w każdym kierunku (bez wyznaczonych pasów). Co oznacza ten znak i czy wolno wyprzedzać?',
+          optionsPl: <String>[
+            'Ostrzega o jednym zakręcie w lewo; wolno wyprzedzać, jeśli widoczność jest dobra.',
+            'Ostrzega o dwóch lub więcej zakrętach (pierwszy w lewo); wyprzedzanie na tym zakręcie jest zabronione.',
+            'Ostrzega o dwóch lub więcej zakrętach (pierwszy w prawo); wyprzedzanie jest dozwolone.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'A-4 oznacza niebezpieczne zakręty — pierwszy w lewo. Zgodnie z art. 24 ust. 7 pkt 2 PoRD wyprzedzanie na zakręcie oznaczonym znakami ostrzegawczymi jest zabronione (poza wyjątkami z ust. 9).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s04',
+        titlePl: 'Skrzyżowania z ostrzeżeniem (A-5, A-6a..A-6e)',
+        bodyParagraphsPl: <String>[
+          'Znak A-5 (krzyżyk „X”) ostrzega o skrzyżowaniu dróg równorzędnych — żadna droga nie ma pierwszeństwa z mocy znaków, więc obowiązuje zasada prawej ręki (ustępujesz pojazdom z prawej oraz tramwajom z każdej strony).',
+          'Znaki A-6a, A-6b i A-6c ostrzegają o skrzyżowaniu z drogą podporządkowaną: A-6a (po obu stronach), A-6b (po prawej stronie) i A-6c (po lewej stronie). Stosuje się je przede wszystkim poza obszarem zabudowanym, gdzie przed każdym ważnym skrzyżowaniem nie stawia się znaku D-1. Wskazują one, że to My jedziemy drogą z pierwszeństwem na tym konkretnym skrzyżowaniu!',
+          'Znaki A-6d (wlot z prawej) i A-6e (wlot z lewej) oznaczają wlot DROGI JEDNOKIERUNKOWEJ na drogę z pierwszeństwem — oznaczają, że z tej podporządkowanej ulicy pojazdy mogą wyjeżdżać (lub w nią wjeżdżać zgodnie z kierunkiem strzałki), lecz Ty nadal masz pierwszeństwo przed wjeżdżającymi.',
+        ],
+        keyRuleHighlightPl:
+            'A-5 = skrzyżowanie równorzędne (prawa ręka!) | A-6a/b/c = jedziesz z pierwszeństwem przed podporządkowaną (głównie poza miastem, nie zastępuje D-1 na całym ciągu!) | A-6d/e = wlot drogi jednokierunkowej!',
+        relatedSignCodes: <String>[
+          'A-5',
+          'A-6a',
+          'A-6b',
+          'A-6c',
+          'A-6d',
+          'A-6e',
+          'D-1',
+        ],
+        wordTrapWarningPl:
+            'Podchwytliwe pytanie WORD: „Czy znak A-6b oznacza, że zbliżasz się do drogi z pierwszeństwem i musisz ustąpić z prawej?” NIE! Gruba pionowa kreska to Twoja droga z pierwszeństwem, a cienka poprzeczna to droga podporządkowana! Ale pamiętaj: A-6a/b/c nie działa jak D-1 na kolejnych skrzyżowaniach.',
+        legalBasisPl: '§ 5 ust. 1–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Gruba pionowa belka na A-6a/b/c/d/e = TWOJA droga główna. Cienka boczna = podporządkowana (w A-6d/e ze strzałką wlotu jednokierunkowego).',
+        practicalExamplePl:
+            'Poza obszarem zabudowanym widzisz znak A-6c (cienka kreska po lewej). Wiesz, że za 150–300 m po lewej stronie będzie wlot drogi podporządkowanej — masz pierwszeństwo, ale zachowujesz ostrożność (np. przed wyjeżdżającym ciągnikiem).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-5 (krzyżyk): skrzyżowanie równorzędne — ustępujesz pojazdom z prawej i tramwajom',
+            rightLabelPl:
+                'A-6a/b/c: ostrzega o skrzyżowaniu z drogą podporządkowaną (Ty masz pierwszeństwo)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-6d / A-6e: wlot drogi jednokierunkowej po prawej / po lewej stronie',
+            rightLabelPl:
+                'Traktowanie A-6b jako obowiązku ustąpienia pierwszeństwa pojazdom z prawej',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz poza obszarem zabudowanym i widzisz znak A-6d. O czym dokładnie informuje ten znak?',
+          optionsPl: <String>[
+            'O skrzyżowaniu równorzędnym z drogą po prawej stronie.',
+            'O wlocie drogi jednokierunkowej z prawej strony, przy czym Ty znajdujesz się na drodze z pierwszeństwem.',
+            'O konieczności ustąpienia pierwszeństwa pojazdom wyjeżdżającym z prawej strony.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak A-6d ostrzega o skrzyżowaniu z drogą jednokierunkową występującą po prawej stronie (wlot na Twoją drogę z pierwszeństwem).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s05',
+        titlePl: 'Ustąp pierwszeństwa (A-7) i Ruch okrężny (A-8)',
+        bodyParagraphsPl: <String>[
+          'Znak A-7 („Ustąp pierwszeństwa”) to JEDYNY znak ostrzegawczy o kształcie trójkąta odwróconego wierzchołkiem w dół. Dzięki temu unikalnemu kształtowi kierowca jadący drogą poprzeczną (nawet widząc znak od tyłu lub zasypany śniegiem) natychmiast rozpoznaje, kto ma ustąpić.',
+          'A-7 zobowiązuje Cię do ustąpienia pierwszeństwa pojazdom jadącym drogą z pierwszeństwem (zarówno z lewej, jak i z prawej, oraz skręcającym w tę samą drogę). W przeciwieństwie do B-20 (STOP), znak A-7 NIE nakazuje bezwzględnego zatrzymania pojazdu — jeśli widoczność jest doskonała i droga poprzeczna jest wolna, możesz przejechać płynnie bez zatrzymywania.',
+          'Znak A-8 („Skrzyżowanie o ruchu okrężnym”) ostrzega przed rondem. Sam w sobie jest tylko znakiem ostrzegawczym — pierwszeństwo na rondzie określa dopiero znak C-12 w połączeniu z A-7 (ustępujesz pojazdom na rondzie) lub sam C-12 bez A-7 (wtedy rondo jest równorzędne i ustępujesz wjeżdżającym z prawej!).',
+        ],
+        keyRuleHighlightPl:
+            'A-7 = jedyny trójkąt „do góry nogami”, ustawiany z prawej strony, BEZ obowiązku zatrzymania gdy droga wolna | A-8 = tylko ostrzega przed rondem!',
+        relatedSignCodes: <String>['A-7', 'A-8', 'B-20', 'C-12'],
+        wordTrapWarningPl:
+            'Częsty błąd kursantów na mieście: zatrzymują auto do zera przed znakiem A-7, mimo że obie strony drogi głównej są puste na 200 metrów. Niepotrzebne hamowanie przed pustym A-7 może zostać ocenione jako brak dynamiki lub utrudnianie ruchu!',
+        legalBasisPl:
+            '§ 5 ust. 5–6 ZSD oraz art. 25 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'A-7 = „A-siódemka w dół” (czubek w dół, jedziesz płynnie jeśli czysto). B-20 STOP = 8 boków i bezwzględne zero na liczniku.',
+        practicalExamplePl:
+            'Dojeżdżasz do ronda poza miastem: najpierw widzisz A-8 (ostrzega przed rondem za 150–300 m), a tuż przed wjazdem na rondo stoi A-7 razem z C-12 — redukujesz bieg, obserwujesz lewą stronę ronda i wjeżdżasz płynnie, jeśli jest miejsce.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-7 (Ustąp pierwszeństwa): płynny przejazd bez zatrzymania, gdy droga z pierwszeństwem jest wolna',
+            rightLabelPl:
+                'B-20 (STOP): bezwzględne zatrzymanie pojazdu zawsze, nawet przy całkowicie pustej drodze',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-8: ostrzeżenie przed skrzyżowaniem o ruchu okrężnym (przed samym rondem szukaj A-7 + C-12)',
+            rightLabelPl:
+                'Założenie, że sam znak A-8 nadaje pierwszeństwo pojazdom na rondzie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do skrzyżowania ze znakiem A-7. Widoczność w obie strony jest doskonała, a na drodze z pierwszeństwem nie ma żadnego pojazdu ani pieszego. Czy musisz się zatrzymać?',
+          optionsPl: <String>[
+            'Tak, znak A-7 wymaga bezwzględnego zatrzymania przed linią zatrzymania.',
+            'Nie, przy znaku A-7 nie ma obowiązku zatrzymania pojazdu, jeśli nie zmusza to innych kierujących do zmiany kierunku lub prędkości.',
+            'Tak, w obszarze zabudowanym przed każdym znakiem A-7 należy się zatrzymać.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak A-7 nakazuje ustąpienie pierwszeństwa, ale w przeciwieństwie do znaku B-20 STOP nie wymaga bezwzględnego zatrzymania pojazdu, gdy droga z pierwszeństwem jest wolna.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s06',
+        titlePl: 'Przejazdy kolejowe i tramwajowe (A-9, A-10, A-21)',
+        bodyParagraphsPl: <String>[
+          'Rozróżnienie symboli na przejazdach kolejowych to jeden z najpewniejszych punktów na egzaminie teoretycznym. Znak A-9 przedstawia PŁOTEK (szlaban) i ostrzega przed przejazdem kolejowym wyposażonym w ZAPORY lub półzapory.',
+          'Znak A-10 przedstawia LOKOMOTYWĘ (parowóz z dymem) i ostrzega przed przejazdem kolejowym BEZ ZAPÓR! Jest to miejsce o najwyższym ryzyku — brak rogatek oznacza, że to Ty musisz się upewnić (często przy znaku B-20 STOP przed krzyżem św. Andrzeja), że nie nadjeżdża pociąg.',
+          'Znak A-21 przedstawia TRAMWAJ i ostrzega przed przejazdem przez tory tramwajowe w miejscu o szczególnym zagrożeniu (np. gdy torowisko przecina jezdnię poza skrzyżowaniem lub tramwaj wyjeżdża z pętli/zajezdni). Pamiętaj: tramwaj ma ogromną masę i bardzo długą drogę hamowania!',
+        ],
+        keyRuleHighlightPl:
+            'Płotek (A-9) = przejazd Z ZAPORAMI | Lokomotywa (A-10) = przejazd BEZ ZAPÓR! | Tramwaj (A-21) = przejazd przez tory tramwajowe.',
+        relatedSignCodes: <String>['A-9', 'A-10', 'A-21'],
+        wordTrapWarningPl:
+            'Pułapka na szybką pamięć: wielu kursantów kojarzy lokomotywę A-10 ogólnie z „pociągiem”, zapominając, że A-10 oznacza ZAWSZE przejazd BEZ zapór! Ponadto na przejeździe z A-9/A-10 obowiązuje zakaz wyprzedzania oraz zakaz omijania pojazdów oczekujących na otwarcie ruchu.',
+        legalBasisPl:
+            '§ 6 oraz § 9 ust. 2 Rozporządzenia w sprawie znaków i sygnałów drogowych; art. 28 PoRD',
+        mnemonicTipPl:
+            'A-9 ma płotek = jest szlaban (zapory). A-10 ma samą lokomotywę = brak szlabanu, sam musisz wypatrywać pociągu!',
+        practicalExamplePl:
+            'Na drodze podmiejskiej mijasz znak A-10 (lokomotywa) wraz ze słupkami wskaźnikowymi G-1a/b/c. Zwalniasz, wyłączasz głośne radio, uchylasz lekko szybę i rozglądasz się dokładnie w lewo i w prawo przed wjazdem na tory.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-9 (symbol płotka): przejazd kolejowy z zaporami lub półzaporami',
+            rightLabelPl:
+                'A-10 (symbol lokomotywy): przejazd kolejowy bez zapór',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-21 (symbol tramwaju): ostrzega o torowisku tramwajowym przecinającym drogę',
+            rightLabelPl:
+                'Wjazd na przejazd z A-9/A-10 bezpośrednio za poprzedzającym autem bez sprawdzenia miejsca za torami',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który znak ostrzegawczy informuje kierującego o zbliżaniu się do przejazdu kolejowego BEZ zapór?',
+          optionsPl: <String>[
+            'Znak A-9 (symbol płotka).',
+            'Znak A-10 (symbol parowozu/lokomotywy).',
+            'Znak A-21 (symbol tramwaju).',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak A-10 przedstawiający lokomotywę ostrzega przed przejazdem kolejowym bez zapór (§ 6 ust. 2 ZSD), natomiast A-9 z symbolem płotka oznacza przejazd z zaporami.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s07',
+        titlePl: 'Nierówności, progi, zwężenia i pobocze (A-11..A-13, A-20, A-31)',
+        bodyParagraphsPl: <String>[
+          'Ta grupa znaków ostrzega przed zmianami geometrii i stanu samej nawierzchni: A-11 („Nierówna droga” — dwa garby) informuje o wybojach, koleinach lub poprzecznych uskokach, natomiast A-11a („Próg zwalniający” — jeden garb) uprzedza o wypukłym progu spowalniającym (zwykle w strefach z ograniczeniem prędkości).',
+          'Znaki zwężenia jezdni: A-12a (zwężenie dwustronne), A-12b (zwężenie prawostronne — kończy się lub zwęża prawa strona) oraz A-12c (zwężenie lewostronne). Znak A-20 („Odcinek jezdni o ruchu dwukierunkowym”) ostrzega z kolei jadących jezdnią jednokierunkową, że za znakiem rozpoczyna się ruch w obu kierunkach.',
+          'Znak A-13 („Ruchomy most”) ostrzega przed mostem zwodzonym lub obrotowym. Znak A-31 („Niebezpieczne pobocze”) przedstawia pojazd przechylony na prawe pobocze (lub lewe na jezdni jednokierunkowej) — oznacza miękkie, gruntowe lub oberwane pobocze, na które zjazd przy wyższej prędkości grozi ściągnięciem samochodu do rowu.',
+        ],
+        keyRuleHighlightPl:
+            'A-11 (2 garby) = nierówna droga | A-11a (1 garb) = próg zwalniający | A-12a/b/c = zwężenie (obustronne / prawe / lewe) | A-20 = ruch dwukierunkowy | A-31 = niebezpieczne pobocze!',
+        relatedSignCodes: <String>[
+          'A-11',
+          'A-11a',
+          'A-12a',
+          'A-12b',
+          'A-12c',
+          'A-13',
+          'A-20',
+          'A-31',
+        ],
+        wordTrapWarningPl:
+            'Pułapka egzaminacyjna: A-11 (dwa pagórki) bywa mylone z A-11a (jeden pagórek — próg zwalniający). Dodatkowo przy zwężeniu A-12b (prawostronne) pierwszeństwo przy zmianie pasa mają pojazdy jadące pasem, który NIE zanika (chyba że działa jazda na suwak w warunkach zatoru!).',
+        legalBasisPl: '§ 7 oraz § 13 ust. 2 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Dwa garby = wyboje (A-11). Jeden garb = próg zwalniający (A-11a). Przechylone auto na A-31 = miękkie pobocze, nie zjeżdżaj na nie!',
+        practicalExamplePl:
+            'Po remoncie asfaltu na drodze wojewódzkiej krawędź jezdni jest o 10 cm wyższa od żwirowego pobocza i stoi znak A-31. Nie zjeżdżasz prawym kołem poza asfalt przy wymijaniu dużych aut — zmniejszasz prędkość na swoim pasie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-11 (dwa garby): ogólne nierówności nawierzchni na dłuższym odcinku',
+            rightLabelPl:
+                'A-11a (jeden garb): pojedynczy próg zwalniający (zwolnij mocno przed najazdem)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-12a (zwężenie z obu stron), A-12b (z prawej), A-12c (z lewej), A-20 (ruch dwukierunkowy)',
+            rightLabelPl:
+                'Zjazd na miękkie pobocze przy znaku A-31 z pełną prędkością',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co dokładnie oznacza znak ostrzegawczy A-31 (samochód przechylony na krawędzi)?',
+          optionsPl: <String>[
+            'Odcinek drogi o dużym bocznym wietrze.',
+            'Niebezpieczne (miękkie, oberwane lub obniżone) pobocze.',
+            'Zakaz wjazdu pojazdów o wysoko położonym środku ciężkości.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak A-31 ostrzega o niebezpiecznym poboczu (miękkim lub obniżonym względem jezdni), na które zjazd grozi utratą panowania nad pojazdem.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s08',
+        titlePl: 'Roboty, śliska jezdnia, wiatr, kamienie i A-30 (tło żółte)',
+        bodyParagraphsPl: <String>[
+          'Znaki ostrzegawcze ustawiane tymczasowo w związku z robotami na drodze mają ŻÓŁTE TŁO (w przypadku znaków A-7 i A-14 żółte tło jest stałe). Oznakowanie tymczasowe w rejonie robót ma pierwszeństwo przed stałym, jeśli wskazania są sprzeczne. A-14 („Roboty na drodze”) ostrzega przed pracownikami, maszynami i zmianami organizacji ruchu.',
+          'Zagrożenia nawierzchniowe i pogodowe: A-15 („Śliska jezdnia”), A-32 („Oszronienie jezdni” — śnieżynka, gołoledź zwłaszcza na mostach), A-28 („Sypki żwir” — luźne kamyki uszkadzające szyby i wydłużające hamowanie), A-25 („Spadające odłamki skalne”) oraz A-19 („Boczny wiatr” — rękaw wiatrowy na wiaduktach i wyjazdach z lasu).',
+          'Pozostałe znaki specjalne: A-26 („Lotnisko” — nisko przelatujące samoloty i nagły hałas), A-27 („Nabrzeże lub brzeg rzeki” — droga kończy się wodą lub biegnie niezabezpieczonym brzegiem) oraz A-30 („Inne niebezpieczeństwo” — wykrzyknik). Pod znakiem A-30 umieszcza się tabliczkę T (np. T-8 niewidomi, T-10 bocznica kolejowa, T-11 prom, T-14 częste wypadki) wyjaśniającą rodzaj zagrożenia.',
+        ],
+        keyRuleHighlightPl:
+            'Żółte tło znaków przy robotach = oznakowanie tymczasowe! | A-14 roboty | A-15 ślisko | A-19 wiatr | A-25 skały | A-26 lotnisko | A-27 rzeka | A-28 żwir | A-32 lód | A-30 inne (z tabliczką T)!',
+        relatedSignCodes: <String>[
+          'A-14',
+          'A-15',
+          'A-19',
+          'A-25',
+          'A-26',
+          'A-27',
+          'A-28',
+          'A-30',
+          'A-32',
+        ],
+        wordTrapWarningPl:
+            'Pułapka WORD: Znak A-15 (śliska jezdnia) ostrzega o możliwości poślizgu z powodu wilgoci, błota czy liści, natomiast A-32 (śnieżynka) ostrzega konkretnie o oszronieniu/oblodzeniu. Z kolei pod A-30 (wykrzyknik) ZAWSZE czytaj tabliczkę pod spodem!',
+        legalBasisPl:
+            '§ 3 ust. 5, § 8, § 10–13 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Wykrzyknik A-30 sam nic nie mówi — odpowiedź jest na białej tabliczce T pod nim! Śnieżynka A-32 = lód, poślizg auta A-15 = ślisko.',
+        practicalExamplePl:
+            'Przejeżdżasz przez strefę robót (A-14) w letnim deszczu, gdzie leży świeżo rozsypany żwir (A-28): zwiększasz odstęp do auta przed sobą, żeby kamyki nie pękły przedniej szyby, i nie hamujesz gwałtownie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-14 + żółte tło znaków: tymczasowa organizacja ruchu przy robotach drogowych',
+            rightLabelPl:
+                'Ignorowanie żółtych linii i żółtych znaków, bo „na co dzień stoi tu inny znak”',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-15 (śliska jezdnia), A-32 (oszronienie), A-28 (sypki żwir), A-19 (boczny wiatr)',
+            rightLabelPl:
+                'A-30 (wykrzyknik): inne niebezpieczeństwo precyzowane tabliczką T pod znakiem',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki kolor tła mają tymczasowe znaki pionowe (np. zakazu lub informacyjne) ustawione na czas robót drogowych?',
+          optionsPl: <String>[
+            'Zawsze biały, zmienia się tylko kolor symbolu na czerwony.',
+            'Żółty (oznakowanie tymczasowe na czas robót).',
+            'Niebieski z pomarańczową obwódką.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znaki tymczasowe związane z robotami na drodze (poza znakami A-7 i A-14, które stale mają żółte tło) wykonuje się na żółtym tle.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s09',
+        titlePl: 'Piesi, dzieci, rowerzyści i zwierzęta (A-16..A-18b, A-24)',
+        bodyParagraphsPl: <String>[
+          'Znak A-16 („Przejście dla pieszych”) TYLKO OSTRZEGA przed zbliżaniem się do przejścia (np. poza miastem lub w miejscu o ograniczonej widoczności). Samym przejściem dla pieszych wyznaczającym miejsce przejścia jest dopiero znak informacyjny D-6 (niebieski kwadrat) i pasy P-10!',
+          'Znak A-17 („Dzieci”) oznacza miejsce szczególnie uczęszczane przez dzieci (szkoła, przedszkole, boisko) — zachowaj maksymalną czujność, bo dziecko może wybiec nagle zza zaparkowanego pojazdu. Znak A-24 („Rowerzyści”) ostrzega przed miejscem, w którym rowerzyści wjeżdżają z drogi dla rowerów na jezdnię lub przez nią przejeżdżają.',
+          'Znaki A-18a (zwierzęta gospodarskie — krowa) i A-18b (zwierzęta dzikie — jeleń w skoku). Przy znaku A-18b obowiązuje kluczowa zasada ratowania życia: jeśli na drogę nagle wybiegnie sarna lub dzik, HAMUJ AWARYJNIE NA WPROST — nigdy nie wykonuj gwałtownego skrętu kierownicą na przeciwny pas ruchu (czołowe zderzenie z innym autem) ani na pobocze w drzewo!',
+        ],
+        keyRuleHighlightPl:
+            'A-16 ostrzega przed przejściem (samo przejście to D-6!) | A-17 dzieci | A-24 rowerzyści | A-18b dzikie zwierzęta: hamuj na wprost, NIE uciekaj na przeciwny pas ani w drzewo!',
+        relatedSignCodes: <String>['A-16', 'A-17', 'A-18a', 'A-18b', 'A-24', 'D-6'],
+        wordTrapWarningPl:
+            'Podwójna pułapka WORD: 1) Zakaz wyprzedzania i omijania dotyczy samego przejścia (D-6 / P-10), a nie odcinka już przy ostrzegawczym A-16 — ale widząc A-16 zwalniasz i przygotowujesz się do ustąpienia pieszemu! 2) Przy A-18b, gdy przebiegnie jedna sarna, z lasu prawie zawsze wyskakują kolejne.',
+        legalBasisPl:
+            '§ 9 ust. 1 i 3 oraz § 10 ust. 1 ZSD; art. 26–27 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'A-16 = „Uwaga, będzie zebra (D-6)!”. A-18b = „Hamuj prosto, nie w drzewo!”.',
+        practicalExamplePl:
+            'Jedziesz o zmierzchu leśną drogą za znakiem A-18b. Redukujesz prędkość i obserwujesz pobocza światłami mijania/drogowymi; gdy w świetle reflektorów widzisz parę błyszczących oczu na poboczu, od razu zwalniasz i ostrzegasz klaksonem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-16: ostrzega przed zbliżaniem się do przejścia | D-6: wyznacza samo przejście',
+            rightLabelPl:
+                'Traktowanie A-16 jako samego przejścia dla pieszych',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-18b (dzikie zwierzęta): hamowanie awaryjne na własnym pasie ruchu',
+            rightLabelPl:
+                'Gwałtowny unik na przeciwległy pas ruchu lub pobocze z drzewami przed sarną',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą oznaczoną znakiem A-18b (zwierzęta dzikie). Nagle tuż przed maskę wybiega sarna, a z naprzeciwka jadą inne pojazdy. Jak powinieneś zareagować?',
+          optionsPl: <String>[
+            'Gwałtownie skręcić na przeciwny pas, aby ominąć zwierzę.',
+            'Zjechać gwałtownie na zadrzewione pobocze.',
+            'Hamować awaryjnie na wprost na własnym pasie ruchu, nie zjeżdżając na przeciwny pas ani w drzewo.',
+          ],
+          correctOptionIndex: 2,
+          explanationPl:
+              'Gwałtowny manewr ominięcia na przeciwny pas lub w drzewo kończy się zwykle tragiczniejszym zderzeniem niż uderzenie w zwierzę po maksymalnym wyhamowaniu na własnym pasie.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m04_s10',
+        titlePl: 'Spadki/wzniesienia (A-22, A-23), światła (A-29) i zator/wypadek',
+        bodyParagraphsPl: <String>[
+          'Znaki pochylenia drogi czytasz od lewej do prawej strony: A-22 („Niebezpieczny zjazd”) pokazuje trójkąt opadający w dół, natomiast A-23 („Stromy podjazd”) pokazuje trójkąt wznoszący się w górę. Liczba w procentach (np. „10%”) oznacza spadek lub wzniesienie wynoszące 10 metrów różnicy wysokości na każde 100 metrów długości drogi!',
+          'Na długim, stromym zjeździe (A-22) nigdy nie zjeżdżaj na luzie ani z wciśniętym sprzęgłem — hamuj silnikiem (redukcja na niższy bieg), aby uniknąć przegrzania hamulców i utraty skuteczności hamowania.',
+          'Znak A-29 („Sygnały świetlne”) ostrzega przed miejscem, w którym ruch jest kierowany sygnalizacją świetlną (np. poza miastem lub przy zwężeniu wahadłowym). Z kolei A-33 („Zator drogowy”) ostrzega o częstym tworzeniu się korków (zachowaj odstęp i w razie nagłego zatrzymania włącz światła awaryjne jako ostatni w kolumnie), a A-34 („Wypadek drogowy”) uprzedza o miejscu wypadku na drodze.',
+        ],
+        keyRuleHighlightPl:
+            'A-22 = zjazd w dół (hamuj silnikiem!) | A-23 = podjazd w górę | 10% = 10 m na 100 m drogi | A-29 = sygnalizacja | A-33 = zator | A-34 = wypadek!',
+        relatedSignCodes: <String>['A-22', 'A-23', 'A-29', 'A-33', 'A-34'],
+        wordTrapWarningPl:
+            'Klasyczny błąd z tabliczek procentowych: kursanci myślą, że „10%” to kąt 10 stopni. Nie! 10% to 10 m różnicy wysokości na 100 m drogi (czyli ok. 5,7°), a w górach zjazdy 10–12% wymagają bezwzględnego hamowania silnikiem!',
+        legalBasisPl:
+            '§ 11 oraz § 13 ust. 3–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            'Czytaj jak wykres od lewej do prawej: zjeżdżasz w dół = A-22. Wspinasz się pod górę = A-23. A-29 = trzy kolorowe kropki (światła).',
+        practicalExamplePl:
+            'Przed zjazdem w górach widzisz znak A-22 z opisem „10%” i tabliczką T-2 „↑ 3 km ↑”. Redukujesz bieg z 5. na 3., zdejmujesz nogę z gazu i kontrolujesz prędkość silnikiem, tylko delikatnie wspomagając się hamulcem zasadniczym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'A-22 (zjazd w dół): hamowanie silnikiem na niższym biegu',
+            rightLabelPl:
+                'Zjazd ze stromego wzniesienia na luzie (biegu jałowym) i ciągłe trzymanie hamulca',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl:
+                '10% na A-22/A-23 oznacza 10 m różnicy wysokości na każde 100 m długości drogi',
+            rightLabelPl:
+                'A-29 (sygnalizacja świetlna), A-33 (zator drogowy), A-34 (wypadek drogowy)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co oznacza liczba „10%” umieszczona na znaku A-22 (niebezpieczny zjazd)?',
+          optionsPl: <String>[
+            'Kąt nachylenia drogi wynosi 10 stopni.',
+            'Spadek drogi wynosi 10 metrów różnicy wysokości na każde 100 metrów długości drogi.',
+            'Należy zmniejszyć prędkość o 10% względem dopuszczalnej.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Pochylenie podawane w procentach na znakach A-22 i A-23 oznacza zmianę wysokości w metrach na odcinku 100 m drogi (10% = 10 m na 100 m).',
+        ),
+        minimumReadSeconds: 35,
       ),
     ],
   );
