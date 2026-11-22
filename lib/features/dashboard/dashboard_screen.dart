@@ -590,8 +590,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   HapticService.lightImpact();
                   context.push('/profile/statistics');
                 },
-                onOpenOskCourse: () =>
-                    _resumeLastCategory(stats, settings.licenseCategory),
+                onOpenOskCourse: () {
+                  HapticService.lightImpact();
+                  context.go('/osk/course');
+                },
                 onOpenLearn: () => context.go('/learn'),
                 onOpenExamHub: () => context.go('/exam'),
                 onOpenReviewCenter: () => context.push('/learn/saved'),
@@ -640,8 +642,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       const SizedBox(height: 14),
                       MobileOskCourseBanner(
                         oskPass: stats.oskPass,
-                        onTap: () =>
-                            _resumeLastCategory(stats, settings.licenseCategory),
+                        onTap: () {
+                          HapticService.lightImpact();
+                          context.go('/osk/course');
+                        },
                       ),
                       const SizedBox(height: 14),
                       dailyGoalCard,

@@ -1,0 +1,1519 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
+import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_module_checkpoint_quiz_screen.dart';
+import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+
+/// Główny ekran ścieżki szkoleniowej „Twój Kurs OSK – Przepustka do Auta”.
+///
+/// Prezentuje status dopuszczenia kursanta do jazd praktycznych oraz 4-etapowy
+/// lejek szkoleniowy:
+/// 1. 15 Modułów E-Wykładów (30 godzin lekcyjnych),
+/// 2. Obowiązkowy Trening „Top 100 Pułapek Egzaminacyjnych WORD”,
+/// 3. Wyczyszczenie Błędów w Centrum Powtórek,
+/// 4. Oficjalny Egzamin Wewnętrzny Teoretyczny OSK (min. 68/74 pkt).
+class OskCourseRoadmapScreen extends ConsumerStatefulWidget {
+  final OskCourseRepository? repository;
+  final ProgressRepository? progressRepository;
+  final QuestionRepository? questionRepository;
+  final OskCourseCurriculumModel? curriculum;
+  final int? topTrapsMasteredOverride;
+  final int? unresolvedMistakesOverride;
+  final ValueChanged<OskModule>? onOpenModule;
+  final VoidCallback? onOpenTraps;
+  final VoidCallback? onOpenReviewMistakes;
+  final VoidCallback? onStartInternalExam;
+
+  const OskCourseRoadmapScreen({
+    super.key,
+    this.repository,
+    this.progressRepository,
+    this.questionRepository,
+    this.curriculum,
+    this.topTrapsMasteredOverride,
+    this.unresolvedMistakesOverride,
+    this.onOpenModule,
+    this.onOpenTraps,
+    this.onOpenReviewMistakes,
+    this.onStartInternalExam,
+  });
+
+  @override
+  ConsumerState<OskCourseRoadmapScreen> createState() =>
+      _OskCourseRoadmapScreenState();
+}
+
+class _OskCourseRoadmapScreenState
+    extends ConsumerState<OskCourseRoadmapScreen> {
+  late final OskCourseRepository _repository;
+  late final ProgressRepository _progressRepository;
+  late final QuestionRepository _questionRepository;
+  late final OskCourseCurriculumModel _curriculum;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = widget.repository ?? OskCourseRepository.instance;
+    _progressRepository =
+        widget.progressRepository ?? ProgressRepository.instance;
+    _questionRepository =
+        widget.questionRepository ?? QuestionRepository.instance;
+    _curriculum =
+        widget.curriculum ?? OskCourseCurriculumCatalog.fullCategoryBCurriculum;
+    _repository.setCurriculum(_curriculum);
+  }
+
+  ({int topTrapsMastered, int unresolvedMistakes}) _computePracticeMetrics(
+    String licenseCode,
+  ) {
+    int trapsMastered = widget.topTrapsMasteredOverride ?? 0;
+    int wrongCount = widget.unresolvedMistakesOverride ?? 0;
+
+    if ((widget.topTrapsMasteredOverride == null ||
+            widget.unresolvedMistakesOverride == null) &&
+        _questionRepository.isInitialized &&
+        _progressRepository.isInitialized) {
+      final List<QuestionModel> allQuestions =
+          _questionRepository.getAllQuestionsForLicense(licenseCode);
+      final Map<int, QuestionProgress> progressMap =
+          _progressRepository.getProgressMapForLicense(licenseCode);
+
+      if (widget.topTrapsMasteredOverride == null) {
+        int counted = 0;
+        for (final QuestionModel q in allQuestions) {
+          if (q.points == 3) {
+            final QuestionStatus? status = progressMap[q.id]?.status;
+            if (status != null && status != QuestionStatus.unseen) {
+              counted++;
+              if (counted >= 100) break;
+            }
+          }
+        }
+        trapsMastered = counted;
+      }
+
+      if (widget.unresolvedMistakesOverride == null) {
+        int wrong = 0;
+        for (final QuestionModel q in allQuestions) {
+          if (progressMap[q.id]?.status == QuestionStatus.wrong) {
+            wrong++;
+          }
+        }
+        wrongCount = wrong;
+      }
+    }
+
+    return (
+      topTrapsMastered: trapsMastered,
+      unresolvedMistakes: wrongCount,
+    );
+  }
+
+  String _formatStudyTime(int totalSeconds) {
+    final int safeSeconds = totalSeconds < 0 ? 0 : totalSeconds;
+    final int totalMinutes = safeSeconds ~/ 60;
+    final int hours = totalMinutes ~/ 60;
+    final int minutes = totalMinutes % 60;
+    final String paddedMin = minutes.toString().padLeft(2, '0');
+    return '$hours h $paddedMin min / ${OskCourseCurriculumModel.requiredTotalLegalHours} h lekcyjnych';
+  }
+
+  Future<void> _openEditProfileDialog(
+    OskStudentCourseProgress progress,
+  ) async {
+    HapticService.lightImpact();
+    final _StudentProfileFormResult? result =
+        await showDialog<_StudentProfileFormResult>(
+      context: context,
+      builder: (BuildContext dialogContext) => _EditStudentProfileDialog(
+        initialFullName: progress.studentFullName,
+        initialPkkNumber: progress.pkkNumber,
+        initialSchoolName: progress.oskSchoolName,
+        initialAccessCode: progress.oskAccessCode,
+      ),
+    );
+    if (result == null || !mounted) return;
+    await _repository.updateStudentProfile(
+      studentFullName: result.fullName,
+      pkkNumber: result.pkkNumber,
+      oskSchoolName: result.schoolName,
+      oskAccessCode: result.accessCode,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Zapisano dane kursanta i szkoły jazdy OSK.'),
+      ),
+    );
+  }
+
+  Future<void> _openProtocolDialog(OskStudentCourseProgress progress) async {
+    HapticService.lightImpact();
+    final OskInternalExamAttemptRecord? bestPassed = progress
+        .internalExamAttempts
+        .where((OskInternalExamAttemptRecord a) => a.passed)
+        .fold<OskInternalExamAttemptRecord?>(
+          null,
+          (OskInternalExamAttemptRecord? best, OskInternalExamAttemptRecord cur) {
+            if (best == null || cur.score > best.score) return cur;
+            return best;
+          },
+        );
+
+    final String studentName = progress.studentFullName.trim().isNotEmpty
+        ? progress.studentFullName.trim()
+        : 'Kursant';
+    final String schoolName = progress.oskSchoolName.trim().isNotEmpty
+        ? progress.oskSchoolName.trim()
+        : 'Ośrodek Szkolenia Kierowców';
+    final String pkk = progress.pkkNumber.trim().isNotEmpty
+        ? progress.pkkNumber.trim()
+        : 'Brak numeru PKK';
+    final String code = progress.oskAccessCode.trim().isNotEmpty
+        ? progress.oskAccessCode.trim()
+        : 'Brak kodu OSK';
+    final String examScoreText = bestPassed != null
+        ? '${bestPassed.score}/${bestPassed.maxScore} pkt (ZDANY)'
+        : '${progress.bestInternalExamScore}/74 pkt';
+    final String examDateText = bestPassed != null
+        ? _formatDateTime(bestPassed.attemptedAt)
+        : _formatDateTime(DateTime.now());
+
+    final String plainProtocol = '''
+PROTOKÓŁ EGZAMINU WEWNĘTRZNEGO TEORETYCZNEGO OSK
+================================================
+Kursant: $studentName
+Numer PKK: $pkk
+Szkoła Jazdy (OSK): $schoolName ($code)
+Łączny czas e-wykładów: ${_formatStudyTime(progress.totalActiveStudySeconds)}
+Moduły teoretyczne: 15/15 zaliczonych (min. 80%)
+Wynik egzaminu wewnętrznego: $examScoreText
+Data zaliczenia: $examDateText
+Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
+''';
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final AppColorExtension colors = dialogContext.appColors;
+        return AlertDialog(
+          key: const Key('osk_protocol_preview_dialog'),
+          backgroundColor: colors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: colors.border),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.verified_rounded, color: colors.success),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('Protokół Egzaminu Wewnętrznego OSK'),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: colors.border),
+                ),
+                child: SelectableText(
+                  plainProtocol,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontFamily: 'monospace',
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Zamknij'),
+            ),
+            FilledButton.icon(
+              key: const Key('osk_copy_protocol_button'),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: plainProtocol));
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Skopiowano protokół egzaminu wewnętrznego do schowka.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              label: const Text('Kopiuj dla instruktora'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _handleOpenModule(
+    OskModule module,
+    OskStudentCourseProgress progress,
+  ) {
+    final bool unlocked = progress.isModuleUnlocked(
+      module.moduleNumber,
+      curriculum: _curriculum,
+    );
+    if (!unlocked) {
+      HapticService.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Moduł ${module.moduleNumber} jest zablokowany. Ukończ slajdy i zalicz quiz Modułu ${module.moduleNumber - 1} na min. 80%.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    HapticService.lightImpact();
+    if (widget.onOpenModule != null) {
+      widget.onOpenModule!(module);
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext navContext) => OskLecturePlayerScreen(
+          module: module,
+          repository: _repository,
+          onStartModuleQuiz: () => _openModuleQuiz(module),
+        ),
+      ),
+    );
+  }
+
+  void _openModuleQuiz(OskModule module) {
+    final OskModule? nextModule =
+        _curriculum.moduleByNumber(module.moduleNumber + 1);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext navContext) => OskModuleCheckpointQuizScreen(
+          module: module,
+          nextModule: nextModule,
+          oskCourseRepository: _repository,
+          questionRepository: _questionRepository,
+          progressRepository: _progressRepository,
+          onOpenNextModule: (OskModule next) {
+            Navigator.of(navContext).pop();
+            _handleOpenModule(next, _repository.progress);
+          },
+          onBackToLectureSlides: () => Navigator.of(navContext).pop(),
+        ),
+      ),
+    );
+  }
+
+  void _handleOpenTraps() {
+    HapticService.lightImpact();
+    if (widget.onOpenTraps != null) {
+      widget.onOpenTraps!();
+      return;
+    }
+    context.push('/learn/traps');
+  }
+
+  void _handleOpenReviewMistakes() {
+    HapticService.lightImpact();
+    if (widget.onOpenReviewMistakes != null) {
+      widget.onOpenReviewMistakes!();
+      return;
+    }
+    context.push('/learn/saved?tab=mistakes');
+  }
+
+  void _handleStartInternalExam({required bool prerequisitesMet}) {
+    HapticService.lightImpact();
+    if (!prerequisitesMet) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ukończ Etapy 1–3 (15 modułów, min. 80 pułapek WORD i 0 zaległych błędów), aby odblokować Egzamin Wewnętrzny OSK.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (widget.onStartInternalExam != null) {
+      widget.onStartInternalExam!();
+      return;
+    }
+    context.go('/exam');
+  }
+
+  static String _formatDateTime(DateTime date) {
+    final String day = date.day.toString().padLeft(2, '0');
+    final String month = date.month.toString().padLeft(2, '0');
+    final String year = date.year.toString();
+    final String hour = date.hour.toString().padLeft(2, '0');
+    final String min = date.minute.toString().padLeft(2, '0');
+    return '$day.$month.$year $hour:$min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final settings = ref.watch(appSettingsProvider);
+    ref.watch(progressRevisionProvider);
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final Duration animDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
+
+    final ({int topTrapsMastered, int unresolvedMistakes}) metrics =
+        _computePracticeMetrics(settings.licenseCategory.code);
+
+    return Scaffold(
+      key: const Key('osk_course_roadmap_screen'),
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        backgroundColor: colors.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 16,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Twój Kurs OSK – Przepustka do Auta',
+              style: AppTypography.titleLarge.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            Text(
+              'Kategoria ${settings.licenseCategory.code} • 30 godzin lekcyjnych teorii',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colors.border),
+        ),
+      ),
+      body: ValueListenableBuilder<OskStudentCourseProgress>(
+        valueListenable: _repository.progressNotifier,
+        builder: (
+          BuildContext context,
+          OskStudentCourseProgress progress,
+          Widget? _,
+        ) {
+          final bool stage1Done = progress.areAllModulesCompleted;
+          final bool stage2Done = metrics.topTrapsMastered >=
+              OskStudentCourseProgress.requiredTopTrapsMastered;
+          final bool stage3Done = metrics.unresolvedMistakes <=
+              OskStudentCourseProgress.maxAllowedUnresolvedMistakes;
+          final bool stage4PrerequisitesMet =
+              stage1Done && stage2Done && stage3Done;
+          final bool isReadyForCar = progress.isReadyForCarPracticalLessons(
+            topTrapsMastered: metrics.topTrapsMastered,
+            unresolvedMistakesCount: metrics.unresolvedMistakes,
+          );
+
+          int passedModulesCount = 0;
+          for (final OskModule m in _curriculum.modules) {
+            final int score =
+                progress.moduleQuizBestScores[m.moduleNumber] ?? 0;
+            if (score >= m.passingQuizScorePercent) {
+              passedModulesCount++;
+            }
+          }
+
+          return LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool isDesktop = constraints.maxWidth >= 1024;
+              return SingleChildScrollView(
+                key: const Key('osk_roadmap_scroll'),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 28 : 16,
+                  vertical: 20,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _RoadmapHeaderCard(
+                          progress: progress,
+                          formattedStudyTime:
+                              _formatStudyTime(progress.totalActiveStudySeconds),
+                          isReadyForCar: isReadyForCar,
+                          animDuration: animDuration,
+                          onEditProfile: () => _openEditProfileDialog(progress),
+                          onDownloadProtocol: () =>
+                              _openProtocolDialog(progress),
+                        ),
+                        const SizedBox(height: 24),
+                        _StageStepperContainer(
+                          stepNumber: 1,
+                          isCompleted: stage1Done,
+                          isActive: !stage1Done,
+                          showConnector: true,
+                          child: _Stage1ModulesCard(
+                            modules: _curriculum.modules,
+                            progress: progress,
+                            curriculum: _curriculum,
+                            passedModulesCount: passedModulesCount,
+                            animDuration: animDuration,
+                            onModuleTap: (OskModule m) =>
+                                _handleOpenModule(m, progress),
+                            onModuleQuizTap: _openModuleQuiz,
+                          ),
+                        ),
+                        _StageStepperContainer(
+                          stepNumber: 2,
+                          isCompleted: stage2Done,
+                          isActive: stage1Done && !stage2Done,
+                          showConnector: true,
+                          child: _Stage2TopTrapsCard(
+                            masteredCount: metrics.topTrapsMastered,
+                            requiredCount: OskStudentCourseProgress
+                                .requiredTopTrapsMastered,
+                            animDuration: animDuration,
+                            onOpenTraps: _handleOpenTraps,
+                          ),
+                        ),
+                        _StageStepperContainer(
+                          stepNumber: 3,
+                          isCompleted: stage3Done,
+                          isActive: stage1Done && stage2Done && !stage3Done,
+                          showConnector: true,
+                          child: _Stage3MistakesCard(
+                            unresolvedMistakes: metrics.unresolvedMistakes,
+                            onClearMistakes: _handleOpenReviewMistakes,
+                          ),
+                        ),
+                        _StageStepperContainer(
+                          stepNumber: 4,
+                          isCompleted: progress.hasPassedInternalExam,
+                          isActive: stage4PrerequisitesMet &&
+                              !progress.hasPassedInternalExam,
+                          showConnector: false,
+                          child: _Stage4InternalExamCard(
+                            prerequisitesMet: stage4PrerequisitesMet,
+                            attempts: progress.internalExamAttempts,
+                            hasPassed: progress.hasPassedInternalExam,
+                            onStartExam: () => _handleStartInternalExam(
+                              prerequisitesMet: stage4PrerequisitesMet,
+                            ),
+                            formatDateTime: _formatDateTime,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RoadmapHeaderCard extends StatelessWidget {
+  final OskStudentCourseProgress progress;
+  final String formattedStudyTime;
+  final bool isReadyForCar;
+  final Duration animDuration;
+  final VoidCallback onEditProfile;
+  final VoidCallback onDownloadProtocol;
+
+  const _RoadmapHeaderCard({
+    required this.progress,
+    required this.formattedStudyTime,
+    required this.isReadyForCar,
+    required this.animDuration,
+    required this.onEditProfile,
+    required this.onDownloadProtocol,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final String studentName = progress.studentFullName.trim().isNotEmpty
+        ? progress.studentFullName.trim()
+        : 'Kursant (uzupełnij dane)';
+    final bool hasOskSchool = progress.oskSchoolName.trim().isNotEmpty ||
+        progress.oskAccessCode.trim().isNotEmpty;
+    final String schoolLabel = hasOskSchool
+        ? <String>[
+            if (progress.oskSchoolName.trim().isNotEmpty)
+              progress.oskSchoolName.trim(),
+            if (progress.oskAccessCode.trim().isNotEmpty)
+              'Kod OSK: ${progress.oskAccessCode.trim()}',
+          ].join(' • ')
+        : 'Nie podpięto jeszcze szkoły jazdy OSK';
+
+    final double timeProgress = (progress.totalActiveStudySeconds /
+            (OskCourseCurriculumModel.requiredTotalLegalMinutes * 60))
+        .clamp(0.0, 1.0);
+
+    final Color statusColor = isReadyForCar ? colors.success : colors.warning;
+    final Color statusSurface =
+        isReadyForCar ? colors.successSurface : colors.warningSurface;
+    final String statusText = isReadyForCar
+        ? '🟢 TEORIA ZALICZONA (EGZAMIN WEWNĘTRZNY ZDANY) – MOŻESZ WSIĄŚĆ DO AUTA!'
+        : '🟠 W TRAKCIE SZKOLENIA TEORETYCZNEGO – Ukończ poniższe etapy, aby rozpocząć jazdy w aucie';
+
+    return AnimatedContainer(
+      key: const Key('osk_roadmap_header_card'),
+      duration: animDuration,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isReadyForCar ? colors.success : colors.border,
+          width: isReadyForCar ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: statusSurface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  isReadyForCar
+                      ? Icons.directions_car_filled_rounded
+                      : Icons.school_rounded,
+                  color: statusColor,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Status Dopuszczenia do Jazd Praktycznych',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      studentName,
+                      key: const Key('osk_student_name_text'),
+                      style: AppTypography.headlineSmall.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      schoolLabel,
+                      key: const Key('osk_school_name_text'),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: hasOskSchool
+                            ? colors.primary
+                            : colors.textSecondary,
+                        fontWeight:
+                            hasOskSchool ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    if (progress.pkkNumber.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'PKK: ${progress.pkkNumber.trim()}',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('osk_edit_student_profile_button'),
+                onPressed: onEditProfile,
+                icon: const Icon(Icons.badge_outlined, size: 18),
+                label: const Text('Wpisz / Zmień dane kursanta i kod OSK'),
+              ),
+              if (isReadyForCar)
+                FilledButton.icon(
+                  key: const Key('osk_download_protocol_button'),
+                  onPressed: onDownloadProtocol,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.success,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: const Text(
+                    'Protokół Egzaminu Wewnętrznego dla Instruktora',
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Łączny czas nauki e-wykładów',
+                style: AppTypography.labelLarge.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              Text(
+                formattedStudyTime,
+                key: const Key('osk_total_study_time_text'),
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: timeProgress,
+              minHeight: 8,
+              backgroundColor: colors.surfaceElevated,
+              color: colors.primary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            key: const Key('osk_pass_status_banner'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: statusSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: statusColor.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Text(
+              statusText,
+              style: AppTypography.titleSmall.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StageStepperContainer extends StatelessWidget {
+  final int stepNumber;
+  final bool isCompleted;
+  final bool isActive;
+  final bool showConnector;
+  final Widget child;
+
+  const _StageStepperContainer({
+    required this.stepNumber,
+    required this.isCompleted,
+    required this.isActive,
+    required this.showConnector,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final Color badgeColor = isCompleted
+        ? colors.success
+        : (isActive ? colors.primary : colors.surfaceElevated);
+    final Color badgeTextColor =
+        (isCompleted || isActive) ? Colors.white : colors.textSecondary;
+
+    return Stack(
+      children: [
+        if (showConnector)
+          Positioned(
+            left: 15,
+            top: 36,
+            bottom: 4,
+            child: Container(
+              width: 2,
+              color: isCompleted ? colors.success : colors.border,
+            ),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 32,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: isCompleted
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      )
+                    : Text(
+                        '$stepNumber',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: badgeTextColor,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: showConnector ? 20 : 0),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Stage1ModulesCard extends StatelessWidget {
+  final List<OskModule> modules;
+  final OskStudentCourseProgress progress;
+  final OskCourseCurriculumModel curriculum;
+  final int passedModulesCount;
+  final Duration animDuration;
+  final ValueChanged<OskModule> onModuleTap;
+  final ValueChanged<OskModule> onModuleQuizTap;
+
+  const _Stage1ModulesCard({
+    required this.modules,
+    required this.progress,
+    required this.curriculum,
+    required this.passedModulesCount,
+    required this.animDuration,
+    required this.onModuleTap,
+    required this.onModuleQuizTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final double ratio =
+        modules.isEmpty ? 0.0 : (passedModulesCount / modules.length).clamp(0.0, 1.0);
+
+    return Container(
+      key: const Key('osk_stage_1_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ETAP 1: 15 Modułów E-Wykładów (30 godzin lekcyjnych)',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Przejdź wszystkie slajdy i zalicz test kontrolny każdego modułu na min. 80%.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: passedModulesCount >= modules.length
+                      ? colors.successSurface
+                      : colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$passedModulesCount / ${modules.length}',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: passedModulesCount >= modules.length
+                        ? colors.success
+                        : colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 7,
+              backgroundColor: colors.surfaceElevated,
+              color: passedModulesCount >= modules.length
+                  ? colors.success
+                  : colors.primary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Column(
+            children: [
+              for (int index = 0; index < modules.length; index++) ...[
+                if (index > 0) const SizedBox(height: 8),
+                Builder(
+                  builder: (BuildContext context) {
+                    final OskModule module = modules[index];
+                    final bool unlocked = progress.isModuleUnlocked(
+                      module.moduleNumber,
+                      curriculum: curriculum,
+                    );
+                    final int bestScore =
+                        progress.moduleQuizBestScores[module.moduleNumber] ?? 0;
+                    final bool passed =
+                        bestScore >= module.passingQuizScorePercent;
+                    final int doneSlides = module.slides
+                        .where(
+                          (OskLessonSlide s) =>
+                              progress.completedSlideIds.contains(s.id),
+                        )
+                        .length;
+
+                    final IconData statusIcon = !unlocked
+                        ? Icons.lock_outline_rounded
+                        : (passed
+                            ? Icons.check_circle_rounded
+                            : Icons.schedule_rounded);
+                    final Color iconColor = !unlocked
+                        ? colors.textSecondary
+                        : (passed ? colors.success : colors.warning);
+                    final String subtitleText = !unlocked
+                        ? 'Zablokowany • Zalicz Moduł ${module.moduleNumber - 1} na min. 80%'
+                        : (passed
+                            ? 'Zaliczony • Quiz: $bestScore%'
+                            : 'W trakcie • Slajdy: $doneSlides/${module.slides.length} • ${module.legalHoursCount}h lekcyjne');
+
+                    return Material(
+                      color: unlocked
+                          ? colors.surfaceElevated.withValues(alpha: 0.65)
+                          : colors.surfaceElevated.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        key: Key('osk_module_tile_${module.moduleNumber}'),
+                        onTap: () => onModuleTap(module),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: passed
+                                  ? colors.success.withValues(alpha: 0.35)
+                                  : colors.border,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(statusIcon, color: iconColor, size: 22),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Moduł ${module.moduleNumber.toString().padLeft(2, '0')}: ${module.titlePl}',
+                                      style: AppTypography.titleSmall.copyWith(
+                                        color: unlocked
+                                            ? colors.textPrimary
+                                            : colors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      subtitleText,
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: passed
+                                            ? colors.success
+                                            : colors.textSecondary,
+                                        fontWeight: passed
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (unlocked) ...[
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  key: Key(
+                                    'osk_module_quiz_btn_${module.moduleNumber}',
+                                  ),
+                                  onPressed: () => onModuleQuizTap(module),
+                                  child: Text(passed ? 'Popraw quiz' : 'Quiz'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stage2TopTrapsCard extends StatelessWidget {
+  final int masteredCount;
+  final int requiredCount;
+  final Duration animDuration;
+  final VoidCallback onOpenTraps;
+
+  const _Stage2TopTrapsCard({
+    required this.masteredCount,
+    required this.requiredCount,
+    required this.animDuration,
+    required this.onOpenTraps,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final bool isDone = masteredCount >= requiredCount;
+    final double ratio = (masteredCount / 100).clamp(0.0, 1.0);
+
+    return Container(
+      key: const Key('osk_stage_2_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDone ? colors.success.withValues(alpha: 0.4) : colors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ETAP 2: Obowiązkowy Trening „Top 100 Pułapek Egzaminacyjnych WORD”',
+            style: AppTypography.titleMedium.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Opanuj co najmniej $requiredCount ze 100 najtrudniejszych pytań 3-punktowych WORD.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Postęp pułapek WORD',
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              Text(
+                '$masteredCount / 100 (wymagane min. $requiredCount)',
+                key: const Key('osk_traps_progress_text'),
+                style: AppTypography.titleSmall.copyWith(
+                  color: isDone ? colors.success : colors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 8,
+              backgroundColor: colors.surfaceElevated,
+              color: isDone ? colors.success : colors.warning,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            key: const Key('osk_open_traps_button'),
+            onPressed: onOpenTraps,
+            icon: const Icon(Icons.bolt_rounded, size: 18),
+            label: Text(
+              isDone
+                  ? 'Powtórz Top 100 Pułapek WORD'
+                  : 'Trenuj Top 100 Pułapek WORD',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stage3MistakesCard extends StatelessWidget {
+  final int unresolvedMistakes;
+  final VoidCallback onClearMistakes;
+
+  const _Stage3MistakesCard({
+    required this.unresolvedMistakes,
+    required this.onClearMistakes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final bool isDone = unresolvedMistakes == 0;
+
+    return Container(
+      key: const Key('osk_stage_3_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDone ? colors.success.withValues(alpha: 0.4) : colors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ETAP 3: Wyczyszczenie Błędów w Centrum Powtórek',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isDone
+                          ? 'Brak zaległych błędnych pytań — Twoje konto błędów jest wyczyszczone!'
+                          : 'Masz $unresolvedMistakes zaległych błędnych pytań do poprawy przed egzaminem.',
+                      key: const Key('osk_mistakes_count_text'),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: isDone ? colors.success : colors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: isDone ? colors.successSurface : colors.errorSurface,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$unresolvedMistakes błędów',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: isDone ? colors.success : colors.error,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            key: const Key('osk_clear_mistakes_button'),
+            onPressed: onClearMistakes,
+            style: FilledButton.styleFrom(
+              backgroundColor: isDone ? colors.surfaceElevated : colors.error,
+              foregroundColor: isDone ? colors.textPrimary : Colors.white,
+            ),
+            icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+            label: const Text('Wyczyść błędy przed egzaminem wewnętrznym'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stage4InternalExamCard extends StatelessWidget {
+  final bool prerequisitesMet;
+  final List<OskInternalExamAttemptRecord> attempts;
+  final bool hasPassed;
+  final VoidCallback onStartExam;
+  final String Function(DateTime) formatDateTime;
+
+  const _Stage4InternalExamCard({
+    required this.prerequisitesMet,
+    required this.attempts,
+    required this.hasPassed,
+    required this.onStartExam,
+    required this.formatDateTime,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+
+    return Container(
+      key: const Key('osk_stage_4_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: hasPassed
+              ? colors.success.withValues(alpha: 0.5)
+              : colors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ETAP 4: Oficjalny Egzamin Wewnętrzny Teoretyczny OSK (min. 68/74 pkt)',
+            style: AppTypography.titleMedium.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            prerequisitesMet
+                ? 'Wszystkie etapy przygotowawcze ukończone. Możesz przystąpić do egzaminu wewnętrznego (32 pytania, rygor państwowy WORD).'
+                : 'Zablokowany do czasu ukończenia Etapów 1–3 (15 modułów, min. 80 pułapek i 0 błędów).',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            key: const Key('osk_start_internal_exam_button'),
+            onPressed: onStartExam,
+            style: FilledButton.styleFrom(
+              backgroundColor:
+                  prerequisitesMet ? colors.primary : colors.surfaceElevated,
+              foregroundColor:
+                  prerequisitesMet ? Colors.white : colors.textSecondary,
+            ),
+            icon: Icon(
+              prerequisitesMet
+                  ? Icons.assignment_turned_in_rounded
+                  : Icons.lock_outline_rounded,
+              size: 18,
+            ),
+            label: const Text('Uruchom Oficjalny Egzamin Wewnętrzny'),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Historia dotychczasowych podejść',
+            style: AppTypography.titleSmall.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (attempts.isEmpty)
+            Text(
+              'Brak dotychczasowych podejść do egzaminu wewnętrznego.',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (int index = 0; index < attempts.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 8),
+                  Builder(
+                    builder: (BuildContext context) {
+                      final OskInternalExamAttemptRecord attempt =
+                          attempts[index];
+                      final Color statusColor =
+                          attempt.passed ? colors.success : colors.error;
+                      final Color surfaceColor = attempt.passed
+                          ? colors.successSurface
+                          : colors.errorSurface;
+                      return Container(
+                        key: Key('osk_internal_exam_attempt_$index'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              attempt.passed
+                                  ? Icons.check_circle_rounded
+                                  : Icons.cancel_rounded,
+                              color: statusColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Wynik: ${attempt.score}/${attempt.maxScore} pkt',
+                                    style: AppTypography.titleSmall.copyWith(
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    formatDateTime(attempt.attemptedAt),
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: surfaceColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                attempt.passed ? 'ZDANY' : 'NIEZDANY',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudentProfileFormResult {
+  final String fullName;
+  final String pkkNumber;
+  final String schoolName;
+  final String accessCode;
+
+  const _StudentProfileFormResult({
+    required this.fullName,
+    required this.pkkNumber,
+    required this.schoolName,
+    required this.accessCode,
+  });
+}
+
+class _EditStudentProfileDialog extends StatefulWidget {
+  final String initialFullName;
+  final String initialPkkNumber;
+  final String initialSchoolName;
+  final String initialAccessCode;
+
+  const _EditStudentProfileDialog({
+    required this.initialFullName,
+    required this.initialPkkNumber,
+    required this.initialSchoolName,
+    required this.initialAccessCode,
+  });
+
+  @override
+  State<_EditStudentProfileDialog> createState() =>
+      _EditStudentProfileDialogState();
+}
+
+class _EditStudentProfileDialogState extends State<_EditStudentProfileDialog> {
+  late final TextEditingController _fullNameController;
+  late final TextEditingController _pkkController;
+  late final TextEditingController _schoolNameController;
+  late final TextEditingController _accessCodeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _fullNameController = TextEditingController(text: widget.initialFullName);
+    _pkkController = TextEditingController(text: widget.initialPkkNumber);
+    _schoolNameController =
+        TextEditingController(text: widget.initialSchoolName);
+    _accessCodeController =
+        TextEditingController(text: widget.initialAccessCode);
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _pkkController.dispose();
+    _schoolNameController.dispose();
+    _accessCodeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    return AlertDialog(
+      key: const Key('osk_edit_profile_dialog'),
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.border),
+      ),
+      title: const Text('Dane kursanta i kod OSK'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('osk_input_full_name'),
+                controller: _fullNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Imię i nazwisko kursanta',
+                  hintText: 'np. Jan Kowalski',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('osk_input_pkk'),
+                controller: _pkkController,
+                decoration: const InputDecoration(
+                  labelText: 'Numer PKK (opcjonalnie)',
+                  hintText: '20-cyfrowy numer Profilu Kandydata na Kierowcę',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('osk_input_school_name'),
+                controller: _schoolNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nazwa szkoły jazdy (OSK)',
+                  hintText: 'np. OSK Wzorcowa Warszawa',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('osk_input_access_code'),
+                controller: _accessCodeController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'Kod szkoły OSK',
+                  hintText: 'np. OSK-WAW-2026',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton(
+          key: const Key('osk_save_profile_button'),
+          onPressed: () {
+            Navigator.of(context).pop(
+              _StudentProfileFormResult(
+                fullName: _fullNameController.text.trim(),
+                pkkNumber: _pkkController.text.trim(),
+                schoolName: _schoolNameController.text.trim(),
+                accessCode: _accessCodeController.text.trim().toUpperCase(),
+              ),
+            );
+          },
+          child: const Text('Zapisz'),
+        ),
+      ],
+    );
+  }
+}

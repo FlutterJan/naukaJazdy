@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
-import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -25,6 +24,7 @@ import 'package:nauka_jazdy/features/learning/question_search_screen.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -264,7 +264,7 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
           return _AppShellScaffold(navigationShell: navigationShell);
         },
         branches: [
-          // 0. Start / Pulpit
+          // 0. Start / Pulpit + Twój Kurs OSK
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -272,6 +272,13 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                 pageBuilder: (context, state) => _buildAdaptivePage(
                   state: state,
                   child: const DashboardScreen(),
+                ),
+              ),
+              GoRoute(
+                path: '/osk/course',
+                pageBuilder: (context, state) => _buildAdaptivePage(
+                  state: state,
+                  child: const OskCourseRoadmapScreen(),
                 ),
               ),
             ],
@@ -1022,6 +1029,9 @@ class _AppShellScaffold extends ConsumerWidget {
 
   DesktopNavDestination _resolveActiveDestination(BuildContext context) {
     final String location = GoRouterState.of(context).matchedLocation;
+    if (location.startsWith('/osk/course')) {
+      return DesktopNavDestination.oskCourse;
+    }
     if (location.startsWith('/learn/saved') ||
         location.startsWith('/learn/traps')) {
       return DesktopNavDestination.review;
@@ -1045,7 +1055,8 @@ class _AppShellScaffold extends ConsumerWidget {
       case DesktopNavDestination.dashboard:
         _onSelectBranch(ref, 0);
       case DesktopNavDestination.oskCourse:
-        _showOskCourseOverviewDialog(context, ref);
+        ref.read(progressRevisionProvider.notifier).bump();
+        context.go('/osk/course');
       case DesktopNavDestination.learn:
         _onSelectBranch(ref, 1);
       case DesktopNavDestination.exam:
@@ -1058,75 +1069,6 @@ class _AppShellScaffold extends ConsumerWidget {
       case DesktopNavDestination.profile:
         _onSelectBranch(ref, 4);
     }
-  }
-
-  Future<void> _showOskCourseOverviewDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final colors = context.appColors;
-    final category = ref.read(appSettingsProvider).licenseCategory;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: colors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: colors.border),
-          ),
-          title: Row(
-            children: [
-              Icon(CupertinoIcons.rosette, color: colors.primary),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text('Twój Kurs OSK — Przepustka do Auta'),
-              ),
-            ],
-          ),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ścieżka szkoleniowa dla kategorii ${category.code} zgodnie z programem 30 godzin teorii OSK:',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '1. Przerób 22 działy tematyczne z bazy pytań WORD.\n'
-                  '2. Powtórz trudne pytania w Centrum Powtórek & Pułapki.\n'
-                  '3. Zdaj Egzamin Państwowy WORD (min. 68/74 pkt), aby uzyskać gotowość do jazd w aucie.',
-                  style: TextStyle(color: colors.textPrimary, height: 1.45),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Zamknij'),
-            ),
-            OutlinedButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _onSelectBranch(ref, 1);
-              },
-              child: const Text('Nauka Działami'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _onSelectBranch(ref, 2);
-              },
-              child: const Text('Egzamin WORD'),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override

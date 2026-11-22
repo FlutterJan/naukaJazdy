@@ -38,7 +38,7 @@
 - [x] **PROMPT 20:** Silnik `OskStudyTimerService` (Anti-Skip Smart Timer & Activity Tracker) — wymóg art. 23 ustawy: minimalny czas na slajdzie, pauza przy bezczynności/zmianie karty i ewidencja godzin nauki
 - [x] **PROMPT 21:** Odtwarzacz E-Wykładów `OskLecturePlayerScreen` — interaktywne slajdy ze znakami SVG 1:1, czytaniem lektora (TTS), notatkami kursanta i przyciskiem „✨ Dopytaj AI Instruktora”
 - [x] **PROMPT 22:** Bramki Modułowe `OskModuleCheckpointQuizScreen` — obowiązkowy test zaliczeniowy (min. 80%) na końcu każdego z 15 modułów odblokowujący kolejny moduł
-- [ ] **PROMPT 23:** Główny ekran ścieżki `OskCourseRoadmapScreen` („Przepustka do Auta”) — 5-etapowy lejek szkoleniowy wymagający zaliczenia wykładów, *Top 100 Pułapek* i *Centrum Powtórek* przed egzaminem wewnętrznym
+- [x] **PROMPT 23:** Główny ekran ścieżki `OskCourseRoadmapScreen` („Przepustka do Auta”) — 5-etapowy lejek szkoleniowy wymagający zaliczenia wykładów, *Top 100 Pułapek* i *Centrum Powtórek* przed egzaminem wewnętrznym
 - [ ] **PROMPT 24:** Silnik Oficjalnego Egzaminu Wewnętrznego OSK (`OskInternalExamService` & `OskInternalExamScreen`) — rygor państwowy 68/74 pkt, pełny zapis przebiegu i nadanie statusu „🟢 DOPUSZCZONY DO JAZD W AUCIE”
 - [ ] **PROMPT 25:** Generator Oficjalnego Protokołu Egzaminu Wewnętrznego i Karty E-Learningu do Druku A4 dla Starostwa (`OskExamProtocolGenerator` + podgląd i eksport dokumentu z kodem QR)
 
@@ -541,7 +541,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 23: Główny ekran ścieżki `OskCourseRoadmapScreen` („Twój Kurs OSK – Przepustka do Auta”)
+### - [x] PROMPT 23: Główny ekran ścieżki `OskCourseRoadmapScreen` („Twój Kurs OSK – Przepustka do Auta”)
 
 ```text
 ZADANIE:
