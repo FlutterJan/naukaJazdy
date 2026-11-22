@@ -95,7 +95,7 @@
 * **Nauka, Pułapki i Fiszki (`lib/features/learning/`):**
   * `question_screen.dart` — główny ekran nauki pytań z natychmiastową weryfikacją odpowiedzi, wyjaśnieniem, przyciskiem AI Instruktora i limitem 5 darmowych pytań w działach PRO `4..22`.
   * `exam_traps_screen.dart` & `test/features/learning/exam_traps_curated_audit_test.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”* (8 kategorii `WordTrapCategory`, pytania 3 i 2 pkt, licznik „Opanowane Pułapki: X / 100” zintegrowany z `OskCourseRoadmapScreen` via `countMasteredTop100Traps` oraz `ExamTrap32ChallengeScreen`).
-  * `flashcards_screen.dart` — szybkie fiszki egzaminacyjne.
+  * `flashcards_screen.dart` & `test/features/learning/flashcards_legal_and_svg_test.dart` — audytowane fiszki egzaminacyjne PoRD 2026 (`FlashcardTopic`, `FlashcardMasteryLevel`, `FlashcardProgressStore`) z oficjalnymi znakami SVG `RoadSignBadge`, pigułkami `⚖️ Podstawa prawna` / `⚠️ Pułapka WORD`, 3 poziomami opanowania SM-2/Leitner, zapisem `SharedPreferences` i synchronizacją `OskCloudSyncService`.
   * `question_search_screen.dart` — wyszukiwarka pytań z bazy.
   * `session_summary_screen.dart` — podsumowanie sesji nauki działu.
 * **Znaki Drogowe (`lib/features/signs/`):**

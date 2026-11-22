@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
@@ -11,12 +14,20 @@ import 'package:nauka_jazdy/core/services/spaced_repetition_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/road_sign_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
+import 'package:nauka_jazdy/features/signs/services/question_sign_linker_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Temat pigułki wiedzy / szybkiej fiszki z bazy pytań.
 enum FlashcardTopic {
@@ -25,7 +36,9 @@ enum FlashcardTopic {
   dimensionsAndLoad,
   alcoholLimits,
   technicalInspections,
-  exteriorLights;
+  exteriorLights,
+  roadSigns,
+  intersections;
 
   String get labelPl => switch (this) {
         FlashcardTopic.speedLimits => 'Prędkości',
@@ -34,6 +47,8 @@ enum FlashcardTopic {
         FlashcardTopic.alcoholLimits => 'Alkohol',
         FlashcardTopic.technicalInspections => 'Badania techniczne',
         FlashcardTopic.exteriorLights => 'Światła',
+        FlashcardTopic.roadSigns => 'Znaki drogowe',
+        FlashcardTopic.intersections => 'Skrzyżowania',
       };
 
   IconData get icon => switch (this) {
@@ -43,21 +58,224 @@ enum FlashcardTopic {
         FlashcardTopic.alcoholLimits => Icons.no_drinks_rounded,
         FlashcardTopic.technicalInspections => Icons.build_circle_outlined,
         FlashcardTopic.exteriorLights => Icons.light_mode_rounded,
+        FlashcardTopic.roadSigns => Icons.traffic_rounded,
+        FlashcardTopic.intersections => Icons.alt_route_rounded,
       };
 }
 
-/// Pojedyncza fiszka utworzona z pytania bazowego zawierającego kluczowe wartości lub zasady.
+/// 3-stopniowy poziom opanowania fiszki (Leitner / SM-2).
+enum FlashcardMasteryLevel {
+  dontRemember,
+  rememberPartial,
+  mastered;
+
+  String get labelPl => switch (this) {
+        FlashcardMasteryLevel.dontRemember =>
+          '🔴 Nie pamiętam – powtórz za chwilę',
+        FlashcardMasteryLevel.rememberPartial =>
+          '🟡 Kojarzę – powtórz jutro',
+        FlashcardMasteryLevel.mastered => '🟢 Umiem na 100%',
+      };
+
+  String get shortLabelPl => switch (this) {
+        FlashcardMasteryLevel.dontRemember => '🔴 Za chwilę',
+        FlashcardMasteryLevel.rememberPartial => '🟡 Jutro',
+        FlashcardMasteryLevel.mastered => '🟢 Umiem 100%',
+      };
+
+  int get sm2Quality => switch (this) {
+        FlashcardMasteryLevel.dontRemember => 1,
+        FlashcardMasteryLevel.rememberPartial => 3,
+        FlashcardMasteryLevel.mastered => 5,
+      };
+
+  int get leitnerBox => switch (this) {
+        FlashcardMasteryLevel.dontRemember => 1,
+        FlashcardMasteryLevel.rememberPartial => 2,
+        FlashcardMasteryLevel.mastered => 3,
+      };
+
+  bool get isCorrectForSm2 => this != FlashcardMasteryLevel.dontRemember;
+
+  static FlashcardMasteryLevel fromName(String? raw) {
+    return FlashcardMasteryLevel.values.firstWhere(
+      (e) => e.name == raw,
+      orElse: () => FlashcardMasteryLevel.dontRemember,
+    );
+  }
+}
+
+/// Trwały wpis postępu pojedynczej fiszki w algorytmie Leitner / SM-2.
+@immutable
+class FlashcardProgressEntry {
+  final int questionId;
+  final FlashcardMasteryLevel level;
+  final int leitnerBox;
+  final DateTime nextReviewAt;
+  final int updatedAtMs;
+
+  const FlashcardProgressEntry({
+    required this.questionId,
+    required this.level,
+    required this.leitnerBox,
+    required this.nextReviewAt,
+    required this.updatedAtMs,
+  });
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'questionId': questionId,
+        'level': level.name,
+        'leitnerBox': leitnerBox,
+        'nextReviewAt': nextReviewAt.toIso8601String(),
+        'updatedAtMs': updatedAtMs,
+      };
+
+  factory FlashcardProgressEntry.fromJson(Map<String, dynamic> json) {
+    final FlashcardMasteryLevel parsedLevel =
+        FlashcardMasteryLevel.fromName(json['level'] as String?);
+    return FlashcardProgressEntry(
+      questionId: (json['questionId'] as num?)?.toInt() ?? 0,
+      level: parsedLevel,
+      leitnerBox: (json['leitnerBox'] as num?)?.toInt() ?? parsedLevel.leitnerBox,
+      nextReviewAt: DateTime.tryParse(json['nextReviewAt'] as String? ?? '') ??
+          DateTime.now(),
+      updatedAtMs: (json['updatedAtMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Serwis trwałego zapisu postępów fiszek w [SharedPreferences]
+/// oraz synchronizacji z [OskCloudSyncService].
+abstract final class FlashcardProgressStore {
+  static String _storageKey(String licenseCode) =>
+      'flashcard_mastery_progress_v1_${licenseCode.trim().toUpperCase()}';
+
+  static Map<int, FlashcardProgressEntry> loadAll({
+    required SharedPreferences? prefs,
+    required String licenseCode,
+  }) {
+    if (prefs == null) return <int, FlashcardProgressEntry>{};
+    final String? raw = prefs.getString(_storageKey(licenseCode));
+    if (raw == null || raw.trim().isEmpty) {
+      return <int, FlashcardProgressEntry>{};
+    }
+    try {
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return <int, FlashcardProgressEntry>{};
+      }
+      final Map<int, FlashcardProgressEntry> result =
+          <int, FlashcardProgressEntry>{};
+      for (final MapEntry<String, dynamic> entry in decoded.entries) {
+        final int? id = int.tryParse(entry.key);
+        if (id == null || entry.value is! Map<String, dynamic>) continue;
+        result[id] = FlashcardProgressEntry.fromJson(
+          entry.value as Map<String, dynamic>,
+        );
+      }
+      return result;
+    } catch (_) {
+      return <int, FlashcardProgressEntry>{};
+    }
+  }
+
+  static Future<FlashcardProgressEntry> saveDecision({
+    required SharedPreferences? prefs,
+    required String licenseCode,
+    required int questionId,
+    required FlashcardMasteryLevel level,
+    DateTime? now,
+    OskCloudSyncService? cloudSyncService,
+  }) async {
+    final DateTime timestamp = now ?? DateTime.now();
+    final DateTime nextReview = switch (level) {
+      FlashcardMasteryLevel.dontRemember => timestamp,
+      FlashcardMasteryLevel.rememberPartial =>
+        DateTime(timestamp.year, timestamp.month, timestamp.day)
+            .add(const Duration(days: 1)),
+      FlashcardMasteryLevel.mastered =>
+        DateTime(timestamp.year, timestamp.month, timestamp.day)
+            .add(const Duration(days: 4)),
+    };
+
+    final FlashcardProgressEntry entry = FlashcardProgressEntry(
+      questionId: questionId,
+      level: level,
+      leitnerBox: level.leitnerBox,
+      nextReviewAt: nextReview,
+      updatedAtMs: timestamp.millisecondsSinceEpoch,
+    );
+
+    if (prefs != null) {
+      final Map<int, FlashcardProgressEntry> current = loadAll(
+        prefs: prefs,
+        licenseCode: licenseCode,
+      );
+      current[questionId] = entry;
+      final Map<String, dynamic> serialized = <String, dynamic>{
+        for (final MapEntry<int, FlashcardProgressEntry> item
+            in current.entries)
+          item.key.toString(): item.value.toJson(),
+      };
+      await prefs.setString(_storageKey(licenseCode), jsonEncode(serialized));
+    }
+
+    final OskCloudSyncService sync =
+        cloudSyncService ?? OskCloudSyncService.instance;
+    sync.recordLocalQuestionProgress(
+      OskSyncedQuestionRecord(
+        questionId: questionId,
+        status: level.isCorrectForSm2
+            ? QuestionStatus.correct
+            : QuestionStatus.wrong,
+        isMastered: level == FlashcardMasteryLevel.mastered,
+        mistakeCount: level == FlashcardMasteryLevel.dontRemember ? 1 : 0,
+        updatedAtMs: entry.updatedAtMs,
+      ),
+    );
+    unawaited(
+      sync.syncNow().catchError((_) => sync.buildLocalSnapshot()),
+    );
+
+    return entry;
+  }
+}
+
+/// Pojedyncza fiszka utworzona z pytania bazowego zawierającego kluczowe wartości,
+/// powiązany znak drogowy SVG 1:1, podstawę prawną PoRD 2026 oraz pułapkę WORD.
 @immutable
 class QuickFlashcardItem {
   final QuestionModel question;
   final FlashcardTopic topic;
   final int relevanceScore;
+  final List<RoadSignModel> relatedSigns;
+  final LegalCitation? legalCitation;
+  final String? wordTrapPl;
 
   const QuickFlashcardItem({
     required this.question,
     required this.topic,
     required this.relevanceScore,
+    this.relatedSigns = const <RoadSignModel>[],
+    this.legalCitation,
+    this.wordTrapPl,
   });
+
+  LegalCitation get effectiveLegalCitation =>
+      legalCitation ??
+      LegalArticleCitationResolver.instance.resolveForQuestion(
+        question,
+        detectedSignCodes: relatedSigns.map((s) => s.code).toList(),
+      );
+
+  String get effectiveWordTrapPl =>
+      (wordTrapPl != null && wordTrapPl!.trim().isNotEmpty)
+          ? wordTrapPl!
+          : resolveFlashcardWordTrapPl(
+              question: question,
+              topic: topic,
+              relatedSigns: relatedSigns,
+            );
 }
 
 final RegExp _numberUnitRegex = RegExp(
@@ -65,19 +283,81 @@ final RegExp _numberUnitRegex = RegExp(
   caseSensitive: false,
 );
 
+/// Weryfikuje zgodność pytania fiszkowego ze stanem prawnym PoRD 2026
+/// (brak przestarzałych norm sprzed nowelizacji 2021–2026).
+bool isFlashcardLegallyValid2026(QuestionModel q) {
+  final String combined =
+      '${q.questionText['pl'] ?? ''} ${q.explanationPl}'.toLowerCase();
+  // Odrzucamy ewentualne relikty nocnego limitu 60 km/h w obszarze zabudowanym.
+  if (combined.contains('60 km/h') &&
+      (combined.contains('23:00') || combined.contains('w godzinach nocnych'))) {
+    return false;
+  }
+  return true;
+}
+
+/// Zwraca precyzyjną pułapkę egzaminacyjną WORD zgodną z PoRD 2026.
+String resolveFlashcardWordTrapPl({
+  required QuestionModel question,
+  required FlashcardTopic topic,
+  List<RoadSignModel> relatedSigns = const <RoadSignModel>[],
+}) {
+  for (final RoadSignModel sign in relatedSigns) {
+    if (sign.wordTrapNotePl.trim().isNotEmpty) {
+      return '${sign.code}: ${sign.wordTrapNotePl.trim()}';
+    }
+  }
+  final String lower =
+      '${question.questionText['pl'] ?? ''} ${question.explanationPl}'
+          .toLowerCase();
+
+  if (lower.contains('stref') && lower.contains('zamieszkan')) {
+    return 'W strefie zamieszkania (D-40) limit to 20 km/h, pieszy ma pierwszeństwo na całej szerokości drogi, a parkować wolno tylko w wyznaczonych miejscach.';
+  }
+  if (lower.contains('przejści') && lower.contains('piesz')) {
+    return 'Pieszy wchodzący na przejście ma pierwszeństwo przed pojazdem (Art. 13 ust. 1a PoRD); wyprzedzanie na i bezpośrednio przed przejściem bez sygnalizacji jest zabronione.';
+  }
+  if (lower.contains('rondo') || lower.contains('okrężn')) {
+    return 'Na skrzyżowaniu o ruchu okrężnym bez znaku A-7 obowiązuje zasada prawej ręki (pierwszeństwo ma wjeżdżający), a kierunkowskaz prawy włącza się przy zjeździe.';
+  }
+  return switch (topic) {
+    FlashcardTopic.speedLimits =>
+      'W obszarze zabudowanym przez całą dobę obowiązuje 50 km/h (brak podziału dzień/noc), chyba że znaki B-33 lub strefa zamieszkania stanowią inaczej.',
+    FlashcardTopic.minimumDistances =>
+      'Na autostradzie i drodze ekspresowej minimalny odstęp w metrach to połowa prędkości w km/h (np. 120 km/h → 60 m), a w tunelu > 500 m min. 50 m (lub 5 m przy zatrzymaniu).',
+    FlashcardTopic.dimensionsAndLoad =>
+      'Ładunek wystający z tyłu powyżej 0,5 m wymaga czerwonej chorągiewki lub tarczy, a z przodu może wystawać maks. 0,5 m od przedniej płaszczyzny i 1,5 m od siedzenia kierującego.',
+    FlashcardTopic.alcoholLimits =>
+      '0,2‰–0,5‰ (0,1–0,25 mg/dm³) to stan po użyciu alkoholu (wykroczenie), a powyżej 0,5‰ to stan nietrzeźwości (przestępstwo z Art. 178a KK).',
+    FlashcardTopic.technicalInspections =>
+      'Nowe auto osobowe przechodzi badanie w schemacie 3–2–1 lat (pierwsze przed upływem 3 lat, kolejne po 2 latach, potem co rok); instalacja LPG wymusza coroczne badanie od razu.',
+    FlashcardTopic.exteriorLights =>
+      'Światła do jazdy dziennej (DRL) nie oświetlają tyłu pojazdu i nie wolno ich używać w tunelu ani przy zmniejszonej przejrzystości powietrza (mgła, ulewa).',
+    FlashcardTopic.roadSigns =>
+      'Znaki zakazu obowiązują od miejsca ustawienia do najbliższego skrzyżowania (chyba że strefa B-43/B-44) — wyjątkiem jest np. B-33 w obrębie tablicy miejscowości D-42.',
+    FlashcardTopic.intersections =>
+      'Gdy tabliczka T-6a pokazuje łamane pierwszeństwo, zjazd z drogi z pierwszeństwem wymaga kierunkowskazu, a jazda wzdłuż jej łamanego przebiegu jest zmianą kierunku jazdy.',
+  };
+}
+
 /// Selekcjonuje z bazy pytań najważniejsze karty liczbowe i zasadnicze
-/// (prędkości, odstępy, wymiary, stężenie alkoholu, badania techniczne, światła zewnętrzne),
-/// przeplatając tematy w równomierną talię do szybkiej nauki w biegu.
+/// (prędkości, odstępy, wymiary, stężenie alkoholu, badania techniczne, światła zewnętrzne,
+/// znaki drogowe oraz skrzyżowania), przeplatając tematy w równomierną talię.
 List<QuickFlashcardItem> selectQuickFlashcards(
   Iterable<QuestionModel> source, {
   FlashcardTopic? topicFilter,
   int limit = 36,
+  QuestionSignLinkerService? signLinker,
 }) {
+  final QuestionSignLinkerService linker =
+      signLinker ?? QuestionSignLinkerService.instance;
   final Map<FlashcardTopic, List<QuickFlashcardItem>> buckets = {
     for (final t in FlashcardTopic.values) t: <QuickFlashcardItem>[],
   };
 
   for (final q in source) {
+    if (!isFlashcardLegallyValid2026(q)) continue;
+
     final String qPl = (q.questionText['pl'] ?? '').toLowerCase();
     final String ansPl = (q.answers['pl'] ?? const <String>[])
         .join(' ')
@@ -89,17 +369,39 @@ List<QuickFlashcardItem> selectQuickFlashcards(
     if (matchedTopic == null) continue;
     if (topicFilter != null && matchedTopic != topicFilter) continue;
 
+    final List<RoadSignModel> relatedSigns = RoadSignRepository.instance.isInitialized
+        ? linker.findRelatedSignsForQuestion(
+            q,
+            languageCode: 'pl',
+            maxResults: 2,
+          )
+        : const <RoadSignModel>[];
+
     int score = 20;
     if (_numberUnitRegex.hasMatch(text)) score += 35;
+    if (relatedSigns.isNotEmpty) score += 15;
     if (q.explanationPl.trim().isNotEmpty) score += 10;
     if (q.mediaType == MediaType.image) score += 6;
     if (q.mediaType == MediaType.none) score += 4;
+
+    final LegalCitation citation =
+        LegalArticleCitationResolver.instance.resolveForQuestion(
+      q,
+      detectedSignCodes: relatedSigns.map((s) => s.code).toList(),
+    );
 
     buckets[matchedTopic]!.add(
       QuickFlashcardItem(
         question: q,
         topic: matchedTopic,
         relevanceScore: score,
+        relatedSigns: relatedSigns,
+        legalCitation: citation,
+        wordTrapPl: resolveFlashcardWordTrapPl(
+          question: q,
+          topic: matchedTopic,
+          relatedSigns: relatedSigns,
+        ),
       ),
     );
   }
@@ -142,6 +444,7 @@ List<QuickFlashcardItem> selectQuickFlashcards(
 }
 
 FlashcardTopic? _classifyFlashcardTopic(String lowerText, QuestionModel q) {
+  final String catLower = q.thematicCategory.toLowerCase();
   if (lowerText.contains('alkohol') ||
       lowerText.contains('promil') ||
       lowerText.contains('mg/dm')) {
@@ -178,8 +481,21 @@ FlashcardTopic? _classifyFlashcardTopic(String lowerText, QuestionModel q) {
       lowerText.contains('światła przeciwmgłowe') ||
       lowerText.contains('światła pozycyjne') ||
       lowerText.contains('światła do jazdy dziennej') ||
-      q.thematicCategory.toLowerCase().contains('świateł')) {
+      catLower.contains('świateł')) {
     return FlashcardTopic.exteriorLights;
+  }
+  if (lowerText.contains('skrzyżowani') ||
+      lowerText.contains('pierwszeństw') ||
+      lowerText.contains('rondo') ||
+      catLower.contains('skrzyżowan') ||
+      catLower.contains('pierwszeństw')) {
+    return FlashcardTopic.intersections;
+  }
+  if (lowerText.contains('znak ') ||
+      lowerText.contains('znakiem ') ||
+      lowerText.contains('znaku ') ||
+      catLower.contains('znaki')) {
+    return FlashcardTopic.roadSigns;
   }
   return null;
 }
@@ -208,10 +524,15 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   bool _isFlipped = false;
 
   int _knownCount = 0;
+  int _partialCount = 0;
   final List<QuickFlashcardItem> _repeatQueue = <QuickFlashcardItem>[];
+  Map<int, FlashcardProgressEntry> _progressMap =
+      <int, FlashcardProgressEntry>{};
 
   double _dragOffsetX = 0.0;
   String? _loadedDeckKey;
+  final FocusNode _keyboardFocusNode =
+      FocusNode(debugLabel: 'flashcards_keyboard_focus');
 
   @override
   void initState() {
@@ -219,9 +540,25 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     if (QuestionRepository.instance.isInitialized &&
         ProgressRepository.instance.isInitialized) {
       _isLoading = false;
+      if (!RoadSignRepository.instance.isInitialized) {
+        unawaited(
+          RoadSignRepository.instance.ensureInitialized().then((_) {
+            if (!mounted) return;
+            setState(() {
+              _loadedDeckKey = null;
+            });
+          }).catchError((_) {}),
+        );
+      }
     } else {
       _initializeRepos();
     }
+  }
+
+  @override
+  void dispose() {
+    _keyboardFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _initializeRepos() async {
@@ -229,6 +566,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
       await Future.wait([
         QuestionRepository.instance.ensureInitialized(),
         ProgressRepository.instance.ensureInitialized(),
+        RoadSignRepository.instance.ensureInitialized(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -249,21 +587,51 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     if (_loadedDeckKey == deckKey) return;
     _loadedDeckKey = deckKey;
 
+    SharedPreferences? prefs;
+    try {
+      prefs = ref.read(sharedPreferencesProvider);
+    } catch (_) {
+      prefs = null;
+    }
+    _progressMap = FlashcardProgressStore.loadAll(
+      prefs: prefs,
+      licenseCode: licenseCode,
+    );
+
     if (widget.overrideDeck != null) {
       _activeDeck = widget.overrideDeck!;
     } else {
       final allQuestions =
           QuestionRepository.instance.getAllQuestionsForLicense(licenseCode);
-      _activeDeck = selectQuickFlashcards(
+      final List<QuickFlashcardItem> baseDeck = selectQuickFlashcards(
         allQuestions,
         topicFilter: _selectedTopic,
       );
+      // Priorytetowa kolejka Leitner / SM-2: najpierw karty do powtórki lub nowe.
+      final DateTime now = DateTime.now();
+      final List<QuickFlashcardItem> prioritized =
+          List<QuickFlashcardItem>.from(baseDeck);
+      prioritized.sort((a, b) {
+        final int rankA = _deckPriorityRank(_progressMap[a.question.id], now);
+        final int rankB = _deckPriorityRank(_progressMap[b.question.id], now);
+        return rankA.compareTo(rankB);
+      });
+      _activeDeck = prioritized;
     }
     _currentIndex = 0;
     _isFlipped = false;
     _knownCount = 0;
+    _partialCount = 0;
     _repeatQueue.clear();
     _dragOffsetX = 0.0;
+  }
+
+  static int _deckPriorityRank(FlashcardProgressEntry? entry, DateTime now) {
+    if (entry == null) return 1;
+    if (entry.level == FlashcardMasteryLevel.dontRemember) return 0;
+    if (!entry.nextReviewAt.isAfter(now)) return 0;
+    if (entry.level == FlashcardMasteryLevel.rememberPartial) return 2;
+    return 3;
   }
 
   void _handleBack() {
@@ -288,38 +656,117 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   Future<void> _submitSwipeDecision({
     required bool isKnown,
     required String licenseCode,
+  }) {
+    return _submitMasteryDecision(
+      level: isKnown
+          ? FlashcardMasteryLevel.mastered
+          : FlashcardMasteryLevel.dontRemember,
+      licenseCode: licenseCode,
+    );
+  }
+
+  Future<void> _submitMasteryDecision({
+    required FlashcardMasteryLevel level,
+    required String licenseCode,
   }) async {
     if (_currentIndex >= _activeDeck.length) return;
     final QuickFlashcardItem currentItem = _activeDeck[_currentIndex];
 
-    if (isKnown) {
-      HapticService.mediumImpact();
-    } else {
-      HapticService.heavyImpact();
+    switch (level) {
+      case FlashcardMasteryLevel.mastered:
+        HapticService.mediumImpact();
+      case FlashcardMasteryLevel.rememberPartial:
+        HapticService.lightImpact();
+      case FlashcardMasteryLevel.dontRemember:
+        HapticService.heavyImpact();
     }
 
     setState(() {
-      if (isKnown) {
-        _knownCount++;
-      } else {
-        _repeatQueue.add(currentItem);
+      switch (level) {
+        case FlashcardMasteryLevel.mastered:
+          _knownCount++;
+        case FlashcardMasteryLevel.rememberPartial:
+          _partialCount++;
+        case FlashcardMasteryLevel.dontRemember:
+          _repeatQueue.add(currentItem);
       }
       _currentIndex++;
       _isFlipped = false;
       _dragOffsetX = 0.0;
     });
 
+    SharedPreferences? prefs;
+    try {
+      prefs = ref.read(sharedPreferencesProvider);
+    } catch (_) {
+      prefs = null;
+    }
+
+    final FlashcardProgressEntry savedEntry =
+        await FlashcardProgressStore.saveDecision(
+      prefs: prefs,
+      licenseCode: licenseCode,
+      questionId: currentItem.question.id,
+      level: level,
+    );
+    if (mounted) {
+      setState(() {
+        _progressMap[currentItem.question.id] = savedEntry;
+      });
+    }
+
     await SpacedRepetitionService.recordAnswer(
       licenseCode: licenseCode,
       questionId: currentItem.question.id,
-      isCorrect: isKnown,
-      quality: isKnown ? 5 : 1,
+      isCorrect: level.isCorrectForSm2,
+      quality: level.sm2Quality,
     );
     if (mounted) {
       try {
         ref.read(progressRevisionProvider.notifier).bump();
       } catch (_) {}
     }
+  }
+
+  KeyEventResult _handleKeyEvent(
+    FocusNode node,
+    KeyEvent event,
+    String licenseCode,
+    bool finished,
+  ) {
+    if (event is! KeyDownEvent || finished) return KeyEventResult.ignored;
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
+      _flipCard();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit1 ||
+        key == LogicalKeyboardKey.numpad1 ||
+        key == LogicalKeyboardKey.arrowLeft) {
+      _submitMasteryDecision(
+        level: FlashcardMasteryLevel.dontRemember,
+        licenseCode: licenseCode,
+      );
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit2 ||
+        key == LogicalKeyboardKey.numpad2) {
+      _submitMasteryDecision(
+        level: FlashcardMasteryLevel.rememberPartial,
+        licenseCode: licenseCode,
+      );
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit3 ||
+        key == LogicalKeyboardKey.numpad3 ||
+        key == LogicalKeyboardKey.arrowRight) {
+      _submitMasteryDecision(
+        level: FlashcardMasteryLevel.mastered,
+        licenseCode: licenseCode,
+      );
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   void _restartWithRepeats() {
@@ -329,6 +776,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
       _repeatQueue.clear();
       _currentIndex = 0;
       _knownCount = 0;
+      _partialCount = 0;
       _isFlipped = false;
       _dragOffsetX = 0.0;
     });
@@ -389,96 +837,104 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     final bool finished = _currentIndex >= _activeDeck.length;
     final double rawWidth = MediaQuery.of(context).size.width;
     final double uiWidth = math.min(rawWidth, 600.0);
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
+    return Focus(
+      focusNode: _keyboardFocusNode,
+      autofocus: true,
+      onKeyEvent: (node, event) =>
+          _handleKeyEvent(node, event, licenseCode, finished),
+      child: Scaffold(
         backgroundColor: colors.background,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        leadingWidth: 60,
-        leading: _FlashcardBackButton(onPressed: _handleBack),
-        titleSpacing: 4,
-        centerTitle: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              T.t('Szybkie Fiszki'),
-              style: AppTypography.titleLarge.copyWith(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              finished || _activeDeck.isEmpty
-                  ? T.tf('Kat. {code} • Tryb Swipe', {'code': licenseCode})
-                  : T.tf('Karta {current} / {total} • Kat. {code}', {
-                      'current': _currentIndex + 1,
-                      'total': _activeDeck.length,
-                      'code': licenseCode,
-                    }),
-              style: AppTypography.labelSmall.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: Center(
-        child: SizedBox(
-          width: uiWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leadingWidth: 60,
+          leading: _FlashcardBackButton(onPressed: _handleBack),
+          titleSpacing: 4,
+          centerTitle: false,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                child: Row(
-                  children: [
-                    _TopicChip(
-                      label: T.t('Wszystkie'),
-                      selected: _selectedTopic == null,
-                      onTap: () {
-                        HapticService.selectionClick();
-                        setState(() {
-                          _selectedTopic = null;
-                          _loadedDeckKey = null;
-                        });
-                      },
-                    ),
-                    for (final topic in FlashcardTopic.values) ...[
-                      const SizedBox(width: 8),
+              Text(
+                T.t('Szybkie Fiszki'),
+                style: AppTypography.titleLarge.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                finished || _activeDeck.isEmpty
+                    ? T.tf('Kat. {code} • Tryb Swipe', {'code': licenseCode})
+                    : T.tf('Karta {current} / {total} • Kat. {code}', {
+                        'current': _currentIndex + 1,
+                        'total': _activeDeck.length,
+                        'code': licenseCode,
+                      }),
+                style: AppTypography.labelSmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        body: Center(
+          child: SizedBox(
+            width: uiWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                  child: Row(
+                    children: [
                       _TopicChip(
-                        label: T.t(topic.labelPl),
-                        selected: _selectedTopic == topic,
+                        label: T.t('Wszystkie'),
+                        selected: _selectedTopic == null,
                         onTap: () {
                           HapticService.selectionClick();
                           setState(() {
-                            _selectedTopic = topic;
+                            _selectedTopic = null;
                             _loadedDeckKey = null;
                           });
                         },
                       ),
+                      for (final topic in FlashcardTopic.values) ...[
+                        const SizedBox(width: 8),
+                        _TopicChip(
+                          label: T.t(topic.labelPl),
+                          selected: _selectedTopic == topic,
+                          onTap: () {
+                            HapticService.selectionClick();
+                            setState(() {
+                              _selectedTopic = topic;
+                              _loadedDeckKey = null;
+                            });
+                          },
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: finished
-                    ? _buildSummaryView(
-                        colors: colors,
-                        licenseCode: licenseCode,
-                      )
-                    : _buildActiveCardStage(
-                        colors: colors,
-                        item: _activeDeck[_currentIndex],
-                        licenseCode: licenseCode,
-                        langCode: langCode,
-                      ),
-              ),
-            ],
+                Expanded(
+                  child: finished
+                      ? _buildSummaryView(
+                          colors: colors,
+                          licenseCode: licenseCode,
+                        )
+                      : _buildActiveCardStage(
+                          colors: colors,
+                          item: _activeDeck[_currentIndex],
+                          licenseCode: licenseCode,
+                          langCode: langCode,
+                          reduceMotion: reduceMotion,
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -490,10 +946,13 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     required QuickFlashcardItem item,
     required String licenseCode,
     required String langCode,
+    required bool reduceMotion,
   }) {
     final double swipeProgress = (_dragOffsetX / 110.0).clamp(-1.0, 1.0);
     final bool draggingRight = _dragOffsetX > 18;
     final bool draggingLeft = _dragOffsetX < -18;
+    final FlashcardProgressEntry? savedProgress =
+        _progressMap[item.question.id];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -547,7 +1006,9 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                         key: const Key('flashcard_flip_surface'),
                         onTap: _flipCard,
                         child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 420),
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 420),
                           switchInCurve: Curves.easeOutCubic,
                           switchOutCurve: Curves.easeInCubic,
                           layoutBuilder: (currentChild, previousChildren) {
@@ -560,6 +1021,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                             );
                           },
                           transitionBuilder: (child, animation) {
+                            if (reduceMotion) return child;
                             return AnimatedBuilder(
                               animation: animation,
                               child: child,
@@ -589,11 +1051,13 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                                   key: const ValueKey<bool>(true),
                                   item: item,
                                   languageCode: langCode,
+                                  savedProgress: savedProgress,
                                 )
                               : _FlashcardFrontFace(
                                   key: const ValueKey<bool>(false),
                                   item: item,
                                   languageCode: langCode,
+                                  savedProgress: savedProgress,
                                 ),
                         ),
                       ),
@@ -626,8 +1090,8 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                                   ),
                                   child: Text(
                                     draggingRight
-                                        ? T.t('Umiem ✓')
-                                        : T.t('Powtórz ✗'),
+                                        ? T.t('🟢 Umiem na 100%')
+                                        : T.t('🔴 Powtórz za chwilę'),
                                     style: AppTypography.titleSmall.copyWith(
                                       color: draggingRight
                                           ? colors.success
@@ -646,65 +1110,49 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           SafeArea(
             top: false,
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: OutlinedButton(
-                      key: const Key('flashcard_repeat_button'),
-                      onPressed: () => _submitSwipeDecision(
-                        isKnown: false,
-                        licenseCode: licenseCode,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: colors.errorSurface,
-                        foregroundColor: colors.error,
-                        side: BorderSide(
-                          color: colors.error.withValues(alpha: 0.45),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        T.t('Powtórz ✗'),
-                        style: AppTypography.labelLarge.copyWith(
-                          color: colors.error,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
+                _MasteryActionButton(
+                  key: const Key('flashcard_level_dont_remember'),
+                  label: T.t(FlashcardMasteryLevel.dontRemember.labelPl),
+                  shortcutHint: '[1]',
+                  foreground: colors.error,
+                  background: colors.errorSurface,
+                  borderColor: colors.error.withValues(alpha: 0.45),
+                  onPressed: () => _submitMasteryDecision(
+                    level: FlashcardMasteryLevel.dontRemember,
+                    licenseCode: licenseCode,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      key: const Key('flashcard_know_button'),
-                      onPressed: () => _submitSwipeDecision(
-                        isKnown: true,
-                        licenseCode: licenseCode,
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.success,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        T.t('Umiem ✓'),
-                        style: AppTypography.labelLarge.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 8),
+                _MasteryActionButton(
+                  key: const Key('flashcard_level_remember_partial'),
+                  label: T.t(FlashcardMasteryLevel.rememberPartial.labelPl),
+                  shortcutHint: '[2]',
+                  foreground: colors.warning,
+                  background: colors.warningSurface,
+                  borderColor: colors.warning.withValues(alpha: 0.45),
+                  onPressed: () => _submitMasteryDecision(
+                    level: FlashcardMasteryLevel.rememberPartial,
+                    licenseCode: licenseCode,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _MasteryActionButton(
+                  key: const Key('flashcard_level_mastered'),
+                  label: T.t(FlashcardMasteryLevel.mastered.labelPl),
+                  shortcutHint: '[3]',
+                  foreground: Colors.white,
+                  background: colors.success,
+                  borderColor: colors.success,
+                  isFilled: true,
+                  onPressed: () => _submitMasteryDecision(
+                    level: FlashcardMasteryLevel.mastered,
+                    licenseCode: licenseCode,
                   ),
                 ),
               ],
@@ -745,22 +1193,28 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                T.t('Postęp został zapisany w algorytmie SM-2.'),
+                T.t('Postęp został zapisany w algorytmie SM-2 i zsynchronizowany z OSK.'),
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
                   color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   _SummaryPill(
                     label: T.tf('Umiem ✓: {count}', {'count': _knownCount}),
                     color: colors.success,
                     background: colors.successSurface,
                   ),
-                  const SizedBox(width: 10),
+                  _SummaryPill(
+                    label: T.tf('Kojarzę 🟡: {count}', {'count': _partialCount}),
+                    color: colors.warning,
+                    background: colors.warningSurface,
+                  ),
                   _SummaryPill(
                     label: T.tf('Powtórz ✗: {count}', {'count': repeats}),
                     color: colors.error,
@@ -808,11 +1262,13 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
 class _FlashcardFrontFace extends StatelessWidget {
   final QuickFlashcardItem item;
   final String languageCode;
+  final FlashcardProgressEntry? savedProgress;
 
   const _FlashcardFrontFace({
     super.key,
     required this.item,
     required this.languageCode,
+    this.savedProgress,
   });
 
   @override
@@ -858,7 +1314,25 @@ class _FlashcardFrontFace extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              if (savedProgress != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    savedProgress!.level.shortLabelPl,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+              const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -882,6 +1356,16 @@ class _FlashcardFrontFace extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (item.relatedSigns.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _FlashcardSignsStrip(
+                          key: const Key('flashcard_front_signs_strip'),
+                          signs: item.relatedSigns,
+                          languageCode: languageCode,
+                          interactiveZoomOnTap: false,
+                        ),
+                      ),
                     if (q.mediaType == MediaType.image &&
                         q.mediaFileName.trim().isNotEmpty)
                       Padding(
@@ -889,7 +1373,7 @@ class _FlashcardFrontFace extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(16),
                           child: SizedBox(
-                            height: 160,
+                            height: 150,
                             width: double.infinity,
                             child: CachedNetworkImage(
                               imageUrl: ExamMediaViewer.resolvePhotoUrl(
@@ -916,7 +1400,7 @@ class _FlashcardFrontFace extends StatelessWidget {
                           ),
                         ),
                       )
-                    else
+                    else if (item.relatedSigns.isEmpty)
                       Container(
                         width: 64,
                         height: 64,
@@ -957,7 +1441,7 @@ class _FlashcardFrontFace extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  T.t('Dotknij kartę, aby odwrócić'),
+                  T.t('Dotknij kartę, aby odwrócić • [Spacja]'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.labelSmall.copyWith(
@@ -977,11 +1461,13 @@ class _FlashcardFrontFace extends StatelessWidget {
 class _FlashcardBackFace extends StatefulWidget {
   final QuickFlashcardItem item;
   final String languageCode;
+  final FlashcardProgressEntry? savedProgress;
 
   const _FlashcardBackFace({
     super.key,
     required this.item,
     required this.languageCode,
+    this.savedProgress,
   });
 
   @override
@@ -1042,6 +1528,8 @@ class _FlashcardBackFaceState extends State<_FlashcardBackFace> {
     final String rationale = expPl.trim().isEmpty
         ? T.t('Zapamiętaj tę zasadę przed egzaminem teoretycznym WORD.')
         : (_translatedExplanation ?? expPl);
+    final LegalCitation citation = widget.item.effectiveLegalCitation;
+    final String wordTrap = widget.item.effectiveWordTrapPl;
 
     return AppCard(
       key: const Key('flashcard_back_face'),
@@ -1079,7 +1567,7 @@ class _FlashcardBackFaceState extends State<_FlashcardBackFace> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -1093,12 +1581,21 @@ class _FlashcardBackFaceState extends State<_FlashcardBackFace> {
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  if (widget.item.relatedSigns.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _FlashcardSignsStrip(
+                      key: const Key('flashcard_back_signs_strip'),
+                      signs: widget.item.relatedSigns,
+                      languageCode: widget.languageCode,
+                      badgeSize: 60,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                   Divider(
                     height: 1,
                     color: colors.success.withValues(alpha: 0.3),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Text(
                     T.t('Uzasadnienie'),
                     style: AppTypography.labelMedium.copyWith(
@@ -1114,13 +1611,29 @@ class _FlashcardBackFaceState extends State<_FlashcardBackFace> {
                       height: 1.5,
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _FlashcardKnowledgePill(
+                    key: const Key('flashcard_legal_basis_pill'),
+                    title: citation.localizedPill(widget.languageCode),
+                    body: citation.topicSummary,
+                    accentColor: colors.primary,
+                    backgroundColor: colors.primary.withValues(alpha: 0.08),
+                  ),
+                  const SizedBox(height: 8),
+                  _FlashcardKnowledgePill(
+                    key: const Key('flashcard_word_trap_pill'),
+                    title: '⚠️ ${T.t('Pułapka WORD')}',
+                    body: wordTrap,
+                    accentColor: colors.warning,
+                    backgroundColor: colors.warningSurface,
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            T.t('← Powtórz   •   Umiem →'),
+            T.t('← Powtórz za chwilę   •   Umiem na 100% →'),
             textAlign: TextAlign.center,
             style: AppTypography.labelSmall.copyWith(
               color: colors.textSecondary,
@@ -1128,6 +1641,190 @@ class _FlashcardBackFaceState extends State<_FlashcardBackFace> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FlashcardSignsStrip extends StatelessWidget {
+  final List<RoadSignModel> signs;
+  final String languageCode;
+  final double badgeSize;
+  final bool interactiveZoomOnTap;
+
+  const _FlashcardSignsStrip({
+    super.key,
+    required this.signs,
+    required this.languageCode,
+    this.badgeSize = 68,
+    this.interactiveZoomOnTap = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        for (final RoadSignModel sign in signs)
+          RoadSignBadge(
+            code: sign.code,
+            category: sign.category,
+            svgOrIconType: sign.svgOrIconType,
+            officialAssetPath: sign.officialAssetPath,
+            size: badgeSize,
+            showCodeLabel: true,
+            interactiveZoomOnTap: interactiveZoomOnTap,
+            signName: sign.getLocalizedName(
+              AppLanguage.fromCode(languageCode).legacyIndex,
+            ),
+            legalRule: sign.legalRule.isNotEmpty
+                ? sign.legalRule
+                : sign.descriptionPl,
+          ),
+      ],
+    );
+  }
+}
+
+class _FlashcardKnowledgePill extends StatelessWidget {
+  final String title;
+  final String body;
+  final Color accentColor;
+  final Color backgroundColor;
+
+  const _FlashcardKnowledgePill({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.accentColor,
+    required this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: accentColor.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTypography.labelMedium.copyWith(
+              color: accentColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (body.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              body,
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MasteryActionButton extends StatelessWidget {
+  final String label;
+  final String shortcutHint;
+  final Color foreground;
+  final Color background;
+  final Color borderColor;
+  final bool isFilled;
+  final VoidCallback onPressed;
+
+  const _MasteryActionButton({
+    super.key,
+    required this.label,
+    required this.shortcutHint,
+    required this.foreground,
+    required this.background,
+    required this.borderColor,
+    this.isFilled = false,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelMedium.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: foreground.withValues(alpha: isFilled ? 0.2 : 0.12),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            shortcutHint,
+            style: AppTypography.labelSmall.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (isFilled) {
+      return SizedBox(
+        height: 44,
+        child: FilledButton(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: foreground,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: content,
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: content,
       ),
     );
   }
