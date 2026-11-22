@@ -207,6 +207,17 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     );
   }
 
+  void _openTwinSignsModule() {
+    HapticService.mediumImpact();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const RoadSignQuizScreen(
+          initialMode: RoadSignQuizMode.twinSigns,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openIntersectionsGuide() async {
     HapticService.mediumImpact();
     final router = GoRouter.maybeOf(context);
@@ -694,6 +705,27 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
             child: _QuizEntryCard(
               bestScore: _bestQuizScore,
               onTap: _openQuiz,
+            ),
+          ),
+          // 2a-twin. Bliźniacze Znaki WORD (25 Par) + Pojedynek 8 s
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              uiWidth * 0.045,
+              0,
+              uiWidth * 0.045,
+              10,
+            ),
+            child: _KnowledgeModuleCard(
+              buttonKey: const Key('knowledge_twin_signs_button'),
+              icon: Icons.bolt_rounded,
+              iconColor: colors.error,
+              iconBg: colors.errorSurface,
+              title: T.t('Bliźniacze Znaki WORD (25 Par)'),
+              subtitle: T.t(
+                'Najczęstsze pomyłki kursantów: tabela różnic + pojedynek 8 s',
+              ),
+              badgeLabel: '25 PAR',
+              onTap: _openTwinSignsModule,
             ),
           ),
           // 2a. Interaktywny Symulator Łamanego Pierwszeństwa (D-1/A-7/T-6a/C-12)

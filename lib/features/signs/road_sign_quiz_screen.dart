@@ -14,10 +14,17 @@ import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/features/signs/widgets/twin_signs_duel_view.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Tryb pracy ekranu quizu ze znaków drogowych.
+enum RoadSignQuizMode {
+  standard,
+  twinSigns,
+}
 
 /// Wynik pojedynczego pytania w quizie ze znaków drogowych.
 @immutable
@@ -38,11 +45,16 @@ class _SignQuizAnswerRecord {
       !timedOut && selectedOptionIndex == question.correctIndex;
 }
 
-/// Szybki test rozpoznawania polskich znaków drogowych na czas.
+/// Szybki test rozpoznawania polskich znaków drogowych na czas
+/// oraz moduł „Bliźniacze Znaki WORD (25 Par)”.
 class RoadSignQuizScreen extends StatefulWidget {
   final String? initialCategoryFilter;
   final int questionCount;
   final int secondsPerQuestion;
+  final RoadSignQuizMode initialMode;
+  final TwinSignsSubMode initialTwinSubMode;
+  final int twinDuelQuestionCount;
+  final int twinDuelSecondsPerQuestion;
   @visibleForTesting
   final List<RoadSignQuizQuestion>? initialQuestions;
   @visibleForTesting
@@ -53,6 +65,10 @@ class RoadSignQuizScreen extends StatefulWidget {
     this.initialCategoryFilter,
     this.questionCount = 10,
     this.secondsPerQuestion = 10,
+    this.initialMode = RoadSignQuizMode.standard,
+    this.initialTwinSubMode = TwinSignsSubMode.compare,
+    this.twinDuelQuestionCount = 12,
+    this.twinDuelSecondsPerQuestion = 8,
     this.initialQuestions,
     this.randomSeed,
   });
@@ -68,6 +84,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
   bool _isLoading = true;
   String? _loadError;
   String? _activeCategoryFilter;
+  late RoadSignQuizMode _quizMode;
   int _languageIndex = 0;
 
   List<RoadSignQuizQuestion> _questions = const <RoadSignQuizQuestion>[];
@@ -94,6 +111,7 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
   @override
   void initState() {
     super.initState();
+    _quizMode = widget.initialMode;
     _activeCategoryFilter = widget.initialCategoryFilter;
     _remainingSeconds = math.max(1, widget.secondsPerQuestion);
     _loadStatsAndInit();
@@ -358,6 +376,21 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
     }
   }
 
+  void _switchQuizMode(RoadSignQuizMode nextMode) {
+    if (_quizMode == nextMode) return;
+    HapticService.lightImpact();
+    if (nextMode == RoadSignQuizMode.twinSigns) {
+      _countdownTimer?.cancel();
+      _totalStopwatch.stop();
+      setState(() => _quizMode = nextMode);
+    } else {
+      setState(() => _quizMode = nextMode);
+      if (_questions.isNotEmpty && !_isFinished && !_hasAnsweredCurrent) {
+        _startQuestionTimer();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -373,14 +406,16 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
         leadingWidth: 60,
         leading: AppBackButton(onPressed: _handleBack),
         title: Text(
-          T.t('Quiz ze znaków drogowych'),
+          _quizMode == RoadSignQuizMode.twinSigns
+              ? T.t('Bliźniacze Znaki WORD')
+              : T.t('Quiz ze znaków drogowych'),
           style: AppTypography.titleMedium.copyWith(
             color: colors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
-          if (_bestScore > 0)
+          if (_bestScore > 0 && _quizMode == RoadSignQuizMode.standard)
             Padding(
               padding: const EdgeInsets.only(right: 14),
               child: Center(
@@ -420,24 +455,74 @@ class _RoadSignQuizScreenState extends State<RoadSignQuizScreen> {
       body: Center(
         child: SizedBox(
           width: uiWidth,
-          child: _isLoading
-              ? Center(child: CircularProgressIndicator(color: colors.primary))
-              : _loadError != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _loadError!,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodyLarge.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  uiWidth * 0.042,
+                  4,
+                  uiWidth * 0.042,
+                  4,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        key: const Key('sign_quiz_mode_standard_chip'),
+                        label: Text(T.t('Szybki Quiz')),
+                        selected: _quizMode == RoadSignQuizMode.standard,
+                        onSelected: (_) =>
+                            _switchQuizMode(RoadSignQuizMode.standard),
                       ),
-                    )
-                  : _isFinished
-                      ? _buildResultsView(colors, uiWidth)
-                      : _buildQuestionView(colors, uiWidth),
+                      ChoiceChip(
+                        key: const Key('sign_quiz_mode_twin_chip'),
+                        label: Text(T.t('Bliźniacze Znaki (25 Par)')),
+                        selected: _quizMode == RoadSignQuizMode.twinSigns,
+                        onSelected: (_) =>
+                            _switchQuizMode(RoadSignQuizMode.twinSigns),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _quizMode == RoadSignQuizMode.twinSigns
+                    ? TwinSignsDuelView(
+                        uiWidth: uiWidth,
+                        duelQuestionCount: widget.twinDuelQuestionCount,
+                        duelSecondsPerQuestion: widget.twinDuelSecondsPerQuestion,
+                        initialSubMode: widget.initialTwinSubMode,
+                        randomSeed: widget.randomSeed,
+                        shuffleDuelScenarios: widget.randomSeed == null,
+                      )
+                    : (_isLoading
+                        ? Center(
+                            child: CircularProgressIndicator(
+                              color: colors.primary,
+                            ),
+                          )
+                        : _loadError != null
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Text(
+                                    _loadError!,
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.bodyLarge.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : _isFinished
+                                ? _buildResultsView(colors, uiWidth)
+                                : _buildQuestionView(colors, uiWidth)),
+              ),
+            ],
+          ),
         ),
       ),
     );

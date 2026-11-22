@@ -1121,6 +1121,30 @@ class PolishOfficialSignPainter extends CustomPainter {
       case 'C-13A':
         _drawBicycleSilhouette(canvas, 50, 52, 1.15, PolishSignColors.white);
         _drawRedSlash45(canvas);
+      case 'C-13/16':
+        // Wspólna droga dla pieszych i rowerów (kreska pozioma).
+        _drawWalkingPerson(canvas, 50, 31, 0.72, PolishSignColors.white);
+        canvas.drawLine(
+          const Offset(10, 50),
+          const Offset(90, 50),
+          Paint()
+            ..color = PolishSignColors.white
+            ..strokeWidth = 3.2
+            ..strokeCap = StrokeCap.round,
+        );
+        _drawBicycleSilhouette(canvas, 50, 69, 0.72, PolishSignColors.white);
+      case 'C-13/16-V':
+        // Oddzielne pasy dla pieszych (lewy) i rowerów (prawy) — kreska pionowa.
+        _drawWalkingPerson(canvas, 31, 50, 0.72, PolishSignColors.white);
+        canvas.drawLine(
+          const Offset(50, 10),
+          const Offset(50, 90),
+          Paint()
+            ..color = PolishSignColors.white
+            ..strokeWidth = 3.2
+            ..strokeCap = StrokeCap.round,
+        );
+        _drawBicycleSilhouette(canvas, 69, 52, 0.68, PolishSignColors.white);
       case 'C-14':
         _drawCenteredText(canvas, customValue ?? '40', const Offset(50, 50), 33, PolishSignColors.white);
       case 'C-15':
