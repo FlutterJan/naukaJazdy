@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
 /// Główny Panel Administracyjny dla Właściciela i Instruktora Szkoły Jazdy
@@ -672,17 +673,36 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
   }) {
     switch (adminState.activeTab) {
       case OskAdminTab.students:
-        return _StudentsTabView(
+        return OskAdminStudentsRosterView(
           key: const ValueKey<String>('tab_students'),
           adminState: adminState,
           searchController: _searchController,
           onSearchChanged: (String value) {
             ref.read(oskAdminStateProvider.notifier).setSearchQuery(value);
           },
-          onFilterSelected: (OskStudentStatus? status) {
+          onStatusFilterChanged: (OskStudentStatus? status) {
             ref.read(oskAdminStateProvider.notifier).toggleStatusFilter(status);
           },
           onStudentTap: _showStudentDetailsDialog,
+          onOpenProtocol: () => _pushRoute('/osk/protocol'),
+          onSendTask: (OskAdminStudentRecord student, String taskDescription) {
+            ref.read(oskAdminStateProvider.notifier).sendTaskToStudent(
+                  student: student,
+                  taskDescription: taskDescription,
+                );
+          },
+          onAddStudent: (OskAdminNewStudentInput input) {
+            ref.read(oskAdminStateProvider.notifier).addStudent(
+                  fullName: input.fullName,
+                  pkkNumber: input.pkkNumber,
+                  category: input.category,
+                  languageCode: input.languageCode,
+                  groupName: input.groupName,
+                  phone: input.phone,
+                  email: input.email,
+                  customAccessCode: input.customAccessCode,
+                );
+          },
         );
       case OskAdminTab.vouchers:
         return _VouchersTabView(
@@ -1240,281 +1260,6 @@ class _OskAdminTabBar extends StatelessWidget {
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-}
-
-class _StudentsTabView extends StatelessWidget {
-  final OskAdminState adminState;
-  final TextEditingController searchController;
-  final ValueChanged<String> onSearchChanged;
-  final ValueChanged<OskStudentStatus?> onFilterSelected;
-  final ValueChanged<OskAdminStudentRecord> onStudentTap;
-
-  const _StudentsTabView({
-    super.key,
-    required this.adminState,
-    required this.searchController,
-    required this.onSearchChanged,
-    required this.onFilterSelected,
-    required this.onStudentTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final List<OskAdminStudentRecord> students = adminState.filteredStudents;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              SizedBox(
-                width: 340,
-                child: TextField(
-                  key: const Key('osk_admin_students_search_field'),
-                  controller: searchController,
-                  onChanged: onSearchChanged,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Szukaj kursanta, nr PKK, grupy lub języka...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  FilterChip(
-                    label: Text('Wszyscy (${adminState.students.length})'),
-                    selected: adminState.statusFilter == null,
-                    onSelected: (_) => onFilterSelected(null),
-                  ),
-                  FilterChip(
-                    label: Text(
-                      '🟢 Gotowi (${adminState.kpi.readyForCarCount})',
-                    ),
-                    selected:
-                        adminState.statusFilter == OskStudentStatus.readyForCar,
-                    onSelected: (_) =>
-                        onFilterSelected(OskStudentStatus.readyForCar),
-                  ),
-                  FilterChip(
-                    label: Text(
-                      '🟡 W trakcie (${adminState.kpi.inProgressCount})',
-                    ),
-                    selected:
-                        adminState.statusFilter == OskStudentStatus.inProgress,
-                    onSelected: (_) =>
-                        onFilterSelected(OskStudentStatus.inProgress),
-                  ),
-                  FilterChip(
-                    label: Text(
-                      '🔴 Interwencja (${adminState.kpi.needsInterventionCount})',
-                    ),
-                    selected: adminState.statusFilter ==
-                        OskStudentStatus.needsIntervention,
-                    onSelected: (_) =>
-                        onFilterSelected(OskStudentStatus.needsIntervention),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (students.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text(
-                  'Brak kursantów spełniających wybrane kryteria wyszukiwania.',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: students.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                color: colors.border,
-              ),
-              itemBuilder: (BuildContext context, int index) {
-                final OskAdminStudentRecord student = students[index];
-                return InkWell(
-                  key: Key('osk_admin_student_row_${student.id}'),
-                  onTap: () => onStudentTap(student),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 12,
-                    ),
-                    child: LayoutBuilder(
-                      builder: (
-                        BuildContext context,
-                        BoxConstraints rowConstraints,
-                      ) {
-                        final bool wide = rowConstraints.maxWidth >= 780;
-                        if (!wide) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: <Widget>[
-                                  Expanded(
-                                    child: Text(
-                                      '${student.fullName} (${student.languageCode})',
-                                      style: AppTypography.titleSmall.copyWith(
-                                        color: colors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  _StudentStatusBadge(status: student.status),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'PKK: ${student.pkkNumber} • Moduły: ${student.completedModules}/${student.totalModules} • ${student.weakestTopic}',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          );
-                        }
-
-                        return Row(
-                          children: <Widget>[
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 4,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: <Widget>[
-                                      Text(
-                                        student.fullName,
-                                        style: AppTypography.titleSmall.copyWith(
-                                          color: colors.textPrimary,
-                                        ),
-                                      ),
-                                      _TinyTag(text: student.languageCode),
-                                      _TinyTag(text: 'Kat. ${student.category}'),
-                                      if (student.firstDriveTomorrow)
-                                        _TinyTag(
-                                          text: 'Jutro 1. jazda',
-                                          highlightColor: colors.primary,
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'PKK: ${student.pkkNumber} • ${student.groupName}',
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    'Moduły ${student.completedModules}/${student.totalModules} (${student.studyHoursCompleted.toStringAsFixed(1)}h)',
-                                    style: AppTypography.labelMedium.copyWith(
-                                      color: colors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: LinearProgressIndicator(
-                                      value: student.progressRatio,
-                                      minHeight: 7,
-                                      backgroundColor: colors.surfaceElevated,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        student.isTheoryPassed
-                                            ? colors.success
-                                            : colors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            SizedBox(
-                              width: 120,
-                              child: Text(
-                                student.internalExamScore != null
-                                    ? '${student.internalExamScore}/74 pkt'
-                                    : 'Brak egz.',
-                                style: AppTypography.labelLarge.copyWith(
-                                  color: student.internalExamScore == null
-                                      ? colors.textSecondary
-                                      : student.internalExamScore! >= 68
-                                          ? colors.success
-                                          : colors.error,
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 105,
-                              child: Text(
-                                student.lastActivityDaysAgo == 0
-                                    ? 'Aktywny dziś'
-                                    : '${student.lastActivityDaysAgo} dni temu',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: student.lastActivityDaysAgo > 7
-                                      ? colors.error
-                                      : colors.textSecondary,
-                                  fontWeight: student.lastActivityDaysAgo > 7
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                            _StudentStatusBadge(status: student.status),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
-        ],
       ),
     );
   }
@@ -2164,38 +1909,6 @@ class _StudentStatusBadge extends StatelessWidget {
         style: AppTypography.labelSmall.copyWith(
           color: fg,
           fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _TinyTag extends StatelessWidget {
-  final String text;
-  final Color? highlightColor;
-
-  const _TinyTag({
-    required this.text,
-    this.highlightColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorExtension colors = context.appColors;
-    final Color fg = highlightColor ?? colors.textSecondary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: highlightColor != null
-            ? highlightColor!.withValues(alpha: 0.12)
-            : colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: AppTypography.labelSmall.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

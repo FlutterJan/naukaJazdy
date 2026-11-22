@@ -140,6 +140,7 @@
   * `presentation/osk_car_pass_qr_screen.dart` & `test/features/osk/osk_car_pass_qr_screen_test.dart` — Cyfrowa „Przepustka do Auta” (`OskCarPassQrScreen`, trasa `/osk/car-pass`) z animowanym hologramem, zegarem czasu rzeczywistego, tarczą statusu, kodem QR, 8-znakowym hashem SHA-256 i 3 wskazówkami AI dla instruktora.
 * **Panel Administracyjny OSK (`lib/features/osk_admin/`):**
   * `presentation/osk_admin_portal_screen.dart`, `services/osk_admin_state_service.dart` & `test/features/osk_admin/osk_admin_portal_screen_test.dart` — Panel Administracyjny OSK 16:9 (`OskAdminPortalScreen` pod `/osk-admin`, `OskInstructorAuthController`, `OskAdminStateService`) z logowaniem kodem+PIN, trybem 1-Click Live Demo (25 kursantów), 6 kartami KPI i 6 zakładkami roboczymi.
+  * `presentation/views/osk_admin_students_roster_view.dart` & `test/features/osk_admin/osk_admin_students_roster_test.dart` — Centrum Dowodzenia Kursantami OSK (`OskAdminStudentsRosterView`, `OskRosterQuickFilter`, `OskRosterSortColumn`, `OskAdminNewStudentInput`) z 6 filtrami pigułkowymi, wyszukiwarką PKK/kodu/grupy, sortowaniem kolumn, szybkimi akcjami i formularzem dodawania kursanta.
 
 ### `lib/shared/widgets/` (Współdzielone Komponenty UI)
 * `lib/shared/layout/desktop_app_scaffold.dart` & `test/shared/layout/desktop_app_scaffold_test.dart` — responsywny szkielet desktopowy 16:9 (`DesktopAppScaffold`, `DesktopSidebar`, `DesktopNavDestination`) z lewym panelem `272 px`, co-brandingiem OSK, szybkimi przełącznikami kategorii/języka i widżetem „Status Przepustki do Auta”.

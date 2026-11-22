@@ -69,6 +69,8 @@ class OskAdminStudentRecord {
   final String weakestTopic;
   final String assignedInstructor;
   final DateTime enrolledAt;
+  final String? accessCode;
+  final int? topTrapsMastered;
 
   const OskAdminStudentRecord({
     required this.id,
@@ -89,6 +91,8 @@ class OskAdminStudentRecord {
     required this.weakestTopic,
     required this.assignedInstructor,
     required this.enrolledAt,
+    this.accessCode,
+    this.topTrapsMastered,
   });
 
   bool get isTheoryPassed =>
@@ -113,6 +117,55 @@ class OskAdminStudentRecord {
   double get progressRatio {
     if (totalModules <= 0) return 0.0;
     return (completedModules / totalModules).clamp(0.0, 1.0);
+  }
+
+  String get effectiveAccessCode {
+    if (accessCode != null && accessCode!.trim().isNotEmpty) {
+      return accessCode!.trim();
+    }
+    final String numericId = id.replaceAll(RegExp(r'[^0-9]'), '').padLeft(3, '0');
+    return 'OSK-EXP-${category.toUpperCase()}30-${numericId}K';
+  }
+
+  int get effectiveTopTrapsMastered {
+    if (topTrapsMastered != null) {
+      return topTrapsMastered!.clamp(0, 100);
+    }
+    if (isTheoryPassed) {
+      return (86 + (internalExamScore ?? 68) - 68).clamp(0, 100);
+    }
+    final int moduleBase = ((completedModules / (totalModules <= 0 ? 15 : totalModules)) * 78).round();
+    final int examBonus = internalExamScore != null ? ((internalExamScore! - 50) ~/ 2).clamp(0, 16) : 0;
+    return (moduleBase + examBonus).clamp(0, 100);
+  }
+
+  String get languageFlagLabel {
+    switch (languageCode.toUpperCase()) {
+      case 'UA':
+        return '🇺🇦 UA';
+      case 'EN':
+        return '🇬🇧 EN';
+      case 'DE':
+        return '🇩🇪 DE';
+      case 'PL':
+      default:
+        return '🇵🇱 PL';
+    }
+  }
+
+  String get formattedStudyDuration {
+    final int totalMinutes = (studyHoursCompleted * 60).round();
+    final int hours = totalMinutes ~/ 60;
+    final int minutes = totalMinutes % 60;
+    return '${hours.toString().padLeft(2, '0')}h ${minutes.toString().padLeft(2, '0')}m';
+  }
+
+  String get internalExamResultLabel {
+    if (internalExamScore == null) {
+      return 'Brak podejścia';
+    }
+    final String suffix = internalExamScore! >= 68 ? 'POZYTYWNY' : 'NEGATYWNY';
+    return '$internalExamScore/74 pkt – $suffix';
   }
 }
 
@@ -309,6 +362,7 @@ class OskAdminState {
       }
       return s.fullName.toLowerCase().contains(query) ||
           s.pkkNumber.toLowerCase().contains(query) ||
+          s.effectiveAccessCode.toLowerCase().contains(query) ||
           s.groupName.toLowerCase().contains(query) ||
           s.languageCode.toLowerCase().contains(query) ||
           s.weakestTopic.toLowerCase().contains(query);
@@ -981,6 +1035,95 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   /// Aktualizuje frazę wyszukiwania na liście kursantów.
   void setSearchQuery(String query) {
     state = state.copyWith(searchQuery: query);
+  }
+
+  /// Ręcznie dodaje nowego kursanta z biura OSK i przypisuje mu kod dostępu.
+  OskAdminStudentRecord addStudent({
+    required String fullName,
+    required String pkkNumber,
+    String category = 'B',
+    String languageCode = 'PL',
+    String groupName = 'B-2026/11 Dzienna',
+    String phone = '',
+    String email = '',
+    String? assignedInstructor,
+    String? customAccessCode,
+  }) {
+    final String cleanName = fullName.trim();
+    final String cleanPkk = pkkNumber.trim();
+    final String cleanCat = category.trim().toUpperCase();
+    final String cleanLang = languageCode.trim().toUpperCase();
+    final String cleanGroup = groupName.trim().isEmpty
+        ? '$cleanCat-2026/11 Dzienna'
+        : groupName.trim();
+
+    _voucherSequence++;
+    final String prefix = state.school.schoolCode
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '')
+        .padRight(3, 'X')
+        .substring(0, 3);
+    final String suffix =
+        (_voucherSequence * 7919).toRadixString(36).toUpperCase().padLeft(4, '0');
+    final String assignedCode =
+        (customAccessCode != null && customAccessCode.trim().isNotEmpty)
+            ? customAccessCode.trim().toUpperCase()
+            : 'OSK-$prefix-${cleanCat}30-${suffix.substring(0, 4)}';
+
+    final int nextSeq = state.students.length + 1;
+    final OskAdminStudentRecord created = OskAdminStudentRecord(
+      id: 'STU-${nextSeq.toString().padLeft(3, '0')}-$_voucherSequence',
+      fullName: cleanName,
+      pkkNumber: cleanPkk,
+      phone: phone.trim().isEmpty ? '+48 500 000 000' : phone.trim(),
+      email: email.trim().isEmpty
+          ? '${cleanName.toLowerCase().replaceAll(' ', '.')}@kursant.osk.pl'
+          : email.trim(),
+      languageCode: cleanLang,
+      category: cleanCat,
+      groupName: cleanGroup,
+      completedModules: 0,
+      studyHoursCompleted: 0.0,
+      internalExamScore: null,
+      internalExamAttempts: 0,
+      lastActivityDaysAgo: 0,
+      weakestTopic: 'Nowy kursant – Moduł 1 (Start)',
+      assignedInstructor: (assignedInstructor != null &&
+              assignedInstructor.trim().isNotEmpty)
+          ? assignedInstructor.trim()
+          : state.school.leadInstructorName,
+      enrolledAt: DateTime.now(),
+      accessCode: assignedCode,
+      topTrapsMastered: 0,
+    );
+
+    final int updatedAvailable = state.school.availableVouchersCount > 0
+        ? state.school.availableVouchersCount - 1
+        : 0;
+
+    state = state.copyWith(
+      students: <OskAdminStudentRecord>[created, ...state.students],
+      generatedVoucherCodes: <String>[
+        assignedCode,
+        ...state.generatedVoucherCodes,
+      ],
+      school: state.school.copyWith(
+        availableVouchersCount: updatedAvailable,
+      ),
+      statusFeedback:
+          'Dodano kursanta $cleanName (PKK: $cleanPkk) i przypisano kod $assignedCode.',
+    );
+    return created;
+  }
+
+  /// Wysyła zadanie powtórkowe do wskazanego kursanta.
+  void sendTaskToStudent({
+    required OskAdminStudentRecord student,
+    required String taskDescription,
+  }) {
+    final String cleanTask = taskDescription.trim();
+    state = state.copyWith(
+      statusFeedback: 'Wysłano zadanie do ${student.fullName}: $cleanTask',
+    );
   }
 
   /// Generuje paczkę nowych kodów dostępu OSK dla kursantów.
