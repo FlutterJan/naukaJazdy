@@ -97,7 +97,7 @@
   * `question_screen.dart` — główny ekran nauki pytań z natychmiastową weryfikacją odpowiedzi, wyjaśnieniem, przyciskiem AI Instruktora i limitem 5 darmowych pytań w działach PRO `4..22`.
   * `exam_traps_screen.dart` & `test/features/learning/exam_traps_curated_audit_test.dart` — moduł *„Top 100 Pułapek Egzaminacyjnych WORD”* (8 kategorii `WordTrapCategory`, pytania 3 i 2 pkt, licznik „Opanowane Pułapki: X / 100” zintegrowany z `OskCourseRoadmapScreen` via `countMasteredTop100Traps` oraz `ExamTrap32ChallengeScreen`).
   * `flashcards_screen.dart` & `test/features/learning/flashcards_legal_and_svg_test.dart` — audytowane fiszki egzaminacyjne PoRD 2026 (`FlashcardTopic`, `FlashcardMasteryLevel`, `FlashcardProgressStore`) z oficjalnymi znakami SVG `RoadSignBadge`, pigułkami `⚖️ Podstawa prawna` / `⚠️ Pułapka WORD`, 3 poziomami opanowania SM-2/Leitner, zapisem `SharedPreferences` i synchronizacją `OskCloudSyncService`.
-  * `question_search_screen.dart` — wyszukiwarka pytań z bazy.
+  * `question_search_screen.dart` & `test/features/learning/question_search_advanced_filters_test.dart` — zaawansowana wyszukiwarka pytań z bazy `DANE1.csv` (`QuestionSearchScreen`, `QuestionSearchCriteria`, `QuestionStudentStatusFilter` z filtrami po ID Ministerstwa, kodzie znaku drogowego, wadze `3/2/1 pkt`, części egzaminu, statusie kursanta oraz trybem sesji treningowej `QuestionScreen`).
   * `session_summary_screen.dart` — podsumowanie sesji nauki działu.
 * **Znaki Drogowe (`lib/features/signs/`):**
   * `road_signs_home_screen.dart`, `road_signs_list_screen.dart`, `road_sign_detail_screen.dart`, `road_sign_quiz_screen.dart`.

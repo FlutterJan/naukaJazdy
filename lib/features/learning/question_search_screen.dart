@@ -10,8 +10,10 @@ import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_lecturer_note_widgets.dart';
 import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -32,6 +34,27 @@ enum QuestionMediaFilter {
   imageOnly,
 }
 
+/// Filtr statusu kursanta w wyszukiwarce pytań.
+enum QuestionStudentStatusFilter {
+  wrong,
+  unseen,
+  favorite,
+}
+
+/// Popularne kody znaków drogowych dostępne jako szybkie filtry dla wykładowcy i kursanta.
+const List<String> kQuickRoadSignFilterCodes = <String>[
+  'A-7',
+  'B-20',
+  'D-40',
+  'T-6a',
+  'S-2',
+  'P-4',
+  'D-1',
+  'B-36',
+  'C-12',
+  'A-5',
+];
+
 /// Kryteria filtrowania i wyszukiwania pytań w całej bazie `DANE1.csv`.
 @immutable
 class QuestionSearchCriteria {
@@ -39,16 +62,27 @@ class QuestionSearchCriteria {
   final int? pointsFilter;
   final QuestionTypeFilter? typeFilter;
   final QuestionMediaFilter? mediaFilter;
+  final String? signCodeFilter;
+  final QuestionStudentStatusFilter? statusFilter;
 
   const QuestionSearchCriteria({
     this.query = '',
     this.pointsFilter,
     this.typeFilter,
     this.mediaFilter,
+    this.signCodeFilter,
+    this.statusFilter,
   });
 
+  bool get hasSignCode =>
+      signCodeFilter != null && signCodeFilter!.trim().isNotEmpty;
+
   bool get hasFilters =>
-      pointsFilter != null || typeFilter != null || mediaFilter != null;
+      pointsFilter != null ||
+      typeFilter != null ||
+      mediaFilter != null ||
+      hasSignCode ||
+      statusFilter != null;
 
   bool get isEmpty => query.trim().isEmpty && !hasFilters;
 
@@ -60,12 +94,19 @@ class QuestionSearchCriteria {
     bool clearType = false,
     QuestionMediaFilter? mediaFilter,
     bool clearMedia = false,
+    String? signCodeFilter,
+    bool clearSignCode = false,
+    QuestionStudentStatusFilter? statusFilter,
+    bool clearStatus = false,
   }) {
     return QuestionSearchCriteria(
       query: query ?? this.query,
       pointsFilter: clearPoints ? null : (pointsFilter ?? this.pointsFilter),
       typeFilter: clearType ? null : (typeFilter ?? this.typeFilter),
       mediaFilter: clearMedia ? null : (mediaFilter ?? this.mediaFilter),
+      signCodeFilter:
+          clearSignCode ? null : (signCodeFilter ?? this.signCodeFilter),
+      statusFilter: clearStatus ? null : (statusFilter ?? this.statusFilter),
     );
   }
 }
@@ -101,12 +142,40 @@ String normalizePolishForSearch(String input) {
   return buffer.toString();
 }
 
-/// Przeszukuje i filtruje całą bazę pytań (`DANE1.csv`) po numerze ID (`#893` / `893`),
-/// treści pytania/odpowiedzi w języku [languageCode] oraz słowach kluczowych z wyjaśnienia.
+final RegExp _signCodeExtractRegex = RegExp(
+  r'\b([A-G]|AT|BT|P|R|S|SB|ST|T|W)-\d+[a-z]?\b',
+  caseSensitive: false,
+);
+
+bool _questionMatchesSignCode(QuestionModel q, String normalizedUpperSign) {
+  if (QuestionRepository.instance.isInitialized) {
+    final indexed = QuestionRepository.instance.getQuestionsForSignCode(
+      normalizedUpperSign,
+    );
+    if (indexed.any((item) => item.id == q.id)) {
+      return true;
+    }
+  }
+  final combined =
+      '${q.getQuestion('pl')} ${q.getAnswers('pl').join(' ')} ${q.explanationPl}';
+  for (final match in _signCodeExtractRegex.allMatches(combined)) {
+    if (match.group(0)?.toUpperCase() == normalizedUpperSign) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Przeszukuje i filtruje całą bazę pytań (`DANE1.csv`) po numerze ID (`#6852` / `891`),
+/// kodzie znaku drogowego (`A-7`, `B-20`, `T-6a`), wadze punktowej, części egzaminu,
+/// statusie kursanta oraz treści/odpowiedziach/wyjaśnieniu w języku [languageCode].
 List<QuestionModel> searchExamQuestions(
   Iterable<QuestionModel> source, {
   required QuestionSearchCriteria criteria,
   required String languageCode,
+  String licenseCode = 'B',
+  QuestionProgress Function(int questionId)? progressLookup,
+  bool Function(int questionId)? favoriteLookup,
 }) {
   final String trimmedQuery = criteria.query.trim();
   final bool startsWithHash = trimmedQuery.startsWith('#');
@@ -119,9 +188,67 @@ List<QuestionModel> searchExamQuestions(
       .where((token) => token.isNotEmpty)
       .toList(growable: false);
 
+  final String normalizedSign =
+      criteria.signCodeFilter?.trim().toUpperCase() ?? '';
+  final bool filterBySign = normalizedSign.isNotEmpty;
+
+  final bool repoInitialized = QuestionRepository.instance.isInitialized;
+  final bool usingRepoAll = repoInitialized &&
+      identical(source, QuestionRepository.instance.allQuestions);
+
+  // Błyskawiczne zawężenie kandydatów przez indeks z Promptu 88.
+  Iterable<QuestionModel> effectiveSource = source;
+  if (usingRepoAll) {
+    if (numericId != null && !filterBySign && !criteria.hasFilters) {
+      final exact = QuestionRepository.instance.getByOfficialQuestionNumber(
+        numericId,
+      );
+      if (exact != null && startsWithHash) {
+        return List<QuestionModel>.unmodifiable(<QuestionModel>[exact]);
+      }
+    }
+    if (filterBySign) {
+      effectiveSource = QuestionRepository.instance.searchQuestions(
+        signCode: normalizedSign,
+        pointsWeight: criteria.pointsFilter,
+        isBasicPart: criteria.typeFilter == null
+            ? null
+            : criteria.typeFilter == QuestionTypeFilter.yesNo,
+      );
+    } else if (tokens.isNotEmpty && numericId == null) {
+      effectiveSource = QuestionRepository.instance.searchQuestions(
+        query: strippedQuery,
+        pointsWeight: criteria.pointsFilter,
+        isBasicPart: criteria.typeFilter == null
+            ? null
+            : criteria.typeFilter == QuestionTypeFilter.yesNo,
+      );
+    }
+  }
+
+  final bool progressReady = ProgressRepository.instance.isInitialized;
+  QuestionProgress resolveProgress(int qId) {
+    if (progressLookup != null) return progressLookup(qId);
+    if (progressReady) {
+      return ProgressRepository.instance.getQuestionProgress(licenseCode, qId);
+    }
+    return QuestionProgress.unseen(qId);
+  }
+
+  bool resolveFavorite(int qId) {
+    if (favoriteLookup != null) return favoriteLookup(qId);
+    if (progressReady) {
+      return ProgressRepository.instance.isQuestionFavorite(
+        qId,
+        licenseCode: licenseCode,
+      );
+    }
+    return false;
+  }
+
   final List<({QuestionModel question, int rank})> matched = [];
 
-  for (final q in source) {
+  for (final q in effectiveSource) {
     if (criteria.pointsFilter != null && q.points != criteria.pointsFilter) {
       continue;
     }
@@ -138,6 +265,19 @@ List<QuestionModel> searchExamQuestions(
     if (criteria.mediaFilter == QuestionMediaFilter.imageOnly &&
         (q.mediaType != MediaType.image || q.mediaFileName.trim().isEmpty)) {
       continue;
+    }
+    if (filterBySign && !usingRepoAll && !_questionMatchesSignCode(q, normalizedSign)) {
+      continue;
+    }
+    if (criteria.statusFilter != null) {
+      switch (criteria.statusFilter!) {
+        case QuestionStudentStatusFilter.wrong:
+          if (resolveProgress(q.id).status != QuestionStatus.wrong) continue;
+        case QuestionStudentStatusFilter.unseen:
+          if (resolveProgress(q.id).status != QuestionStatus.unseen) continue;
+        case QuestionStudentStatusFilter.favorite:
+          if (!resolveFavorite(q.id)) continue;
+      }
     }
 
     if (tokens.isEmpty) {
@@ -307,6 +447,28 @@ class _QuestionSearchScreenState extends ConsumerState<QuestionSearchScreen> {
     }
   }
 
+  Future<void> _startFilteredTrainingSession(
+    List<QuestionModel> questions,
+    int licenseIndex,
+  ) async {
+    if (questions.isEmpty) return;
+    HapticService.mediumImpact();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => QuestionScreen(
+          kategoriaPrawaJazdy: licenseIndex,
+          index: const <int>[],
+          akutlanyIndexPyt: 0,
+          indexKategorii: 0,
+          questionIds: questions.map((q) => q.id).toList(growable: false),
+        ),
+      ),
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -345,8 +507,10 @@ class _QuestionSearchScreenState extends ConsumerState<QuestionSearchScreen> {
     }
 
     final settings = ref.watch(appSettingsProvider);
+    ref.watch(progressRevisionProvider);
     T.syncFromLanguage(settings.language);
     final String licenseCode = settings.licenseCategory.code;
+    final int licenseIndex = settings.licenseCategory.index;
     final String langCode = settings.language.code;
 
     return Scaffold(
@@ -369,7 +533,7 @@ class _QuestionSearchScreenState extends ConsumerState<QuestionSearchScreen> {
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: T.t(
-              'Szukaj #ID, treści lub słowa (np. zielona strzałka)...',
+              'Szukaj #ID (np. #6852, 891), kodu znaku (A-7) lub treści...',
             ),
             prefixIcon: Icon(
               CupertinoIcons.search,
@@ -414,12 +578,17 @@ class _QuestionSearchScreenState extends ConsumerState<QuestionSearchScreen> {
           ),
         ),
       ),
-      body: _QuestionSearchResultsPane(
-        criteria: _criteria,
-        languageCode: langCode,
-        onCriteriaChanged: (next) => setState(() => _criteria = next),
-        onSuggestionTap: _applySuggestion,
-        onResultTap: (q) => _openPreview(q, licenseCode, langCode),
+      body: FocusTraversalGroup(
+        child: _QuestionSearchResultsPane(
+          criteria: _criteria,
+          languageCode: langCode,
+          licenseCode: licenseCode,
+          onCriteriaChanged: (next) => setState(() => _criteria = next),
+          onSuggestionTap: _applySuggestion,
+          onResultTap: (q) => _openPreview(q, licenseCode, langCode),
+          onStartTrainingSession: (results) =>
+              _startFilteredTrainingSession(results, licenseIndex),
+        ),
       ),
     );
   }
@@ -473,9 +642,13 @@ class QuestionSearchDelegate extends SearchDelegate<QuestionModel?> {
     return StatefulBuilder(
       builder: (context, setInnerState) {
         final effective = _filters.copyWith(query: query);
+        final int licenseIndex = LicenseCategory.values.indexWhere(
+          (c) => c.code == licenseCode.trim().toUpperCase(),
+        );
         return _QuestionSearchResultsPane(
           criteria: effective,
           languageCode: languageCode,
+          licenseCode: licenseCode,
           onCriteriaChanged: (next) {
             setInnerState(() {
               _filters = next;
@@ -496,6 +669,22 @@ class QuestionSearchDelegate extends SearchDelegate<QuestionModel?> {
               ),
             );
           },
+          onStartTrainingSession: (results) {
+            if (results.isEmpty) return;
+            HapticService.mediumImpact();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => QuestionScreen(
+                  kategoriaPrawaJazdy: licenseIndex >= 0 ? licenseIndex : 0,
+                  index: const <int>[],
+                  akutlanyIndexPyt: 0,
+                  indexKategorii: 0,
+                  questionIds:
+                      results.map((q) => q.id).toList(growable: false),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -505,19 +694,24 @@ class QuestionSearchDelegate extends SearchDelegate<QuestionModel?> {
 class _QuestionSearchResultsPane extends StatelessWidget {
   final QuestionSearchCriteria criteria;
   final String languageCode;
+  final String licenseCode;
   final ValueChanged<QuestionSearchCriteria> onCriteriaChanged;
   final ValueChanged<String> onSuggestionTap;
   final ValueChanged<QuestionModel> onResultTap;
+  final ValueChanged<List<QuestionModel>> onStartTrainingSession;
 
   const _QuestionSearchResultsPane({
     required this.criteria,
     required this.languageCode,
+    required this.licenseCode,
     required this.onCriteriaChanged,
     required this.onSuggestionTap,
     required this.onResultTap,
+    required this.onStartTrainingSession,
   });
 
   static const List<String> _popularQueries = <String>[
+    '#6852',
     '#893',
     'tramwaj',
     'zielona strzałka',
@@ -525,11 +719,69 @@ class _QuestionSearchResultsPane extends StatelessWidget {
     'autostrada',
   ];
 
+  Future<void> _showCustomSignCodeDialog(BuildContext context) async {
+    final controller = TextEditingController(
+      text: criteria.signCodeFilter ?? '',
+    );
+    final colors = context.appColors;
+    final String? entered = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: colors.surfaceElevated,
+          title: Text(
+            T.t('Filtruj po kodzie znaku'),
+            style: AppTypography.titleMedium.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: TextField(
+            key: const Key('search_custom_sign_input'),
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              hintText: T.t('Np. A-7, B-20, D-40, T-6a, S-2, P-4'),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onSubmitted: (val) => Navigator.of(dialogContext).pop(val.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(T.t('Anuluj')),
+            ),
+            FilledButton(
+              key: const Key('search_custom_sign_apply'),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: Text(T.t('Zastosuj')),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (entered == null) return;
+    if (entered.isEmpty) {
+      onCriteriaChanged(criteria.copyWith(clearSignCode: true));
+    } else {
+      onCriteriaChanged(
+        criteria.copyWith(signCodeFilter: entered.toUpperCase()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final double rawWidth = MediaQuery.of(context).size.width;
-    final double uiWidth = math.min(rawWidth, 720.0);
+    final double uiWidth = rawWidth >= 1024
+        ? math.min(rawWidth, 1040.0)
+        : math.min(rawWidth, 720.0);
 
     final List<QuestionModel> allQuestions =
         QuestionRepository.instance.allQuestions;
@@ -539,7 +791,15 @@ class _QuestionSearchResultsPane extends StatelessWidget {
             allQuestions,
             criteria: criteria,
             languageCode: languageCode,
+            licenseCode: licenseCode,
           );
+
+    final String? activeSignCode = criteria.signCodeFilter?.trim();
+    final bool hasCustomSign = activeSignCode != null &&
+        activeSignCode.isNotEmpty &&
+        !kQuickRoadSignFilterCodes.any(
+          (c) => c.toUpperCase() == activeSignCode.toUpperCase(),
+        );
 
     return Align(
       alignment: Alignment.topCenter,
@@ -548,29 +808,65 @@ class _QuestionSearchResultsPane extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Pasek 1: Waga punktowa + Część egzaminu + Multimedia
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: Row(
                 children: [
-                  for (final pts in const [1, 2, 3]) ...[
-                    _FilterPillChip(
-                      key: Key('search_filter_pts_$pts'),
-                      label: T.tf('{points} pkt', {'points': pts}),
-                      selected: criteria.pointsFilter == pts,
-                      onTap: () {
-                        onCriteriaChanged(
-                          criteria.pointsFilter == pts
-                              ? criteria.copyWith(clearPoints: true)
-                              : criteria.copyWith(pointsFilter: pts),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                  ],
+                  _FilterPillChip(
+                    key: const Key('search_filter_pts_all'),
+                    label: T.t('Wszystkie'),
+                    selected: criteria.pointsFilter == null,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.copyWith(clearPoints: true),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPillChip(
+                    key: const Key('search_filter_pts_3'),
+                    label: T.t('🔥 3 punkty (Wysokie ryzyko)'),
+                    selected: criteria.pointsFilter == 3,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.pointsFilter == 3
+                            ? criteria.copyWith(clearPoints: true)
+                            : criteria.copyWith(pointsFilter: 3),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPillChip(
+                    key: const Key('search_filter_pts_2'),
+                    label: T.t('2 punkty'),
+                    selected: criteria.pointsFilter == 2,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.pointsFilter == 2
+                            ? criteria.copyWith(clearPoints: true)
+                            : criteria.copyWith(pointsFilter: 2),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPillChip(
+                    key: const Key('search_filter_pts_1'),
+                    label: T.t('1 punkt'),
+                    selected: criteria.pointsFilter == 1,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.pointsFilter == 1
+                            ? criteria.copyWith(clearPoints: true)
+                            : criteria.copyWith(pointsFilter: 1),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
                   _FilterPillChip(
                     key: const Key('search_filter_type_yesno'),
-                    label: T.t('Tak/Nie'),
+                    label: T.t('Część podstawowa (TAK/NIE)'),
                     selected:
                         criteria.typeFilter == QuestionTypeFilter.yesNo,
                     onTap: () {
@@ -586,7 +882,7 @@ class _QuestionSearchResultsPane extends StatelessWidget {
                   const SizedBox(width: 8),
                   _FilterPillChip(
                     key: const Key('search_filter_type_abc'),
-                    label: 'ABC',
+                    label: T.t('Część specjalistyczna (A/B/C)'),
                     selected: criteria.typeFilter == QuestionTypeFilter.abc,
                     onTap: () {
                       onCriteriaChanged(
@@ -598,7 +894,7 @@ class _QuestionSearchResultsPane extends StatelessWidget {
                       );
                     },
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   _FilterPillChip(
                     key: const Key('search_filter_media_video'),
                     label: T.t('Tylko filmy'),
@@ -629,6 +925,106 @@ class _QuestionSearchResultsPane extends StatelessWidget {
                               ),
                       );
                     },
+                  ),
+                ],
+              ),
+            ),
+            // Pasek 2: Status kursanta + Kody znaków drogowych
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Row(
+                children: [
+                  _FilterPillChip(
+                    key: const Key('search_filter_status_wrong'),
+                    label: T.t('Moje błędne odpowiedzi'),
+                    selected: criteria.statusFilter ==
+                        QuestionStudentStatusFilter.wrong,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.statusFilter ==
+                                QuestionStudentStatusFilter.wrong
+                            ? criteria.copyWith(clearStatus: true)
+                            : criteria.copyWith(
+                                statusFilter:
+                                    QuestionStudentStatusFilter.wrong,
+                              ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPillChip(
+                    key: const Key('search_filter_status_unseen'),
+                    label: T.t('Jeszcze nierozwiązane'),
+                    selected: criteria.statusFilter ==
+                        QuestionStudentStatusFilter.unseen,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.statusFilter ==
+                                QuestionStudentStatusFilter.unseen
+                            ? criteria.copyWith(clearStatus: true)
+                            : criteria.copyWith(
+                                statusFilter:
+                                    QuestionStudentStatusFilter.unseen,
+                              ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterPillChip(
+                    key: const Key('search_filter_status_favorite'),
+                    label: T.t('Ulubione'),
+                    selected: criteria.statusFilter ==
+                        QuestionStudentStatusFilter.favorite,
+                    onTap: () {
+                      onCriteriaChanged(
+                        criteria.statusFilter ==
+                                QuestionStudentStatusFilter.favorite
+                            ? criteria.copyWith(clearStatus: true)
+                            : criteria.copyWith(
+                                statusFilter:
+                                    QuestionStudentStatusFilter.favorite,
+                              ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  for (final signCode in kQuickRoadSignFilterCodes) ...[
+                    _FilterPillChip(
+                      key: Key('search_filter_sign_$signCode'),
+                      label: signCode,
+                      selected: activeSignCode?.toUpperCase() ==
+                          signCode.toUpperCase(),
+                      onTap: () {
+                        final isSelected = activeSignCode?.toUpperCase() ==
+                            signCode.toUpperCase();
+                        onCriteriaChanged(
+                          isSelected
+                              ? criteria.copyWith(clearSignCode: true)
+                              : criteria.copyWith(signCodeFilter: signCode),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (hasCustomSign) ...[
+                    _FilterPillChip(
+                      key: Key('search_filter_sign_${activeSignCode.toUpperCase()}'),
+                      label: activeSignCode.toUpperCase(),
+                      selected: true,
+                      onTap: () {
+                        onCriteriaChanged(
+                          criteria.copyWith(clearSignCode: true),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  ActionChip(
+                    key: const Key('search_filter_sign_custom_button'),
+                    avatar: const Icon(Icons.traffic_rounded, size: 16),
+                    label: Text(T.t('Inny znak...')),
+                    onPressed: () => _showCustomSignCodeDialog(context),
                   ),
                   if (criteria.hasFilters) ...[
                     const SizedBox(width: 8),
@@ -688,7 +1084,7 @@ class _QuestionSearchResultsPane extends StatelessWidget {
                           const SizedBox(height: 10),
                           Text(
                             T.t(
-                              'Wpisz numer pytania z wykładu lub testu (np. #893), fragment pytania, odpowiedzi albo słowo z wyjaśnienia.',
+                              'Wpisz numer ID Ministerstwa (np. #6852, 891), wybierz kod znaku drogowego (A-7, B-20, T-6a), filtruj po wadze punktowej, części egzaminu lub swoim statusie nauki.',
                             ),
                             style: AppTypography.bodySmall.copyWith(
                               color: colors.textSecondary,
@@ -724,13 +1120,48 @@ class _QuestionSearchResultsPane extends StatelessWidget {
             else ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  T.tf('Znaleziono: {count}', {'count': results.length}),
-                  key: const Key('search_results_count'),
-                  style: AppTypography.labelMedium.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      T.tf('Znaleziono: {count}', {'count': results.length}),
+                      key: const Key('search_results_count'),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (results.isNotEmpty)
+                      FilledButton.icon(
+                        key: const Key('start_filtered_training_session_button'),
+                        onPressed: () => onStartTrainingSession(results),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                        label: Text(
+                          T.tf(
+                            'Rozpocznij sesję treningową z znalezionych pytań ({count} pytań)',
+                            {'count': results.length},
+                          ),
+                          style: AppTypography.labelMedium.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Expanded(
