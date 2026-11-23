@@ -147,6 +147,99 @@ void main() {
       expect(dark.extension<AppColorExtension>(), AppColorExtension.dark);
     });
 
+    test(
+        'lightTheme and darkTheme define micro-interactions, focusColor, radii, searchBarTheme, badgeTheme and component themes',
+        () {
+      final light = AppTheme.lightTheme;
+      final dark = AppTheme.darkTheme;
+
+      // Focus, hover, splashFactory
+      expect(light.focusColor, AppColors.primary.withValues(alpha: 0.14));
+      expect(dark.focusColor, AppColors.primary.withValues(alpha: 0.14));
+      expect(light.hoverColor, AppColors.lightSurfaceHover);
+      expect(dark.hoverColor, Colors.white.withValues(alpha: 0.04));
+      expect(light.splashFactory, InkSparkle.splashFactory);
+      expect(dark.splashFactory, InkSparkle.splashFactory);
+
+      // Radii rhythm: 18px cards, 14px buttons/searchBar, 12px chips
+      final lightCardShape = light.cardTheme.shape! as RoundedRectangleBorder;
+      expect(lightCardShape.borderRadius, BorderRadius.circular(18));
+      final filledShape =
+          light.filledButtonTheme.style!.shape!.resolve({})! as RoundedRectangleBorder;
+      expect(filledShape.borderRadius, BorderRadius.circular(14));
+      final outlinedShape =
+          light.outlinedButtonTheme.style!.shape!.resolve({})! as RoundedRectangleBorder;
+      expect(outlinedShape.borderRadius, BorderRadius.circular(14));
+      final chipShape = light.chipTheme.shape! as RoundedRectangleBorder;
+      expect(chipShape.borderRadius, BorderRadius.circular(12));
+      final segmentedShape =
+          light.segmentedButtonTheme.style!.shape!.resolve({})! as RoundedRectangleBorder;
+      expect(segmentedShape.borderRadius, BorderRadius.circular(12));
+
+      // FocusVisible borders for keyboard navigation
+      final focusedOutlineSide =
+          light.outlinedButtonTheme.style!.side!.resolve({WidgetState.focused})!;
+      expect(focusedOutlineSide.color, AppColors.primary);
+      expect(focusedOutlineSide.width, 1.5);
+      final focusedChipSide =
+          (light.chipTheme.side! as WidgetStateBorderSide)
+              .resolve({WidgetState.focused})!;
+      expect(focusedChipSide.color, AppColors.primary);
+      expect(focusedChipSide.width, 1.5);
+
+      // searchBarTheme & badgeTheme
+      expect(
+        light.searchBarTheme.backgroundColor!.resolve({}),
+        AppColors.lightCard,
+      );
+      expect(
+        dark.searchBarTheme.backgroundColor!.resolve({}),
+        AppColors.darkCard,
+      );
+      final searchBarShape =
+          light.searchBarTheme.shape!.resolve({})! as RoundedRectangleBorder;
+      expect(searchBarShape.borderRadius, BorderRadius.circular(14));
+      expect(
+        light.searchBarTheme.side!.resolve({WidgetState.focused})!.color,
+        AppColors.primary,
+      );
+      expect(light.badgeTheme.backgroundColor, AppColors.primary);
+      expect(light.badgeTheme.textColor, Colors.white);
+      expect(dark.badgeTheme.backgroundColor, AppColors.primary);
+
+      // tabBarTheme, tooltipTheme, popupMenuTheme, expansionTileTheme, lightCardShadows
+      expect(light.tabBarTheme.labelColor, AppColors.primary);
+      expect(light.tabBarTheme.unselectedLabelColor, AppColors.lightTextSecondary);
+      expect(light.tabBarTheme.indicatorColor, AppColors.primary);
+      expect(light.tabBarTheme.dividerColor, AppColors.lightBorder);
+
+      final tooltipDecoration =
+          light.tooltipTheme.decoration! as BoxDecoration;
+      expect(tooltipDecoration.color, AppColors.lightTextPrimary);
+      expect(tooltipDecoration.borderRadius, BorderRadius.circular(10));
+      expect(light.tooltipTheme.textStyle?.color, Colors.white);
+
+      expect(light.popupMenuTheme.color, AppColors.lightCard);
+      final popupShape =
+          light.popupMenuTheme.shape! as RoundedRectangleBorder;
+      expect(popupShape.borderRadius, BorderRadius.circular(16));
+      expect(popupShape.side.color, AppColors.lightBorder);
+
+      expect(light.expansionTileTheme.backgroundColor, AppColors.lightCard);
+      expect(
+        light.expansionTileTheme.collapsedBackgroundColor,
+        AppColors.lightCard,
+      );
+      expect(light.expansionTileTheme.iconColor, AppColors.primary);
+      final expansionShape =
+          light.expansionTileTheme.shape! as RoundedRectangleBorder;
+      expect(expansionShape.borderRadius, BorderRadius.circular(18));
+
+      expect(AppColors.lightCardShadows, hasLength(2));
+      expect(AppColors.lightCardShadows.first.blurRadius, 3);
+      expect(AppColors.lightCardShadows.last.blurRadius, 18);
+    });
+
     testWidgets('MyApp wires AppTheme and switches cleanly to OLED Dark Mode',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{

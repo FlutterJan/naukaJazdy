@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 abstract final class AppTheme {
   static const double _cardRadius = 18.0;
   static const double _controlRadius = 14.0;
+  static const double _chipRadius = 12.0;
   static const double _dialogRadius = 22.0;
 
   static const ColorScheme _lightColorScheme = ColorScheme.light(
@@ -119,11 +120,50 @@ abstract final class AppTheme {
     required TextTheme textTheme,
   }) {
     final isDark = brightness == Brightness.dark;
+    final focusColor = AppColors.primary.withValues(alpha: 0.14);
+    final hoverColor = isDark
+        ? Colors.white.withValues(alpha: 0.04)
+        : AppColors.lightSurfaceHover;
+    final borderStrong =
+        isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong;
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(_controlRadius),
     );
     final buttonTextStyle = AppTypography.labelLarge.copyWith(fontSize: 15);
     final inputBorderSide = BorderSide(color: tokens.border, width: 1);
+    final focusRingSide = WidgetStateBorderSide.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return const BorderSide(color: AppColors.primary, width: 1.5);
+      }
+      return BorderSide.none;
+    });
+    final controlOverlayColor = WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return focusColor;
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return hoverColor;
+      }
+      return null;
+    });
+    final primaryButtonOverlay = WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return Colors.white.withValues(alpha: 0.16);
+      }
+      if (states.contains(WidgetState.hovered)) {
+        return Colors.white.withValues(alpha: 0.08);
+      }
+      return null;
+    });
+    final primaryButtonFocusSide = WidgetStateBorderSide.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return BorderSide(
+          color: isDark ? Colors.white : AppColors.primaryHover,
+          width: 2,
+        );
+      }
+      return BorderSide.none;
+    });
 
     return ThemeData(
       useMaterial3: true,
@@ -135,6 +175,11 @@ abstract final class AppTheme {
       canvasColor: tokens.background,
       cardColor: tokens.card,
       dividerColor: tokens.border,
+      focusColor: focusColor,
+      hoverColor: hoverColor,
+      highlightColor: AppColors.primary.withValues(alpha: isDark ? 0.10 : 0.06),
+      splashColor: AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.08),
+      splashFactory: InkSparkle.splashFactory,
       textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[tokens],
       appBarTheme: AppBarTheme(
@@ -187,6 +232,9 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: buttonShape,
           textStyle: buttonTextStyle,
+        ).copyWith(
+          overlayColor: primaryButtonOverlay,
+          side: primaryButtonFocusSide,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -198,6 +246,9 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: buttonShape,
           textStyle: buttonTextStyle,
+        ).copyWith(
+          overlayColor: primaryButtonOverlay,
+          side: primaryButtonFocusSide,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -206,9 +257,19 @@ abstract final class AppTheme {
           backgroundColor: tokens.card,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          side: BorderSide(color: tokens.border, width: 1),
           shape: buttonShape,
           textStyle: buttonTextStyle,
+        ).copyWith(
+          overlayColor: controlOverlayColor,
+          side: WidgetStateBorderSide.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return const BorderSide(color: AppColors.primary, width: 1.5);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return BorderSide(color: borderStrong, width: 1);
+            }
+            return BorderSide(color: tokens.border, width: 1);
+          }),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -218,11 +279,16 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           shape: buttonShape,
           textStyle: buttonTextStyle,
+        ).copyWith(
+          overlayColor: controlOverlayColor,
+          side: focusRingSide,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: tokens.card,
+        hoverColor: hoverColor,
+        focusColor: focusColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -250,6 +316,47 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.error, width: 1.5),
         ),
       ),
+      searchBarTheme: SearchBarThemeData(
+        backgroundColor: WidgetStatePropertyAll(tokens.card),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(0),
+        overlayColor: controlOverlayColor,
+        side: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return const BorderSide(color: AppColors.primary, width: 1.5);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return BorderSide(color: borderStrong, width: 1);
+          }
+          return inputBorderSide;
+        }),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_controlRadius),
+          ),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 16),
+        ),
+        constraints: const BoxConstraints(minHeight: 48),
+        textStyle: WidgetStatePropertyAll(
+          textTheme.bodyMedium?.copyWith(color: tokens.textPrimary),
+        ),
+        hintStyle: WidgetStatePropertyAll(
+          textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
+        ),
+      ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: AppColors.primary,
+        textColor: Colors.white,
+        smallSize: 8,
+        largeSize: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        textStyle: AppTypography.labelSmall.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: tokens.card,
         selectedColor: AppColors.primary.withValues(alpha: isDark ? 0.24 : 0.12),
@@ -259,9 +366,12 @@ abstract final class AppTheme {
             AppTypography.labelLarge.copyWith(color: AppColors.primary),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(_chipRadius),
         ),
         side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return const BorderSide(color: AppColors.primary, width: 1.5);
+          }
           final isSelected = states.contains(WidgetState.selected);
           return BorderSide(
             color: isSelected ? AppColors.primary : tokens.border,
@@ -283,11 +393,20 @@ abstract final class AppTheme {
             }
             return tokens.textSecondary;
           }),
-          side: WidgetStateProperty.all(
-            BorderSide(color: tokens.border, width: 1),
-          ),
+          overlayColor: controlOverlayColor,
+          side: WidgetStateBorderSide.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return const BorderSide(color: AppColors.primary, width: 1.5);
+            }
+            if (states.contains(WidgetState.selected)) {
+              return const BorderSide(color: AppColors.primary, width: 1);
+            }
+            return BorderSide(color: tokens.border, width: 1);
+          }),
           shape: WidgetStateProperty.all(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(_chipRadius),
+            ),
           ),
           textStyle: WidgetStateProperty.all(AppTypography.labelLarge),
         ),
