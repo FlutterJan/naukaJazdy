@@ -1482,7 +1482,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
     id: 'osk_module_18',
     titlePl: 'Światła zewnętrzne pojazdu i jazda w trudnych warunkach',
     subtitlePl:
-        '9 rodzajów świateł zewnętrznych, światła do jazdy dziennej vs mijania, przeciwmgłowe tylne (< 50 m) i długie',
+        'DRL vs mijania, długie, przeciwmgłowe (< 50 m), pozycyjne, postojowe i awaryjne oraz aquaplaning, gołoledź, olśnienie i wiatr boczny',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[16],
@@ -1491,22 +1491,474 @@ abstract final class OskModulesBlock3ParticipantsConditions {
       'światła dzienne',
       'przeciwmgłowe',
       'drogowe',
+      'pozycyjne',
+      'postojowe',
+      'awaryjne',
       'mgła',
+      'aquaplaning',
+      'gołoledź',
+      'olśnienie',
+      'wiatr boczny',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m18_s01',
-        titlePl: 'Obowiązkowe używanie świateł i jazda we mgle',
+        titlePl: 'Światła do jazdy dziennej (DRL) vs Światła mijania (art. 51 PoRD)',
         bodyParagraphsPl: <String>[
-          'Od zmierzchu do świtu oraz w warunkach zmniejszonej przejrzystości powietrza (mgła, opady) kierujący ma obowiązek używać świateł mijania (nie świateł do jazdy dziennej!).',
-          'Tylnych świateł przeciwmgłowych wolno używać wyłącznie wtedy, gdy zmniejszona przejrzystość powietrza ogranicza widoczność na odległość mniejszą niż 50 m.',
+          'Zgodnie z art. 51 ust. 1 i 2 PoRD kierujący pojazdem jest obowiązany używać świateł mijania podczas jazdy w warunkach normalnej przejrzystości powietrza. W czasie od świtu do zmierzchu w warunkach normalnej przejrzystości powietrza zamiast świateł mijania kierujący może używać świateł do jazdy dziennej (DRL).',
+          'MUSISZ natychmiast przełączyć na światła mijania zawsze, gdy zapada zmierzch (od zmierzchu do świtu), gdy wjeżdżasz w tunel (znak D-37 — nawet w dzień i nawet gdy tunel jest dobrze oświetlony!) oraz zawsze w warunkach zmniejszonej przejrzystości powietrza: podczas deszczu, mgły, opadów śniegu czy silnego zadymienia.',
+          'Krytyczna pułapka techniczna: przy włączonych światłach do jazdy dziennej (DRL) z tyłu pojazdu NIE świecą światła pozycyjne ani podświetlenie tablicy rejestracyjnej! W deszczu, mżawce lub o zmierzchu czujnik zmierzchu w trybie „AUTO” często nie przełącza świateł na mijania — jedziesz wtedy z zupełnie ciemnym tyłem, niewidoczny dla aut z tyłu!',
         ],
         keyRuleHighlightPl:
-            'Po poprawie widoczności powyżej 50 m kierujący ma obowiązek niezwłocznie wyłączyć tylne światło przeciwmgłowe.',
-        relatedSignCodes: <String>['A-15', 'A-30'],
+          'Światła dzienne (DRL) wolno używać WYŁĄCZNIE od świtu do zmierzchu przy normalnej przejrzystości powietrza. W deszczu, mgle, śniegu, tunelu (D-37) i po zmierzchu MUSISZ włączyć światła mijania — pamiętaj, że z DRL tył auta nie świeci!',
+        relatedSignCodes: <String>['D-37', 'D-42', 'A-30'],
         wordTrapWarningPl:
-            'Światła do jazdy dziennej świecą tylko z przodu pojazdu (bez tylnych pozycyjnych) i wolno ich używać wyłącznie w dzień przy normalnej przejrzystości powietrza.',
-        legalBasisPl: 'Art. 30 i art. 51 Ustawy Prawo o ruchu drogowym',
+            'Pułapka WORD: czy w dobrze oświetlonym tunelu w słoneczny dzień wolno jechać na światłach do jazdy dziennej? NIE — w tunelu zawsze obowiązkowe są światła mijania (niezależnie od pory dnia i oświetlenia)!',
+        legalBasisPl: 'Art. 51 ust. 1–2 oraz ust. 6 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'DRL = tylko Dzień i Dobra widoczność (z tyłu ciemno!). Tunel, Deszcz, Mgła, Śnieg, Zmierzch = zawsze MIJANIA!',
+        practicalExamplePl:
+            'Na egzaminie praktycznym przy wjeździe do tunelu lub podczas nagłego deszczu ręcznie przekręć przełącznik z pozycji AUTO na światła mijania, aby mieć pewność, że świecą zarówno przednie reflektory, jak i tylne światła pozycyjne.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Świt–zmierzch, dobra widoczność: wolno jechać na DRL',
+            rightLabelPl: 'Deszcz, mgła, śnieg, tunel na samych DRL — ZABRONIONE',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Światła mijania: świecą z przodu i z tyłu (pozycyjne)',
+            rightLabelPl: 'Światła dzienne DRL: z tyłu pojazdu NIE świecą pozycyjne',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy kierujący może używać wyłącznie świateł do jazdy dziennej (DRL) zamiast świateł mijania?',
+          optionsPl: <String>[
+            'Od świtu do zmierzchu w warunkach normalnej przejrzystości powietrza (poza tunelem)',
+            'Przez całą dobę w obszarze zabudowanym na oświetlonych ulicach',
+            'W dzień podczas lekkiego deszczu, jeśli włączona jest funkcja AUTO',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 51 ust. 2 PoRD zezwala na używanie świateł do jazdy dziennej wyłącznie od świtu do zmierzchu w warunkach normalnej przejrzystości powietrza. W tunelu oraz podczas opadów czy mgły trzeba włączyć światła mijania.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s02',
+        titlePl: 'Światła drogowe („długie”) — kiedy używać i kiedy ZAWSZE wyłączyć',
+        bodyParagraphsPl: <String>[
+          'W czasie od zmierzchu do świtu, na nieoświetlonych drogach, zamiast świateł mijania lub łącznie z nimi, kierujący może używać świateł drogowych („długich”), pod warunkiem że nie oślepi to innych kierujących albo pieszych poruszających się w kolumnie.',
+          'Masz bezwzględny obowiązek ZAWSZE przełączyć światła drogowe na mijania w razie zbliżania się: 1) pojazdu nadjeżdżającego z przeciwka (także roweru lub motocykla — przy czym jeżeli jeden z kierujących wyłączył światła drogowe, drugi ma obowiązek uczynić to samo!), 2) pojazdu poprzedzającego (jadącego przed Tobą — oślepianie przez lusterka wsteczne i boczne!).',
+          'Obowiązek przełączenia na światła mijania dotyczy także zbliżania się do: 3) kolumny pieszych oraz 4) pojazdu szynowego (pociągu, tramwaju) lub pojazdu wodnego (statku na równoległym szlaku wodnym), jeżeli istnieje możliwość oślepienia kierujących tymi pojazdami!',
+        ],
+        keyRuleHighlightPl:
+            'Światła drogowe („długie”) wyłącznie od zmierzchu do świtu na nieoświetlonej drodze. Przełącz na mijania przed pojazdem z przeciwka, jadącym przed Tobą (lusterka!), kolumną pieszych oraz pojazdem szynowym lub wodnym.',
+        relatedSignCodes: <String>['D-43', 'A-29', 'A-10'],
+        wordTrapWarningPl:
+            'Częste pytanie na egzaminie WORD: czy musisz zmienić światła drogowe na mijania, gdy zbliżasz się do jadącego równolegle pociągu lub statku wodnego? TAK — art. 51 ust. 3 pkt 2 i 3 PoRD wymienia wprost pojazdy szynowe i wodne!',
+        legalBasisPl: 'Art. 51 ust. 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Kogo nie wolno oślepić długimi? 4 grupy: Z przeciwka, Przed Tobą (lusterka), Kolumna pieszych, Szynowy/Wodny!',
+        practicalExamplePl:
+            'Jadąc nocą poza miastem, wyłącz światła drogowe już w momencie pojawienia się poświaty reflektorów zza wzniesienia lub zakrętu — nie czekaj, aż zobaczysz bezpośrednio lampy nadjeżdżającego auta.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Noc, nieoświetlona droga, brak innych aut: światła drogowe',
+            rightLabelPl: 'Oświetlona ulica w mieście lub tunel na światłach długich',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zmiana na mijania za innym autem, przed kolumną i pociągiem',
+            rightLabelPl: 'Jazda na długich za poprzedzającym pojazdem (oślepianie lusterek)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W której z poniższych sytuacji masz obowiązek przełączyć światła drogowe na mijania?',
+          optionsPl: <String>[
+            'Gdy zbliżasz się do pojazdu jadącego przed Tobą, kolumny pieszych lub pojazdu szynowego/wodnego',
+            'Wyłącznie wtedy, gdy z przeciwka nadjeżdża samochód osobowy lub ciężarowy',
+            'Tylko wtedy, gdy kierowca z przeciwka mignie Ci światłami drogowymi',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 51 ust. 3 PoRD nakazuje przełączyć światła drogowe na mijania w razie zbliżania się pojazdu z przeciwka, pojazdu poprzedzającego, kolumny pieszych, a także pojazdu szynowego lub wodnego przy możliwości oślepienia.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s03',
+        titlePl: 'Światła przeciwmgłowe przednie vs tylne (art. 30 i 51 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Przednich świateł przeciwmgłowych wolno używać w warunkach zmniejszonej przejrzystości powietrza (mgła, opady deszczu lub śniegu) łącznie ze światłami mijania lub drogowymi. Ponadto od zmierzchu do świtu — nawet w warunkach normalnej przejrzystości powietrza — kierujący może używać przednich świateł przeciwmgłowych na drodze krętej oznaczonej odpowiednimi znakami ostrzegawczymi (znaki A-3 lub A-4 z tabliczką T-5 „droga kręta”).',
+          'Tylne światła przeciwmgłowe rządzą się znacznie surowszym przepisem (art. 30 ust. 3 PoRD): wolno ich używać WYŁĄCZNIE wtedy, gdy zmniejszona przejrzystość powietrza ogranicza widoczność na odległość mniejszą niż 50 metrów!',
+          'Gdy widoczność poprawi się powyżej 50 metrów (np. wyjeżdżasz z gęstej mgły albo stoisz w korku w mieście), masz obowiązek NIEZWŁOCZNIE wyłączyć tylne światło przeciwmgłowe! Świeci ono z siłą światła stopu i bardzo silnie oślepia kierowców jadących za Tobą. Dodatkowo poza obszarem zabudowanym w warunkach zmniejszonej przejrzystości powietrza przy wyprzedzaniu lub omijaniu należy dawać krótkotrwałe sygnały dźwiękowe.',
+        ],
+        keyRuleHighlightPl:
+            'Przednie przeciwmgłowe: przy zmniejszonej przejrzystości LUB nocą na drodze krętej z tabliczką T-5. Tylne przeciwmgłowe: TYLKO gdy widoczność spadnie poniżej 50 m — po poprawie NATYCHMIAST wyłącz!',
+        relatedSignCodes: <String>['T-5', 'A-3', 'A-4', 'A-30'],
+        wordTrapWarningPl:
+            'Śmiertelna pułapka WORD: „Czy podczas mgły ograniczającej widoczność do ok. 80 m wolno włączyć tylne światło przeciwmgłowe?” NIE! Limit dla tylnego przeciwmgłowego to ściśle MNIEJ NIŻ 50 METRÓW!',
+        legalBasisPl: 'Art. 30 ust. 1 i 3 oraz art. 51 ust. 5 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'PRZEDNIE = Mgła/Deszcz LUB Noc + Droga kręta (T-5). TYLNE = wyłącznie < 50 m (widzisz mniej niż 1 słupek pikietażowy = 100 m w połowie!).',
+        practicalExamplePl:
+            'Jak na drodze ocenić 50 metrów bez miarki? Słupki prowadzące (biało-czerwone U-1a) stoją co 100 m (na zakrętach co 50 m). Jeśli na prostej nie widzisz nawet połowy odległości do kolejnego słupka — widoczność jest poniżej 50 m.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przednie przeciwmgłowe: mgła/opady lub noc + T-5',
+            rightLabelPl: 'Przednie przeciwmgłowe w słoneczny dzień przy dobrej widoczności',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tylne przeciwmgłowe: TYLKO przy widoczności < 50 m',
+            rightLabelPl: 'Jazda z tylnym przeciwmgłowym w lekkim deszczu lub > 50 m',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy kierujący pojazdem ma prawo włączyć tylne światło przeciwmgłowe?',
+          optionsPl: <String>[
+            'Wyłącznie wtedy, gdy zmniejszona przejrzystość powietrza ogranicza widoczność na odległość mniejszą niż 50 m',
+            'Zawsze w czasie opadów deszczu lub śniegu, niezależnie od zasięgu widoczności',
+            'W nocy na każdej nieoświetlonej drodze krętej oznaczonej tabliczką T-5',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 30 ust. 3 PoRD dopuszcza używanie tylnych świateł przeciwmgłowych wyłącznie wtedy, gdy widoczność spada poniżej 50 m. Nocna jazda drogą krętą (T-5) dotyczy tylko przednich świateł przeciwmgłowych.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s04',
+        titlePl: 'Światła pozycyjne, postojowe, awaryjne i cofania (art. 50 i 52)',
+        bodyParagraphsPl: <String>[
+          'Światła pozycyjne (przednie i tylne) służą do oświetlenia unieruchomionego pojazdu podczas zatrzymania lub postoju w warunkach niedostatecznej widoczności (jeśli pojazd nie stoi w miejscu dostatecznie oświetlonym ani poza jezdnią i poboczem). W obszarze zabudowanym (D-42), na pojeździe o długości do 6 m i szerokości do 2 m (bez przyczepy), wolno włączyć światła postojowe tylko z jednej strony — od strony środka jezdni!',
+          'Światła awaryjne wolno włączać WYŁĄCZNIE do sygnalizowania postoju pojazdu uszkodzonego z powodu awarii lub wypadku (art. 50 PoRD), ostrzegania o nagłym, gwałtownym hamowaniu przed zatorem na drodze (np. na autostradzie D-9 lub ekspresowej D-7) oraz w autobusie szkolnym podczas wsiadania lub wysiadania dzieci.',
+          'ZABRONIONE jest używanie świateł awaryjnych jako „podziękowania” za wpuszczenie przed siebie lub jako usprawiedliwienia dla nielegalnego parkowania „tylko na chwilę” (np. na zakazie zatrzymywania B-36, chodniku czy pasie ruchu)! Światła cofania (białe z tyłu) zapalają się automatycznie po włączeniu biegu wstecznego, sygnalizując manewr cofania i oświetlając drogę za autem.',
+        ],
+        keyRuleHighlightPl:
+            'W obszarze zabudowanym wolno włączyć światła postojowe tylko z jednej strony (od środka jezdni). Światła awaryjne wyłącznie przy awarii/wypadku lub gwałtownym hamowaniu przed zatorem — NIGDY do „parkowania na chwilę”!',
+        relatedSignCodes: <String>['D-42', 'B-36', 'D-9'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy światła awaryjne włączone na zakazie zatrzymywania B-36 legalizują krótki postój na zakupy?” NIE! Światła awaryjne nie zwalniają z zakazów — bez awarii grozi za to dodatkowy mandat za bezpodstawne użycie świateł.',
+        legalBasisPl: 'Art. 50 oraz art. 52 ust. 1–2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Pozycyjne = cały obrys w ciemności. Postojowe = 1 strona od jezdni w mieście (<=6m x <=2m). Awaryjne = Awaria/Zator, nie „Chwilowe parkowanie”!',
+        practicalExamplePl:
+            'Gdy na autostradzie (D-9) lub drodze ekspresowej (D-7) widzisz przed sobą nagły korek i musisz gwałtownie zwolnić, włącz światła awaryjne, aby ostrzec kierowców za sobą przed nagłym hamowaniem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Postojowe w obszarze zabudowanym z 1 strony (od środka jezdni)',
+            rightLabelPl: 'Postojowe tylko od strony krawężnika/pobocza zamiast jezdni',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Awaryjne: awaria na drodze lub ostrzeżenie o nagłym zatorze',
+            rightLabelPl: 'Awaryjne na zakazie B-36 „bo tylko na 2 minuty do sklepu”',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy wolno użyć świateł postojowych tylko z jednej strony pojazdu (od strony środka jezdni)?',
+          optionsPl: <String>[
+            'W obszarze zabudowanym na pojeździe o długości do 6 m i szerokości do 2 m, bez przyczepy',
+            'Poza obszarem zabudowanym na każdym pojeździe stojącym na poboczu drogi krajowej',
+            'Wszędzie, pod warunkiem że włączone są jednocześnie światła awaryjne',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 52 ust. 2 PoRD dopuszcza włączenie świateł postojowych od strony środka jezdni w obszarze zabudowanym na pojeździe bez przyczepy o długości nieprzekraczającej 6 m i szerokości do 2 m.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s05',
+        titlePl: 'Sygnalizowanie manewrów i światła przy omijaniu vs skrzyżowaniu',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 22 ust. 5 PoRD kierujący pojazdem jest obowiązany zawczasu i wyraźnie sygnalizować kierunkowskazem zamiar zmiany kierunku jazdy lub pasa ruchu oraz zaprzestać sygnalizowania niezwłocznie po wykonaniu manewru.',
+          'Przy omijaniu przeszkody lub zaparkowanego pojazdu: jeżeli manewr wymaga zmiany pasa ruchu (albo przekroczenia osi jezdni / zjechania na sąsiedni pas), masz obowiązek zawczasu włączyć lewy kierunkowskaz przed ominięciem, a po minięciu przeszkody — prawy kierunkowskaz podczas powrotu na swój pas. Jeśli omijasz bez zmiany pasa ruchu, kierunkowskazu nie używasz.',
+          'Na skrzyżowaniu kierunkowskaz zależy wyłącznie od zmiany kierunku jazdy, a nie od przebiegu drogi z pierwszeństwem! Jadąc na wprost przez skrzyżowanie (nawet gdy znak D-1 + T-6a łamie pierwszeństwo w bok, a Ty jedziesz prosto w drogę podporządkowaną!) NIE włączasz kierunkowskazu. Włączasz go zawsze, gdy skręcasz (nawet jadąc po łamanej drodze z pierwszeństwem!). Na rondzie (C-12) nie sygnalizujesz wjazdu, lecz ZAWSZE sygnalizujesz prawym kierunkowskazem zjazd.',
+        ],
+        keyRuleHighlightPl:
+            'Kierunkowskaz sygnalizuje zmianę kierunku jazdy lub pasa ruchu (także przy omijaniu ze zmianą pasa!). Na skrzyżowaniu z łamanym pierwszeństwem (D-1 + T-6a): jedziesz prosto = BEZ kierunkowskazu; skręcasz po głównej = Z kierunkowskazem!',
+        relatedSignCodes: <String>['D-1', 'T-6a', 'C-12'],
+        wordTrapWarningPl:
+            'Klasyczny błąd na egzaminie praktycznym WORD: brak lewego kierunkowskazu przed omijaniem zaparkowanego auta zajmującego część pasa (gdy przekraczasz oś jezdni) lub włączanie prawego kierunkowskazu przy jeździe na wprost przez łamane pierwszeństwo!',
+        legalBasisPl: 'Art. 22 ust. 5 oraz art. 29 ust. 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Kierunkowskaz pyta: „Czy zmieniam kierunek lub pas?” — NIE pyta „Czy mam pierwszeństwo?”. Rondo: wjazd bez, zjazd ZAWSZE prawy!',
+        practicalExamplePl:
+            'Poza obszarem zabudowanym w celu zapobieżenia niebezpieczeństwu (np. przed wyprzedzaniem na wąskiej drodze) wolno dać krótki sygnał światłami drogowymi (art. 29 PoRD), ale nigdy w celu poganiania wolniejszego kierowcy.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Omijanie z przekroczeniem osi jezdni: lewy -> prawy kierunkowskaz',
+            rightLabelPl: 'Omijanie z wjazdem na sąsiedni pas bez kierunkowskazu',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skręt zgodnie z T-6a: włączasz kierunkowskaz w stronę skrętu',
+            rightLabelPl: 'Jazda na wprost z T-6a z włączonym kierunkowskazem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do skrzyżowania z łamanym pierwszeństwem (D-1 + T-6a skręcające w prawo) i zamierzasz pojechać na wprost w drogę podporządkowaną. Co robisz z kierunkowskazem?',
+          optionsPl: <String>[
+            'Nie włączasz żadnego kierunkowskazu, ponieważ nie zmieniasz kierunku jazdy',
+            'Włączasz lewy kierunkowskaz, aby pokazać, że zjeżdżasz z drogi z pierwszeństwem',
+            'Włączasz prawy kierunkowskaz, ponieważ droga z pierwszeństwem skręca w prawo',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 22 ust. 5 PoRD nakazuje sygnalizować zmianę kierunku jazdy lub pasa ruchu. Jadąc na wprost, nie zmieniasz kierunku jazdy — kierunkowskaz włączyłby się tylko przy skręcie po drodze z pierwszeństwem.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s06',
+        titlePl: 'Jazda we mgle, ulewnym deszczu i zjawisko aquaplaningu',
+        bodyParagraphsPl: <String>[
+          'Aquaplaning (akwaplanacja / poduszka wodna) to zjawisko utraty przyczepności powstające podczas szybkiej jazdy po warstwie wody (szczególnie w koleinach i kałużach). Gdy rowki bieżnika opony nie nadążają z odprowadzaniem wody, przed czołem opony tworzy się klin wodny — opona unosi się na wodzie, a auto przestaje reagować na kierownicę i hamulce!',
+          'Zapobieganie aquaplaningowi: w ulewnym deszczu natychmiast zmniejsz prędkość i unikaj jazdy w głębokich koleinach wypełnionych wodą. Kluczowy jest stan opon: choć ustawowe minimum bieżnika to 1,6 mm, dla bezpiecznego odprowadzania wody na mokrej nawierzchni zaleca się minimum 3–4 mm oraz prawidłowe ciśnienie w oponach.',
+          'Co zrobić, jeśli poczujesz aquaplaning (kierownica nagle staje się „lekka”, a obroty silnika rosną)? BEZWZGLĘDNIE NIE hamuj gwałtownie i NIE szarp kierownicą! Trzymaj kierownicę stabilnie PROSTO i łagodnie ujmij gazu (zdejmij nogę z pedału przyspieszenia), pozwalając kołom wytracić prędkość i odzyskać kontakt z asfaltem.',
+        ],
+        keyRuleHighlightPl:
+            'Podczas aquaplaningu powstaje poduszka wodna pod oponą. Reakcja ratunkowa: NIE hamuj gwałtownie, trzymaj kierownicę PROSTO i ujmij gazu, aż opony odzyskają przyczepność!',
+        relatedSignCodes: <String>['A-15', 'A-30', 'D-7'],
+        wordTrapWarningPl:
+            'Pułapka egzaminacyjna: „Wjeżdżając w głęboką kałużę czujesz utratę sterowności — czy wciskasz hamulec do oporu?” NIE! Gwałtowne hamowanie lub skręcenie kół w trakcie aquaplaningu kończy się natychmiastowym poślizgiem po odzyskaniu przyczepności!',
+        legalBasisPl: 'Art. 19 ust. 1 (prędkość bezpieczna) oraz art. 66 PoRD (stan ogumienia)',
+        mnemonicTipPl:
+            'Aquaplaning = PŁYNIESZ na wodzie. Zasada 3x NIE/TAK: NIE hamuj, NIE skręcaj, UJMIJ gazu i trzymaj PROSTO!',
+        practicalExamplePl:
+            'Podczas gęstej mgły lub ulewy na trasie szybkiego ruchu nie „przyklejaj się” do tylnych świateł auta przed sobą (efekt stada — jeśli ono wypadnie z drogi, pojedziesz za nim). Zwiększ odstęp i obserwuj białe słupki pikietażowe oraz linię krawędziową.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Aquaplaning: kierownica prosto, ujmij gazu, bez hamowania',
+            rightLabelPl: 'Gwałtowne wciśnięcie hamulca i kontra kierownicą na wodzie',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Bieżnik >= 3–4 mm w deszczu i dostosowanie prędkości',
+            rightLabelPl: 'Szybka jazda koleinami na zużytych oponach (1,6 mm)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jak powinieneś zareagować, gdy podczas jazdy w ulewnym deszczu wystąpi zjawisko aquaplaningu (utrata kontaktu opon z nawierzchnią)?',
+          optionsPl: <String>[
+            'Nie hamować gwałtownie, trzymać kierownicę prosto i ująć gazu aż do odzyskania przyczepności',
+            'Wcisnąć gwałtownie pedał hamulca do oporu i skręcić na pobocze',
+            'Dodać gazu, aby szybciej wypchnąć wodę spod przednich kół',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Przy aquaplaningu między oponą a asfaltem tworzy się poduszka wodna. Należy spokojnie ująć gazu i utrzymać kierownicę prosto — po wytraceniu prędkości bieżnik odzyska kontakt z nawierzchnią.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s07',
+        titlePl: 'Jazda zimą na śniegu i gołoledzi („czarny lód”)',
+        bodyParagraphsPl: <String>[
+          '„Czarny lód” (gołoledź) to cienka, przezroczysta warstwa zamarzniętej wody na jezdni, która wygląda jak zwykły, wilgotny asfalt — przyczepność spada na niej niemal do zera! Najczęściej występuje w miejscach szczególnie narażonych na wychłodzenie: na mostach, wiaduktach, estakadach (chłodzonych powietrzem od góry i od dołu!), przy lasach, w dolinach i w pobliżu zbiorników wodnych.',
+          'Technika jazdy zimą wymaga maksymalnej płynności: wszystkie manewry (dodawanie gazu, ruchy kierownicą, hamowanie) wykonuj łagodnie, bez szarpania. Unikaj jednoczesnego mocnego hamowania i skręcania. Zachowuj wielokrotnie większy odstęp od poprzedzających pojazdów — droga hamowania na lodzie może być nawet 4–10 razy dłuższa niż na suchej nawierzchni!',
+          'Ruszanie na bardzo śliskim podłożu (ubity śnieg lub lód): jeśli koła buksują na 1. biegu, wrzuć 2. bieg i ruszaj bardzo delikatnie ze sprzęgła (mniejszy moment obrotowy przekazywany na koła ułatwia płynne ruszenie bez poślizgu). Pamiętaj też o obowiązku dokładnego odśnieżenia całego auta przed jazdą (szyby, lusterka, światła, tablice oraz dach, z którego lód może spaść na szybę lub inne auto!).',
+        ],
+        keyRuleHighlightPl:
+            '„Czarny lód” pojawia się najwcześniej na mostach, wiaduktach i przy lasach. Na śliskim operuj łagodnie gazem, kierownicą i hamulcem, a przy buksowaniu kół ruszaj z 2. biegu!',
+        relatedSignCodes: <String>['A-32', 'A-15', 'A-30'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy nowoczesne systemy ABS i ESP skracają drogę hamowania na lodzie do wartości z suchego asfaltu?” NIE! ABS zapobiega blokowaniu kół (utrzymuje sterowność), ale na lodzie droga hamowania nadal jest drastycznie wydłużona!',
+        legalBasisPl: 'Art. 19 ust. 1 oraz art. 66 ust. 1 pkt 1 i 5 PoRD (widoczność i odśnieżenie)',
+        mnemonicTipPl:
+            'Gdzie szukać „czarnego lodu”? M-W-L: Mosty, Wiadukty, Lasy! Ruszanie w zaspie = 2. bieg!',
+        practicalExamplePl:
+            'Zanim wjedziesz zimą w zakręt przed mostem lub odcinkiem leśnym (często oznaczonym A-32 „oszronienie jezdni”), wyhamuj jeszcze na prostym odcinku przed mostem, a sam obiekt przejedź ze stałą, niską prędkością.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Płynne operowanie pedałami i ruszanie z 2. biegu na lodzie',
+            rightLabelPl: 'Gwałtowne hamowanie w zakręcie na moście lub wiadukcie',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pełne odśnieżenie szyb, dachu, świateł i tablic przed jazdą',
+            rightLabelPl: 'Jazda z „czapką” śniegu na dachu i małym okienkiem w szybie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Gdzie zimą i przy temperaturach bliskich 0°C najszybciej powstaje niebezpieczny „czarny lód” (gołoledź)?',
+          optionsPl: <String>[
+            'Na mostach, wiaduktach, w dolinach oraz na odcinkach dróg w pobliżu lasów i rzek',
+            'Wyłącznie w tunelach oraz na rondach w centrum miasta',
+            'Tylko na drogach gruntowych poza obszarem zabudowanym',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Mosty i wiadukty są owiewane mroźnym powietrzem z góry i z dołu, a drogi przy lasach i wodach pozostają dłużej wilgotne i zacienione — dlatego gołoledź pojawia się tam najwcześniej.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s08',
+        titlePl: 'Jazda w nocy (olśnienie), zmęczenie i mikrosen',
+        bodyParagraphsPl: <String>[
+          'Olśnienie przez pojazd nadjeżdżający z przeciwka w nocy to jedna z najgroźniejszych sytuacji na drodze. Gdy kierowca z przeciwka jedzie na światłach drogowych lub ma źle ustawione reflektory: NIE patrz w jego światła! Skieruj wzrok lekko w prawo — obserwuj prawą krawędź jezdni (białą linię krawędziową P-7) oraz prawe pobocze i jednocześnie zmniejsz prędkość.',
+          'Dbaj o perfekcyjną czystość przedniej szyby (zarówno z zewnątrz, jak i od wewnątrz!) oraz sprawne pióra wycieraczek. Tłusty osad na wewnętrznej stronie szyby rozprasza światło nadjeżdżających reflektorów, tworząc oślepiającą „kurtynę”. Pamiętaj też, że pieszy bez odblasku po zmroku jest widoczny w światłach mijania dopiero z 20–30 m!',
+          'Zmęczenie i mikrosen: nigdy nie walcz z sennością za kierownicą! Nawet 1–2 sekundy snu (mikrosen) przy prędkości 120 km/h (33,3 m/s) oznacza przejechanie aż ok. 66 metrów całkowicie bez żadnej kontroli nad pojazdem! Otwarte okno czy głośna muzyka nie usuwają zmęczenia — jedynym bezpiecznym rozwiązaniem jest postój na parkingu / MOP i 15–20-minutowa drzemka lub zmiana kierowcy.',
+        ],
+        keyRuleHighlightPl:
+            'Przy olśnieniu w nocy NIE patrz w reflektory z przeciwka — patrz na prawą krawędź jezdni i zwolnij! 1–2 sekundy mikrosnu przy 120 km/h to nawet 66 m jazdy całkowicie na ślepo!',
+        relatedSignCodes: <String>['D-9', 'D-7', 'A-18b'],
+        wordTrapWarningPl:
+            'Pytanie z bazy WORD: „Czy w razie olśnienia światłami pojazdu z przeciwka należy mrugnąć mu długimi i patrzeć w środek pasa?” NIE — patrzysz na prawą krawędź jezdni i zwalniasz, żeby nie zjechać na przeciwległy pas!',
+        legalBasisPl: 'Art. 3 ust. 1 oraz art. 19 ust. 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Olśnienie w nocy = Wzrok na PRAWĄ krawędź + noga z gazu! Mikrosen 2s przy 120 km/h = 66 m bez kierowcy!',
+        practicalExamplePl:
+            'Podczas nocnej podróży autostradą (D-9) lub drogą ekspresową (D-7) zrób przerwę co maksymalnie 2 godziny jazdy; jeśli oczy zaczynają „uciekać” lub nie pamiętasz ostatnich kilku kilometrów — zjedź na najbliższy MOP natychmiast.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Olśnienie: wzrok na prawą krawędź jezdni + zmniejszenie prędkości',
+            rightLabelPl: 'Patrzenie prosto w reflektory nadjeżdżającego auta',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Senność: zjazd na MOP/parking i 15–20 min drzemki',
+            rightLabelPl: 'Walka z mikrosnem głośnym radiem i otwartym oknem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jak powinieneś się zachować, gdy w nocy zostaniesz olśniony światłami pojazdu jadącego z przeciwka?',
+          optionsPl: <String>[
+            'Nie patrzeć w reflektory z przeciwka, skierować wzrok na prawą krawędź jezdni i zmniejszyć prędkość',
+            'Włączyć na stałe światła drogowe, aby lepiej oświetlić swój pas ruchu',
+            'Zamknąć oczy na 1–2 sekundy, aby szybciej przyzwyczaić wzrok do ciemności',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Patrzenie wprost w reflektory powoduje chwilową ślepotę. Skierowanie wzroku na prawą krawędź jezdni oraz zwolnienie pozwala utrzymać prawidłowy tor jazdy aż do adaptacji wzroku.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s09',
+        titlePl: 'Silny wiatr boczny (wyjazd z lasu, mosty, mijanie TIR-a)',
+        bodyParagraphsPl: <String>[
+          'Znak ostrzegawczy A-19 („boczny wiatr”) ostrzega o miejscach szczególnie narażonych na silne, nagłe podmuchy wiatru bocznego, które mogą gwałtownie zepchnąć pojazd z wybranego toru jazdy — nawet o kilkadziesiąt centymetrów na sąsiedni pas lub pobocze!',
+          'Najbardziej niebezpieczne miejsca występowania nagłych podmuchów to: 1) wyjazd z lasu lub głębokiego wykopu na otwartą przestrzeń, 2) przejazd przez wysokie mosty, wiadukty i nasypy oraz 3) wyprzedzanie lub mijanie dużego pojazdu ciężarowego (TIR-a) lub autobusu (najpierw wjeżdżasz w osłonięty „cień aerodynamiczny” ciężarówki, a tuż po jej minięciu uderza w bok auta skumulowany podmuch!).',
+          'Jak zachować kontrolę: BEZWZGLĘDNIE trzymaj kierownicę pewnie OBIEMA RĘKAMI (w pozycji „za piętnaście trzecia” lub „dziesięć po dziesiątej”), zmniejsz prędkość i bądź przygotowany na spokojną, wyczutą kontrę kierownicą w stronę wiatru. Szczególną ostrożność zachowaj prowadząc pojazdy o dużej powierzchni bocznej (busy, kampery, auta z boxem dachowym lub z przyczepą).',
+        ],
+        keyRuleHighlightPl:
+            'Znak A-19 ostrzega przed bocznym wiatrem — największe uderzenia zdarzają się przy wyjeździe z lasu, na mostach i przy mijaniu TIR-a! Zawsze trzymaj kierownicę pewnie OBIEMA RĘKAMI i zwolnij.',
+        relatedSignCodes: <String>['A-19', 'A-30', 'D-9'],
+        wordTrapWarningPl:
+            'Pułapka na autostradzie: podczas wyprzedzania TIR-a w wietrzny dzień tuż po wyjściu zza jego kabiny boczny wiatr potrafi nagle pchnąć auto — jeśli trzymasz kierownicę jedną ręką, możesz stracić kontrolę nad pasem!',
+        legalBasisPl: 'Art. 19 ust. 1 PoRD oraz § 13 Rozporządzenia w sprawie znaków (znak A-19)',
+        mnemonicTipPl:
+            'Znak A-19 (rękaw wiatrowy) = Las -> Pole, Most, TIR = OBIEMA rękami za kierownicę + mniejsza prędkość!',
+        practicalExamplePl:
+            'Widząc znak A-19 przed wyjazdem z odcinka leśnego na otwartą równinę lub przed wysokim mostem, odłóż rękę z lewarka zmiany biegów na kierownicę i lekko ujmij gazu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prowadzenie obiema rękami + zmniejszona prędkość przy A-19',
+            rightLabelPl: 'Trzymanie kierownicy jedną ręką podczas wyprzedzania TIR-a w wichurze',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przewidywanie podmuchu przy wyjeździe z lasu i na moście',
+            rightLabelPl: 'Gwałtowne szarpnięcie kierownicą i hamowanie przy podmuchu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakich miejscach kierujący musi spodziewać się szczególnie silnych, nagłych podmuchów wiatru bocznego (znak A-19)?',
+          optionsPl: <String>[
+            'Przy wyjeździe z lasu na otwartą przestrzeń, na mostach/wiaduktach oraz podczas mijania lub wyprzedzania TIR-a',
+            'Wyłącznie na parkingach miejskich i w głębokich tunelach',
+            'Tylko podczas jazdy w strefie zamieszkania (D-40)',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Nagła zmiana osłony od wiatru — przy wyjeździe z lasu, na otwartym moście czy po minięciu ściany ciężarówki (TIR-a) — wywołuje gwałtowny podmuch boczny. Kierownicę należy trzymać obiema rękami.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m18_s10',
+        titlePl: 'Ściągawka kontrolek świateł na desce rozdzielczej (Zielona vs Niebieska vs Żółta)',
+        bodyParagraphsPl: <String>[
+          'Podczas Zadania 1 na placu manewrowym WORD oraz w codziennej jeździe musisz bezbłędnie rozróżniać kolory i symbole kontrolek oświetlenia na zestawie wskaźników. Kolor kontrolki od razu informuje o charakterze światła!',
+          'KONTROLKI ZIELONE (informacyjne — normalna jazda): 1) Światła pozycyjne (dwa reflektory zwrócone w lewo i w prawo z promieniami), 2) Światła mijania (reflektor z promieniami ukośnie w dół w lewo), 3) Światła przeciwmgłowe PRZEDNIE (reflektor z promieniami w dół przeciętymi falistą linią, w lewo), 4) Kierunkowskazy (migające zielone strzałki).',
+          'KONTROLKA NIEBIESKA (tylko jedna w aucie!): Światła drogowe („długie” — reflektor z poziomymi promieniami w lewo). Niebieski kolor ostrzega, że oślepiasz innych i musisz je wyłączyć przed pojazdem z przeciwka lub przed Tobą. KONTROLKI ŻÓŁTE / POMARAŃCZOWE: 1) Światło przeciwmgłowe TYLNE (reflektor z poziomymi promieniami w prawo przeciętymi falistą linią — przypomina o wyłączeniu, gdy widoczność wzrośnie >= 50 m!), 2) Usterka żarówki / systemu oświetlenia. Kontrolka CZERWONA (trójkąt): światła awaryjne.',
+        ],
+        keyRuleHighlightPl:
+            'Zielone = pozycyjne, mijania, przeciwmgłowe PRZEDNIE, kierunkowskazy. Niebieska = wyłącznie światła drogowe („długie”). Żółta = przeciwmgłowe TYLNE (wyłącz > 50 m!) lub usterka żarówki.',
+        relatedSignCodes: <String>['D-37', 'T-5', 'A-30'],
+        wordTrapWarningPl:
+            'Najczęstsza pomyłka na placu WORD: mylenie zielonej kontrolki przeciwmgłowych PRZEDNICH (promienie w dół w lewo) z żółtą kontrolką przeciwmgłowego TYLNEGO (promienie poziome w prawo). Pamiętaj: TYLNE jest ZAWSZE ŻÓŁTE!',
+        legalBasisPl: 'Rozporządzenie w sprawie warunków technicznych pojazdów + Art. 30 i 51 PoRD',
+        mnemonicTipPl:
+            'ZIELONE = Jedziesz bezpiecznie (mijania, przednia mgła). NIEBIESKIE = Długie (Nie oślepiaj!). ŻÓŁTE = Tylna mgła (Żółte ostrzeżenie: wyłącz powyżej 50 m!).',
+        practicalExamplePl:
+            'Przed ruszeniem z placu WORD lub po wejściu do nieznanego auta spójrz na deskę rozdzielczą: jeśli świeci tylko zielona kontrolka pozycyjnych (bez kontrolki mijania), prawdopodobnie jedziesz na samych pozycyjnych lub dziennych — włącz światła mijania!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niebieska kontrolka: światła drogowe („długie”)',
+            rightLabelPl: 'Mylenie niebieskiej kontrolki ze światłami mijania',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zielone: przeciwmgłowe PRZEDNIE | Żółte: przeciwmgłowe TYLNE',
+            rightLabelPl: 'Jazda w mieście z zapaloną żółtą kontrolką tylnego przeciwmgłowego',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki kolor ma na desce rozdzielczej kontrolka włączonego tylnego światła przeciwmgłowego, a jaki kontrolka świateł drogowych („długich”)?',
+          optionsPl: <String>[
+            'Tylne przeciwmgłowe ma kontrolkę żółtą (pomarańczową), a światła drogowe niebieską',
+            'Tylne przeciwmgłowe ma kontrolkę zieloną, a światła drogowe żółtą',
+            'Oba te światła sygnalizowane są kontrolką w kolorze zielonym',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'W standardzie europejskim kontrolka tylnego światła przeciwmgłowego jest żółta/pomarańczowa (ostrzegawcza), przednich przeciwmgłowych oraz mijania — zielona, a świateł drogowych („długich”) — niebieska.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
