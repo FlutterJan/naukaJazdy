@@ -5,6 +5,8 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/signs/road_signs_home_screen.dart';
+import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
+import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/shared/widgets/daylight_segmented_tabs.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -281,6 +283,157 @@ void main() {
           findsOneWidget,
         );
 
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PROMPT 17: Tab 0 shows compact training strip, all 10 categories with PNG previews & counts above the fold on mobile (375x812)',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(375, 812),
+        );
+
+        final trainingRowFinder =
+            find.byKey(const Key('knowledge_signs_training_row'));
+        final gridFinder = find.byKey(const Key('signs_categories_grid'));
+        expect(trainingRowFinder, findsOneWidget);
+        expect(gridFinder, findsOneWidget);
+
+        // Wiersz treningowy zawiera wymagany tekst i klucze akcji.
+        expect(find.text('Quiz ze znaków drogowych'), findsOneWidget);
+        expect(find.byKey(const Key('signs_quiz_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key('knowledge_twin_signs_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_classroom_board_button')),
+          findsOneWidget,
+        );
+
+        // Siatka 10 kategorii bezpośrednio pod kompaktowym wierszem treningu.
+        expect(
+          tester.getTopLeft(gridFinder).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(trainingRowFinder).dy),
+        );
+
+        // Wszystkie 10 kategorii obecne z autentycznymi tarczami RoadSignBadge (PNG 1:1) i licznikiem.
+        expect(
+          find.descendant(of: gridFinder, matching: find.byType(RoadSignBadge)),
+          findsNWidgets(10),
+        );
+        for (final meta in roadSignCategoriesMeta) {
+          final catFinder = find.byKey(ValueKey('sign_cat_${meta.id}'));
+          expect(catFinder, findsOneWidget);
+          final count =
+              RoadSignRepository.instance.getSignsForCategory(meta.id).length;
+          expect(
+            find.descendant(
+              of: catFinder,
+              matching: find.text('$count znaków'),
+            ),
+            findsOneWidget,
+          );
+          // Kategoria widoczna bezpośrednio na pierwszym ekranie 375x812 (bottom <= 812).
+          expect(tester.getBottomLeft(catFinder).dy, lessThanOrEqualTo(812.0));
+        }
+
+        // Układ 2-kolumnowy na mobile: pierwsza i druga kategoria w tym samym wierszu.
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_mandatory'))).dy,
+          closeTo(
+            tester
+                .getTopLeft(find.byKey(const ValueKey('sign_cat_prohibition')))
+                .dy,
+            1.0,
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_horizontal'))).dy,
+          greaterThan(
+            tester
+                    .getBottomLeft(
+                      find.byKey(const ValueKey('sign_cat_mandatory')),
+                    )
+                    .dy -
+                1.0,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PROMPT 17: Tab 0 adapts category grid to 3 columns on tablet (768x1024) and 5 columns + single training row on desktop (1440x900)',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+
+        // Tablet 768x1024 -> 3 kolumny w siatce + 1 poziomy wiersz treningu.
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(768, 1024),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_mandatory'))).dy,
+          closeTo(
+            tester
+                .getTopLeft(find.byKey(const ValueKey('sign_cat_horizontal')))
+                .dy,
+            1.0,
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_additional'))).dy,
+          greaterThan(
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('sign_cat_mandatory')))
+                .dy,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+
+        // Desktop 1440x900 -> 5 kolumn w siatce i 3 karty treningowe w 1 rzędzie.
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(1440, 900),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const Key('signs_quiz_button'))).dy,
+          closeTo(
+            tester
+                .getTopLeft(
+                  find.byKey(const Key('knowledge_classroom_board_button')),
+                )
+                .dy,
+            1.0,
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_mandatory'))).dy,
+          closeTo(
+            tester
+                .getTopLeft(
+                  find.byKey(const ValueKey('sign_cat_traffic_lights')),
+                )
+                .dy,
+            1.0,
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('sign_cat_information'))).dy,
+          greaterThan(
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('sign_cat_mandatory')))
+                .dy,
+          ),
+        );
         expect(tester.takeException(), isNull);
       },
     );

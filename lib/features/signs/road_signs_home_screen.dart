@@ -340,9 +340,12 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
   Widget _buildScaffold(BuildContext context) {
     final colors = context.appColors;
-    final double rawWidth = MediaQuery.of(context).size.width;
-    final double rawHeight = MediaQuery.of(context).size.height;
-    final double uiWidth = math.min(rawWidth, 600.0);
+    final Size screenSize = MediaQuery.sizeOf(context);
+    final double rawWidth = screenSize.width;
+    final double uiWidth = rawWidth >= 1024
+        ? math.min(rawWidth, 1160.0)
+        : (rawWidth >= 600 ? math.min(rawWidth, 880.0) : rawWidth);
+    final double hPad = rawWidth >= 600 ? 20.0 : 16.0;
 
     final bool isSearching = _searchQuery.trim().isNotEmpty;
     final List<RoadSignModel> searchResults = isSearching
@@ -360,6 +363,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
+        toolbarHeight: rawWidth < 600 ? 50 : kToolbarHeight,
         surfaceTintColor: colors.background,
         backgroundColor: colors.background,
         title: Text(
@@ -395,12 +399,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
             children: [
               // 1. Globalna wyszukiwarka wszystkich znaków po kodzie (B-36, A-7, D-1) lub nazwie.
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  uiWidth * 0.045,
-                  6,
-                  uiWidth * 0.045,
-                  10,
-                ),
+                padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 8),
                 child: TextField(
                   key: const Key('signs_global_search_field'),
                   controller: _searchController,
@@ -439,7 +438,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                     fillColor: colors.card,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
-                      vertical: 12,
+                      vertical: 10,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -458,12 +457,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               ),
               // 2. Nawigacja segmentowa 3 logicznych widoków (/knowledge)
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  uiWidth * 0.045,
-                  0,
-                  uiWidth * 0.045,
-                  10,
-                ),
+                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 8),
                 child: DaylightSegmentedTabs(
                   key: const Key('knowledge_hub_segmented_tabs'),
                   selectedIndex: _selectedTabIndex,
@@ -520,22 +514,22 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                 child: isSearching
                     ? _buildSearchResultsList(
                         colors: colors,
-                        uiWidth: uiWidth,
+                        uiWidth: math.min(uiWidth, 760.0),
                         results: searchResults,
                       )
                     : switch (_selectedTabIndex) {
                         1 => _buildSimulatorsTabBody(
                             colors: colors,
-                            uiWidth: uiWidth,
+                            uiWidth: math.min(uiWidth, 760.0),
                           ),
                         2 => _buildPracticalTabBody(
                             colors: colors,
-                            uiWidth: uiWidth,
+                            uiWidth: math.min(uiWidth, 760.0),
                           ),
                         _ => _buildSignsCatalogTabBody(
                             colors: colors,
-                            uiWidth: uiWidth,
-                            rawHeight: rawHeight,
+                            rawWidth: rawWidth,
+                            horizontalPadding: hPad,
                           ),
                       },
               ),
@@ -762,81 +756,179 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
   Widget _buildSignsCatalogTabBody({
     required AppColorExtension colors,
-    required double uiWidth,
-    required double rawHeight,
+    required double rawWidth,
+    required double horizontalPadding,
   }) {
     const List<RoadSignCategoryMeta> metas = roadSignCategoriesMeta;
+    final double textScale =
+        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
+    final bool wideTrainingRow = rawWidth >= 720;
+    final bool isDesktopOrTablet = rawWidth >= 600;
+    final int crossAxisCount = rawWidth >= 1120
+        ? 5
+        : (rawWidth >= 840 ? 4 : (rawWidth >= 600 ? 3 : 2));
+    final double gridSpacing = isDesktopOrTablet ? 12.0 : 8.0;
+    final double cardHeight = (isDesktopOrTablet ? 112.0 : 98.0) * textScale;
 
     return SingleChildScrollView(
       key: const Key('knowledge_signs_tab_scroll'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        2,
+        horizontalPadding,
+        20,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Szybki Quiz ze znaków drogowych na czas
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              2,
-              uiWidth * 0.045,
-              10,
-            ),
-            child: _QuizEntryCard(
-              bestScore: _bestQuizScore,
-              onTap: _openQuiz,
-            ),
-          ),
-          // 2. Bliźniacze Znaki WORD (25 Par) + Pojedynek 8 s
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
-            ),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_twin_signs_button'),
-              icon: Icons.bolt_rounded,
-              iconColor: colors.error,
-              iconBg: colors.errorSurface,
-              title: T.t('Bliźniacze Znaki WORD (25 Par)'),
-              subtitle: T.t(
-                'Najczęstsze pomyłki kursantów: tabela różnic + pojedynek 8 s',
+          // 1. Kompaktowy rząd treningu znaków (Quiz + 25 Par Bliźniaczych + Tablica OSK 16:9)
+          if (wideTrainingRow)
+            IntrinsicHeight(
+              key: const Key('knowledge_signs_training_row'),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: _QuizEntryCard(
+                      bestScore: _bestQuizScore,
+                      onTap: _openQuiz,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 4,
+                    child: _CompactTrainingActionPill(
+                      buttonKey: const Key('knowledge_twin_signs_button'),
+                      icon: Icons.bolt_rounded,
+                      iconColor: colors.error,
+                      iconBg: colors.errorSurface,
+                      title: T.pick(
+                        pl: '25 Par Bliźniaczych',
+                        en: '25 Twin Sign Pairs',
+                        de: '25 Zwillingspaare',
+                        uk: '25 Пар Близнюків',
+                      ),
+                      semanticLabel: T.t('Bliźniacze Znaki WORD (25 Par)'),
+                      badgeLabel: 'WORD',
+                      badgeColor: colors.error,
+                      badgeBg: colors.errorSurface,
+                      onTap: _openTwinSignsModule,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 4,
+                    child: _CompactTrainingActionPill(
+                      buttonKey: const Key('knowledge_classroom_board_button'),
+                      icon: Icons.cast_for_education_rounded,
+                      iconColor: colors.proPurple,
+                      iconBg: colors.proPurple.withValues(alpha: 0.14),
+                      title: T.pick(
+                        pl: 'Tablica Wykładowcy',
+                        en: 'Instructor Board',
+                        de: 'Dozententafel',
+                        uk: 'Дошка Викладача',
+                      ),
+                      semanticLabel: T.t('Tryb Wykładowcy / Rzutnik 16:9'),
+                      badgeLabel: '16:9',
+                      badgeColor: colors.proPurple,
+                      badgeBg: colors.proPurple.withValues(alpha: 0.14),
+                      onTap: _openClassroomBoard,
+                    ),
+                  ),
+                ],
               ),
-              badgeLabel: '25 PAR',
-              onTap: _openTwinSignsModule,
+            )
+          else
+            Column(
+              key: const Key('knowledge_signs_training_row'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _QuizEntryCard(
+                  bestScore: _bestQuizScore,
+                  onTap: _openQuiz,
+                ),
+                const SizedBox(height: 8),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _CompactTrainingActionPill(
+                          buttonKey: const Key('knowledge_twin_signs_button'),
+                          icon: Icons.bolt_rounded,
+                          iconColor: colors.error,
+                          iconBg: colors.errorSurface,
+                          title: T.pick(
+                            pl: '25 Par Bliźniaczych',
+                            en: '25 Twin Pairs',
+                            de: '25 Zwillingspaare',
+                            uk: '25 Пар Близнюків',
+                          ),
+                          semanticLabel: T.t('Bliźniacze Znaki WORD (25 Par)'),
+                          badgeLabel: 'WORD',
+                          badgeColor: colors.error,
+                          badgeBg: colors.errorSurface,
+                          onTap: _openTwinSignsModule,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _CompactTrainingActionPill(
+                          buttonKey:
+                              const Key('knowledge_classroom_board_button'),
+                          icon: Icons.cast_for_education_rounded,
+                          iconColor: colors.proPurple,
+                          iconBg: colors.proPurple.withValues(alpha: 0.14),
+                          title: T.pick(
+                            pl: 'Tablica Wykładowcy',
+                            en: 'Instructor Board',
+                            de: 'Dozententafel',
+                            uk: 'Дошка Викладача',
+                          ),
+                          semanticLabel:
+                              T.t('Tryb Wykładowcy / Rzutnik 16:9'),
+                          badgeLabel: '16:9',
+                          badgeColor: colors.proPurple,
+                          badgeBg: colors.proPurple.withValues(alpha: 0.14),
+                          onTap: _openClassroomBoard,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+          SizedBox(height: isDesktopOrTablet ? 14 : 10),
+          // 2. Siatka 10 Oficjalnych Kategorii Znaków Drogowych (2 kolumny mobile, 3-5 kolumn tablet/desktop)
+          GridView.builder(
+            key: const Key('signs_categories_grid'),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: metas.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: gridSpacing,
+              mainAxisSpacing: gridSpacing,
+              mainAxisExtent: cardHeight,
+            ),
+            itemBuilder: (context, index) {
+              final meta = metas[index];
+              final int count = RoadSignRepository.instance.isInitialized
+                  ? RoadSignRepository.instance
+                      .getSignsForCategory(meta.id)
+                      .length
+                  : 0;
+              return _SignCategoryGridCard(
+                meta: meta,
+                count: count,
+                isDesktopOrTablet: isDesktopOrTablet,
+                onTap: () => _openCategory(meta),
+              );
+            },
           ),
-          // 3. Tryb Wykładowcy OSK / Rzutnik 16:9
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              14,
-            ),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_classroom_board_button'),
-              icon: Icons.cast_for_education_rounded,
-              iconColor: colors.proPurple,
-              iconBg: colors.proPurple.withValues(alpha: 0.14),
-              title: T.t('Tryb Wykładowcy / Rzutnik 16:9'),
-              subtitle: T.t(
-                'Tablica OSK: porównywarka 1–4 znaków, wskaźnik laserowy i flamaster',
-              ),
-              badgeLabel: T.t('OSK'),
-              onTap: _openClassroomBoard,
-            ),
-          ),
-          // 4. Siatka 10 kategorii znaków (zachowuje oryginalny układ 2-kolumnowy)
-          for (int i = 0; i < metas.length; i += 2)
-            _buildCategoryRow(
-              colors: colors,
-              uiWidth: uiWidth,
-              rawHeight: rawHeight,
-              first: metas[i],
-              second: metas[i + 1],
-            ),
         ],
       ),
     );
@@ -1005,53 +1097,51 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     );
   }
 
-  Widget _buildCategoryRow({
-    required AppColorExtension colors,
-    required double uiWidth,
-    required double rawHeight,
-    required RoadSignCategoryMeta first,
-    required RoadSignCategoryMeta second,
-  }) {
-    return Container(
-      margin: EdgeInsets.only(
-        bottom: rawHeight * 0.018,
-        top: rawHeight * 0.006,
-      ),
-      width: uiWidth,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(width: uiWidth * 0.05),
-            _buildCategoryCard(
-              colors: colors,
-              uiWidth: uiWidth,
-              rawHeight: rawHeight,
-              meta: first,
-            ),
-            SizedBox(width: uiWidth * 0.1),
-            _buildCategoryCard(
-              colors: colors,
-              uiWidth: uiWidth,
-              rawHeight: rawHeight,
-              meta: second,
-            ),
-            SizedBox(width: uiWidth * 0.05),
-          ],
-        ),
-      ),
-    );
-  }
+  static const Map<String, String> _categoryIconicSignCodes = <String, String>{
+    'mandatory': 'C-5',
+    'prohibition': 'B-20',
+    'horizontal': 'P-10',
+    'additional': 'G-3',
+    'traffic_lights': 'S-1',
+    'information': 'D-1',
+    'warning': 'A-7',
+    'complementary': 'F-10',
+    'plates': 'T-6a',
+    'direction': 'E-15a',
+  };
 
-  Widget _buildCategoryCard({
-    required AppColorExtension colors,
-    required double uiWidth,
-    required double rawHeight,
-    required RoadSignCategoryMeta meta,
-  }) {
-    final int count = RoadSignRepository.instance.isInitialized
-        ? RoadSignRepository.instance.getSignsForCategory(meta.id).length
-        : 0;
+  static String previewSignCodeForCategory(String categoryId) {
+    return _categoryIconicSignCodes[categoryId] ?? 'A-7';
+  }
+}
+
+class _SignCategoryGridCard extends StatelessWidget {
+  final RoadSignCategoryMeta meta;
+  final int count;
+  final bool isDesktopOrTablet;
+  final VoidCallback onTap;
+
+  const _SignCategoryGridCard({
+    required this.meta,
+    required this.count,
+    required this.isDesktopOrTablet,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final String previewCode =
+        _RoadSignsHomeScreenState.previewSignCodeForCategory(meta.id);
+    final RoadSignModel? repoSign = RoadSignRepository.instance.isInitialized
+        ? RoadSignRepository.instance.getSignByCode(previewCode)
+        : null;
+    final Color countAccent = isLight
+        ? meta.accentColor
+        : (Color.lerp(meta.accentColor, Colors.white, 0.35) ?? meta.accentColor);
+    final double previewBoxSize = isDesktopOrTablet ? 46.0 : 40.0;
+    final double signSize = isDesktopOrTablet ? 36.0 : 32.0;
 
     return Semantics(
       key: ValueKey('sign_cat_${meta.id}'),
@@ -1060,75 +1150,213 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
       label: T.t(meta.titlePl),
       value: count > 0 ? T.tf('{count} znaków', {'count': count}) : null,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28.0),
-        onTap: () => _openCategory(meta),
-        child: Container(
-          width: uiWidth * 0.4,
-          constraints: BoxConstraints(minHeight: uiWidth * 0.4),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(28.0),
-            border: Border.all(color: colors.border.withValues(alpha: 0.7)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                spreadRadius: 1,
-                blurRadius: 6,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Material(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          mouseCursor: SystemMouseCursors.click,
+          hoverColor: meta.accentColor.withValues(alpha: 0.06),
+          focusColor: colors.primary.withValues(alpha: 0.12),
+          highlightColor: meta.accentColor.withValues(alpha: 0.10),
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktopOrTablet ? 12 : 10,
+              vertical: isDesktopOrTablet ? 11 : 9,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.border),
+              boxShadow: isLight ? AppColors.lightCardShadows : null,
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5.0),
-                    child: Image.asset(
-                      meta.assetImagePath,
-                      width: uiWidth * 0.12,
-                      height: uiWidth * 0.12,
-                      cacheWidth: 160,
-                      fit: BoxFit.contain,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: previewBoxSize,
+                      height: previewBoxSize,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: colors.border.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: Center(
+                        child: RoadSignBadge(
+                          code: previewCode,
+                          category: meta.id,
+                          svgOrIconType: repoSign?.svgOrIconType,
+                          imageUrl: repoSign?.imageUrl ??
+                              RoadSignModel.defaultPngAssetPath(previewCode),
+                          officialAssetPath: repoSign?.officialAssetPath ??
+                              RoadSignModel.defaultOfficialAssetPath(
+                                previewCode,
+                              ),
+                          size: signSize,
+                          showCodeLabel: false,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (count > 0)
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: meta.accentColor.withValues(
+                              alpha: isLight ? 0.10 : 0.22,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            T.tf('{count} znaków', {'count': count}),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              fontSize: isDesktopOrTablet ? 11.0 : 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: countAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                SizedBox(height: rawHeight * 0.006),
                 Text(
-                  T.t(meta.gridLabelKey),
-                  textAlign: TextAlign.center,
-                  softWrap: true,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: meta.accentColor,
-                    fontSize: uiWidth * 0.038,
+                  T.t(meta.titlePl),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleSmall.copyWith(
+                    fontSize: isDesktopOrTablet ? 14.0 : 13.0,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
+                    color: colors.textPrimary,
                   ),
                 ),
-                if (count > 0) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    T.tf('{count} znaków', {'count': count}),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: colors.textSecondary,
-                      fontSize: uiWidth * 0.028,
-                      fontWeight: FontWeight.w500,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactTrainingActionPill extends StatelessWidget {
+  final Key buttonKey;
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final String semanticLabel;
+  final String badgeLabel;
+  final Color badgeColor;
+  final Color badgeBg;
+  final VoidCallback onTap;
+
+  const _CompactTrainingActionPill({
+    required this.buttonKey,
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.semanticLabel,
+    required this.badgeLabel,
+    required this.badgeColor,
+    required this.badgeBg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+
+    return Tooltip(
+      message: semanticLabel,
+      child: Material(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        child: Semantics(
+          container: true,
+          button: true,
+          label: semanticLabel,
+          value: badgeLabel,
+          excludeSemantics: true,
+          child: InkWell(
+            key: buttonKey,
+            borderRadius: BorderRadius.circular(14),
+            mouseCursor: SystemMouseCursors.click,
+            hoverColor: iconColor.withValues(alpha: 0.06),
+            focusColor: colors.primary.withValues(alpha: 0.12),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.border),
+                boxShadow: isLight ? AppColors.lightCardShadows : null,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(icon, color: iconColor, size: 17),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelMedium.copyWith(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      badgeLabel,
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontSize: 10.0,
+                        fontWeight: FontWeight.w800,
+                        color: isLight
+                            ? badgeColor
+                            : (Color.lerp(badgeColor, Colors.white, 0.3) ??
+                                badgeColor),
+                      ),
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -1149,10 +1377,16 @@ class _QuizEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final String subtitle = T.pick(
+      pl: 'Na czas • 10 pytań',
+      en: 'Timed • 10 questions',
+      de: 'Auf Zeit • 10 Fragen',
+      uk: 'На час • 10 питань',
+    );
 
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       child: Ink(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -1164,12 +1398,12 @@ class _QuizEntryCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: colors.primary.withValues(alpha: 0.25),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+              color: colors.primary.withValues(alpha: 0.22),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -1177,91 +1411,93 @@ class _QuizEntryCard extends StatelessWidget {
           container: true,
           button: true,
           label: T.t('Quiz ze znaków drogowych'),
-          value: bestScore > 0
-              ? '${T.t('Szybki test rozpoznawania znaków na czas • 10 pytań')}, $bestScore/10'
-              : T.t('Szybki test rozpoznawania znaków na czas • 10 pytań'),
+          value: bestScore > 0 ? '$subtitle, $bestScore/10' : subtitle,
           excludeSemantics: true,
           child: InkWell(
-          key: const Key('signs_quiz_button'),
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(14),
+            key: const Key('signs_quiz_button'),
+            borderRadius: BorderRadius.circular(16),
+            mouseCursor: SystemMouseCursors.click,
+            hoverColor: Colors.white.withValues(alpha: 0.08),
+            focusColor: Colors.white.withValues(alpha: 0.16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.20),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.timer_outlined,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.timer_outlined,
-                    color: Colors.white,
-                    size: 26,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          T.t('Quiz ze znaków drogowych'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withValues(alpha: 0.90),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        T.t('Quiz ze znaków drogowych'),
+                  if (bestScore > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$bestScore/10',
                         style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: AppTypography.fontFamily,
+                          fontSize: 11.0,
+                          fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        T.t(
-                          'Szybki test rozpoznawania znaków na czas • 10 pytań',
-                        ),
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (bestScore > 0) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
                     ),
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '$bestScore/10',
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: Colors.white,
+                    size: 14,
                   ),
                 ],
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
         ),
       ),
     );
