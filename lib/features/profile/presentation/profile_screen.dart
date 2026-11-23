@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
@@ -26,6 +27,7 @@ import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calc
 import 'package:nauka_jazdy/features/profile/widgets/backup_restore_card.dart';
 import 'package:nauka_jazdy/features/profile/widgets/offline_media_panel.dart';
 import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
+import 'package:nauka_jazdy/features/signs/classroom_board_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/notification_permission_dialog.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
@@ -58,8 +60,9 @@ class ProfileScreen extends ConsumerWidget {
             );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final colors = context.appColors;
     final rawWidth = MediaQuery.of(context).size.width;
-    final uiWidth = rawWidth > 600 ? 600.0 : rawWidth;
+    final uiWidth = rawWidth > 680 ? 680.0 : rawWidth;
 
     final questionRepo = QuestionRepository.instance;
     final progressRepo = ProgressRepository.instance;
@@ -85,13 +88,15 @@ class ProfileScreen extends ConsumerWidget {
         );
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: AppBar(
+        backgroundColor: colors.background,
+        surfaceTintColor: Colors.transparent,
         title: Text(
           T.t('Profil i Ustawienia'),
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w600,
+          style: AppTypography.headlineSmall.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w700,
           ),
         ),
         centerTitle: false,
@@ -99,70 +104,110 @@ class ProfileScreen extends ConsumerWidget {
       body: Center(
         child: SizedBox(
           width: uiWidth,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            children: [
-              // Karta Subskrypcji PRO
-              Card(
-                elevation: 0,
-                color: colorScheme.primaryContainer.withValues(alpha: 0.7),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
+          child: FocusTraversalGroup(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+              children: [
+                // =============================================================
+                // SEKCJA 1: Teczka Kursanta OSK
+                // =============================================================
+                _ProfileSectionGroupHeader(
+                  key: const Key('profile_section_student_osk'),
+                  stepNumber: '1',
+                  title: 'Teczka Kursanta OSK',
+                  subtitle:
+                      'Dokumenty kursu, przepustka QR do auta, grafik jazd i postępy WORD',
+                  accentColor: colors.primary,
                 ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 10,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: colorScheme.primary,
-                    child: Icon(
-                      CupertinoIcons.rosette,
-                      color: colorScheme.onPrimary,
+                const SizedBox(height: 10),
+
+                // Karta Subskrypcji PRO
+                _ProfileIosGroupedCard(
+                  backgroundColor:
+                      colorScheme.primaryContainer.withValues(alpha: 0.7),
+                  borderColor: colors.primary.withValues(alpha: 0.25),
+                  child: ListTile(
+                    key: const Key('profile_pro_subscription_tile'),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                  ),
-                  title: Text(
-                    T.t('Nauka Jazdy PRO'),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w700,
+                    leading: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        CupertinoIcons.rosette,
+                        color: colorScheme.onPrimary,
+                        size: 22,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    subscription.isProUser
-                        ? T.tf('Aktywny plan: {plan}', <String, Object?>{
-                            'plan': T.t(
-                              (subscription.activePlan ?? PaywallPlan.quarterly)
-                                  .titleKey,
+                    title: Text(
+                      T.t('Nauka Jazdy PRO'),
+                      style: AppTypography.titleSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      subscription.isProUser
+                          ? T.tf('Aktywny plan: {plan}', <String, Object?>{
+                              'plan': T.t(
+                                (subscription.activePlan ?? PaywallPlan.quarterly)
+                                    .titleKey,
+                              ),
+                            })
+                          : T.t(
+                              'Analiza AI, brak reklam i tryb offline – 7,99 PLN',
                             ),
-                          })
-                        : T.t('Analiza AI, brak reklam i tryb offline – 7,99 PLN'),
-                    style: const TextStyle(fontFamily: 'Inter'),
-                  ),
-                  trailing: const Icon(CupertinoIcons.chevron_forward),
-                  onTap: () => context.push('/paywall'),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Predykcja zdania egzaminu państwowego WORD
-              WordPassProbabilityGaugeCard(
-                report: wordPassReport,
-                onOpenDetailsTap: () => context.push('/profile/statistics'),
-                onBoostActionTap: (String route) => context.push(route),
-              ),
-              const SizedBox(height: 16),
-
-              // Podsumowanie statystyk
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  side: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    trailing: Icon(
+                      CupertinoIcons.chevron_forward,
+                      size: 18,
+                      color: colors.textSecondary,
+                    ),
+                    onTap: () {
+                      HapticService.selectionClick();
+                      context.push('/paywall');
+                    },
                   ),
                 ),
-                child: Padding(
+                const SizedBox(height: 14),
+
+                // Teczka Kursanta OSK i Formalności
+                _StudentOskFolderCard(
+                  completedModulesCount: oskProgress.moduleQuizBestScores.values
+                      .where(
+                        (int score) =>
+                            score >=
+                            OskCourseCurriculumModel.defaultPassingQuizPercent,
+                      )
+                      .length,
+                  onOpenCarPassQr: () => context.push('/osk/car-pass'),
+                  onOpenTrainingCard: () => context.push('/osk/training-card'),
+                  onOpenBookingSchedule: () => context.push('/osk/booking'),
+                  onOpenPkkGuide: () => context.push('/osk/pkk-guide'),
+                  onOpenDeviceSync: () => context.push('/osk/device-sync'),
+                  onRedeemVoucher: () => OskVoucherRedeemSheet.show(context),
+                ),
+                const SizedBox(height: 14),
+
+                // Predykcja zdania egzaminu państwowego WORD
+                WordPassProbabilityGaugeCard(
+                  report: wordPassReport,
+                  onOpenDetailsTap: () => context.push('/profile/statistics'),
+                  onBoostActionTap: (String route) => context.push(route),
+                ),
+                const SizedBox(height: 14),
+
+                // Podsumowanie statystyk kursanta
+                _ProfileIosGroupedCard(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,8 +216,8 @@ class ProfileScreen extends ConsumerWidget {
                         T.tf('Statystyki — Kategoria {code}', <String, Object?>{
                           'code': licenseCode,
                         }),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontFamily: 'Inter',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -183,7 +228,7 @@ class ProfileScreen extends ConsumerWidget {
                             child: _StatTile(
                               label: T.t('Przerobione'),
                               value: '$answeredCount / ${allIds.length}',
-                              color: colorScheme.primary,
+                              color: colors.primary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -191,262 +236,109 @@ class ProfileScreen extends ConsumerWidget {
                             child: _StatTile(
                               label: T.t('Do powtórki'),
                               value: '$wrongCount',
-                              color: colorScheme.error,
+                              color: colors.error,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      const Divider(height: 1),
-                      ListTile(
+                      const SizedBox(height: 12),
+                      Divider(height: 1, color: colors.border),
+                      _ProfileActionRow(
                         key: const Key('profile_statistics_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          CupertinoIcons.gauge,
-                          color: colorScheme.primary,
+                        icon: CupertinoIcons.gauge,
+                        accentColor: colors.primary,
+                        title: T.t('Szczegółowe statystyki i gotowość WORD'),
+                        subtitle: T.t(
+                          'Prawdopodobieństwo zdania (0–99%), wykresy działów i słabe strony',
                         ),
-                        title: Text(
-                          T.t('Szczegółowe statystyki i gotowość WORD'),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          T.t(
-                            'Prawdopodobieństwo zdania (0–99%), wykresy działów i słabe strony',
-                          ),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/profile/statistics'),
                       ),
-                      const Divider(height: 1),
-                      ListTile(
+                      Divider(height: 1, indent: 52, color: colors.border),
+                      _ProfileActionRow(
                         key: const Key('profile_exam_history_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          CupertinoIcons.chart_bar_alt_fill,
-                          color: colorScheme.primary,
+                        icon: CupertinoIcons.chart_bar_alt_fill,
+                        accentColor: colors.secondary,
+                        title: T.t('Historia egzaminów i wykres WORD'),
+                        subtitle: T.t(
+                          'Przegląd podejść, zdawalność i trend punktów',
                         ),
-                        title: Text(
-                          T.t('Historia egzaminów i wykres WORD'),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          T.t('Przegląd podejść, zdawalność i trend punktów'),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
                         onTap: () => context.push('/exam/history'),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_osk_voucher_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.qr_code_2_rounded,
-                          color: colorScheme.primary,
-                        ),
-                        title: const Text(
-                          'Aktywuj Kod Szkoły Jazdy (Voucher OSK)',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Odblokuj PRO i 30h Kurs Teoretyczny kodem z Twojego OSK',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => OskVoucherRedeemSheet.show(context),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_osk_kiosk_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          CupertinoIcons.desktopcomputer,
-                          color: colorScheme.primary,
-                        ),
-                        title: Text(
-                          T.t('Stanowisko Egzaminacyjne OSK (Tryb Kiosk)'),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          T.t(
-                            'Tryb na laptopy w sali wykładowej OSK z blokadą PIN instruktora i rejestrem',
-                          ),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => context.push('/osk/kiosk'),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_osk_device_sync_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.devices_rounded,
-                          color: colorScheme.primary,
-                        ),
-                        title: const Text(
-                          'Parowanie Telefon ↔ Laptop (OSK-SYNC)',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Przenieś postępy w 3 sekundy kodem QR, tokenem OSK-SYNC lub przez chmurę OSK',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => context.push('/osk/device-sync'),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_osk_training_card_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.assignment_ind_outlined,
-                          color: colorScheme.primary,
-                        ),
-                        title: const Text(
-                          'Elektroniczna Karta Zajęć OSK',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Zestawienie 30h teorii, pierwszej pomocy, 30h jazd i egzaminu wewnętrznego',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => context.push('/osk/training-card'),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const Key('profile_osk_admin_tile'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.admin_panel_settings_outlined,
-                          color: colorScheme.primary,
-                        ),
-                        title: const Text(
-                          'Panel Administracyjny OSK',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Portal właściciela i instruktora OSK: kursanci, kody QR i tryb Live Demo',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
-                        onTap: () => context.push('/osk-admin'),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-              // Passa dni nauki + kalendarz Pn-Nd + Dzienny cel
-              AppCard(
-                key: const Key('profile_streak_card'),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    WeeklyStreakCalendar(snapshot: gamification),
-                    const SizedBox(height: 14),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Text(
-                      T.t('Dzienny cel nauki'),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
+                // Passa dni nauki + kalendarz Pn-Nd + Dzienny cel
+                AppCard(
+                  key: const Key('profile_streak_card'),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      WeeklyStreakCalendar(snapshot: gamification),
+                      const SizedBox(height: 14),
+                      Divider(height: 1, color: colors.border),
+                      const SizedBox(height: 12),
+                      Text(
+                        T.t('Dzienny cel nauki'),
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final goal in DailyStudyGoal.values)
-                          ChoiceChip(
-                            label: Text(
-                              '${T.t(goal.label)} (${goal.questions})',
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final goal in DailyStudyGoal.values)
+                            ChoiceChip(
+                              label: Text(
+                                '${T.t(goal.label)} (${goal.questions})',
+                              ),
+                              selected: settings.dailyGoal == goal,
+                              onSelected: (_) {
+                                notifier.setDailyGoal(goal);
+                                ref
+                                    .read(gamificationRevisionProvider.notifier)
+                                    .bump();
+                              },
                             ),
-                            selected: settings.dailyGoal == goal,
-                            onSelected: (_) {
-                              notifier.setDailyGoal(goal);
-                              ref
-                                  .read(gamificationRevisionProvider.notifier)
-                                  .bump();
-                            },
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 12 Odznak Osiągnięć
-              AchievementsShowcaseCard(snapshot: gamification),
-              const SizedBox(height: 16),
-
-              // Kategoria i język
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  side: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                child: Padding(
+                const SizedBox(height: 14),
+
+                // 12 Odznak Osiągnięć
+                AchievementsShowcaseCard(snapshot: gamification),
+                const SizedBox(height: 26),
+
+                // =============================================================
+                // SEKCJA 2: Wygląd, Język i Dostępność
+                // =============================================================
+                _ProfileSectionGroupHeader(
+                  key: const Key('profile_section_appearance_accessibility'),
+                  stepNumber: '2',
+                  title: 'Wygląd, Język i Dostępność',
+                  subtitle:
+                      'Kategoria, motyw, lektor PJM/TTS, powiadomienia i kopia danych',
+                  accentColor: colors.secondary,
+                ),
+                const SizedBox(height: 10),
+
+                // Kategoria i język
+                _ProfileIosGroupedCard(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         T.t('Kategoria prawa jazdy'),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontFamily: 'Inter',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -471,8 +363,8 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 18),
                       Text(
                         T.t('Język aplikacji i pytań'),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontFamily: 'Inter',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -492,256 +384,280 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-              // Motyw, dźwięki, haptyka, data egzaminu
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  side: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            T.t('Motyw wyglądu'),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w700,
+                // Motyw, dźwięki, haptyka, data egzaminu
+                _ProfileIosGroupedCard(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              T.t('Motyw wyglądu'),
+                              style: AppTypography.titleSmall.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<ThemeMode>(
-                              segments: [
-                                ButtonSegment(
-                                  value: ThemeMode.system,
-                                  label: Text(T.t('System')),
-                                ),
-                                ButtonSegment(
-                                  value: ThemeMode.light,
-                                  label: Text(T.t('Jasny')),
-                                ),
-                                ButtonSegment(
-                                  value: ThemeMode.dark,
-                                  label: Text(T.t('Ciemny')),
-                                ),
-                              ],
-                              selected: {settings.themeMode},
-                              onSelectionChanged: (selection) {
-                                notifier.setThemeMode(selection.first);
-                              },
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: SegmentedButton<ThemeMode>(
+                                segments: [
+                                  ButtonSegment(
+                                    value: ThemeMode.system,
+                                    label: Text(T.t('System')),
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.light,
+                                    label: Text(T.t('Jasny')),
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.dark,
+                                    label: Text(T.t('Ciemny')),
+                                  ),
+                                ],
+                                selected: {settings.themeMode},
+                                onSelectionChanged: (selection) {
+                                  notifier.setThemeMode(selection.first);
+                                },
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    SwitchListTile(
-                      title: Text(
-                        T.t('Wibracje haptyczne'),
-                        style: const TextStyle(fontFamily: 'Inter'),
+                      SwitchListTile(
+                        title: Text(
+                          T.t('Wibracje haptyczne'),
+                          style: const TextStyle(fontFamily: 'Inter'),
+                        ),
+                        value: settings.hapticsEnabled,
+                        onChanged: notifier.setHapticsEnabled,
                       ),
-                      value: settings.hapticsEnabled,
-                      onChanged: notifier.setHapticsEnabled,
-                    ),
-                    SwitchListTile(
-                      title: Text(
-                        T.t('Efekty dźwiękowe'),
-                        style: const TextStyle(fontFamily: 'Inter'),
+                      SwitchListTile(
+                        title: Text(
+                          T.t('Efekty dźwiękowe'),
+                          style: const TextStyle(fontFamily: 'Inter'),
+                        ),
+                        value: settings.soundEnabled,
+                        onChanged: notifier.setSoundEnabled,
                       ),
-                      value: settings.soundEnabled,
-                      onChanged: notifier.setSoundEnabled,
-                    ),
-                    ListTile(
-                      leading: const Icon(CupertinoIcons.calendar),
-                      title: Text(
-                        T.t('Planowana data egzaminu WORD'),
-                        style: const TextStyle(fontFamily: 'Inter'),
-                      ),
-                      subtitle: Text(
-                        settings.examDate != null
-                            ? '${settings.examDate!.day.toString().padLeft(2, '0')}.${settings.examDate!.month.toString().padLeft(2, '0')}.${settings.examDate!.year}'
-                            : T.t('Nie ustawiono'),
-                        style: const TextStyle(fontFamily: 'Inter'),
-                      ),
-                      trailing: settings.examDate != null
-                          ? IconButton(
-                              tooltip: T.t('Usuń datę egzaminu'),
-                              icon: const Icon(CupertinoIcons.clear_circled),
-                              onPressed: () => notifier.setExamDate(null),
-                            )
-                          : const Icon(CupertinoIcons.chevron_forward),
-                      onTap: () async {
-                        final now = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: settings.examDate ??
-                              now.add(const Duration(days: 14)),
-                          firstDate: now,
-                          lastDate: now.add(const Duration(days: 365 * 2)),
-                        );
-                        if (picked != null) {
-                          await notifier.setExamDate(picked);
-                          if (!context.mounted) return;
-                          if (!ref.read(appSettingsProvider).notificationsEnabled) {
-                            final dismissed = await NotificationService.instance
-                                .hasDismissedPrePrompt(prefs: providedPrefs);
-                            if (!dismissed && context.mounted) {
-                              await NotificationPermissionCoordinator
-                                  .promptAndEnable(
-                                context,
-                                ref: ref,
-                                prefsOverride: providedPrefs,
-                              );
+                      ListTile(
+                        leading: const Icon(CupertinoIcons.calendar),
+                        title: Text(
+                          T.t('Planowana data egzaminu WORD'),
+                          style: const TextStyle(fontFamily: 'Inter'),
+                        ),
+                        subtitle: Text(
+                          settings.examDate != null
+                              ? '${settings.examDate!.day.toString().padLeft(2, '0')}.${settings.examDate!.month.toString().padLeft(2, '0')}.${settings.examDate!.year}'
+                              : T.t('Nie ustawiono'),
+                          style: const TextStyle(fontFamily: 'Inter'),
+                        ),
+                        trailing: settings.examDate != null
+                            ? IconButton(
+                                tooltip: T.t('Usuń datę egzaminu'),
+                                icon: const Icon(CupertinoIcons.clear_circled),
+                                onPressed: () => notifier.setExamDate(null),
+                              )
+                            : const Icon(CupertinoIcons.chevron_forward),
+                        onTap: () async {
+                          final now = DateTime.now();
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: settings.examDate ??
+                                now.add(const Duration(days: 14)),
+                            firstDate: now,
+                            lastDate: now.add(const Duration(days: 365 * 2)),
+                          );
+                          if (picked != null) {
+                            await notifier.setExamDate(picked);
+                            if (!context.mounted) return;
+                            if (!ref
+                                .read(appSettingsProvider)
+                                .notificationsEnabled) {
+                              final dismissed = await NotificationService
+                                  .instance
+                                  .hasDismissedPrePrompt(prefs: providedPrefs);
+                              if (!dismissed && context.mounted) {
+                                await NotificationPermissionCoordinator
+                                    .promptAndEnable(
+                                  context,
+                                  ref: ref,
+                                  prefsOverride: providedPrefs,
+                                );
+                              }
                             }
                           }
-                        }
-                      },
-                    ),
-                  ],
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const AccessibilitySettingsCard(),
-              const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                const AccessibilitySettingsCard(),
+                const SizedBox(height: 14),
 
-              // Inteligentne lokalne powiadomienia push (codzienne, Streak Saver, WORD)
-              _NotificationsSettingsCard(
-                settings: settings,
-                onEnableRemindersTap: () =>
-                    NotificationPermissionCoordinator.promptAndEnable(
-                  context,
-                  ref: ref,
-                  prefsOverride: providedPrefs,
-                ),
-                onToggleDailyReminder: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setDailyReminderEnabled(true),
-                    );
-                    return;
-                  }
-                  await notifier.setDailyReminderEnabled(enabled);
-                },
-                onPickDailyReminderTime: () async {
-                  HapticService.lightImpact();
-                  final TimeOfDay? picked = await showTimePicker(
-                    context: context,
-                    initialTime: settings.dailyReminderTime,
-                    builder: (pickerContext, child) {
-                      return MediaQuery(
-                        data: MediaQuery.of(pickerContext)
-                            .copyWith(alwaysUse24HourFormat: true),
-                        child: child ?? const SizedBox.shrink(),
+                // Inteligentne lokalne powiadomienia push (codzienne, Streak Saver, WORD)
+                _NotificationsSettingsCard(
+                  settings: settings,
+                  onEnableRemindersTap: () =>
+                      NotificationPermissionCoordinator.promptAndEnable(
+                    context,
+                    ref: ref,
+                    prefsOverride: providedPrefs,
+                  ),
+                  onToggleDailyReminder: (enabled) async {
+                    HapticService.selectionClick();
+                    if (!settings.notificationsEnabled && enabled) {
+                      await NotificationPermissionCoordinator.promptAndEnable(
+                        context,
+                        ref: ref,
+                        prefsOverride: providedPrefs,
+                        onPermissionGranted: (n) =>
+                            n.setDailyReminderEnabled(true),
                       );
-                    },
-                  );
-                  if (picked == null) return;
-                  await notifier.setDailyReminderTime(picked);
-                  if (!context.mounted) return;
-                  if (!ref.read(appSettingsProvider).notificationsEnabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
+                      return;
+                    }
+                    await notifier.setDailyReminderEnabled(enabled);
+                  },
+                  onPickDailyReminderTime: () async {
+                    HapticService.lightImpact();
+                    final TimeOfDay? picked = await showTimePicker(
+                      context: context,
+                      initialTime: settings.dailyReminderTime,
+                      builder: (pickerContext, child) {
+                        return MediaQuery(
+                          data: MediaQuery.of(pickerContext)
+                              .copyWith(alwaysUse24HourFormat: true),
+                          child: child ?? const SizedBox.shrink(),
+                        );
+                      },
                     );
-                  }
-                },
-                onToggleStreakSaver: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setStreakSaverEnabled(true),
+                    if (picked == null) return;
+                    await notifier.setDailyReminderTime(picked);
+                    if (!context.mounted) return;
+                    if (!ref.read(appSettingsProvider).notificationsEnabled) {
+                      await NotificationPermissionCoordinator.promptAndEnable(
+                        context,
+                        ref: ref,
+                        prefsOverride: providedPrefs,
+                      );
+                    }
+                  },
+                  onToggleStreakSaver: (enabled) async {
+                    HapticService.selectionClick();
+                    if (!settings.notificationsEnabled && enabled) {
+                      await NotificationPermissionCoordinator.promptAndEnable(
+                        context,
+                        ref: ref,
+                        prefsOverride: providedPrefs,
+                        onPermissionGranted: (n) =>
+                            n.setStreakSaverEnabled(true),
+                      );
+                      return;
+                    }
+                    await notifier.setStreakSaverEnabled(enabled);
+                  },
+                  onToggleWordCountdown: (enabled) async {
+                    HapticService.selectionClick();
+                    if (!settings.notificationsEnabled && enabled) {
+                      await NotificationPermissionCoordinator.promptAndEnable(
+                        context,
+                        ref: ref,
+                        prefsOverride: providedPrefs,
+                        onPermissionGranted: (n) =>
+                            n.setWordCountdownEnabled(true),
+                      );
+                      return;
+                    }
+                    await notifier.setWordCountdownEnabled(enabled);
+                  },
+                ),
+                const SizedBox(height: 14),
+
+                // Zarządzanie pamięcią offline (zdjęcia i filmy .mp4)
+                OfflineMediaPanel(
+                  selectedCategory: settings.licenseCategory,
+                ),
+                const SizedBox(height: 14),
+
+                // Kopia zapasowa postępów (.json -> iCloud Drive / Pliki / AirDrop / Schowek)
+                const BackupRestoreCard(),
+                const SizedBox(height: 14),
+
+                // Sekcja prawna i zarządzanie danymi (App Store Compliance)
+                _LegalAndDataCard(
+                  onOpenPrivacy: () => openLegalScreen(
+                    context,
+                    routePath: '/profile/legal/privacy',
+                    fallbackBuilder: (_) => const PrivacyPolicyScreen(),
+                  ),
+                  onOpenTerms: () => openLegalScreen(
+                    context,
+                    routePath: '/profile/legal/terms',
+                    fallbackBuilder: (_) => const TermsOfUseScreen(),
+                  ),
+                  onOpenDisclaimer: () => openLegalScreen(
+                    context,
+                    routePath: '/profile/legal/disclaimer',
+                    fallbackBuilder: (_) =>
+                        const DataSourcesDisclaimerScreen(),
+                  ),
+                  onClearAllLocalData: () => _confirmAndClearAllLocalData(
+                    context,
+                    ref,
+                    providedPrefs: providedPrefs,
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Zaawansowana sekcja diagnostyki dla wsparcia technicznego (bez PII)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final bool isOffline = ref.watch(
+                      connectivityProvider.select((s) => s.isOffline),
                     );
-                    return;
-                  }
-                  await notifier.setStreakSaverEnabled(enabled);
-                },
-                onToggleWordCountdown: (enabled) async {
-                  HapticService.selectionClick();
-                  if (!settings.notificationsEnabled && enabled) {
-                    await NotificationPermissionCoordinator.promptAndEnable(
-                      context,
-                      ref: ref,
-                      prefsOverride: providedPrefs,
-                      onPermissionGranted: (n) =>
-                          n.setWordCountdownEnabled(true),
+                    return _DiagnosticsCard(
+                      licenseCategory: settings.licenseCategory.code,
+                      languageCode: settings.language.code,
+                      notificationsEnabled: settings.notificationsEnabled,
+                      isOffline: isOffline,
                     );
-                    return;
-                  }
-                  await notifier.setWordCountdownEnabled(enabled);
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Zarządzanie pamięcią offline (zdjęcia i filmy .mp4)
-              OfflineMediaPanel(
-                selectedCategory: settings.licenseCategory,
-              ),
-              const SizedBox(height: 16),
-
-              // Kopia zapasowa postępów (.json -> iCloud Drive / Pliki / AirDrop / Schowek)
-              const BackupRestoreCard(),
-              const SizedBox(height: 16),
-
-              // Sekcja prawna i zarządzanie danymi (App Store Compliance)
-              _LegalAndDataCard(
-                onOpenPrivacy: () => openLegalScreen(
-                  context,
-                  routePath: '/profile/legal/privacy',
-                  fallbackBuilder: (_) => const PrivacyPolicyScreen(),
+                  },
                 ),
-                onOpenTerms: () => openLegalScreen(
-                  context,
-                  routePath: '/profile/legal/terms',
-                  fallbackBuilder: (_) => const TermsOfUseScreen(),
-                ),
-                onOpenDisclaimer: () => openLegalScreen(
-                  context,
-                  routePath: '/profile/legal/disclaimer',
-                  fallbackBuilder: (_) => const DataSourcesDisclaimerScreen(),
-                ),
-                onClearAllLocalData: () => _confirmAndClearAllLocalData(
-                  context,
-                  ref,
-                  providedPrefs: providedPrefs,
-                ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 26),
 
-              // Zaawansowana sekcja diagnostyki dla wsparcia technicznego (bez PII)
-              Consumer(
-                builder: (context, ref, _) {
-                  final bool isOffline = ref.watch(
-                    connectivityProvider.select((s) => s.isOffline),
-                  );
-                  return _DiagnosticsCard(
-                    licenseCategory: settings.licenseCategory.code,
-                    languageCode: settings.language.code,
-                    notificationsEnabled: settings.notificationsEnabled,
-                    isOffline: isOffline,
-                  );
-                },
-              ),
-            ],
+                // =============================================================
+                // SEKCJA 3: Strefa Instruktora i Szkoły OSK
+                // =============================================================
+                _ProfileSectionGroupHeader(
+                  key: const Key('profile_section_instructor_osk'),
+                  stepNumber: '3',
+                  title: 'Strefa Instruktora i Szkoły OSK',
+                  subtitle:
+                      'Narzędzia na salę wykładową, kiosk biurowy, panel OSK i ofertę B2B',
+                  accentColor: colors.warning,
+                ),
+                const SizedBox(height: 10),
+
+                _InstructorOskZoneCard(
+                  onOpenClassroomBoard: () {
+                    Navigator.of(context, rootNavigator: true).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ClassroomBoardScreen(),
+                      ),
+                    );
+                  },
+                  onOpenKiosk: () => context.push('/osk/kiosk'),
+                  onOpenAdminPortal: () => context.push('/osk-admin'),
+                  onOpenB2bLanding: () => context.push('/dla-szkol-jazdy'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1369,6 +1285,495 @@ class _StatTile extends StatelessWidget {
               fontWeight: FontWeight.w800,
               color: color,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileSectionGroupHeader extends StatelessWidget {
+  final String stepNumber;
+  final String title;
+  final String subtitle;
+  final Color accentColor;
+
+  const _ProfileSectionGroupHeader({
+    super.key,
+    required this.stepNumber,
+    required this.title,
+    required this.subtitle,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: accentColor.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Text(
+              stepNumber,
+              style: AppTypography.labelMedium.copyWith(
+                color: accentColor,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  T.t(title),
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  T.t(subtitle),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileIosGroupedCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? backgroundColor;
+  final Color? borderColor;
+
+  const _ProfileIosGroupedCard({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.backgroundColor,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: backgroundColor ?? colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: borderColor ?? colors.border),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileActionRow extends StatelessWidget {
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final String? badgeText;
+  final VoidCallback onTap;
+
+  const _ProfileActionRow({
+    super.key,
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    this.badgeText,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return Semantics(
+      button: true,
+      label: title,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticService.selectionClick();
+            onTap();
+          },
+          hoverColor: colors.primary.withValues(alpha: 0.05),
+          focusColor: colors.primary.withValues(alpha: 0.08),
+          highlightColor: colors.primary.withValues(alpha: 0.06),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 58),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 11,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: accentColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTypography.titleSmall.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: colors.textSecondary,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (badgeText != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Text(
+                        badgeText!,
+                        style: AppTypography.labelSmall.copyWith(
+                          color: accentColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 6),
+                  Icon(
+                    CupertinoIcons.chevron_forward,
+                    size: 16,
+                    color: colors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StudentOskFolderCard extends StatelessWidget {
+  final int completedModulesCount;
+  final VoidCallback onOpenCarPassQr;
+  final VoidCallback onOpenTrainingCard;
+  final VoidCallback onOpenBookingSchedule;
+  final VoidCallback onOpenPkkGuide;
+  final VoidCallback onOpenDeviceSync;
+  final VoidCallback onRedeemVoucher;
+
+  const _StudentOskFolderCard({
+    required this.completedModulesCount,
+    required this.onOpenCarPassQr,
+    required this.onOpenTrainingCard,
+    required this.onOpenBookingSchedule,
+    required this.onOpenPkkGuide,
+    required this.onOpenDeviceSync,
+    required this.onRedeemVoucher,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return _ProfileIosGroupedCard(
+      key: const Key('profile_student_osk_folder_card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+            child: Row(
+              children: [
+                Icon(
+                  CupertinoIcons.folder_fill,
+                  size: 20,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    T.t('Teczka Kursanta OSK i Formalności'),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$completedModulesCount / 22',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_car_pass_qr'),
+            icon: Icons.qr_code_scanner_rounded,
+            accentColor: colors.success,
+            title: T.t('Cyfrowa Przepustka do Auta (Kod QR dla Instruktora)'),
+            subtitle: T.t(
+              'Zweryfikuj ukończenie teorii i okaż kod QR przed jazdą L',
+            ),
+            badgeText: 'QR',
+            onTap: onOpenCarPassQr,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_training_card'),
+            icon: Icons.assignment_ind_outlined,
+            accentColor: colors.primary,
+            title: T.t(
+              'Elektroniczna Karta Przeprowadzonych Zajęć (30h + 30h)',
+            ),
+            subtitle: T.t(
+              'Wykaz 22 modułów teorii, RKO, 30h jazd i egzaminu wewnętrznego',
+            ),
+            badgeText: '30h + 30h',
+            onTap: onOpenTrainingCard,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_booking_schedule'),
+            icon: CupertinoIcons.calendar_badge_plus,
+            accentColor: colors.secondary,
+            title: T.t('Grafik i Rezerwacja Jazd Praktycznych'),
+            subtitle: T.t(
+              'Wybieraj wolne bloki 2h w OSK i zarządzaj swoją pulą 30 godzin',
+            ),
+            badgeText: T.t('Grafik'),
+            onTap: onOpenBookingSchedule,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_pkk_guide'),
+            icon: CupertinoIcons.doc_text_search,
+            accentColor: colors.warning,
+            title: T.t('Przewodnik Formalności PKK — 7 Kroków do Prawa Jazdy'),
+            subtitle: T.t(
+              'Checklista: lekarz, foto 35×45 mm, numer PKK, WORD i odbiór',
+            ),
+            badgeText: T.t('7 kroków'),
+            onTap: onOpenPkkGuide,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_device_sync'),
+            icon: Icons.devices_rounded,
+            accentColor: colors.proPurple,
+            title: T.t('Parowanie Telefon ↔ Laptop (Kod QR Sync)'),
+            subtitle: T.t(
+              'Przenieś postępy w 3 sekundy kodem QR lub tokenem OSK-SYNC',
+            ),
+            badgeText: 'Sync',
+            onTap: onOpenDeviceSync,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_osk_voucher_tile'),
+            icon: Icons.confirmation_number_outlined,
+            accentColor: colors.primary,
+            title: T.t('Aktywuj Kod Szkoły Jazdy (Voucher OSK)'),
+            subtitle: T.t(
+              'Odblokuj PRO i 30h Kurs Teoretyczny kodem z Twojego OSK',
+            ),
+            badgeText: T.t('Voucher'),
+            onTap: onRedeemVoucher,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InstructorOskZoneCard extends StatelessWidget {
+  final VoidCallback onOpenClassroomBoard;
+  final VoidCallback onOpenKiosk;
+  final VoidCallback onOpenAdminPortal;
+  final VoidCallback onOpenB2bLanding;
+
+  const _InstructorOskZoneCard({
+    required this.onOpenClassroomBoard,
+    required this.onOpenKiosk,
+    required this.onOpenAdminPortal,
+    required this.onOpenB2bLanding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return _ProfileIosGroupedCard(
+      key: const Key('profile_instructor_zone_card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.school_rounded,
+                  size: 20,
+                  color: colors.warning,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    T.t('Strefa Wykładowcy i Szkoły Jazdy (OSK)'),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.warning.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'OSK / B2B',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.warning,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_classroom_board'),
+            icon: Icons.cast_for_education_rounded,
+            accentColor: colors.primary,
+            title: T.t('Tablica Wykładowcy / Rzutnik 16:9'),
+            subtitle: T.t(
+              'Porównywarka 1–4 znaków drogowych z laserem i flamastrem na salę',
+            ),
+            badgeText: '16:9',
+            onTap: onOpenClassroomBoard,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_osk_kiosk'),
+            icon: CupertinoIcons.desktopcomputer,
+            accentColor: colors.secondary,
+            title: T.t('Stanowisko Egzaminacyjne Kiosk Biura OSK'),
+            subtitle: T.t(
+              'Tryb egzaminu wewnętrznego w biurze OSK z blokadą PIN i protokołem A4',
+            ),
+            badgeText: 'PIN',
+            onTap: onOpenKiosk,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_osk_admin'),
+            icon: Icons.admin_panel_settings_outlined,
+            accentColor: colors.warning,
+            title: T.t('Panel Administracyjny Kierownika i Instruktora OSK'),
+            subtitle: T.t(
+              'Kursanci, paczki voucherów QR, analityka zdawalności i Live Demo',
+            ),
+            badgeText: 'Admin',
+            onTap: onOpenAdminPortal,
+          ),
+          Divider(height: 1, indent: 64, color: colors.border),
+          _ProfileActionRow(
+            key: const Key('profile_open_b2b_landing'),
+            icon: Icons.business_center_outlined,
+            accentColor: colors.success,
+            title: T.t('Prezentacja i Kalkulator dla Szkół Jazdy B2B'),
+            subtitle: T.t(
+              'Kalkulator oszczędności dla OSK oraz 10 darmowych kodów startowych PRO',
+            ),
+            badgeText: 'B2B',
+            onTap: onOpenB2bLanding,
           ),
         ],
       ),

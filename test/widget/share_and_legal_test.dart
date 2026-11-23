@@ -206,10 +206,11 @@ void main() {
 
       final clearBtnFinder =
           find.byKey(const Key('profile_clear_all_data_button'));
-      await tester.drag(find.byType(ListView).first, const Offset(0, -1800));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).first, const Offset(0, -1800));
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        clearBtnFinder,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(clearBtnFinder);
       await tester.pumpAndSettle();
       await tester.tap(clearBtnFinder);
