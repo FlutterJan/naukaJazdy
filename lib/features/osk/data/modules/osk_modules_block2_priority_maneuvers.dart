@@ -1443,9 +1443,9 @@ abstract final class OskModulesBlock2PriorityManeuvers {
   static const OskModule _module12 = OskModule(
     moduleNumber: 12,
     id: 'osk_module_12',
-    titlePl: 'Wyprzedzanie (art. 24 PoRD) — warunki i zakazy',
+    titlePl: 'Wyprzedzanie (art. 24 PoRD) — warunki, wyjątki i zakazy',
     subtitlePl:
-        'Wyprzedzanie z prawej strony (2 vs 3 pasy), ustawowe zakazy wyprzedzania oraz obowiązki kierującego wyprzedzanego',
+        'Obowiązki przed wyprzedzaniem, jazda z prawej strony (2 vs 3 pasy), zakazy na przejściach i wzniesieniach, pojazd uprzywilejowany oraz ciężarówki na A i S',
     legalHoursCount: 2,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[10],
@@ -1453,24 +1453,472 @@ abstract final class OskModulesBlock2PriorityManeuvers {
       'wyprzedzanie',
       'z prawej strony',
       'zakaz wyprzedzania',
+      'pojazd uprzywilejowany',
       'art. 24',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m12_s01',
-        titlePl: 'Kiedy wolno wyprzedzać z prawej strony i gdzie obowiązuje zakaz',
+        titlePl: '5 obowiązków PRZED rozpoczęciem wyprzedzania (art. 24 ust. 1–2)',
         bodyParagraphsPl: <String>[
-          'Wyprzedzanie z prawej strony na jezdni dwukierunkowej o wyznaczonych pasach ruchu jest dozwolone przy co najmniej 2 pasach w jednym kierunku w obszarze zabudowanym oraz co najmniej 3 pasach poza obszarem zabudowanym.',
-          'Kierującemu pojazdem wyprzedzanym zabrania się zwiększania prędkości w czasie wyprzedzania i bezpośrednio po nim.',
+          'Wyprzedzanie to najniebezpieczniejszy manewr w ruchu drogowym, dlatego art. 24 ust. 1 PoRD nakłada na kierującego bezwzględny obowiązek sprawdzenia trzech warunków ZANIM włączy kierunkowskaz i zmieni pas ruchu:',
+          '1) Odpowiednia widoczność i dostateczne miejsce do wyprzedzania bez utrudnienia komukolwiek ruchu (musisz mieć zapas drogi na powrót na swój pas);\n2) Kierujący jadący za Tobą nie rozpoczął wyprzedzania (obowiązkowe spojrzenie w lewe lusterko i przez ramię w martwe pole!);\n3) Kierujący jadący przed Tobą na tym samym pasie nie zasygnalizował zamiaru wyprzedzania innego pojazdu, zmiany kierunku jazdy lub zmiany pasa ruchu (lewy kierunkowskaz poprzedzającego auta!).',
+          '4) Zasygnalizowanie manewru kierunkowskazem (art. 22 ust. 5) odpowiednio wcześnie i wyraźnie;\n5) Zachowanie bezpiecznego odstępu bocznego — przy wyprzedzaniu roweru, wózka rowerowego, motoroweru, motocykla, hulajnogi elektrycznej, UTO, osoby na UWR lub kolumny pieszych odstęp ten NIE może być mniejszy niż 1 metr!',
         ],
         keyRuleHighlightPl:
-            'Bezwzględny zakaz wyprzedzania obowiązuje m.in. na przejściach dla pieszych, przejazdach rowerowych, przejazdach kolejowych i przed wierzchołkiem wzniesienia.',
-        relatedSignCodes: <String>['B-25', 'P-4', 'D-6'],
+            'Zanim wyprzedzisz: 1) Widoczność i miejsce, 2) Lusterko i martwe pole (nikt z tyłu!), 3) Brak lewego kierunkowskazu z przodu, 4) Twój kierunkowskaz, 5) Bezpieczny odstęp (min. 1 m od roweru/hulajnogi/pieszych)!',
+        relatedSignCodes: <String>['B-25', 'P-4', 'C-13'],
         wordTrapWarningPl:
-            'Pojazd sygnalizujący zamiar skrętu w lewo wolno wyprzedzać wyłącznie z jego prawej strony.',
-        legalBasisPl: 'Art. 24 Ustawy Prawo o ruchu drogowym',
+            'Na egzaminie WORD często pojawia się pytanie: „Czy przed wyprzedzaniem musisz upewnić się, że pojazd jadący za Tobą nie rozpoczął wyprzedzania?”. TAK — nawet jeśli masz pierwszeństwo przed jadącym z przodu, kierowca za Tobą, który już zaczął manewr, ma prawo go dokończyć!',
+        legalBasisPl: 'Art. 24 ust. 1 i ust. 2 PoRD (2026)',
+        mnemonicTipPl:
+            'Zasada „Przód – Tył – Bok (1 m)”: sprawdź lewy kierunkowskaz z przodu, lusterko/martwe pole z tyłu i zostaw 1 m z boku dla jednośladu lub kolumny pieszych.',
+        practicalExamplePl:
+            'Jedziesz poza obszarem zabudowanym za ciągnikiem rolniczym, a przed Tobą jedzie jeszcze jeden samochód osobowy. Jeśli ten samochód właśnie włączył lewy kierunkowskaz — NIE wolno Ci rozpocząć wyprzedzania obu pojazdów naraz!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Odstęp od roweru, hulajnogi, motocykla, kolumny pieszych: min. 1 m',
+            rightLabelPl: 'Wyprzedzanie innego samochodu osobowego: „bezpieczny odstęp” (bez sztywnego 1 m w ustawie)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Sprawdzenie lewego lusterka + martwego pola przed manewrem',
+            rightLabelPl: 'Zajęcie lewego pasa „na pamięć” bez upewnienia się, czy nikt za nami już nie wyprzedza',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki minimalny odstęp boczny musisz zachować podczas wyprzedzania kierującego rowerem lub hulajnogą elektryczną?',
+          optionsPl: <String>[
+            'Co najmniej 1 metr',
+            'Co najmniej 0,5 metra',
+            'Przepisy nie określają wartości liczbowej',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 2 PoRD wprost nakazuje zachowanie co najmniej 1 m odstępu przy wyprzedzaniu roweru, motoroweru, motocykla, hulajnogi elektrycznej, UTO, UWR oraz kolumny pieszych.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s02',
+        titlePl: 'Z której strony wyprzedzamy? Wyjątek 1: Pojazd skręcający w lewo',
+        bodyParagraphsPl: <String>[
+          'Zasada ogólna zapisana w art. 24 ust. 3 PoRD jest prosta: kierujący pojazdem jest obowiązany przy wyprzedzaniu przejeżdżać z LEWEJ strony wyprzedzanego pojazdu.',
+          'Od tej reguły ustawa przewiduje trzy ściśle określone wyjątki. Pierwszy i najważniejszy na drodze jednojezdniowej to art. 24 ust. 5 PoRD: wyprzedzanie pojazdu lub uczestnika ruchu, który sygnalizuje zamiar skręcenia w lewo, może odbywać się TYLKO z jego prawej strony!',
+          'Dlaczego? Ponieważ skręcający w lewo ma obowiązek zbliżyć się do środka jezdni (lub lewej krawędzi na jednokierunkowej) i ustępuje pojazdom z przeciwka. Próba ominięcia go z lewej strony doprowadziłaby do zderzenia czołowo-bocznego. Warunek: po prawej stronie musi być wystarczająco miejsca na jezdni (nie wjeżdżaj na chodnik ani na drogę dla pieszych!).',
+        ],
+        keyRuleHighlightPl:
+            'Pojazd sygnalizujący zamiar skrętu w LEWO wolno wyprzedzać WYŁĄCZNIE z jego PRAWEJ strony (art. 24 ust. 5 PoRD).',
+        relatedSignCodes: <String>['P-4', 'D-1', 'B-25'],
+        wordTrapWarningPl:
+            'Pułapka WORD: jeśli pytanie brzmi „Czy pojazd sygnalizujący skręt w lewo możesz wyprzedzić z lewej strony, gdy pas przeciwny jest pusty?”, odpowiedź brzmi NIE! Przepis używa słowa „tylko z jego prawej strony”.',
+        legalBasisPl: 'Art. 24 ust. 3 oraz ust. 5 PoRD (2026)',
+        mnemonicTipPl:
+            '„Lewy kierunek z przodu = mijasz go z prawej strony” (zostawiasz mu lewą stronę wolną na wykonanie skrętu).',
+        practicalExamplePl:
+            'Na drodze dwukierunkowej pojazd przed Tobą włącza lewy kierunkowskaz i zwalnia, aby skręcić w drogę gruntową lub na posesję. Jeżeli szerokość jezdni po prawej stronie na to pozwala, bezpiecznie wyprzedzasz go z prawej strony.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zasada ogólna: wyprzedzanie z lewej strony',
+            rightLabelPl: 'Wyjątek 1 (skręt w lewo): wyłącznie z prawej strony',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Warunek: bezpieczne miejsce na jezdni po prawej stronie',
+            rightLabelPl: 'Zakaz zjazdu na chodnik lub pas awaryjny, by wyprzedzić z prawej',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kierujący przed Tobą sygnalizuje zamiar skręcenia w lewo na skrzyżowaniu. Z której strony wolno Ci go wyprzedzić?',
+          optionsPl: <String>[
+            'Wyłącznie z prawej strony, o ile jest tam bezpieczne miejsce',
+            'Z lewej strony, jeśli z przeciwka nic nie jedzie',
+            'Z dowolnej strony, zależnie od szerokości pasa',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 24 ust. 5 PoRD wyprzedzanie pojazdu sygnalizującego zamiar skręcenia w lewo może odbywać się tylko z jego prawej strony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s03',
+        titlePl: 'Wyjątek 2: Wyprzedzanie z prawej strony na jezdniach wielopasmowych',
+        bodyParagraphsPl: <String>[
+          'Art. 24 ust. 10 PoRD dopuszcza wyprzedzanie z prawej strony na odcinku drogi z WYZNACZONYMI pasami ruchu (linie P-1 / P-2) w dwóch przypadkach, które kursanci niezwykle często mylą na egzaminie WORD:',
+          'Przypadek A — JEZDNIA JEDNOKIERUNKOWA: wystarczą 2 wyznaczone pasy ruchu (niezależnie od tego, czy droga leży w obszarze zabudowanym, czy poza nim!). Uwaga: na autostradzie (D-9) i drodze ekspresowej dwujezdniowej (D-7) każda jezdnia jest JEDNOKIERUNKOWA, więc 2 pasy w zupełności wystarczą!',
+          'Przypadek B — JEZDNIA DWUKIERUNKOWA: w obszarze zabudowanym muszą być co najmniej 2 pasy ruchu przeznaczone do jazdy w tym samym kierunku; poza obszarem zabudowanym muszą być co najmniej 3 pasy ruchu przeznaczone do jazdy w tym samym kierunku!',
+        ],
+        keyRuleHighlightPl:
+            'Wyprzedzanie z prawej na odcinku z wyznaczonymi pasami: Jezdnia 1-kierunkowa = 2 pasy (zawsze) | Jezdnia 2-kierunkowa: 2 pasy w zabudowanym, 3 pasy poza zabudowanym!',
+        relatedSignCodes: <String>['D-3', 'D-7', 'D-9', 'D-42'],
+        wordTrapWarningPl:
+            'Największa pułapka z bazy WORD: „Jedziesz drogą dwukierunkową poza obszarem zabudowanym, która ma po 2 pasy ruchu w każdym kierunku (wyznaczone liniami). Czy wolno wyprzedzić z prawej strony?”. NIE! Bo to jezdnia dwukierunkowa poza obszarem zabudowanym — musiałaby mieć min. 3 pasy w jednym kierunku!',
+        legalBasisPl: 'Art. 24 ust. 10 PoRD (2026)',
+        mnemonicTipPl:
+            'Reguła „1-2-3”: Jezdnia 1-kierunkowa → 2 pasy zawsze; Jezdnia 2-kierunkowa w zabudowanym → 2 pasy; Jezdnia 2-kierunkowa poza zabudowanym → 3 pasy.',
+        practicalExamplePl:
+            'Na 2-pasmowej autostradzie lewym pasem wlecze się maruder, a prawy pas jest pusty. Ponieważ każda jezdnia autostrady jest jednokierunkowa i ma wyznaczone pasy ruchu, masz prawo wyprzedzić go prawym pasem (zachowując szczególną ostrożność).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jezdnia jednokierunkowa (np. 1 nitka A/S): wystarczą 2 pasy',
+            rightLabelPl: 'Jezdnia dwukierunkowa poza zabudowanym: min. 3 pasy w tym kierunku',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jezdnia dwukierunkowa w obszarze zabudowanym: min. 2 pasy w tym kierunku',
+            rightLabelPl: 'Brak wyznaczonych pasów ruchu (brak linii na jezdni): zakaz wyprzedzania z prawej',
+          ),
+        ],
         visualDiagramId: 'overtaking_right_side',
-        minimumReadSeconds: 30,
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Poza obszarem zabudowanym jedziesz drogą DWUKIERUNKOWĄ, na której wyznaczono po 2 pasy ruchu w każdym kierunku. Czy wolno Ci wyprzedzić inny pojazd z prawej strony?',
+          optionsPl: <String>[
+            'Nie — na jezdni dwukierunkowej poza obszarem zabudowanym potrzebne są co najmniej 3 pasy w tym samym kierunku',
+            'Tak — zawsze wystarczą 2 wyznaczone pasy ruchu',
+            'Tak — pod warunkiem że nie przekraczasz 90 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 10 pkt 2 PoRD na jezdni dwukierunkowej poza obszarem zabudowanym wymaga co najmniej 3 pasów przeznaczonych do jazdy w tym samym kierunku.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s04',
+        titlePl: 'Wyjątek 3: Tramwaj wyprzedza się z prawej strony! (art. 24 ust. 4)',
+        bodyParagraphsPl: <String>[
+          'Pojazd szynowy (tramwaj) porusza się po torach i nie ma możliwości zjechania na prawo, aby ułatwić wyprzedzanie. Dlatego art. 24 ust. 4 PoRD ustanawia trzeci wyjątek: pojazd szynowy może być wyprzedzany TYLKO z prawej strony!',
+          'Od tej zasady ustawodawca przewidział dwa oczywiste odstępstwa, kiedy tramwaj wolno (a czasem trzeba) wyprzedzić z lewej strony:\n1) Położenie torów uniemożliwia wyprzedzanie z prawej strony (np. torowisko biegnie przy samej prawej krawędzi jezdni);\n2) Wyprzedzanie odbywa się na jezdni jednokierunkowej (tam wolno wyprzedzać tramwaj zarówno z prawej, jak i z lewej strony).',
+          'Uwaga praktyczna: wyprzedzając tramwaj z prawej strony, uważaj na przystanki bez wysepki dla pasażerów! Jeśli tramwaj zatrzymuje się lub stoi na takim przystanku, masz bezwzględny obowiązek zatrzymać się przed nim (art. 26 ust. 6) i umożliwić pieszym bezpieczne dojście do chodnika lub wejście do wagonu.',
+        ],
+        keyRuleHighlightPl:
+            'Tramwaj wyprzedza się TYLKO z PRAWEJ strony — chyba że tory uniemożliwiają przejazd z prawej albo jedziesz po jezdni jednokierunkowej.',
+        relatedSignCodes: <String>['A-21', 'D-15', 'D-3'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Na jezdni jednokierunkowej zbliżasz się do tramwaju jadącego środkiem jezdni. Czy możesz go wyprzedzić z lewej strony?”. TAK! Na jezdni jednokierunkowej zakaz wyprzedzania tramwaju z lewej strony nie obowiązuje.',
+        legalBasisPl: 'Art. 24 ust. 4 oraz art. 26 ust. 6 PoRD (2026)',
+        mnemonicTipPl:
+            '„Tramwaj ma tory, więc mijasz go z prawej” — wyjątek: tory przy prawym krawężniku lub ulica jednokierunkowa.',
+        practicalExamplePl:
+            'Jedziesz dwukierunkową ulicą w centrum miasta, po której środku biegną tory tramwajowe. Nadjeżdżający tramwaj jedzie wolniej od Ciebie — wyprzedzasz go wyłącznie z prawej strony, sprawdzając wcześniej, czy nie zbliżacie się do przystanku bez wysepki.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jezdnia dwukierunkowa, tory na środku: tramwaj wyprzedzasz z prawej',
+            rightLabelPl: 'Jezdnia jednokierunkowa: tramwaj wolno wyprzedzić z prawej lub z lewej',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tory przy samej prawej krawędzi: dopuszczalne wyprzedzanie z lewej',
+            rightLabelPl: 'Przystanek bez wysepki przy otwieraniu drzwi tramwaju: STOP bezwzględny',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej sytuacji wolno wyprzedzić tramwaj z jego lewej strony na jezdni dwukierunkowej?',
+          optionsPl: <String>[
+            'Gdy położenie torów uniemożliwia wyprzedzenie go z prawej strony',
+            'Zawsze, gdy z przeciwka nie jedzie inny pojazd',
+            'Wyłącznie wtedy, gdy tramwaj sygnalizuje skręt w prawo',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 4 PoRD dopuszcza wyprzedzanie pojazdu szynowego z lewej strony na jezdni dwukierunkowej wyłącznie wtedy, gdy położenie torów uniemożliwia wyprzedzanie z prawej strony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s05',
+        titlePl: 'Kiedy ZABRANIA się wyprzedzania z prawej strony? (art. 24 ust. 11)',
+        bodyParagraphsPl: <String>[
+          'Nawet wtedy, gdy jedziesz po drodze z wyznaczonymi pasami ruchu spełniającej warunki z art. 24 ust. 10 (np. 2 pasy w mieście lub jednokierunkowa), art. 24 ust. 11 PoRD wprowadza kategoryczny ZAKAZ wyprzedzania z prawej strony w trzech miejscach o ograniczonej widoczności lub kolizyjności:',
+          '1) Przy dojeżdżaniu do wierzchołka wzniesienia;\n2) Na zakręcie oznaczonym znakami ostrzegawczymi (A-1, A-2, A-3, A-4);\n3) Na skrzyżowaniu, z wyjątkiem skrzyżowania o ruchu okrężnym (rondo C-12) lub na którym ruch jest kierowany.',
+          'Dlaczego prawo zabrania tam wyprzedzania z prawej? Ponieważ pojazd jadący po Twojej lewej stronie zasłania Ci widok na pobocze, pieszych, wyjeżdżających z prawej strony lub ewentualne przeszkody na prawym pasie za szczytem wzniesienia czy za łukiem drogi.',
+        ],
+        keyRuleHighlightPl:
+            'Zakaz wyprzedzania z prawej strony (art. 24 ust. 11): 1) Dojeżdżanie do wierzchołka wzniesienia, 2) Zakręt ze znakami A-1..A-4, 3) Skrzyżowanie (poza rondem C-12 i ruchem kierowanym).',
+        relatedSignCodes: <String>['A-1', 'A-2', 'A-3', 'A-4', 'C-12'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Jedziesz 2-pasmową jezdnią jednokierunkową w mieście i dojeżdżasz do skrzyżowania bez sygnalizacji. Czy wolno Ci wyprzedzić jadący lewym pasem samochód z prawej strony?”. NIE! Zakaz z art. 24 ust. 11 pkt 3 zabrania wyprzedzania z prawej na skrzyżowaniu bez sygnalizacji (chyba że wyprzedzany sygnalizuje skręt w lewo!).',
+        legalBasisPl: 'Art. 24 ust. 11 PoRD (2026)',
+        mnemonicTipPl:
+            '„Szczyt – Zakręt z A – Skrzyżowanie (bez świateł/ronda)”: na tych 3 odcinkach prawa strona jest ZAMKNIĘTA do wyprzedzania.',
+        practicalExamplePl:
+            'Jedziesz dwupasmówką poza miastem (jezdnia jednokierunkowa). Przed Tobą stoi znak A-1 „niebezpieczny zakręt w prawo”. Choć masz 2 pasy w tym samym kierunku, na tym zakręcie nie wolno wyprzedzać z prawej strony — wyprzedź z lewej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skrzyżowanie bez sygnalizacji (nie rondo): zakaz wyprzedzania z prawej',
+            rightLabelPl: 'Rondo (C-12) lub skrzyżowanie z działającą sygnalizacją: wolno z prawej',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zakręt oznaczony znakiem A-1..A-4: zakaz wyprzedzania z prawej',
+            rightLabelPl: 'Łagodny łuk drogi bez znaku ostrzegawczego A-1..A-4: brak zakazu z ust. 11',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą o 2 wyznaczonych pasach w jednym kierunku w obszarze zabudowanym. W którym z poniższych miejsc ZABRANIA się wyprzedzania z prawej strony?',
+          optionsPl: <String>[
+            'Na zakręcie oznaczonym znakiem ostrzegawczym A-1 oraz przy dojeżdżaniu do wierzchołka wzniesienia',
+            'Na skrzyżowaniu o ruchu okrężnym (C-12)',
+            'Na skrzyżowaniu z działającą sygnalizacją świetlną',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 11 PoRD zabrania wyprzedzania z prawej strony przy dojeżdżaniu do wierzchołka wzniesienia, na zakręcie oznaczonym znakami ostrzegawczymi (A-1..A-4) oraz na skrzyżowaniu (poza rondem i ruchem kierowanym).',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s06',
+        titlePl: 'Gdzie obowiązuje całkowity zakaz wyprzedzania? (art. 24 ust. 7 i znaki)',
+        bodyParagraphsPl: <String>[
+          'Art. 24 ust. 7 PoRD wymienia trzy miejsca, w których co do zasady ZABRANIA się wyprzedzania pojazdu silnikowego jadącego po jezdni:\n1) Przy dojeżdżaniu do wierzchołka wzniesienia;\n2) Na zakręcie oznaczonym znakami ostrzegawczymi (A-1, A-2, A-3, A-4);\n3) Na skrzyżowaniu (z 3 wyjątkami, które poznasz na kolejnym slajdzie).',
+          'WAŻNY NIUANS (art. 24 ust. 8): zakazy z pkt 1 i 2 (wierzchołek wzniesienia oraz zakręt z A-1..A-4) NIE obowiązują, jeśli wyprzedzasz z lewej strony na jezdni JEDNOKIERUNKOWEJ albo na jezdni DWUKIERUNKOWEJ z wyznaczonymi pasami ruchu, pod warunkiem że NIE wjeżdżasz na część jezdni przeznaczoną do ruchu w kierunku przeciwnym!',
+          'Ponadto o zakazie decydują znaki drogowe:\n• B-25 „zakaz wyprzedzania” — zabrania wyprzedzania pojazdów silnikowych WIELOŚLADOWYCH (czyli wolno wyprzedzić motocykl jednośladowy, motorower lub rower!);\n• B-26 — zakaz wyprzedzania przez samochody ciężarowe o DMC > 3,5 t;\n• P-4 „linia podwójna ciągła” — zakaz przejeżdżania przez linię (jeśli jednak pas jest tak szeroki, że zmieścisz się bez najechania na P-4, wyprzedzanie samo w sobie nie narusza P-4, o ile nie stoi też B-25!).',
+        ],
+        keyRuleHighlightPl:
+            'Zakaz z art. 24 ust. 7: wzniesienie, zakręt z A-1..A-4 i skrzyżowanie. Na wzniesieniu/zakręcie wolno wyprzedzać, jeśli NIE wjeżdżasz na przeciwny pas (na wyznaczonych pasach lub jezdni 1-kierunkowej)!',
+        relatedSignCodes: <String>['B-25', 'B-26', 'P-4', 'A-1', 'A-2'],
+        wordTrapWarningPl:
+            'Pułapka WORD ze znakiem B-25: „Za znakiem B-25 jedzie przed Tobą motocykl (jednośladowy). Czy wolno Ci go wyprzedzić?”. TAK! Znak B-25 zabrania wyprzedzania wyłącznie pojazdów silnikowych WIELOŚLADOWYCH (samochodów, ciągników, quadów). Motocykl jednośladowy, motorower i rower wolno wyprzedzić!',
+        legalBasisPl: 'Art. 24 ust. 7 i ust. 8 PoRD oraz § 23 Rozporządzenia ZSD (2026)',
+        mnemonicTipPl:
+            '„B-25 = zakaz na 4 koła, 2 koła wolno wyprzedzić!” (chyba że motocykl ma wózek boczny — wtedy staje się wielośladem!).',
+        practicalExamplePl:
+            'Jedziesz drogą z dwoma pasami w Twoim kierunku (oddzielonymi od przeciwnego kierunku podwójną ciągłą P-4) i widzisz znak A-2 „niebezpieczny zakręt w lewo”. Możesz wyprzedzić auto jadące prawym pasem, jadąc po lewym pasie — nie wjeżdżasz na pas przeciwny ani nie wyprzedzasz z prawej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'B-25: zakaz wyprzedzania pojazdów silnikowych wielośladowych',
+            rightLabelPl: 'Motocykl jednośladowy, rower, motorower, wóz konny: za B-25 WOLNO wyprzedzić',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wzniesienie / zakręt z A-1..A-4 na 1-pasmowej dwukierunkowej: ZAKAZ',
+            rightLabelPl: 'Wzniesienie / zakręt na jednokierunkowej (bez wjazdu na przeciwny pas): WOLNO z lewej',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Za znakiem B-25 „zakaz wyprzedzania” porusza się wolno motocykl jednośladowy (bez przyczepy bocznej). Czy wolno Ci go wyprzedzić bez naruszania linii P-4?',
+          optionsPl: <String>[
+            'Tak — znak B-25 dotyczy wyłącznie pojazdów silnikowych wielośladowych',
+            'Nie — znak B-25 zakazuje wyprzedzania wszystkich pojazdów silnikowych, w tym motocykli',
+            'Tak — ale wyłącznie na obszarze zabudowanym',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z § 23 ust. 1 Rozporządzenia w sprawie znaków i sygnałów drogowych znak B-25 zabrania wyprzedzania pojazdów silnikowych wielośladowych.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s07',
+        titlePl: '3 wyjątki pozwalające wyprzedzać na skrzyżowaniu (art. 24 ust. 7–8)',
+        bodyParagraphsPl: <String>[
+          'Co do zasady na skrzyżowaniu obowiązuje zakaz wyprzedzania pojazdu silnikowego. Art. 24 ust. 7 pkt 3 oraz ust. 8 PoRD dopuszczają jednak TRZY dokładnie opisane wyjątki egzaminacyjne:',
+          '1) Skrzyżowanie o ruchu okrężnym — rondo oznaczone znakiem C-12;\n2) Skrzyżowanie o ruchu kierowanym — gdy działa sygnalizacja świetlna (S-1..S-3) albo ruchem kieruje policjant / osoba uprawniona (uwaga: gdy sygnalizacja miga na żółto lub jest wyłączona, ruch NIE jest kierowany i zakaz wraca!);\n3) Wyprzedzanie pojazdu sygnalizującego zamiar skręcenia — pod warunkiem że kierujący wyprzedzający NIE wjeżdża na część jezdni przeznaczoną do ruchu w kierunku przeciwnym (najczęściej: wyprzedzanie z prawej strony pojazdu skręcającego w lewo!).',
+          'Dodatkowa uwaga WORD: zakaz z art. 24 ust. 7 dotyczy wyprzedzania „pojazdu silnikowego”. Oznacza to, że rowerzysta lub pojazd zaprzęgowy nie są objęte samym zakazem z art. 24 ust. 7 pkt 3 — pod warunkiem zachowania bezpieczeństwa i nienaruszania innych zakazów (np. linii P-4 czy przejścia D-6).',
+        ],
+        keyRuleHighlightPl:
+            'Na skrzyżowaniu wyprzedzasz tylko w 3 przypadkach: 1) Rondo (C-12), 2) Ruch kierowany (działające światła lub policjant), 3) Pojazd sygnalizujący skręt — bez wjazdu na pas przeciwny!',
+        relatedSignCodes: <String>['C-12', 'D-1', 'A-5', 'P-4'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Na skrzyżowaniu jest sygnalizacja świetlna, ale właśnie pulsuje światło żółte (awaria/tryb nocny). Czy możesz wyprzedzić na nim samochód?”. NIE! Migający żółty sygnał oznacza brak ruchu kierowanego — obowiązują znaki pionowe i ogólny zakaz wyprzedzania na skrzyżowaniu!',
+        legalBasisPl: 'Art. 24 ust. 7 pkt 3 oraz ust. 8 PoRD (2026)',
+        mnemonicTipPl:
+            '„Rondo – Światła – Skręcający”: tylko ta trójka otwiera możliwość wyprzedzania na skrzyżowaniu.',
+        practicalExamplePl:
+            'Zbliżasz się do dużego skrzyżowania z działającą sygnalizacją świetlną (masz zielone światło S-1). Jadące prawym pasem auto porusza się wolno — możesz je wyprzedzić lewym pasem nawet w obrębie samego skrzyżowania.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rondo (C-12) lub działająca sygnalizacja (S-1): wyprzedzanie dozwolone',
+            rightLabelPl: 'Skrzyżowanie z D-1 lub równorzędne (albo żółte migające): zakaz wyprzedzania auta',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Auto sygnalizuje skręt w lewo (mijasz z prawej, na swoim pasie): dozwolone',
+            rightLabelPl: 'Wjazd na pas przeciwny przy wyprzedzaniu auta na zwykłym skrzyżowaniu: ZABRONIONE',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na skrzyżowaniu dróg sygnalizacja świetlna nadaje sygnał żółty migający. Czy wolno Ci na tym skrzyżowaniu wyprzedzić jadący prosto samochód osobowy?',
+          optionsPl: <String>[
+            'Nie — migający żółty sygnał oznacza, że ruch nie jest kierowany',
+            'Tak — bo na skrzyżowaniu stoją sygnalizatory',
+            'Tak — o ile znajdujesz się na drodze z pierwszeństwem (D-1)',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Wyjątek z art. 24 ust. 7 pkt 3 dotyczy wyłącznie skrzyżowania o ruchu okrężnym lub na którym ruch jest kierowany. Żółty sygnał migający oznacza brak kierowania ruchem.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s08',
+        titlePl: 'Przejścia (D-6), przejazdy rowerowe (D-6a) i kolejowe (art. 26–28)',
+        bodyParagraphsPl: <String>[
+          'Jedne z najsurowiej karanych wykroczeń w taryfikatorze (1500 zł mandatu i 15 pkt karnych!) to wyprzedzanie w rejonie przejść dla pieszych i przejazdów:',
+          '1) Przejście dla pieszych (D-6, P-10) — art. 26 ust. 3 pkt 1 PoRD: ZABRANIU podlega wyprzedzanie POJAZDU na przejściu dla pieszych i BEZPOŚREDNIO przed nim, z wyjątkiem przejścia, na którym ruch jest kierowany (działające światła lub policjant);\n2) Przejazd dla rowerzystów (D-6a, P-11) — art. 27 ust. 4 PoRD: identyczny zakaz wyprzedzania pojazdu na przejeździe i bezpośrednio przed nim, z wyjątkiem przejazdu o ruchu kierowanym;',
+          '3) Przejazd kolejowy i tramwajowy (art. 28 ust. 3 pkt 3 oraz ust. 6 PoRD): BEZWZGLĘDNY zakaz wyprzedzania pojazdu na przejeździe kolejowym (i tramwajowym) oraz bezpośrednio przed nim — tutaj NIE ma wyjątku ruchu kierowanego (nawet gdy zapory są podniesione i nic nie świeci, przed przejazdem NIE wyprzedzasz!).',
+        ],
+        keyRuleHighlightPl:
+            'Zakaz wyprzedzania KAŻDEGO pojazdu (nawet roweru!): na D-6, D-6a i bezpośrednio przed nimi (wyjątek: ruch kierowany) ORAZ na przejeździe kolejowym/tramwajowym i przed nim (BEZ wyjątków!).',
+        relatedSignCodes: <String>['D-6', 'D-6a', 'G-1a', 'G-3'],
+        wordTrapWarningPl:
+            'Śmiertelna pułapka WORD: „Przed przejściem dla pieszych bez sygnalizacji jedzie powoli rowerzysta. Czy wolno Ci go wyprzedzić bezpośrednio przed przejściem?”. NIE! Art. 26 ust. 3 mówi o wyprzedzaniu POJAZDU (każdego, nie tylko silnikowego), więc dotyczy też roweru i hulajnogi!',
+        legalBasisPl: 'Art. 26 ust. 3 pkt 1, art. 27 ust. 4, art. 28 ust. 3 pkt 3 i ust. 6 PoRD (2026)',
+        mnemonicTipPl:
+            '„Pieszy i Rower: światła ratują; Pociąg i Tramwaj: nawet światła nie ratują!” (przed przejazdem kolejowym zakaz jest absolutny).',
+        practicalExamplePl:
+            'Jedziesz dwupasmową aleją w mieście i zbliżasz się do przejścia dla pieszych bez sygnalizacji (D-6). Samochód na prawym pasie jedzie nieco wolniej — NIE przyspieszaj na lewym pasie, by go minąć tuż przed pasami! Nawet jeśli na przejściu nie ma pieszych, samo wyprzedzenie pojazdu bezpośrednio przed D-6 jest ciężkim wykroczeniem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-6 / D-6a z działającą sygnalizacją świetlną: wyprzedzanie dozwolone',
+            rightLabelPl: 'D-6 / D-6a bez sygnalizacji (lub żółte migające): zakaz wyprzedzania nawet roweru',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przejazd kolejowy / tramwajowy z podniesionymi rogatkami: zakaz wyprzedzania!',
+            rightLabelPl: 'Mandat za wyprzedzanie na D-6 lub przed nim: 1500 zł (recydywa 3000 zł) + 15 pkt',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do przejazdu kolejowego z podniesionymi zaporami (rogatkami), przed którym jedzie wolno ciągnik rolniczy. Czy wolno Ci go wyprzedzić bezpośrednio przed przejazdem?',
+          optionsPl: <String>[
+            'Nie — na przejeździe kolejowym i bezpośrednio przed nim obowiązuje bezwzględny zakaz wyprzedzania',
+            'Tak — pod warunkiem że zapory są całkowicie podniesione i nie świeci czerwone światło',
+            'Tak — jeśli wyprzedzasz pojazd wolnobieżny lub ciągnik rolniczy',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 28 ust. 3 pkt 3 PoRD wprowadza bezwzględny zakaz wyprzedzania pojazdu na przejeździe kolejowym i bezpośrednio przed nim, niezależnie od stanu zapór.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s09',
+        titlePl: 'Zakaz wyprzedzania pojazdu uprzywilejowanego na obszarze zabudowanym!',
+        bodyParagraphsPl: <String>[
+          'To jeden z najbardziej podchwytliwych przepisów w całym kodeksie drogowym (art. 24 ust. 12 PoRD): ZABRANIA się wyprzedzania pojazdu uprzywilejowanego na obszarze zabudowanym!',
+          'Przypomnijmy definicję: pojazd uprzywilejowany to pojazd (karetka, policja, straż pożarna) wysyłający JEDNOCZEŚNIE niebieskie sygnały świetlne i dźwiękowe (oraz pojazd jadący w kolumnie z takimi pojazdami na czele i końcu). Jeśli karetka jedzie bez sygnałów — jest zwykłym uczestnikiem ruchu.',
+          'Co poza obszarem zabudowanym (poza znakiem D-42)? Poza obszarem zabudowanym wyprzedzanie pojazdu uprzywilejowanego jest DOZWOLONE! Oczywiście pod warunkiem zachowania szczególnej ostrożności i nieutrudniania mu jazdy (np. na autostradzie lub dwupasmówce, gdy wóz strażacki jedzie 90 km/h prawym pasem).',
+        ],
+        keyRuleHighlightPl:
+            'Pojazd uprzywilejowany (niebieskie błyski + syrena): w obszarze ZABUDOWANYM = ZAKAZ wyprzedzania! POZA obszarem zabudowanym = WOLNO wyprzedzić!',
+        relatedSignCodes: <String>['D-42', 'D-43', 'D-9', 'D-7'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „W obszarze zabudowanym na drodze o 2 pasach w jednym kierunku jedzie powoli (30 km/h) karetka pogotowia na sygnałach świetlnych i dźwiękowych. Czy wolno Ci ją wyprzedzić lewym pasem?”. NIE! Art. 24 ust. 12 zakazuje tego w całym obszarze zabudowanym bez wyjątku na liczbę pasów!',
+        legalBasisPl: 'Art. 24 ust. 12 oraz art. 53 PoRD (2026)',
+        mnemonicTipPl:
+            '„Miasto (zabudowany) = nie ścigasz się z syreną! Trasa (poza zabudowanym) = możesz wyprzedzić bezpiecznie”.',
+        practicalExamplePl:
+            'Jedziesz autostradą A2 poza obszarem zabudowanym 130 km/h. Na prawym pasie jedzie wóz strażacki z włączonymi sygnałami niebieskimi i dźwiękowymi z prędkością 95 km/h. Możesz go bezpiecznie wyprzedzić lewym pasem, nie zajeżdżając mu drogi.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Obszar zabudowany (D-42): ZAKAZ wyprzedzania pojazdu uprzywilejowanego',
+            rightLabelPl: 'Poza obszarem zabudowanym (za D-43): WOLNO wyprzedzić pojazd uprzywilejowany',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Karetka z włączonymi niebieskimi światłami i syreną = pojazd uprzywilejowany',
+            rightLabelPl: 'Radiowóz bez włączonych sygnałów = zwykły pojazd (wolno wyprzedzać)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy wolno wyprzedzić pojazd uprzywilejowany wysyłający niebieskie sygnały świetlne i dźwiękowe?',
+          optionsPl: <String>[
+            'Wyłącznie poza obszarem zabudowanym, z zachowaniem szczególnej ostrożności',
+            'Zarówno w obszarze zabudowanym, jak i poza nim, jeśli są co najmniej 2 pasy ruchu',
+            'Nigdy — wyprzedzanie pojazdu uprzywilejowanego jest zabronione na każdej drodze',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 12 PoRD zabrania wyprzedzania pojazdu uprzywilejowanego na obszarze zabudowanym; poza nim manewr ten jest dozwolony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s10',
+        titlePl: 'Obowiązki wyprzedzanego (art. 24 ust. 6) i zakaz dla ciężarówek na A/S',
+        bodyParagraphsPl: <String>[
+          'Art. 24 ust. 6 PoRD chroni kierowcę wykonującego manewr wyprzedzania: kierującemu pojazdem wyprzedzanym ZABRANIA się w czasie wyprzedzania i bezpośrednio po nim zwiększania prędkości! Co więcej, kierujący pojazdem wolnobieżnym, ciągnikiem rolniczym lub pojazdem bez silnika ma obowiązek zjechać jak najbardziej na prawo, a w razie potrzeby nawet zatrzymać się w celu ułatwienia wyprzedzania.',
+          'NOWELIZACJA (art. 24 ust. 13–15 PoRD, obowiązująca w 2026 r.) — tzw. zakaz „wyścigów słoni” na autostradach (D-9) i drogach ekspresowych (D-7): kierującemu pojazdem kategorii N2/N3 (ciężarówka > 3,5 t) lub zespołem pojazdów o długości ponad 7 m ZABRANIA się wyprzedzania pojazdu samochodowego na autostradzie i drodze ekspresowej o WYŁĄCZNIE DWÓCH pasach ruchu w danym kierunku!',
+          'Wyjątki od zakazu dla ciężarówek na A i S:\n• Gdy pojazd wyprzedzany porusza się z prędkością ZNACZNIE MNIEJSZĄ od dopuszczalnej dla ciężarówek (tj. znacznie poniżej 80 km/h, np. zepsuty pojazd jadący 50 km/h);\n• Gdy wyprzedza się pojazdy wykonujące prace porządkowe, remontowe lub modernizacyjne wysyłające żółte sygnały błyskowe;\n• Na A/S o 3 lub więcej pasach w jednym kierunku ciężarówka może wyprzedzać, ale wyłącznie dwoma pasami położonymi najbliżej prawej krawędzi (zakaz wjazdu na skrajny lewy pas!).',
+        ],
+        keyRuleHighlightPl:
+            'Wyprzedzany NIE może przyspieszać (art. 24 ust. 6). Ciężarówka >3,5 t (i zespół >7 m) ma ZAKAZ wyprzedzania na A i S o 2 pasach (chyba że wyprzedzany jedzie znacznie wolniej niż 80 km/h)!',
+        relatedSignCodes: <String>['B-26', 'D-9', 'D-7', 'B-5'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy na 3-pasmowej autostradzie samochód ciężarowy powyżej 3,5 t może wyprzedzać z wykorzystaniem skrajnego lewego (3.) pasa ruchu?”. NIE! Na A i S o 3 lub więcej pasach ciężarówka >3,5 t oraz zespół >7 m mogą korzystać wyłącznie z dwóch pasów najbliżej prawej krawędzi jezdni (art. 24 ust. 15).',
+        legalBasisPl: 'Art. 24 ust. 6 oraz ust. 13–15 PoRD (2026)',
+        mnemonicTipPl:
+            '„Ciężarówka na A/S: 2 pasy = zakaz wyprzedzania (poza żółwiem); 3 pasy = tylko 2 prawe pasy!”.',
+        practicalExamplePl:
+            'Jedziesz osobówką lewym pasem na 2-pasmowej drodze ekspresowej S7. Ciężarówka jadąca przed Tobą 79 km/h nie ma prawa wyjechać na lewy pas, aby wyprzedzić drugą ciężarówkę jadącą 77 km/h — różnica 2 km/h nie jest „prędkością znacznie mniejszą”.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kierowca wyprzedzany: zakaz przyspieszania w trakcie i tuż po manewrze',
+            rightLabelPl: 'Ciągnik / wolnobieżny / bez silnika: zjeżdża do prawej i ew. zatrzymuje się',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ciężarówka >3,5 t na A/S (2 pasy): zakaz wyprzedzania',
+            rightLabelPl: 'Wyjątek: pojazd z przodu jedzie znacznie wolniej niż dopuszczalne 80 km/h',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy kierowca samochodu ciężarowego o DMC powyżej 3,5 t może wyprzedzać na autostradzie o wyłącznie 2 pasach ruchu w jednym kierunku?',
+          optionsPl: <String>[
+            'Gdy pojazd wyprzedzany porusza się z prędkością znacznie mniejszą od dopuszczalnej dla pojazdów N2/N3 (lub wykonuje prace z żółtym błyskiem)',
+            'Zawsze, gdy wyprzedzany jedzie wolniej o co najmniej 2 km/h',
+            'Wyłącznie w godzinach nocnych od 23:00 do 05:00',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 24 ust. 13–14 PoRD dopuszcza wyprzedzanie przez N2/N3 (>3,5 t) na 2-pasmowej A/S jedynie wtedy, gdy pojazd wyprzedzany jedzie znacznie wolniej od prędkości dopuszczalnej dla tych pojazdów lub wykonuje prace drogowe.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m12_s11',
+        titlePl: 'Podsumowanie pułapek wyprzedzania — Tabela TAK / NIE na WORD',
+        bodyParagraphsPl: <String>[
+          'Zebraliśmy 8 najczęstszych pytań-pułapek z egzaminu państwowego WORD dotyczących wyprzedzania (art. 24, 26, 27 i 28 PoRD). Przećwicz je jak tabliczkę mnożenia — każde z nich jest warte 3 lub 2 punkty w części podstawowej:',
+          '• Czy wolno wyprzedzić pojazd sygnalizujący skręt w lewo z jego lewej strony? → NIE (wyłącznie z prawej, art. 24 ust. 5).\n• Czy na drodze 2-kierunkowej o 2 pasach w jednym kierunku poza obszarem zabudowanym wolno wyprzedzić z prawej strony? → NIE (potrzebne min. 3 pasy, art. 24 ust. 10).\n• Czy na 2-pasmowej autostradzie lub ekspresówce dwujezdniowej wolno osobówką wyprzedzić z prawej strony? → TAK (każda jezdnia jest jednokierunkowa, art. 24 ust. 10 pkt 1).\n• Czy wolno wyprzedzić pojazd uprzywilejowany w obszarze zabudowanym? → NIE (poza zabudowanym: TAK, art. 24 ust. 12).',
+          '• Czy za znakiem B-25 wolno wyprzedzić motocykl jednośladowy? → TAK (B-25 dotyczy tylko pojazdów silnikowych wielośladowych).\n• Czy przed przejściem dla pieszych bez sygnalizacji wolno wyprzedzić rowerzystę? → NIE (zakaz obejmuje każdy pojazd, art. 26 ust. 3).\n• Czy na rondzie (C-12) wolno wyprzedzać? → TAK (art. 24 ust. 7 pkt 3).\n• Czy kierowca wyprzedzany może przyspieszać w trakcie manewru? → NIE (art. 24 ust. 6).',
+        ],
+        keyRuleHighlightPl:
+            'Złota checklista WORD: 1-2-3 pasy z prawej | Min. 1 m od jednośladu | Zabudowany + uprzywilejowany = NIE | B-25 ≠ jednoślad | D-6 bez świateł = zero wyprzedzania!',
+        relatedSignCodes: <String>['B-25', 'B-26', 'D-6', 'C-12', 'D-42'],
+        wordTrapWarningPl:
+            'Na egzaminie komputerowym uważnie czytaj trzy słowa kluczowe w treści pytania: „jednokierunkowa vs dwukierunkowa”, „w obszarze zabudowanym vs poza nim” oraz „pojazd vs pojazd silnikowy wielośladowy”!',
+        legalBasisPl: 'Art. 24, art. 26, art. 27 oraz art. 28 PoRD (stan prawny 2026)',
+        mnemonicTipPl:
+            'Przed kliknięciem TAK/NIE zadaj sobie 3 szybkie pytania: 1) Czy to skrzyżowanie/przejście/przejazd? 2) Jaka to jezdnia i czy w zabudowanym? 3) Kogo wyprzedzam (auto, jednoślad, tramwaj, karetkę)?',
+        practicalExamplePl:
+            'Pytanie WORD: „Jedziesz w obszarze zabudowanym drogą dwukierunkową o 2 pasach w jednym kierunku i zbliżasz się do przejścia dla pieszych z działającą sygnalizacją świetlną. Czy wolno Ci wyprzedzić inny pojazd z prawej strony?”. Krok 1: 2 pasy w zabudowanym = OK. Krok 2: przejście z ruchem kierowanym = OK. Odpowiedź: TAK!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'TAK: z prawej na 1-kierunkowej (2 pasy) • na rondzie C-12 • jednoślad za B-25 • uprzywilejowany poza miastem',
+            rightLabelPl: 'NIE: z prawej na 2-kier. (2 pasy) poza miastem • przed D-6/kolejowym • uprzywilejowany w mieście • przyspieszanie wyprzedzanego',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Odstęp min. 1 m od roweru, hulajnogi, motocykla i kolumny pieszych',
+            rightLabelPl: 'Pojazd skręcający w lewo: wyprzedzasz WYŁĄCZNIE z prawej strony',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Która z poniższych sytuacji jest w 100% ZGODNA z przepisami PoRD (2026)?',
+          optionsPl: <String>[
+            'Wyprzedzenie samochodu osobowego z prawej strony na 2-pasmowej jezdni jednokierunkowej (poza skrzyżowaniem, wzniesieniem i zakrętem z A-1..A-4)',
+            'Wyprzedzenie karetki jadącej na sygnałach w obszarze zabudowanym po sąsiednim pasie',
+            'Wyprzedzenie rowerzysty bezpośrednio przed przejściem dla pieszych bez sygnalizacji',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Na jezdni jednokierunkowej o wyznaczonych pasach ruchu wystarczą 2 pasy do wyprzedzania z prawej strony (art. 24 ust. 10 pkt 1). Wyprzedzanie pojazdu uprzywilejowanego w zabudowanym oraz wyprzedzanie jakiegokolwiek pojazdu przed D-6 bez sygnalizacji są zabronione.',
+        ),
+        minimumReadSeconds: 45,
       ),
     ],
   );
