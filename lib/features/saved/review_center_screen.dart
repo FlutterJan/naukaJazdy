@@ -181,6 +181,20 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     return null;
   }
 
+  void _openMistakeClinic() {
+    HapticService.lightImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/osk/mistake-clinic');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const OskAiMistakeClinicScreen(),
+        ),
+      );
+    }
+  }
+
   Future<void> _openTrainingSession({
     required String title,
     required List<QuestionModel> questions,
@@ -287,6 +301,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     final favoriteQuestions = _buildFavoriteQuestions(licenseCode);
     final filteredFavorites = _filterFavorites(favoriteQuestions, langCode);
     final savedHints = ProgressRepository.instance.getSavedHints();
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return DefaultTabController(
       length: 4,
@@ -296,6 +311,8 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
         appBar: AppBar(
           backgroundColor: colors.background,
           surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           automaticallyImplyLeading: false,
           leadingWidth: 60,
           leading: _ReviewBackButton(onPressed: _handleBackPressed),
@@ -323,75 +340,155 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
               ),
             ],
           ),
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelColor: colors.primary,
-            unselectedLabelColor: colors.textSecondary,
-            indicatorColor: colors.primary,
-            indicatorWeight: 2.5,
-            dividerColor: colors.border,
-            labelStyle: AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            unselectedLabelStyle: AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-            tabs: [
-              Tab(
-                key: const Key('review_tab_sm2'),
-                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                text: T.tf('SM-2 Dziś ({count})', {'count': dueQuestions.length}),
-              ),
-              Tab(
-                key: const Key('review_tab_mistakes'),
-                icon: const Icon(Icons.error_outline_rounded, size: 18),
-                text: T.tf('Moje Błędy ({count})', {'count': mistakeItems.length}),
-              ),
-              Tab(
-                key: const Key('review_tab_favorites'),
-                icon: const Icon(Icons.favorite_rounded, size: 18),
-                text: T.tf(
-                  'Ulubione ({count})',
-                  {'count': favoriteQuestions.length},
+        ),
+        body: NestedScrollView(
+          headerSliverBuilder: (BuildContext innerContext, bool _) {
+            return <Widget>[
+              SliverToBoxAdapter(
+                child: _CenteredMaxWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                    child: _ReviewCenterTopSummary(
+                      dueCount: dueQuestions.length,
+                      mistakesCount: mistakeItems.length,
+                      masteredCount: sm2Summary.masteredCount,
+                      hardMistakeCount: sm2Summary.hardMistakeCount,
+                      onStartSm2: dueQuestions.isEmpty
+                          ? null
+                          : () => _openTrainingSession(
+                                title: T.t('Smart SM-2 na dziś'),
+                                questions: dueQuestions,
+                                initialIndex: 0,
+                                licenseCode: licenseCode,
+                              ),
+                      onOpenMistakeClinic: _openMistakeClinic,
+                    ),
+                  ),
                 ),
               ),
-              Tab(
-                key: const Key('review_tab_hints'),
-                icon: const Icon(Icons.style_rounded, size: 18),
-                text: T.tf('Podpowiedzi ({count})', {'count': savedHints.length}),
+              SliverOverlapAbsorber(
+                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                  innerContext,
+                ),
+                sliver: SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickyReviewTabBarDelegate(
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    tabBar: Container(
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.darkSurfaceElevated
+                            : AppColors.lightSurfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : AppColors.lightBorder,
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.center,
+                        dividerColor: Colors.transparent,
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        splashBorderRadius: BorderRadius.circular(10),
+                        indicator: BoxDecoration(
+                          color: isDark ? AppColors.darkCard : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isDark
+                                ? colors.primary.withValues(alpha: 0.45)
+                                : AppColors.lightBorder,
+                          ),
+                          boxShadow: isDark ? null : AppColors.lightCardShadows,
+                        ),
+                        labelPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                        ),
+                        labelColor: colors.primary,
+                        unselectedLabelColor: colors.textSecondary,
+                        labelStyle: AppTypography.labelMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        unselectedLabelStyle: AppTypography.labelMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        tabs: [
+                          Tab(
+                            key: const Key('review_tab_sm2'),
+                            height: 38,
+                            child: _ReviewTabChip(
+                              icon: Icons.auto_awesome_rounded,
+                              label: T.t('Smart SM-2'),
+                              count: dueQuestions.length,
+                            ),
+                          ),
+                          Tab(
+                            key: const Key('review_tab_mistakes'),
+                            height: 38,
+                            child: _ReviewTabChip(
+                              icon: Icons.error_outline_rounded,
+                              label: T.t('Moje Błędy'),
+                              count: mistakeItems.length,
+                            ),
+                          ),
+                          Tab(
+                            key: const Key('review_tab_favorites'),
+                            height: 38,
+                            child: _ReviewTabChip(
+                              icon: Icons.favorite_rounded,
+                              label: T.t('Zapisane'),
+                              count: favoriteQuestions.length,
+                            ),
+                          ),
+                          Tab(
+                            key: const Key('review_tab_hints'),
+                            height: 38,
+                            child: _ReviewTabChip(
+                              icon: Icons.style_rounded,
+                              label: T.t('Wskazówki'),
+                              count: savedHints.length,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ];
+          },
+          body: TabBarView(
+            children: [
+              _buildSm2Tab(
+                colors: colors,
+                dueQuestions: dueQuestions,
+                summary: sm2Summary,
+                licenseCode: licenseCode,
+                langCode: langCode,
+              ),
+              _buildMistakesTab(
+                colors: colors,
+                mistakeItems: mistakeItems,
+                licenseCode: licenseCode,
+                langCode: langCode,
+              ),
+              _buildFavoritesTab(
+                colors: colors,
+                allFavorites: favoriteQuestions,
+                filteredFavorites: filteredFavorites,
+                licenseCode: licenseCode,
+                langCode: langCode,
+              ),
+              _buildHintsFlashcardsTab(
+                colors: colors,
+                savedHints: savedHints,
+                langCode: langCode,
               ),
             ],
           ),
-        ),
-        body: TabBarView(
-          children: [
-            _buildSm2Tab(
-              colors: colors,
-              dueQuestions: dueQuestions,
-              summary: sm2Summary,
-              licenseCode: licenseCode,
-              langCode: langCode,
-            ),
-            _buildMistakesTab(
-              colors: colors,
-              mistakeItems: mistakeItems,
-              licenseCode: licenseCode,
-              langCode: langCode,
-            ),
-            _buildFavoritesTab(
-              colors: colors,
-              allFavorites: favoriteQuestions,
-              filteredFavorites: filteredFavorites,
-              licenseCode: licenseCode,
-              langCode: langCode,
-            ),
-            _buildHintsFlashcardsTab(
-              colors: colors,
-              savedHints: savedHints,
-              langCode: langCode,
-            ),
-          ],
         ),
       ),
     );
@@ -408,110 +505,48 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
 
     return _CenteredReviewListView(
       header: AppCard(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         backgroundColor: colors.card,
-        borderColor: colors.primary.withValues(alpha: 0.25),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        borderColor: colors.border,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: colors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        T.t('Do powtórki na dziś (Smart SM-2)'),
-                        style: AppTypography.titleMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        T.t(
-                          'Kolejka pytań wyznaczona przez algorytm SuperMemo SM-2',
-                        ),
-                        style: AppTypography.bodySmall.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _StatBadgeChip(
-                  label: T.tf('Dziś: {count}', {'count': dueQuestions.length}),
-                  color: colors.primary,
-                  background: colors.primary.withValues(alpha: 0.12),
-                ),
-                _StatBadgeChip(
-                  label: T.tf(
-                    'Trudne błędy: {count}',
-                    {'count': summary.hardMistakeCount},
-                  ),
-                  color: colors.error,
-                  background: colors.errorSurface,
-                ),
-                _StatBadgeChip(
-                  label: T.tf(
-                    'Opanowane: {count}',
-                    {'count': summary.masteredCount},
-                  ),
-                  color: colors.success,
-                  background: colors.successSurface,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('review_start_sm2_button'),
-              onPressed: dueQuestions.isEmpty
-                  ? null
-                  : () => _openTrainingSession(
-                        title: T.t('Smart SM-2 na dziś'),
-                        questions: dueQuestions,
-                        initialIndex: 0,
-                        licenseCode: licenseCode,
-                      ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-                backgroundColor: colors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
               ),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(
-                dueQuestions.isEmpty
-                    ? T.t('Wszystko powtórzone na dziś')
-                    : T.tf(
-                        'Rozpocznij powtórkę na dziś ({count})',
-                        {'count': dueQuestions.length},
-                      ),
-                style: AppTypography.labelLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: colors.primary,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    T.t('Do powtórki na dziś (Smart SM-2)'),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    T.tf(
+                      'Harmonogram SM-2 • Trudne: {hard} • Opanowane: {mastered}',
+                      {
+                        'hard': summary.hardMistakeCount,
+                        'mastered': summary.masteredCount,
+                      },
+                    ),
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -587,7 +622,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
 
     return _CenteredReviewListView(
       header: AppCard(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         backgroundColor: colors.card,
         borderColor: colors.error.withValues(alpha: 0.25),
         child: Column(
@@ -596,15 +631,15 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: colors.errorSurface,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     Icons.error_outline_rounded,
                     color: colors.error,
-                    size: 22,
+                    size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -614,7 +649,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                     children: [
                       Text(
                         T.t('Moje Błędy (Ostatnio pomylone)'),
-                        style: AppTypography.titleMedium.copyWith(
+                        style: AppTypography.titleSmall.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -633,7 +668,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             FilledButton.icon(
               key: const Key('review_start_mistakes_button'),
               onPressed: questionsList.isEmpty
@@ -668,30 +703,21 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               key: const Key('review_open_mistake_clinic_button'),
-              onPressed: () {
-                HapticService.lightImpact();
-                final router = GoRouter.maybeOf(context);
-                if (router != null) {
-                  router.push('/osk/mistake-clinic');
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OskAiMistakeClinicScreen(),
-                    ),
-                  );
-                }
-              },
+              onPressed: _openMistakeClinic,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 48),
+                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? colors.surfaceElevated
+                    : AppColors.lightSurfaceHover,
                 foregroundColor: colors.primary,
                 side: BorderSide(color: colors.primary.withValues(alpha: 0.45)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              icon: const Icon(Icons.medical_services_outlined),
+              icon: const Icon(Icons.medical_services_rounded),
               label: Text(
-                'Klinika Błędów AI — Diagnoza Luk Wiedzy',
+                T.t('Klinika Błędów AI (Terapia Naprawcza 3 min)'),
                 style: AppTypography.labelLarge.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -737,62 +763,52 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     required String licenseCode,
     required String langCode,
   }) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return _CenteredReviewListView(
       header: AppCard(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(12),
         backgroundColor: colors.card,
+        borderColor: colors.border,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: colors.errorSurface,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.favorite_rounded,
                     color: colors.error,
-                    size: 22,
+                    size: 18,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        T.t('Zapisane serduszkiem (Ulubione)'),
-                        style: AppTypography.titleMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        T.t(
-                          'Przeglądaj zapisane pytania z miniaturką lub uruchom sesję treningową',
-                        ),
-                        style: AppTypography.bodySmall.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    T.t('Zapisane serduszkiem (Ulubione)'),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             TextField(
               key: const Key('review_favorites_search'),
               controller: _searchController,
               onChanged: (value) => setState(() => _searchQuery = value),
               decoration: InputDecoration(
+                isDense: true,
                 hintText: T.t('Szukaj po treści lub numerze #891...'),
                 prefixIcon: Icon(
                   Icons.search_rounded,
+                  size: 18,
                   color: colors.textSecondary,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -809,26 +825,28 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: colors.surfaceElevated,
+                fillColor: isDark
+                    ? colors.surfaceElevated
+                    : AppColors.lightSurfaceElevated,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+                  horizontal: 12,
+                  vertical: 10,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.primary, width: 1.5),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('review_start_favorites_button'),
               onPressed: filteredFavorites.isEmpty
@@ -840,14 +858,14 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                         licenseCode: licenseCode,
                       ),
               style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
+                minimumSize: const Size(double.infinity, 44),
                 backgroundColor: colors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              icon: const Icon(Icons.play_arrow_rounded),
+              icon: const Icon(Icons.play_arrow_rounded, size: 20),
               label: Text(
                 filteredFavorites.isEmpty
                     ? T.t('Brak ulubionych pytań')
@@ -910,24 +928,26 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
     required List<String> savedHints,
     required String langCode,
   }) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color amberFg = isDark ? colors.warning : const Color(0xFFB45309);
     return _CenteredReviewListView(
       itemSpacing: 12,
       header: AppCard(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         backgroundColor: colors.card,
         borderColor: colors.warning.withValues(alpha: 0.35),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: colors.warningSurface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 CupertinoIcons.lightbulb_fill,
-                color: colors.warning,
-                size: 22,
+                color: amberFg,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),
@@ -937,7 +957,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                 children: [
                   Text(
                     T.t('Zapisane podpowiedzi i zasady'),
-                    style: AppTypography.titleMedium.copyWith(
+                    style: AppTypography.titleSmall.copyWith(
                       color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -945,7 +965,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
                   const SizedBox(height: 2),
                   Text(
                     T.t(
-                      'Szybkie fiszki (Flashcards) do powtórki przed wejściem do sali WORD',
+                      'Szybkie fiszki (Wskazówki) do powtórki przed wejściem do sali WORD',
                     ),
                     style: AppTypography.bodySmall.copyWith(
                       color: colors.textSecondary,
@@ -976,7 +996,7 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
       ),
       emptyState: _ReviewEmptyStateCard(
         icon: CupertinoIcons.lightbulb,
-        iconColor: colors.warning,
+        iconColor: amberFg,
         title: T.t('Brak zapisanych fiszek z zasadami'),
         subtitle: T.t(
           'Gdy zapiszesz pytanie serduszkiem, jego pigułka wiedzy automatycznie pojawi się tutaj jako szybka fiszka powtórkowa.',
@@ -992,6 +1012,333 @@ class _ReviewCenterScreenState extends ConsumerState<ReviewCenterScreen> {
         initiallyRevealed: _revealAllFlashcards,
         onRemove: () => _removeHint(savedHints[i]),
       ),
+    );
+  }
+}
+
+class _CenteredMaxWidth extends StatelessWidget {
+  final Widget child;
+
+  const _CenteredMaxWidth({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680.0),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
+  }
+}
+
+class _ReviewCenterTopSummary extends StatefulWidget {
+  final int dueCount;
+  final int mistakesCount;
+  final int masteredCount;
+  final int hardMistakeCount;
+  final VoidCallback? onStartSm2;
+  final VoidCallback onOpenMistakeClinic;
+
+  const _ReviewCenterTopSummary({
+    required this.dueCount,
+    required this.mistakesCount,
+    required this.masteredCount,
+    required this.hardMistakeCount,
+    required this.onStartSm2,
+    required this.onOpenMistakeClinic,
+  });
+
+  @override
+  State<_ReviewCenterTopSummary> createState() =>
+      _ReviewCenterTopSummaryState();
+}
+
+class _ReviewCenterTopSummaryState extends State<_ReviewCenterTopSummary> {
+  bool _clinicHovered = false;
+  bool _clinicFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool hasMistakes = widget.mistakesCount > 0;
+    final Color clinicAccent = hasMistakes ? colors.error : colors.primary;
+    final Color clinicBg = hasMistakes
+        ? (isDark
+            ? AppColors.errorSurfaceDark
+            : (_clinicHovered
+                ? AppColors.errorContainerLight
+                : AppColors.errorSurfaceLight))
+        : (isDark
+            ? AppColors.primaryContainerDark.withValues(alpha: 0.45)
+            : (_clinicHovered
+                ? AppColors.primaryContainerLight
+                : AppColors.lightSurfaceHover));
+    final Color clinicBorder = _clinicFocused
+        ? clinicAccent
+        : clinicAccent.withValues(alpha: _clinicHovered ? 0.55 : 0.28);
+
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      backgroundColor: colors.card,
+      borderColor: isDark ? colors.border : AppColors.lightBorder,
+      borderRadius: 18,
+      boxShadow: isDark ? null : AppColors.lightHeroShadows,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    T.t('Twój plan na dziś'),
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _StatBadgeChip(
+                    label: T.tf('Dziś: {count}', {'count': widget.dueCount}),
+                    color: colors.primary,
+                    background: colors.primary.withValues(alpha: 0.12),
+                  ),
+                  _StatBadgeChip(
+                    label: T.tf(
+                      'Błędy: {count}',
+                      {'count': widget.mistakesCount},
+                    ),
+                    color: hasMistakes ? colors.error : colors.success,
+                    background: hasMistakes
+                        ? colors.errorSurface
+                        : colors.successSurface,
+                  ),
+                  _StatBadgeChip(
+                    label: T.tf(
+                      'Opanowane: {count}',
+                      {'count': widget.masteredCount},
+                    ),
+                    color: colors.success,
+                    background: colors.successSurface,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            key: const Key('review_start_sm2_button'),
+            onPressed: widget.onStartSm2,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              backgroundColor: colors.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: colors.surfaceElevated,
+              disabledForegroundColor: colors.textSecondary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: Icon(
+              widget.dueCount > 0
+                  ? Icons.play_arrow_rounded
+                  : Icons.check_circle_outline_rounded,
+            ),
+            label: Text(
+              widget.dueCount == 0
+                  ? T.t('Wszystko powtórzone na dziś (0 pytań)')
+                  : T.tf(
+                      'Rozpocznij inteligentną powtórkę na dziś ({count} pytań)',
+                      {'count': widget.dueCount},
+                    ),
+              textAlign: TextAlign.center,
+              style: AppTypography.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            button: true,
+            label: T.t('Klinika Błędów AI — Terapia Naprawcza 3 min'),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => setState(() => _clinicHovered = true),
+              onExit: (_) => setState(() => _clinicHovered = false),
+              child: Material(
+                color: clinicBg,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: clinicBorder,
+                    width: _clinicFocused ? 1.5 : 1.0,
+                  ),
+                ),
+                child: InkWell(
+                  key: const Key('review_center_open_mistake_clinic_btn'),
+                  onTap: widget.onOpenMistakeClinic,
+                  onFocusChange: (bool value) =>
+                      setState(() => _clinicFocused = value),
+                  borderRadius: BorderRadius.circular(12),
+                  hoverColor: Colors.transparent,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.medical_services_rounded,
+                            size: 18,
+                            color: clinicAccent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              hasMistakes
+                                  ? T.tf(
+                                      'Klinika Błędów AI (Terapia 3 min • {count} błędów)',
+                                      {'count': widget.mistakesCount},
+                                    )
+                                  : T.t(
+                                      'Klinika Błędów AI (Terapia Naprawcza 3 min)',
+                                    ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: clinicAccent,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StickyReviewTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final Color backgroundColor;
+  final Color borderColor;
+  final Widget tabBar;
+
+  const _StickyReviewTabBarDelegate({
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.tabBar,
+  });
+
+  @override
+  double get minExtent => 60.0;
+
+  @override
+  double get maxExtent => 60.0;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: Border(
+          bottom: BorderSide(
+            color: overlapsContent ? borderColor : Colors.transparent,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 648.0),
+        child: tabBar,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyReviewTabBarDelegate oldDelegate) {
+    return backgroundColor != oldDelegate.backgroundColor ||
+        borderColor != oldDelegate.borderColor ||
+        tabBar != oldDelegate.tabBar;
+  }
+}
+
+class _ReviewTabChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int count;
+
+  const _ReviewTabChip({
+    required this.icon,
+    required this.label,
+    required this.count,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16),
+        const SizedBox(width: 6),
+        Text(label),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            '$count',
+            style: AppTypography.labelSmall.copyWith(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: colors.primary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1013,37 +1360,54 @@ class _CenteredReviewListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double rawWidth = MediaQuery.of(context).size.width;
-    final double uiWidth = math.min(rawWidth, 680.0);
-    final int totalCount = itemCount == 0 ? 2 : 1 + itemCount;
+    return Builder(
+      builder: (BuildContext innerContext) {
+        final double rawWidth = MediaQuery.of(innerContext).size.width;
+        final double horizontalPadding =
+            math.max(16.0, (rawWidth - 680.0) / 2 + 16.0);
+        final int totalCount = itemCount == 0 ? 2 : 1 + itemCount;
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SizedBox(
-        width: uiWidth,
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          itemCount: totalCount,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: header,
-              );
-            }
-            if (itemCount == 0) {
-              return emptyState;
-            }
-            final int itemIndex = index - 1;
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: itemIndex < itemCount - 1 ? itemSpacing : 0,
+        return CustomScrollView(
+          slivers: <Widget>[
+            SliverOverlapInjector(
+              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                innerContext,
               ),
-              child: itemBuilder(context, itemIndex),
-            );
-          },
-        ),
-      ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                10,
+                horizontalPadding,
+                32,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (BuildContext context, int index) {
+                    if (index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: header,
+                      );
+                    }
+                    if (itemCount == 0) {
+                      return emptyState;
+                    }
+                    final int itemIndex = index - 1;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: itemIndex < itemCount - 1 ? itemSpacing : 0,
+                      ),
+                      child: itemBuilder(context, itemIndex),
+                    );
+                  },
+                  childCount: totalCount,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1132,6 +1496,65 @@ class _ReviewEmptyStateCard extends StatelessWidget {
   }
 }
 
+class _QuestionPointsBadge extends StatelessWidget {
+  final int points;
+
+  const _QuestionPointsBadge({
+    super.key,
+    required this.points,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ({Color fg, Color bg, Color border}) palette = switch (points) {
+      >= 3 => (
+          fg: isDark
+              ? AppColors.onErrorContainerDark
+              : AppColors.onErrorContainerLight,
+          bg: isDark ? AppColors.errorSurfaceDark : AppColors.errorContainerLight,
+          border: isDark
+              ? AppColors.error.withValues(alpha: 0.45)
+              : const Color(0xFFFCA5A5),
+        ),
+      2 => (
+          fg: isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E),
+          bg: isDark ? AppColors.warningSurfaceDark : const Color(0xFFFEF3C7),
+          border: isDark
+              ? AppColors.warning.withValues(alpha: 0.45)
+              : const Color(0xFFFCD34D),
+        ),
+      _ => (
+          fg: isDark
+              ? AppColors.onPrimaryContainerDark
+              : AppColors.primaryHover,
+          bg: isDark
+              ? AppColors.primaryContainerDark
+              : AppColors.primaryContainerLight,
+          border: isDark
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : const Color(0xFF93C5FD),
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.border),
+      ),
+      child: Text(
+        T.tf('{points} pkt', {'points': points}),
+        style: AppTypography.labelSmall.copyWith(
+          color: palette.fg,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _ReviewQuestionListCard extends StatelessWidget {
   final QuestionModel question;
   final String langCode;
@@ -1155,16 +1578,14 @@ class _ReviewQuestionListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final ({Color fg, Color bg}) ptsColors = switch (question.points) {
-      >= 3 => (fg: colors.error, bg: colors.errorSurface),
-      2 => (fg: colors.warning, bg: colors.warningSurface),
-      _ => (fg: colors.primary, bg: colors.primary.withValues(alpha: 0.12)),
-    };
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       backgroundColor: colors.card,
+      borderColor: isDark ? colors.border : AppColors.lightBorder,
+      borderRadius: 18,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -1197,22 +1618,9 @@ class _ReviewQuestionListCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ptsColors.bg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        T.tf('{points} pkt', {'points': question.points}),
-                        style: AppTypography.labelSmall.copyWith(
-                          color: ptsColors.fg,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                    _QuestionPointsBadge(
+                      key: Key('review_question_points_badge_${question.id}'),
+                      points: question.points,
                     ),
                     if (statusLabel != null &&
                         statusFg != null &&
@@ -1379,6 +1787,9 @@ class _KnowledgeFlashcardState extends State<_KnowledgeFlashcard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final Color amberFg = isDark ? colors.warning : const Color(0xFF92400E);
     final String ruleText = _translatedHint ?? widget.hintPl;
     final String frontPrompt = widget.linkedQuestion != null
         ? widget.linkedQuestion!.getQuestion(widget.languageCode)
@@ -1394,31 +1805,50 @@ class _KnowledgeFlashcardState extends State<_KnowledgeFlashcard> {
       borderColor: _isRevealed
           ? colors.warning.withValues(alpha: 0.45)
           : colors.border,
+      borderRadius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colors.warningSurface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: colors.warning.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Text(
-                  widget.linkedQuestion != null
-                      ? T.tf('Fiszka #{num}', {'num': widget.linkedQuestion!.id})
-                      : T.tf('Fiszka #{num}', {'num': widget.index + 1}),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: colors.warning,
-                    fontWeight: FontWeight.w700,
-                  ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.warningSurface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colors.warning.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Text(
+                        widget.linkedQuestion != null
+                            ? T.tf('Fiszka #{num}', {
+                                'num': widget.linkedQuestion!.id,
+                              })
+                            : T.tf('Fiszka #{num}', {'num': widget.index + 1}),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: amberFg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (widget.linkedQuestion != null)
+                      _QuestionPointsBadge(
+                        points: widget.linkedQuestion!.points,
+                      ),
+                  ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Icon(
                 _isRevealed
                     ? Icons.visibility_rounded
@@ -1452,7 +1882,9 @@ class _KnowledgeFlashcardState extends State<_KnowledgeFlashcard> {
           ),
           const SizedBox(height: 10),
           AnimatedCrossFade(
-            duration: const Duration(milliseconds: 220),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             crossFadeState: _isRevealed
                 ? CrossFadeState.showSecond
                 : CrossFadeState.showFirst,
@@ -1619,9 +2051,12 @@ class _ReviewQuestionSessionScreenState
   void _goPrevious() {
     if (_currentIndex <= 0) return;
     HapticService.lightImpact();
+    final Duration dur = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250);
     _pageController.animateToPage(
       _currentIndex - 1,
-      duration: const Duration(milliseconds: 250),
+      duration: dur,
       curve: Curves.easeOutCubic,
     );
   }
@@ -1632,9 +2067,12 @@ class _ReviewQuestionSessionScreenState
       Navigator.of(context).pop();
       return;
     }
+    final Duration dur = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250);
     _pageController.animateToPage(
       _currentIndex + 1,
-      duration: const Duration(milliseconds: 250),
+      duration: dur,
       curve: Curves.easeOutCubic,
     );
   }

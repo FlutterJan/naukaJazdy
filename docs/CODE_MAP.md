@@ -131,7 +131,7 @@
   * `driving_lessons_tracker_screen.dart`, `models/driving_lesson_entry.dart`, `repositories/driving_lessons_repository.dart` — dziennik 30h jazd praktycznych.
   * `models/osk_practical_skills_checklist.dart`, `services/osk_practical_lessons_checklist_service.dart`, `widgets/osk_practical_skills_checklist_card.dart` & `test/features/practical/osk_practical_skills_checklist_test.dart` — Karta Opanowania 20 Obowiązkowych Zadań Egzaminacyjnych WORD (0..3, gotowość %, lista manewrów do przećwiczenia) zintegrowana z Dziennikiem Jazd, `OskStudentTrainingCardScreen` i `OskAdminStudentDetailDrawer`.
 * **Centrum Powtórek (`lib/features/saved/`):**
-  * `review_center_screen.dart` — zakładka Powtórki (Inteligentne powtórki SM-2, Moje Błędy, Zapisane/Ulubione, Wskazówki).
+  * `review_center_screen.dart` & `test/features/saved/review_center_daylight_ux_test.dart` — zakładka Powtórki w Daylight Precision (`ReviewCenterScreen`, `_ReviewCenterTopSummary` z jednym CTA SM-2 i skrótem `review_center_open_mistake_clinic_btn` do `/osk/mistake-clinic`, przypięty `TabBar` 4 zakładek `Smart SM-2`/`Moje Błędy`/`Zapisane`/`Wskazówki`, białe karty `#FFFFFF` i odznaki `_QuestionPointsBadge` `3/2/1 pkt`).
 * **Paywall & Subskrypcje (`lib/features/paywall/`):**
   * `paywall_screen.dart` (oraz re-eksport `presentation/paywall_screen.dart`) — ekran *Nauka Jazdy PRO* z 3 planami, tabelą porównawczą Free vs PRO i stopką zgodności App Store / Google Play.
   * `constants/iap_products.dart` — ID produktów IAP (`prawko_pro_monthly`, `prawko_pro_quarterly`, `prawko_pro_lifetime`).

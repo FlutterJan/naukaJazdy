@@ -41,7 +41,7 @@
 ### BLOK U5: Uporządkowanie Zakładek „Egzamin” (`/exam`), „Powtórki” (`/saved`) oraz „Profil & OSK” (`/profile`)
 - [x] **PROMPT 21:** Minimalizacja `ExamHubScreen` (`lib/features/exam/exam_hub_screen.dart`) — główna karta *Egzamin Państwowy WORD 1:1* na górze, rząd 3 kafelków trybów (*Kreator Własny*, *Tryb Stresu WORD*, *Egzamin Wewnętrzny OSK*) oraz zwijana sekcja 40 arkuszy predefiniowanych
 - [x] **PROMPT 22:** Dopracowanie ekranów pytań `QuestionScreen` i `ExamQuestionScreen` w Jasnym Motywie — maksymalny kontrast treści pytania, ergonomiczne przyciski `TAK / NIE` i `A / B / C` z wyraźnym stanem `hover/selected` oraz czysta karta wyjaśnienia `ExamExplanationCard`
-- [ ] **PROMPT 23:** Uporządkowanie `ReviewCenterScreen` (`/saved`) w Jasnym Motywie — jeden wyraźny przycisk CTA *„Rozpocznij inteligentną powtórkę na dziś (X pytań)”* na górze + czyste karty *SM-2*, *Moje Błędy (+ Klinika Błędów AI)*, *Zapisane* i *Wskazówki*
+- [x] **PROMPT 23:** Uporządkowanie `ReviewCenterScreen` (`/saved`) w Jasnym Motywie — jeden wyraźny przycisk CTA *„Rozpocznij inteligentną powtórkę na dziś (X pytań)”* na górze + czyste karty *SM-2*, *Moje Błędy (+ Klinika Błędów AI)*, *Zapisane* i *Wskazówki*
 - [ ] **PROMPT 24:** Reorganizacja `ProfileScreen` (`lib/features/profile/presentation/profile_screen.dart`) w 3 czytelne sekcje w stylu iOS 18 / Revolut: **(1) Teczka Kursanta OSK** (*Przepustka do Auta QR*, *Karta Zajęć*, *Grafik Rezerwacji Jazd*, *Przewodnik PKK*, *Kod Vouchera*), **(2) Wygląd, Język i Dostępność**, **(3) Strefa Instruktora i Szkoły OSK** (*Tablica Wykładowcy 16:9*, *Tryb Kiosk*, *Panel Admina OSK*)
 - [ ] **PROMPT 25:** Ujednolicenie etykiet i ikon w dolnym pasku `NavigationBar` (Mobile) oraz `DesktopSidebar` (`DesktopAppScaffold`) + skrót do Globalnej Wyszukiwarki `Cmd+K` i przełącznika `☀️/🌙` w panelu bocznym
 
@@ -456,7 +456,7 @@
 ---
 
 ### PROMPT 23: Uporządkowanie `ReviewCenterScreen` (`/saved`) w Jasnym Motywie — jeden wyraźny przycisk CTA *„Rozpocznij inteligentną powtórkę na dziś (X pytań)”* na górze + czyste karty *SM-2*, *Moje Błędy (+ Klinika Błędów AI)*, *Zapisane* i *Wskazówki*
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Sprawić, aby zakładka **„Powtórki” (`/saved` — `lib/features/saved/review_center_screen.dart`)** była natychmiast zrozumiała i prowadziła kursanta jednym kliknięciem do naprawy swoich błędów.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/saved/review_center_screen.dart`
