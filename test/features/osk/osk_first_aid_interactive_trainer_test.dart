@@ -76,7 +76,7 @@ void main() {
     );
 
     testWidgets(
-      'Symulator decyzyjny wypadku drogowego zawiera wszystkie 5 scenariuszy i zalicza poprawne decyzje',
+      'Symulator decyzyjny wypadku drogowego zawiera wszystkie 7 scenariuszy (w tym zadławienia i oparzenia) i zalicza poprawne decyzje',
       (WidgetTester tester) async {
         await tester.pumpWidget(_buildTestApp());
         await tester.pumpAndSettle();
@@ -85,10 +85,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('accident_simulator_view')), findsOneWidget);
-        expect(kOskFirstAidScenarios.length, 5);
-        expect(find.text('Scenariusze: 0/5'), findsOneWidget);
+        expect(kOskFirstAidScenarios.length, 7);
+        expect(find.text('Scenariusze: 0/7'), findsOneWidget);
 
-        // Przejście przez wszystkie 5 scenariuszy i wybór poprawnych odpowiedzi
+        // Przejście przez wszystkie 7 scenariuszy i wybór poprawnych odpowiedzi
         for (final FirstAidAccidentScenario scenario in kOskFirstAidScenarios) {
           final navFinder = find.byKey(Key('scenario_nav_${scenario.id}'));
           await tester.ensureVisible(navFinder);
@@ -111,7 +111,66 @@ void main() {
           }
         }
 
-        expect(find.text('Scenariusze: 5/5'), findsOneWidget);
+        expect(find.text('Scenariusze: 7/7'), findsOneWidget);
+        expect(
+          find.textContaining('wtopionego ubrania'),
+          findsWidgets,
+        );
+      },
+    );
+
+    testWidgets(
+      'Symulator Defibrylatora AED: rozmieszcza 2 elektrody, analizuje rytm, zaleca wyładowanie i wraca do metronomu 30:2',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_buildTestApp(size: const Size(1280, 900)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('tab_aed_simulator')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('aed_simulator_view')), findsOneWidget);
+        expect(find.byKey(const Key('aed_torso_canvas')), findsOneWidget);
+
+        // Naklejenie obu elektrod na tułowiu
+        await tester.tap(find.byKey(const Key('aed_pad_right_clavicle')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('aed_pad_left_axillary')));
+        await tester.pump();
+
+        // Faza analizy rytmu
+        expect(
+          find.text('Trwa analiza rytmu – nie dotykaj pacjenta'),
+          findsWidgets,
+        );
+
+        // Po 2 sekundach AED zaleca wyładowanie
+        await tester.pump(const Duration(seconds: 2));
+        expect(
+          find.text('Zalecane wyładowanie – wciśnij migający przycisk'),
+          findsWidgets,
+        );
+        expect(find.byKey(const Key('aed_shock_button')), findsOneWidget);
+
+        // Wciśnięcie przycisku wyładowania i powrót do RKO 30:2
+        await tester.tap(find.byKey(const Key('aed_shock_button')));
+        await tester.pump();
+        expect(find.byKey(const Key('aed_return_to_cpr_btn')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('aed_return_to_cpr_btn')));
+        await tester.pump();
+        expect(find.byKey(const Key('rko_metronome_view')), findsOneWidget);
+        expect(find.text('1 / 30'), findsOneWidget);
+
+        // Zatrzymanie metronomu przed końcem testu
+        await tester.tap(find.byKey(const Key('rko_metronome_reset_btn')));
+        await tester.pump();
       },
     );
   });

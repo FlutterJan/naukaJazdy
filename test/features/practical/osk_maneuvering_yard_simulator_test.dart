@@ -195,5 +195,53 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'Sekcja Parkowania WORD: Prostopadłe (przodem/tyłem), Skośne i Równoległe („koperta”) z punktami w lusterkach i zasadą 1 korekty',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrapTestApp(
+            const OskManeuveringYardSimulatorScreen(
+              initialSection: YardSimulatorSection.parkingTrainer,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('yard_parking_canvas')), findsOneWidget);
+        expect(
+          find.byKey(const Key('yard_parking_correction_rule_banner')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('1 korekta'), findsWidgets);
+
+        // Przełączenie na prostopadłe tyłem i krok 35%
+        await tester.tap(find.byKey(const Key('yard_parking_perp_reverse')));
+        await tester.pump();
+        await tester.ensureVisible(find.text('35% Punkt w lusterku'));
+        await tester.tap(find.text('35% Punkt w lusterku'));
+        await tester.pump();
+        expect(find.textContaining('bieg wsteczny (R)'), findsOneWidget);
+
+        // Skośne przodem
+        await tester.ensureVisible(
+          find.byKey(const Key('yard_parking_type_diagonal')),
+        );
+        await tester.tap(find.byKey(const Key('yard_parking_type_diagonal')));
+        await tester.pump();
+        expect(find.textContaining('45°'), findsWidgets);
+
+        // Równoległe tyłem („koperta”)
+        await tester.ensureVisible(
+          find.byKey(const Key('yard_parking_type_parallel')),
+        );
+        await tester.tap(find.byKey(const Key('yard_parking_type_parallel')));
+        await tester.pump();
+        await tester.ensureVisible(find.text('100% Finał'));
+        await tester.tap(find.text('100% Finał'));
+        await tester.pump();
+        expect(find.textContaining('koperta'), findsWidgets);
+      },
+    );
   });
 }

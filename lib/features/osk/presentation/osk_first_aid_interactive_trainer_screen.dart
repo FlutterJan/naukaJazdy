@@ -11,7 +11,16 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 /// Zakładki główne modułu Pierwszej Pomocy Przedmedycznej OSK.
 enum FirstAidTrainerTab {
   cprMetronome,
+  aedSimulator,
   accidentSimulator,
+}
+
+/// Etap interaktywnej obsługi defibrylatora AED.
+enum AedSimulationStage {
+  placePads,
+  analyzingRhythm,
+  shockAdvised,
+  shockDelivered,
 }
 
 /// Aktualna faza cyklu resuscytacji krążeniowo-oddechowej 30:2.
@@ -60,7 +69,7 @@ class FirstAidAccidentScenario {
   });
 }
 
-/// 5 obowiązkowych scenariuszy ratowniczych zgodnych z ERC i programem OSK (4h).
+/// 7 obowiązkowych scenariuszy ratowniczych zgodnych z ERC i programem OSK (4h).
 const List<FirstAidAccidentScenario> kOskFirstAidScenarios = [
   FirstAidAccidentScenario(
     id: 'scene_safety',
@@ -289,6 +298,88 @@ const List<FirstAidAccidentScenario> kOskFirstAidScenarios = [
       ),
     ],
   ),
+  FirstAidAccidentScenario(
+    id: 'choking_heimlich',
+    stepOrder: 6,
+    title: '6. Zadławienie (5 uderzeń + chwyt Heimlicha)',
+    subtitle: '5 uderzeń w okolicę międzyłopatkową i 5 uciśnięć nadbrzusza',
+    situationBrief:
+        'Pasażer podczas postoju na parkingu nagle chwyta się obiema rękami za szyję, nie może mówić, nie kaszle i nie potrafi nabrać powietrza (całkowita niedrożność dróg oddechowych).',
+    icon: Icons.front_hand_rounded,
+    protocolChecklist: [
+      'Jeśli poszkodowany kaszle efektywnie — zachęcaj go do kaszlu i NIE uderzaj w plecy (częściowa niedrożność).',
+      'Przy całkowitej niedrożności (nie mówi, nie kaszle): pochyl poszkodowanego do przodu i wykonaj 5 energicznych uderzeń nadgarstkiem w okolicę międzyłopatkową.',
+      'Jeśli 5 uderzeń nie usunęło ciała obcego — wykonaj 5 uciśnięć nadbrzusza (chwyt Heimlicha): stań za nim, obejmij w pasie, zaciśnij pięść między pępkiem a mostkiem i pociągnij mocno do siebie i ku górze.',
+      'Stosuj naprzemiennie 5 uderzeń międzyłopatkowych i 5 uciśnięć nadbrzusza (u kobiet w ciąży/otyłych: uciśnięcia klatki piersiowej). W razie utraty przytomności: 112 i RKO 30:2.',
+    ],
+    decisions: [
+      FirstAidDecisionStep(
+        prompt:
+            'Poszkodowany nie może mówić ani kaszleć. Jaką sekwencję ratunkową stosujesz naprzemiennie?',
+        options: [
+          '5 uderzeń w okolicę międzyłopatkową + 5 uciśnięć nadbrzusza (chwyt Heimlicha)',
+          'Podanie szklanki wody i położenie na wznak z uniesionymi nogami',
+          'Wyłącznie 30 uciśnięć klatki piersiowej na stojąco',
+        ],
+        correctIndex: 0,
+        legalAndMedicalExplanation:
+            'Wytyczne ERC: przy ciężkim zadławieniu u przytomnego dorosłego wykonujemy naprzemiennie 5 uderzeń w okolicę międzyłopatkową (przy pochyleniu tułowia do przodu) oraz 5 uciśnięć nadbrzusza (chwyt Heimlicha).',
+      ),
+      FirstAidDecisionStep(
+        prompt:
+            'Co robisz, jeśli mimo 5 uderzeń międzyłopatkowych i 5 uciśnięć nadbrzusza poszkodowany traci przytomność?',
+        options: [
+          'Kontynuuję chwyt Heimlicha na siedząco przez kolejne 5 minut',
+          'Bezpiecznie układam go na plecach, wzywam 112 i natychmiast rozpoczynam RKO 30:2',
+          'Czekam bez ruchu, aż ciało obce samo się przesunie',
+        ],
+        correctIndex: 1,
+        legalAndMedicalExplanation:
+            'Utrata przytomności w zadławieniu wymaga natychmiastowego wezwania pogotowia (112/999) i rozpoczęcia resuscytacji krążeniowo-oddechowej (RKO 30:2) — uciśnięcia klatki piersiowej generują wysokie ciśnienie w drogach oddechowych.',
+      ),
+    ],
+  ),
+  FirstAidAccidentScenario(
+    id: 'burns_first_aid',
+    stepOrder: 7,
+    title: '7. Oparzenia (chłodzenie 15–20°C i zakazy)',
+    subtitle: 'Chłodzenie 15–20 min oraz zakaz zrywania ubrania i maści',
+    situationBrief:
+        'Kierowca po odkręceniu korka gorącego płynu chłodniczego doznał rozległego oparzenia II stopnia przedramienia i dłoni. Rękaw koszuli miejscami wtopił się w skórę, pojawiły się pęcherze.',
+    icon: Icons.local_fire_department_rounded,
+    protocolChecklist: [
+      'Chłodź oparzoną okolicę bieżącą letnią wodą (~15–20°C) przez 15–20 minut — NIGDY nie używaj lodu ani lodowatej wody (ryzyko odmrożenia i pogłębienia martwicy).',
+      'ZAKAZ ZRYWANIA WTOPIENIA: nie odrywaj wtopionego ubrania od rany — ostrożnie rozetnij i usuń wyłącznie luźną odzież dookoła.',
+      'ZAKAZ MAŚCI I PĘCHERZY: nigdy nie smaruj oparzenia maściami, kremami, masłem, olejem ani białkiem jaja oraz nie przekłuwaj pęcherzy.',
+      'Zdejmij pierścionki i zegarek przed wystąpieniem obrzęku; po schłodzeniu załóż jałowy suchy lub hydrożelowy opatrunek i chroń przed wychłodzeniem (folia NRC).',
+    ],
+    decisions: [
+      FirstAidDecisionStep(
+        prompt:
+            'Jaką temperaturę wody i czas chłodzenia stosujesz przy oparzeniu termicznym?',
+        options: [
+          'Chłodzenie letnią wodą (~15–20°C) przez 15–20 minut',
+          'Okład z kostek lodu bezpośrednio na skórę przez 2 minuty',
+          'Płukanie ciepłą wodą ok. 45°C przez 1 minutę',
+        ],
+        correctIndex: 0,
+        legalAndMedicalExplanation:
+            'Optymalne chłodzenie to bieżąca letnia woda o temperaturze ok. 15–20°C przez 15–20 minut. Woda lodowata lub lód powodują skurcz naczyń i wtórne niedokrwienie tkanek.',
+      ),
+      FirstAidDecisionStep(
+        prompt:
+            'Czego BEZWZGLĘDNIE NIE WOLNO robić z wtopionym ubraniem i raną oparzeniową?',
+        options: [
+          'Zrywać wtopionego ubrania, przekłuwać pęcherzy ani smarować rany maściami/tłuszczem',
+          'Zdejmować zegarka i biżuterii z oparzonej dłoni przed obrzękiem',
+          'Nakładać jałowego opatrunku po zakończeniu chłodzenia wodą',
+        ],
+        correctIndex: 0,
+        legalAndMedicalExplanation:
+            'Zrywanie wtopionego materiału uszkadza głębiej skórę i nasila krwawienie, a smarowanie maściami lub tłuszczem zatrzymuje ciepło w tkankach i zwiększa ryzyko ciężkiego zakażenia.',
+      ),
+    ],
+  ),
 ];
 
 /// Interaktywny Trener Pierwszej Pomocy Przedmedycznej i Metronom RKO 30:2.
@@ -332,10 +423,18 @@ class _OskFirstAidInteractiveTrainerScreenState
   int _elapsedSeconds = 0;
   bool _pulseBeatActive = false;
 
-  // Stan symulatora 5 scenariuszy wypadku
+  // Stan symulatora 7 scenariuszy wypadku
   int _selectedScenarioIndex = 0;
   final Map<String, Map<int, int>> _selectedAnswersByScenario = {};
   final Set<String> _completedScenarioIds = {};
+
+  // Stan symulatora Defibrylatora AED
+  AedSimulationStage _aedStage = AedSimulationStage.placePads;
+  bool _aedRightClaviclePlaced = false;
+  bool _aedLeftAxillaryPlaced = false;
+  bool _aedShockBlinkOn = true;
+  Timer? _aedAnalysisTimer;
+  Timer? _aedBlinkTimer;
 
   final FocusNode _keyboardFocusNode = FocusNode();
 
@@ -350,6 +449,8 @@ class _OskFirstAidInteractiveTrainerScreenState
   void dispose() {
     _metronomeTimer?.cancel();
     _elapsedTimer?.cancel();
+    _aedAnalysisTimer?.cancel();
+    _aedBlinkTimer?.cancel();
     _keyboardFocusNode.dispose();
     super.dispose();
   }
@@ -534,6 +635,76 @@ class _OskFirstAidInteractiveTrainerScreenState
         '${secs.toString().padLeft(2, '0')}';
   }
 
+  void _placeAedPad({required bool isRightClavicle}) {
+    if (_aedStage != AedSimulationStage.placePads) return;
+    HapticService.selectionClick();
+    setState(() {
+      if (isRightClavicle) {
+        _aedRightClaviclePlaced = true;
+      } else {
+        _aedLeftAxillaryPlaced = true;
+      }
+    });
+    if (_aedRightClaviclePlaced && _aedLeftAxillaryPlaced) {
+      _startAedRhythmAnalysis();
+    }
+  }
+
+  void _startAedRhythmAnalysis() {
+    _aedAnalysisTimer?.cancel();
+    _aedBlinkTimer?.cancel();
+    setState(() {
+      _aedStage = AedSimulationStage.analyzingRhythm;
+      _aedShockBlinkOn = true;
+    });
+
+    _aedAnalysisTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      setState(() {
+        _aedStage = AedSimulationStage.shockAdvised;
+        _aedShockBlinkOn = true;
+      });
+      _triggerBeatFeedback(isBreathTransition: true);
+      _aedBlinkTimer = Timer.periodic(const Duration(milliseconds: 450), (_) {
+        if (!mounted || _aedStage != AedSimulationStage.shockAdvised) return;
+        setState(() {
+          _aedShockBlinkOn = !_aedShockBlinkOn;
+        });
+      });
+    });
+  }
+
+  void _deliverAedShock() {
+    if (_aedStage != AedSimulationStage.shockAdvised) return;
+    _aedBlinkTimer?.cancel();
+    HapticService.heavyImpact();
+    setState(() {
+      _aedStage = AedSimulationStage.shockDelivered;
+      _aedShockBlinkOn = false;
+    });
+  }
+
+  void _returnFromAedToCpr() {
+    _aedAnalysisTimer?.cancel();
+    _aedBlinkTimer?.cancel();
+    setState(() {
+      _activeTab = FirstAidTrainerTab.cprMetronome;
+    });
+    _startMetronome();
+  }
+
+  void _resetAedSimulator() {
+    _aedAnalysisTimer?.cancel();
+    _aedBlinkTimer?.cancel();
+    HapticService.selectionClick();
+    setState(() {
+      _aedStage = AedSimulationStage.placePads;
+      _aedRightClaviclePlaced = false;
+      _aedLeftAxillaryPlaced = false;
+      _aedShockBlinkOn = true;
+    });
+  }
+
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
@@ -552,6 +723,10 @@ class _OskFirstAidInteractiveTrainerScreenState
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.digit2) {
+      setState(() => _activeTab = FirstAidTrainerTab.aedSimulator);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.digit3) {
       setState(() => _activeTab = FirstAidTrainerTab.accidentSimulator);
       return KeyEventResult.handled;
     }
@@ -672,11 +847,24 @@ class _OskFirstAidInteractiveTrainerScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _TrainerTabButton(
+                      key: const Key('tab_aed_simulator'),
+                      label: 'Defibrylator AED',
+                      icon: Icons.bolt_rounded,
+                      selected: _activeTab == FirstAidTrainerTab.aedSimulator,
+                      onTap: () => setState(
+                        () => _activeTab = FirstAidTrainerTab.aedSimulator,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _TrainerTabButton(
                       key: const Key('tab_accident_simulator'),
-                      label: 'Symulator Wypadku (5 Scenariuszy)',
+                      label:
+                          'Wypadek (${kOskFirstAidScenarios.length} Scenariuszy)',
                       icon: Icons.health_and_safety_rounded,
                       selected:
                           _activeTab == FirstAidTrainerTab.accidentSimulator,
@@ -695,9 +883,14 @@ class _OskFirstAidInteractiveTrainerScreenState
             duration: reduceMotion
                 ? Duration.zero
                 : const Duration(milliseconds: 200),
-            child: _activeTab == FirstAidTrainerTab.cprMetronome
-                ? _buildCprMetronomeView(colors, reduceMotion, isWide)
-                : _buildAccidentSimulatorView(colors, isWide),
+            child: switch (_activeTab) {
+              FirstAidTrainerTab.cprMetronome =>
+                _buildCprMetronomeView(colors, reduceMotion, isWide),
+              FirstAidTrainerTab.aedSimulator =>
+                _buildAedSimulatorView(colors, reduceMotion, isWide),
+              FirstAidTrainerTab.accidentSimulator =>
+                _buildAccidentSimulatorView(colors, isWide),
+            },
           ),
         ),
       ),
@@ -1106,6 +1299,375 @@ class _OskFirstAidInteractiveTrainerScreenState
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildAedSimulatorView(
+    AppColorExtension colors,
+    bool reduceMotion,
+    bool isWide,
+  ) {
+    final String voicePrompt = switch (_aedStage) {
+      AedSimulationStage.placePads =>
+        'Odsłoń klatkę piersiową pacjenta. Naklej 2 elektrody zgodnie ze schematem.',
+      AedSimulationStage.analyzingRhythm =>
+        'Trwa analiza rytmu – nie dotykaj pacjenta',
+      AedSimulationStage.shockAdvised =>
+        'Zalecane wyładowanie – wciśnij migający przycisk',
+      AedSimulationStage.shockDelivered =>
+        'Wyładowanie wykonane! Natychmiast podejmij RKO 30:2 (2 minuty).',
+    };
+
+    final Color bannerAccent = switch (_aedStage) {
+      AedSimulationStage.placePads => colors.primary,
+      AedSimulationStage.analyzingRhythm => colors.warning,
+      AedSimulationStage.shockAdvised => colors.error,
+      AedSimulationStage.shockDelivered => colors.success,
+    };
+
+    final Color bannerSurface = switch (_aedStage) {
+      AedSimulationStage.placePads => colors.surfaceElevated,
+      AedSimulationStage.analyzingRhythm => colors.warningSurface,
+      AedSimulationStage.shockAdvised => colors.errorSurface,
+      AedSimulationStage.shockDelivered => colors.successSurface,
+    };
+
+    final Widget torsoDiagramCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.accessibility_new_rounded, color: colors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Rozmieszczenie 2 elektrod AED na tułowiu',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              _StatusChip(
+                label:
+                    '${(_aedRightClaviclePlaced ? 1 : 0) + (_aedLeftAxillaryPlaced ? 1 : 0)} / 2 elektrody',
+                color: (_aedRightClaviclePlaced && _aedLeftAxillaryPlaced)
+                    ? colors.success
+                    : colors.primary,
+                surface: (_aedRightClaviclePlaced && _aedLeftAxillaryPlaced)
+                    ? colors.successSurface
+                    : colors.surfaceElevated,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Kliknij oba punkty na sylwetce pacjenta (prawa okolica podobojczykowa oraz lewa linia pachowa poniżej pachy), aby podłączyć AED.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: SizedBox(
+              width: 300,
+              height: 320,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      key: const Key('aed_torso_canvas'),
+                      painter: _AedTorsoPainter(
+                        colors: colors,
+                        rightClaviclePlaced: _aedRightClaviclePlaced,
+                        leftAxillaryPlaced: _aedLeftAxillaryPlaced,
+                        analyzing:
+                            _aedStage == AedSimulationStage.analyzingRhythm,
+                        shockAdvised:
+                            _aedStage == AedSimulationStage.shockAdvised,
+                      ),
+                    ),
+                  ),
+                  // Elektroda 1: pod prawym obojczykiem pacjenta (lewa strona rysunku)
+                  Positioned(
+                    left: 72,
+                    top: 98,
+                    child: _AedPadHotspotButton(
+                      key: const Key('aed_pad_right_clavicle'),
+                      label: '1',
+                      tooltip: 'Prawy podobojczyk (Elektroda 1)',
+                      placed: _aedRightClaviclePlaced,
+                      colors: colors,
+                      onTap: () => _placeAedPad(isRightClavicle: true),
+                    ),
+                  ),
+                  // Elektroda 2: pod lewą pachą pacjenta (prawa strona rysunku)
+                  Positioned(
+                    right: 54,
+                    top: 174,
+                    child: _AedPadHotspotButton(
+                      key: const Key('aed_pad_left_axillary'),
+                      label: '2',
+                      tooltip: 'Lewa okolica pachowa (Elektroda 2)',
+                      placed: _aedLeftAxillaryPlaced,
+                      colors: colors,
+                      onTap: () => _placeAedPad(isRightClavicle: false),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('aed_btn_place_right_clavicle'),
+                onPressed: _aedRightClaviclePlaced
+                    ? null
+                    : () => _placeAedPad(isRightClavicle: true),
+                icon: Icon(
+                  _aedRightClaviclePlaced
+                      ? Icons.check_circle_rounded
+                      : Icons.add_circle_outline_rounded,
+                ),
+                label: const Text('Elektroda 1: pod prawym obojczykiem'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('aed_btn_place_left_axillary'),
+                onPressed: _aedLeftAxillaryPlaced
+                    ? null
+                    : () => _placeAedPad(isRightClavicle: false),
+                icon: Icon(
+                  _aedLeftAxillaryPlaced
+                      ? Icons.check_circle_rounded
+                      : Icons.add_circle_outline_rounded,
+                ),
+                label: const Text('Elektroda 2: poniżej lewej pachy'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final bool blinkHighlighted =
+        _aedStage == AedSimulationStage.shockAdvised &&
+            (reduceMotion || _aedShockBlinkOn);
+
+    final Widget controlPanelCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: bannerAccent.withValues(alpha: 0.45),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.volume_up_rounded, color: bannerAccent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Komunikat głosowy AED',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('aed_reset_btn'),
+                tooltip: 'Resetuj symulator AED',
+                onPressed: _resetAedSimulator,
+                icon: const Icon(Icons.restart_alt_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('aed_voice_prompt_banner'),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: bannerSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: bannerAccent.withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              children: [
+                if (_aedStage == AedSimulationStage.analyzingRhythm)
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: bannerAccent,
+                    ),
+                  )
+                else
+                  Icon(
+                    _aedStage == AedSimulationStage.shockAdvised
+                        ? Icons.bolt_rounded
+                        : (_aedStage == AedSimulationStage.shockDelivered
+                            ? Icons.verified_rounded
+                            : Icons.record_voice_over_rounded),
+                    color: bannerAccent,
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    voicePrompt,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (_aedStage == AedSimulationStage.shockAdvised) ...[
+            AnimatedContainer(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: blinkHighlighted
+                    ? [
+                        BoxShadow(
+                          color: colors.error.withValues(alpha: 0.45),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: SizedBox(
+                height: 58,
+                child: FilledButton.icon(
+                  key: const Key('aed_shock_button'),
+                  onPressed: _deliverAedShock,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: blinkHighlighted
+                        ? colors.error
+                        : colors.error.withValues(alpha: 0.72),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.flash_on_rounded, size: 26),
+                  label: Text(
+                    'WYŁADOWANIE (SHOCK)',
+                    style: AppTypography.titleSmall.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (_aedStage == AedSimulationStage.shockDelivered) ...[
+            SizedBox(
+              height: 54,
+              child: FilledButton.icon(
+                key: const Key('aed_return_to_cpr_btn'),
+                onPressed: _returnFromAedToCpr,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.success,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.favorite_rounded),
+                label: Text(
+                  'Powrót do metronomu RKO 30:2',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          Text(
+            'Sekwencja pracy z AED (wytyczne ERC):',
+            style: AppTypography.titleSmall.copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          _AedStepTile(
+            stepNumber: 1,
+            title: 'Umieść 2 elektrody na odsłoniętej, suchej klatce piersiowej',
+            done: _aedRightClaviclePlaced && _aedLeftAxillaryPlaced,
+            active: _aedStage == AedSimulationStage.placePads,
+            colors: colors,
+          ),
+          _AedStepTile(
+            stepNumber: 2,
+            title: 'Trwa analiza rytmu – nie dotykaj pacjenta',
+            done: _aedStage == AedSimulationStage.shockAdvised ||
+                _aedStage == AedSimulationStage.shockDelivered,
+            active: _aedStage == AedSimulationStage.analyzingRhythm,
+            colors: colors,
+          ),
+          _AedStepTile(
+            stepNumber: 3,
+            title: 'Zalecane wyładowanie – wciśnij migający przycisk',
+            done: _aedStage == AedSimulationStage.shockDelivered,
+            active: _aedStage == AedSimulationStage.shockAdvised,
+            colors: colors,
+          ),
+          _AedStepTile(
+            stepNumber: 4,
+            title: 'Natychmiast wznów uciśnięcia RKO 30:2 na 2 minuty',
+            done: false,
+            active: _aedStage == AedSimulationStage.shockDelivered,
+            colors: colors,
+          ),
+        ],
+      ),
+    );
+
+    return SingleChildScrollView(
+      key: const Key('aed_simulator_view'),
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1240),
+          child: isWide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 6, child: torsoDiagramCard),
+                    const SizedBox(width: 20),
+                    Expanded(flex: 6, child: controlPanelCard),
+                  ],
+                )
+              : Column(
+                  children: [
+                    torsoDiagramCard,
+                    const SizedBox(height: 16),
+                    controlPanelCard,
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -1548,5 +2110,206 @@ class _StatusChip extends StatelessWidget {
         style: AppTypography.labelMedium.copyWith(color: color),
       ),
     );
+  }
+}
+
+class _AedPadHotspotButton extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final bool placed;
+  final AppColorExtension colors;
+  final VoidCallback onTap;
+
+  const _AedPadHotspotButton({
+    super.key,
+    required this.label,
+    required this.tooltip,
+    required this.placed,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkWell(
+          onTap: placed ? null : onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 56,
+            height: 44,
+            decoration: BoxDecoration(
+              color: placed
+                  ? colors.success.withValues(alpha: 0.92)
+                  : colors.primary.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: placed ? colors.success : colors.primary,
+                width: 2,
+              ),
+            ),
+            child: Center(
+              child: placed
+                  ? const Icon(Icons.bolt_rounded, color: Colors.white, size: 22)
+                  : Text(
+                      label,
+                      style: AppTypography.titleSmall.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AedStepTile extends StatelessWidget {
+  final int stepNumber;
+  final String title;
+  final bool done;
+  final bool active;
+  final AppColorExtension colors;
+
+  const _AedStepTile({
+    required this.stepNumber,
+    required this.title,
+    required this.done,
+    required this.active,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent =
+        done ? colors.success : (active ? colors.primary : colors.textSecondary);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: active ? colors.surfaceElevated : colors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: active ? colors.primary : colors.border,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            done
+                ? Icons.check_circle_rounded
+                : (active
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded),
+            size: 18,
+            color: accent,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '$stepNumber. $title',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AedTorsoPainter extends CustomPainter {
+  final AppColorExtension colors;
+  final bool rightClaviclePlaced;
+  final bool leftAxillaryPlaced;
+  final bool analyzing;
+  final bool shockAdvised;
+
+  const _AedTorsoPainter({
+    required this.colors,
+    required this.rightClaviclePlaced,
+    required this.leftAxillaryPlaced,
+    required this.analyzing,
+    required this.shockAdvised,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint bodyPaint = Paint()
+      ..color = colors.surfaceElevated
+      ..style = PaintingStyle.fill;
+    final Paint outlinePaint = Paint()
+      ..color = colors.border
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    // Głowa
+    final double cx = size.width / 2;
+    canvas.drawCircle(Offset(cx, 36), 24, bodyPaint);
+    canvas.drawCircle(Offset(cx, 36), 24, outlinePaint);
+
+    // Szyja i tułów
+    final Path torso = Path()
+      ..moveTo(cx - 16, 58)
+      ..lineTo(cx - 88, 84)
+      ..lineTo(cx - 98, 210)
+      ..lineTo(cx - 72, 214)
+      ..lineTo(cx - 64, 134)
+      ..lineTo(cx - 64, 294)
+      ..lineTo(cx + 64, 294)
+      ..lineTo(cx + 64, 134)
+      ..lineTo(cx + 72, 214)
+      ..lineTo(cx + 98, 210)
+      ..lineTo(cx + 88, 84)
+      ..lineTo(cx + 16, 58)
+      ..close();
+
+    canvas.drawPath(torso, bodyPaint);
+    canvas.drawPath(torso, outlinePaint);
+
+    // Linia mostka (orientacja anatomiczna)
+    final Paint sternumPaint = Paint()
+      ..color = colors.textSecondary.withValues(alpha: 0.25)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(cx, 92), Offset(cx, 200), sternumPaint);
+
+    // Przewody do naklejonych elektrod
+    final Paint wirePaint = Paint()
+      ..color = shockAdvised
+          ? colors.error
+          : (analyzing ? colors.warning : colors.success)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+
+    final Offset aedBoxCorner = Offset(18, size.height - 26);
+    if (rightClaviclePlaced) {
+      final Path p1 = Path()
+        ..moveTo(100, 120)
+        ..quadraticBezierTo(40, 200, aedBoxCorner.dx, aedBoxCorner.dy);
+      canvas.drawPath(p1, wirePaint);
+    }
+    if (leftAxillaryPlaced) {
+      final Path p2 = Path()
+        ..moveTo(size.width - 82, 196)
+        ..quadraticBezierTo(cx, 280, aedBoxCorner.dx, aedBoxCorner.dy);
+      canvas.drawPath(p2, wirePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AedTorsoPainter oldDelegate) {
+    return oldDelegate.rightClaviclePlaced != rightClaviclePlaced ||
+        oldDelegate.leftAxillaryPlaced != leftAxillaryPlaced ||
+        oldDelegate.analyzing != analyzing ||
+        oldDelegate.shockAdvised != shockAdvised;
   }
 }

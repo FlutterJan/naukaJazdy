@@ -12,7 +12,7 @@ import 'package:nauka_jazdy/features/practical/widgets/engine_bay_interactive_di
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 
-/// 4 sekcje Interaktywnego Symulatora Placu Manewrowego WORD.
+/// 5 sekcji Interaktywnego Symulatora Placu Manewrowego WORD.
 enum YardSimulatorSection {
   task1Draw(
     shortLabel: '1. Losowanie WORD',
@@ -29,8 +29,14 @@ enum YardSimulatorSection {
     fullTitle: 'Zadanie 2a: Jazda pasem ruchu do przodu i do tyłu („Łuk”)',
     icon: Icons.turn_right_rounded,
   ),
+  parkingTrainer(
+    shortLabel: '4. Parkowania WORD',
+    fullTitle:
+        'Parkowania egzaminacyjne WORD: Prostopadłe, Skośne, Równoległe',
+    icon: Icons.local_parking_rounded,
+  ),
   hillAndErrors(
-    shortLabel: '4. Górka + 12 Błędów',
+    shortLabel: '5. Górka + 12 Błędów',
     fullTitle: 'Zadanie 2b: Wzniesienie („Górka”) i 12 Błędów WORD',
     icon: Icons.terrain_rounded,
   );
@@ -43,6 +49,41 @@ enum YardSimulatorSection {
     required this.shortLabel,
     required this.fullTitle,
     required this.icon,
+  });
+}
+
+/// 3 rodzaje parkowania egzaminacyjnego w WORD.
+enum WordParkingType {
+  perpendicular('Prostopadłe przodem/tyłem', Icons.view_column_rounded),
+  diagonal('Skośne przodem', Icons.call_made_rounded),
+  parallel('Równoległe tyłem („koperta”)', Icons.compare_arrows_rounded);
+
+  final String label;
+  final IconData icon;
+  const WordParkingType(this.label, this.icon);
+}
+
+/// Kierunek parkowania prostopadłego.
+enum WordPerpendicularDirection {
+  forward('Przodem'),
+  reverse('Tyłem');
+
+  final String label;
+  const WordPerpendicularDirection(this.label);
+}
+
+@immutable
+class WordParkingPhaseGuide {
+  final String phaseTitle;
+  final String mirrorReference;
+  final String steeringAction;
+  final String wordExamTip;
+
+  const WordParkingPhaseGuide({
+    required this.phaseTitle,
+    required this.mirrorReference,
+    required this.steeringAction,
+    required this.wordExamTip,
   });
 }
 
@@ -297,7 +338,13 @@ class _OskManeuveringYardSimulatorScreenState
   // Sekcja 3: Suwak postępu auta na łuku (0.0 -> 1.0)
   double _archProgress = 0.0;
 
-  // Sekcja 4: Górka (0 = ręczny zaciągnięty, 1 = moment brania, 2 = ruszenie) + filtr błędów
+  // Sekcja 4: Wizualny Trener 3 Rodzajów Parkowania WORD
+  WordParkingType _selectedParkingType = WordParkingType.perpendicular;
+  WordPerpendicularDirection _perpendicularDirection =
+      WordPerpendicularDirection.forward;
+  double _parkingProgress = 0.0;
+
+  // Sekcja 5: Górka (0 = ręczny zaciągnięty, 1 = moment brania, 2 = ruszenie) + filtr błędów
   int _hillStage = 0;
   WordCriticalErrorCategory _errorFilter = WordCriticalErrorCategory.all;
 
@@ -431,6 +478,10 @@ class _OskManeuveringYardSimulatorScreenState
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.digit4) {
+      setState(() => _activeSection = YardSimulatorSection.parkingTrainer);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit5) {
       setState(() => _activeSection = YardSimulatorSection.hillAndErrors);
       return KeyEventResult.handled;
     }
@@ -441,6 +492,20 @@ class _OskManeuveringYardSimulatorScreenState
       }
       if (key == LogicalKeyboardKey.arrowLeft) {
         setState(() => _archProgress = (_archProgress - 0.08).clamp(0.0, 1.0));
+        return KeyEventResult.handled;
+      }
+    }
+    if (_activeSection == YardSimulatorSection.parkingTrainer) {
+      if (key == LogicalKeyboardKey.arrowRight) {
+        setState(
+          () => _parkingProgress = (_parkingProgress + 0.08).clamp(0.0, 1.0),
+        );
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.arrowLeft) {
+        setState(
+          () => _parkingProgress = (_parkingProgress - 0.08).clamp(0.0, 1.0),
+        );
         return KeyEventResult.handled;
       }
     }
@@ -497,7 +562,7 @@ class _OskManeuveringYardSimulatorScreenState
                 ),
               ),
               Text(
-                'Zadanie 1 • Przygotowanie • Łuk 2D • Górka • 12 Błędów',
+                'Zadanie 1 • Przygotowanie • Łuk 2D • Parkowania • Górka • 12 Błędów',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
@@ -529,6 +594,8 @@ class _OskManeuveringYardSimulatorScreenState
                           _buildPrepSequenceSection(colors),
                         YardSimulatorSection.archManeuver =>
                           _buildArchManeuverSection(colors),
+                        YardSimulatorSection.parkingTrainer =>
+                          _buildParkingTrainerSection(colors),
                         YardSimulatorSection.hillAndErrors =>
                           _buildHillAndErrorsSection(colors),
                       },
@@ -1420,6 +1487,464 @@ class _OskManeuveringYardSimulatorScreenState
   // ═══════════════════════════════════════════════════════════════════════════
   // SEKCJA 4: GÓRKA + TABELA 12 BŁĘDÓW PRZERYWAJĄCYCH EGZAMIN
   // ═══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SEKCJA 4: WIZUALNY TRENER 3 RODZAJÓW PARKOWANIA EGZAMINACYJNEGO W WORD
+  // ═══════════════════════════════════════════════════════════════════════════
+  List<WordParkingPhaseGuide> _parkingGuidesForCurrentMode() {
+    switch (_selectedParkingType) {
+      case WordParkingType.perpendicular:
+        if (_perpendicularDirection == WordPerpendicularDirection.forward) {
+          return const <WordParkingPhaseGuide>[
+            WordParkingPhaseGuide(
+              phaseTitle: 'Krok 1 (0–25%): Dojazd z dużym odstępem bocznym',
+              mirrorReference:
+                  'Zachowaj ok. 1,5–2 m odstępu od zaparkowanych aut; włącz kierunkowskaz przed stanowiskiem.',
+              steeringAction: 'Koła prosto, powolna jazda na półsprzęgle.',
+              wordExamTip:
+                  'Zbyt mały odstęp boczny uniemożliwia bezpieczne wejście przodem bez zahaczenia sąsiedniego auta.',
+            ),
+            WordParkingPhaseGuide(
+              phaseTitle:
+                  'Krok 2 (25–60%): Punkt odniesienia pod lusterkiem',
+              mirrorReference:
+                  'Gdy Twoje prawe/lewe lusterko boczne minie bliższą linię stanowiska (ok. połowy szerokości miejsca przed Tobą).',
+              steeringAction:
+                  'Skręć kierownicę do oporu w stronę stanowiska i kontroluj narożnik maski oraz wewnętrzne lusterko.',
+              wordExamTip:
+                  'Obserwuj oba lusterka boczne, żeby tylne koło nie najechało na linię lub krawędź sąsiedniego auta.',
+            ),
+            WordParkingPhaseGuide(
+              phaseTitle: 'Krok 3 (60–85%): Wjazd i prostowanie toru',
+              mirrorReference:
+                  'Gdy w obu lusterkach bocznych linie stanowiska stają się równoległe do boków auta.',
+              steeringAction:
+                  'Wyprostuj koła (1,5 obrotu kierownicy) i wjedź prosto w głąb stanowiska.',
+              wordExamTip:
+                  'Pamiętaj: przysługuje Ci maksymalnie 1 korekta przy wjeździe (cofnięcie i ponowny wjazd) oraz 1 korekta przy wyjeździe!',
+            ),
+            WordParkingPhaseGuide(
+              phaseTitle: 'Krok 4 (85–100%): Zatrzymanie przed linią/krawężnikiem',
+              mirrorReference:
+                  'Sprawdź w lusterku bocznym, czy dolna krawędź lusterka zrównała się z linią końca stanowiska lub krawężnikiem.',
+              steeringAction:
+                  'Zatrzymaj pojazd równolegle między liniami, wrzuć luz i zaciągnij hamulec postojowy.',
+              wordExamTip:
+                  'Wyjazd z prostopadłego tyłem: upewnij się przez tylną szybę i lusterka, kierunkowskaz w stronę wyjazdu (1 dopuszczalna korekta).',
+            ),
+          ];
+        }
+        return const <WordParkingPhaseGuide>[
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 1 (0–25%): Ustawienie przed stanowiskiem',
+            mirrorReference:
+                'Jedź ok. 1 m od linii stanowisk; włącz kierunkowskaz w stronę planowanego miejsca.',
+            steeringAction:
+                'Przejedź stanowisko tak, aby Twoje ramię/słupek B zrównał się ze środkiem kolejnego miejsca (lub ok. 1,5 stanowiska dalej).',
+            wordExamTip:
+                'Parkowanie prostopadłe tyłem daje znacznie lepszą manewrowość i łatwiejszy wyjazd przodem.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle:
+                'Krok 2 (25–60%): Punkt odniesienia w lusterku wewnętrznym/bocznym',
+            mirrorReference:
+                'Wrzuć bieg wsteczny (R), obserwuj w lusterku bocznym róg sąsiedniego auta / linię stanowiska.',
+            steeringAction:
+                'Gdy tylne koło mija linię stanowiska, skręć kierownicę maksymalnie w stronę miejsca parkingowego.',
+            wordExamTip:
+                'Kontroluj jednocześnie przeciwległy przedni narożnik auta, aby nie zahaczyć sąsiedniego pojazdu.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 3 (60–85%): Wyrównanie w obu lusterkach',
+            mirrorReference:
+                'Gdy w lewym i prawym lusterku bocznym widzisz równoległe linie po obu stronach nadwozia.',
+            steeringAction:
+                'Wyprostuj koła i kontynuuj powolne cofanie prostopadle do tylnej linii.',
+            wordExamTip:
+                'Dozwolona jest 1 korekta toru jazdy przy wjeździe (podjazd do przodu i ponowne cofnięcie).',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 4 (85–100%): Zatrzymanie w obrysie stanowiska',
+            mirrorReference:
+                'W lusterku bocznym sprawdź, czy tylny zderzak/klamka nie przekracza tylnej linii lub krawężnika.',
+            steeringAction: 'Zatrzymaj pojazd, włącz luz i zaciągnij ręczny.',
+            wordExamTip:
+                'W WORD samochód musi zmieścić się w całości w obrysie wyznaczonego stanowiska (łącznie z lusterkami).',
+          ),
+        ];
+      case WordParkingType.diagonal:
+        return const <WordParkingPhaseGuide>[
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 1 (0–25%): Dojazd z bezpiecznym odstępem',
+            mirrorReference:
+                'Zachowaj ok. 1–1,5 m odstępu od linii stanowisk skośnych (45°); włącz kierunkowskaz.',
+            steeringAction: 'Jedź powoli na 1. biegu z kontrolowanym półsprzęgłem.',
+            wordExamTip:
+                'Stanowisko skośne jest ustawione pod kątem ok. 45° zgodnie z kierunkiem ruchu — wjeżdżasz wyłącznie przodem.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 2 (25–60%): Punkt odniesienia w lusterku bocznym',
+            mirrorReference:
+                'Gdy Twoje lusterko boczne po stronie stanowiska zrówna się z bliższą linią skośną (lub rogiem sąsiedniego auta).',
+            steeringAction:
+                'Skręć kierownicę płynnie (ok. 1 pełny obrót) w kierunku stanowiska skośnego.',
+            wordExamTip:
+                'Nie skręcaj zbyt wcześnie — inaczej tylne koło zetnie bliższą linię skośną!',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 3 (60–85%): Ustawienie równoległe do linii skośnych',
+            mirrorReference:
+                'W obu lusterkach bocznych sprawdź równe odstępy od skośnych linii bocznych.',
+            steeringAction:
+                'Wyprostuj kierownicę, gdy przód auta wejdzie w oś stanowiska pod kątem 45°.',
+            wordExamTip:
+                'Przy wjeździe i wyjeździe na egzaminie WORD przysługuje 1 korekta toru jazdy.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 4 (85–100%): Zatrzymanie i wyjazd tyłem',
+            mirrorReference:
+                'Zatrzymaj się przed linią końcową / krawężnikiem (widocznym tuż pod lusterkiem bocznym).',
+            steeringAction:
+                'Przy wyjeździe tyłem: włącz kierunkowskaz, wyjedź prosto do momentu minięcia sąsiedniego auta słupkiem B, potem skręć.',
+            wordExamTip:
+                'Wyjeżdżając tyłem ze skosu, obserwuj szczególnie martwe pole za słupkiem C oraz ruch na pasie za Tobą.',
+          ),
+        ];
+      case WordParkingType.parallel:
+        return const <WordParkingPhaseGuide>[
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 1 (0–25%): Ustawienie równolegle do auta przed luką',
+            mirrorReference:
+                'Zatrzymaj się równolegle ok. 0,5–0,7 m obok auta stojącego przed miejscem („kopertą”); włącz prawy kierunkowskaz.',
+            steeringAction:
+                'Lusterka lub tylne zderzaki obu aut na jednej linii (w zależności od długości auta), wrzuć bieg wsteczny (R).',
+            wordExamTip:
+                'Zbyt duży odstęp (> 1 m) sprawi, że auto wyląduje za daleko od krawężnika; zbyt mały (< 0,3 m) grozi kolizją.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle:
+                'Krok 2 (25–55%): Pierwszy skręt do oporu (tylna szybka)',
+            mirrorReference:
+                'Cofaj prosto aż w tylnej prawej trójkątnej szybce (lub przy słupku C) zniknie tył/lampa sąsiedniego auta.',
+            steeringAction:
+                'Skręć kierownicę maksymalnie w prawo i cofaj pod kątem ok. 45° do krawężnika.',
+            wordExamTip:
+                'W prawym lusterku obserwuj krawężnik, a w lewym lusterku kontroluj zbliżający się przód auta stojącego z tyłu.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle:
+                'Krok 3 (55–80%): Wyprostowanie kół i punkt w lewym lusterku',
+            mirrorReference:
+                'W lewym lusterku bocznym zobaczysz oba reflektory auta z tyłu (lub w prawym lusterku tylna klamka zbliża się do krawężnika).',
+            steeringAction:
+                'Wyprostuj koła i cofnij prosto kilkadziesiąt centymetrów w głąb luki.',
+            wordExamTip:
+                'Gdy prawy przedni narożnik minie tylny zderzak auta z przodu — czas na kontrę w lewo.',
+          ),
+          WordParkingPhaseGuide(
+            phaseTitle: 'Krok 4 (80–100%): Kontra w lewo i wyrównanie („koperta”)',
+            mirrorReference:
+                'W prawym lusterku kontroluj równoległość boku auta do krawężnika (odległość max ~20–30 cm).',
+            steeringAction:
+                'Skręć kierownicę maksymalnie w lewo, wyrównaj auto równolegle między dwoma autami, wyprostuj koła i wyśrodkuj.',
+            wordExamTip:
+                'WORD: Dozwolona jest 1 korekta przy wjeździe oraz 1 korekta przy wyjeździe! Nie wolno wjechać na krawężnik ani dotknąć aut.',
+          ),
+        ];
+    }
+  }
+
+  Widget _buildParkingTrainerSection(AppColorExtension colors) {
+    final guides = _parkingGuidesForCurrentMode();
+    final int activePhaseIndex = _parkingProgress < 0.25
+        ? 0
+        : (_parkingProgress < 0.60 ? 1 : (_parkingProgress < 0.85 ? 2 : 3));
+    final activeGuide = guides[activePhaseIndex];
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Wizualny Trener 3 Rodzajów Parkowania WORD',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in WordParkingType.values)
+                      ChoiceChip(
+                        key: Key('yard_parking_type_${type.name}'),
+                        selected: _selectedParkingType == type,
+                        onSelected: (_) {
+                          HapticService.selectionClick();
+                          setState(() {
+                            _selectedParkingType = type;
+                            _parkingProgress = 0.0;
+                          });
+                        },
+                        avatar: Icon(
+                          type.icon,
+                          size: 16,
+                          color: _selectedParkingType == type
+                              ? Colors.white
+                              : colors.primary,
+                        ),
+                        label: Text(type.label),
+                        showCheckmark: false,
+                        selectedColor: colors.primary,
+                        backgroundColor: colors.surfaceElevated,
+                        labelStyle: AppTypography.labelMedium.copyWith(
+                          color: _selectedParkingType == type
+                              ? Colors.white
+                              : colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+                if (_selectedParkingType == WordParkingType.perpendicular) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Text(
+                        'Kierunek wjazdu:',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      for (final dir in WordPerpendicularDirection.values) ...[
+                        ChoiceChip(
+                          key: Key('yard_parking_perp_${dir.name}'),
+                          selected: _perpendicularDirection == dir,
+                          onSelected: (_) {
+                            HapticService.selectionClick();
+                            setState(() {
+                              _perpendicularDirection = dir;
+                              _parkingProgress = 0.0;
+                            });
+                          },
+                          label: Text(dir.label),
+                          showCheckmark: false,
+                          selectedColor: colors.secondary,
+                          backgroundColor: colors.surfaceElevated,
+                          labelStyle: AppTypography.labelSmall.copyWith(
+                            color: _perpendicularDirection == dir
+                                ? Colors.white
+                                : colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Container(
+                  key: const Key('yard_parking_correction_rule_banner'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.warningSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: colors.warning.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.rule_rounded,
+                        size: 20,
+                        color: colors.warning,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Zasada egzaminacyjna WORD: Dopuszczalna jest maksymalnie 1 korekta toru jazdy przy wjeździe oraz 1 korekta przy wyjeździe! Najechanie na linię lub kontakt z sąsiednim pojazdem/pachołkiem = błąd przerywający egzamin.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 250,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: CustomPaint(
+                      key: const Key('yard_parking_canvas'),
+                      painter: _WordParkingCanvasPainter(
+                        parkingType: _selectedParkingType,
+                        perpendicularDirection: _perpendicularDirection,
+                        progress: _parkingProgress,
+                        colors: colors,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      'Postęp manewru:',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${(_parkingProgress * 100).round()}%',
+                      style: AppTypography.labelLarge.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Korekty WORD: max 1 wjazd / 1 wyjazd',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                Slider(
+                  key: const Key('yard_parking_progress_slider'),
+                  value: _parkingProgress,
+                  onChanged: (v) => setState(() => _parkingProgress = v),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      label: const Text('0% Dojazd'),
+                      onPressed: () => setState(() => _parkingProgress = 0.0),
+                    ),
+                    ActionChip(
+                      label: const Text('35% Punkt w lusterku'),
+                      onPressed: () => setState(() => _parkingProgress = 0.35),
+                    ),
+                    ActionChip(
+                      label: const Text('70% Wyrównanie'),
+                      onPressed: () => setState(() => _parkingProgress = 0.70),
+                    ),
+                    ActionChip(
+                      label: const Text('100% Finał'),
+                      onPressed: () => setState(() => _parkingProgress = 1.0),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('yard_parking_active_guide_box'),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: colors.primary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  activeGuide.phaseTitle,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _buildGuideDetailRow(
+                  colors: colors,
+                  icon: Icons.visibility_rounded,
+                  label: 'Punkt odniesienia (lusterka/szyby)',
+                  text: activeGuide.mirrorReference,
+                ),
+                const SizedBox(height: 6),
+                _buildGuideDetailRow(
+                  colors: colors,
+                  icon: Icons.directions_car_rounded,
+                  label: 'Ruch kierownicą',
+                  text: activeGuide.steeringAction,
+                ),
+                const SizedBox(height: 6),
+                _buildGuideDetailRow(
+                  colors: colors,
+                  icon: Icons.verified_user_rounded,
+                  label: 'Wskazówka egzaminatora WORD',
+                  text: activeGuide.wordExamTip,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGuideDetailRow({
+    required AppColorExtension colors,
+    required IconData icon,
+    required String label,
+    required String text,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: colors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+              ),
+              children: [
+                TextSpan(
+                  text: '$label: ',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                TextSpan(text: text),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildHillAndErrorsSection(AppColorExtension colors) {
     final filteredErrors = _errorFilter == WordCriticalErrorCategory.all
         ? wordCriticalErrorsTable
@@ -2019,5 +2544,277 @@ class _HillStartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _HillStartPainter oldDelegate) {
     return oldDelegate.stage != stage;
+  }
+}
+
+class _WordParkingCanvasPainter extends CustomPainter {
+  final WordParkingType parkingType;
+  final WordPerpendicularDirection perpendicularDirection;
+  final double progress;
+  final AppColorExtension colors;
+
+  const _WordParkingCanvasPainter({
+    required this.parkingType,
+    required this.perpendicularDirection,
+    required this.progress,
+    required this.colors,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+
+    // Asfalt placu
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()..color = const Color(0xFF1E293B),
+    );
+
+    final Paint linePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.9)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+
+    final Paint parkedCarPaint = Paint()..color = const Color(0xFF64748B);
+
+    switch (parkingType) {
+      case WordParkingType.perpendicular:
+        _paintPerpendicular(canvas, w, h, linePaint, parkedCarPaint);
+      case WordParkingType.diagonal:
+        _paintDiagonal(canvas, w, h, linePaint, parkedCarPaint);
+      case WordParkingType.parallel:
+        _paintParallel(canvas, w, h, linePaint, parkedCarPaint);
+    }
+  }
+
+  void _paintPerpendicular(
+    Canvas canvas,
+    double w,
+    double h,
+    Paint linePaint,
+    Paint parkedCarPaint,
+  ) {
+    // 3 stanowiska prostopadłe u góry
+    const double slotW = 74;
+    const double slotH = 104;
+    final double centerX = w * 0.52;
+    for (int i = -1; i <= 1; i++) {
+      final double x = centerX + i * slotW;
+      canvas.drawRect(
+        Rect.fromLTWH(x - slotW / 2, 18, slotW, slotH),
+        linePaint,
+      );
+      if (i != 0) {
+        _drawSimpleCar(
+          canvas,
+          Offset(x, 70),
+          math.pi / 2,
+          parkedCarPaint,
+          isExamCar: false,
+        );
+      }
+    }
+
+    // Pozycja auta egzaminacyjnego
+    final double t = progress.clamp(0.0, 1.0);
+    late Offset carPos;
+    late double angle;
+    if (perpendicularDirection == WordPerpendicularDirection.forward) {
+      if (t < 0.35) {
+        final double k = t / 0.35;
+        carPos = Offset(w * 0.16 + k * (centerX - w * 0.16 - 38), h * 0.72);
+        angle = 0.0;
+      } else {
+        final double k = (t - 0.35) / 0.65;
+        carPos = Offset(
+          (centerX - 38) + k * 38,
+          h * 0.72 - k * (h * 0.72 - 72),
+        );
+        angle = -k * (math.pi / 2);
+      }
+    } else {
+      if (t < 0.35) {
+        final double k = t / 0.35;
+        carPos = Offset(w * 0.16 + k * (centerX + 52 - w * 0.16), h * 0.72);
+        angle = 0.0;
+      } else {
+        final double k = (t - 0.35) / 0.65;
+        carPos = Offset(
+          (centerX + 52) - k * 52,
+          h * 0.72 - k * (h * 0.72 - 72),
+        );
+        angle = k * (math.pi / 2);
+      }
+    }
+    _drawSimpleCar(
+      canvas,
+      carPos,
+      angle,
+      Paint()..color = colors.primary,
+      isExamCar: true,
+    );
+  }
+
+  void _paintDiagonal(
+    Canvas canvas,
+    double w,
+    double h,
+    Paint linePaint,
+    Paint parkedCarPaint,
+  ) {
+    final double centerX = w * 0.54;
+    for (int i = -1; i <= 1; i++) {
+      final double bx = centerX + i * 78;
+      final Path slot = Path()
+        ..moveTo(bx - 60, 20)
+        ..lineTo(bx + 12, 20)
+        ..lineTo(bx + 44, 114)
+        ..lineTo(bx - 28, 114)
+        ..close();
+      canvas.drawPath(slot, linePaint);
+      if (i != 0) {
+        _drawSimpleCar(
+          canvas,
+          Offset(bx - 8, 67),
+          -math.pi / 4 - math.pi / 2,
+          parkedCarPaint,
+          isExamCar: false,
+        );
+      }
+    }
+
+    final double t = progress.clamp(0.0, 1.0);
+    late Offset carPos;
+    late double angle;
+    if (t < 0.35) {
+      final double k = t / 0.35;
+      carPos = Offset(w * 0.15 + k * (centerX - 36 - w * 0.15), h * 0.72);
+      angle = 0.0;
+    } else {
+      final double k = (t - 0.35) / 0.65;
+      carPos = Offset(
+        (centerX - 36) + k * 28,
+        h * 0.72 - k * (h * 0.72 - 67),
+      );
+      angle = -k * (math.pi / 4);
+    }
+    _drawSimpleCar(
+      canvas,
+      carPos,
+      angle,
+      Paint()..color = colors.primary,
+      isExamCar: true,
+    );
+  }
+
+  void _paintParallel(
+    Canvas canvas,
+    double w,
+    double h,
+    Paint linePaint,
+    Paint parkedCarPaint,
+  ) {
+    // Krawężnik u góry
+    canvas.drawLine(
+      const Offset(20, 28),
+      Offset(w - 20, 28),
+      Paint()
+        ..color = const Color(0xFF94A3B8)
+        ..strokeWidth = 6,
+    );
+
+    // Linia koperty między 2 autami
+    final double gapLeft = w * 0.34;
+    final double gapRight = w * 0.66;
+    canvas.drawRect(
+      Rect.fromLTRB(gapLeft, 28, gapRight, 94),
+      linePaint,
+    );
+
+    // Dwa zaparkowane auta
+    _drawSimpleCar(
+      canvas,
+      Offset(w * 0.20, 62),
+      0.0,
+      parkedCarPaint,
+      isExamCar: false,
+    );
+    _drawSimpleCar(
+      canvas,
+      Offset(w * 0.80, 62),
+      0.0,
+      parkedCarPaint,
+      isExamCar: false,
+    );
+
+    // Auto egzaminacyjne: podjazd obok przedniego auta -> cofanie do koperty -> wyrównanie
+    final double t = progress.clamp(0.0, 1.0);
+    late Offset carPos;
+    late double angle;
+    if (t < 0.25) {
+      final double k = t / 0.25;
+      carPos = Offset(w * 0.45 + k * (w * 0.78 - w * 0.45), h * 0.64);
+      angle = 0.0;
+    } else if (t < 0.70) {
+      final double k = (t - 0.25) / 0.45;
+      carPos = Offset(
+        w * 0.78 - k * (w * 0.78 - w * 0.56),
+        h * 0.64 - k * (h * 0.64 - 84),
+      );
+      angle = -0.52 * math.sin(k * math.pi * 0.65);
+    } else {
+      final double k = (t - 0.70) / 0.30;
+      carPos = Offset(
+        w * 0.56 - k * (w * 0.56 - w * 0.50),
+        84 - k * (84 - 62),
+      );
+      angle = -0.45 * (1.0 - k);
+    }
+    _drawSimpleCar(
+      canvas,
+      carPos,
+      angle,
+      Paint()..color = colors.primary,
+      isExamCar: true,
+    );
+  }
+
+  void _drawSimpleCar(
+    Canvas canvas,
+    Offset center,
+    double angle,
+    Paint bodyPaint, {
+    required bool isExamCar,
+  }) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    final RRect body = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: 64, height: 32),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(body, bodyPaint);
+    if (isExamCar) {
+      // Lusterka boczne oraz przednia szyba dla orientacji
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(10, -12, 14, 24),
+          const Radius.circular(3),
+        ),
+        Paint()..color = Colors.white.withValues(alpha: 0.85),
+      );
+      final Paint mirrorPaint = Paint()..color = const Color(0xFFF59E0B);
+      canvas.drawRect(const Rect.fromLTWH(8, -20, 6, 4), mirrorPaint);
+      canvas.drawRect(const Rect.fromLTWH(8, 16, 6, 4), mirrorPaint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WordParkingCanvasPainter oldDelegate) {
+    return oldDelegate.parkingType != parkingType ||
+        oldDelegate.perpendicularDirection != perpendicularDirection ||
+        oldDelegate.progress != progress;
   }
 }
