@@ -207,6 +207,7 @@ class _OskAdminStudentsRosterViewState
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final List<OskAdminStudentRecord> allStudents = widget.adminState.students;
     final List<OskAdminStudentRecord> visibleStudents = _computeVisibleStudents();
 
@@ -232,6 +233,7 @@ class _OskAdminStudentsRosterViewState
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,6 +676,7 @@ class _DesktopStudentRosterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final int traps = student.effectiveTopTrapsMastered;
 
     return InkWell(
@@ -786,10 +789,14 @@ class _DesktopStudentRosterRow extends StatelessWidget {
                 student.internalExamResultLabel,
                 style: AppTypography.labelMedium.copyWith(
                   color: student.internalExamScore == null
-                      ? colors.textSecondary
+                      ? (isLight
+                          ? AppColors.lightTextCaption
+                          : colors.textSecondary)
                       : student.internalExamScore! >= 68
-                          ? colors.success
-                          : colors.error,
+                          ? (isLight
+                              ? const Color(0xFF047857)
+                              : colors.success)
+                          : (isLight ? const Color(0xFFB91C1C) : colors.error),
                 ),
               ),
             ),
@@ -894,6 +901,7 @@ class _CompactStudentRosterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final int traps = student.effectiveTopTrapsMastered;
 
     return InkWell(
@@ -947,8 +955,10 @@ class _CompactStudentRosterCard extends StatelessWidget {
               'Egzamin wewn.: ${student.internalExamResultLabel} • Aktywność: ${student.lastActivityDaysAgo == 0 ? 'Dziś' : '${student.lastActivityDaysAgo} dni temu'}',
               style: AppTypography.bodySmall.copyWith(
                 color: student.lastActivityDaysAgo > 7
-                    ? colors.error
-                    : colors.textSecondary,
+                    ? (isLight ? const Color(0xFFB91C1C) : colors.error)
+                    : (isLight
+                        ? AppColors.lightTextCaption
+                        : colors.textSecondary),
               ),
             ),
             const SizedBox(height: 10),
@@ -998,8 +1008,11 @@ class _StudentAssignmentStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final bool completed = assignment.isCompleted;
-    final Color fg = completed ? colors.success : colors.primary;
+    final Color fg = completed
+        ? (isLight ? const Color(0xFF047857) : colors.success)
+        : colors.primary;
     final Color bg = completed
         ? colors.success.withValues(alpha: 0.14)
         : colors.primary.withValues(alpha: 0.12);
@@ -1031,7 +1044,10 @@ class _DecisionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
-    final Color fg = isTheoryPassed ? colors.success : colors.warning;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final Color fg = isTheoryPassed
+        ? (isLight ? const Color(0xFF047857) : colors.success)
+        : (isLight ? const Color(0xFFB45309) : colors.warning);
     final Color bg = isTheoryPassed
         ? colors.success.withValues(alpha: 0.14)
         : colors.warning.withValues(alpha: 0.16);

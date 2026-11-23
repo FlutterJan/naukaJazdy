@@ -88,6 +88,7 @@ void main() {
           find.byKey(const Key('b2b_landing_live_demo_button')),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('theme_quick_toggle_pill')), findsOneWidget);
 
         // Podgląd 3 ekranów (Laptop 16:9, iPhone, Android)
         expect(
@@ -139,7 +140,35 @@ void main() {
         );
 
         expect(find.byType(OskB2bLandingPageScreen), findsOneWidget);
+        expect(find.byKey(const Key('theme_quick_toggle_pill')), findsOneWidget);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'toggles theme mode via ThemeQuickTogglePill in top navigation bar',
+      (WidgetTester tester) async {
+        final (:container, :router, :prefs) = await pumpLandingViaRouter(
+          tester,
+          surfaceSize: const Size(1440, 900),
+          onboardingCompleted: false,
+        );
+
+        final Finder togglePill =
+            find.byKey(const Key('theme_quick_toggle_pill'));
+        expect(togglePill, findsOneWidget);
+        expect(
+          container.read(appSettingsProvider).themeMode,
+          ThemeMode.light,
+        );
+
+        await tester.tap(togglePill);
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(appSettingsProvider).themeMode,
+          ThemeMode.dark,
+        );
       },
     );
 

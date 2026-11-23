@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_instructor
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_school_database_backup_service.dart';
+import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
 
 /// Główny Panel Administracyjny dla Właściciela i Instruktora Szkoły Jazdy
 /// (OSK Admin Portal 16:9) dostępny pod ścieżką `/osk-admin`.
@@ -359,12 +360,14 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           ),
         );
 
+        final bool isLight = Theme.of(context).brightness == Brightness.light;
         final Widget loginCard = Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
             color: colors.card,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: colors.border),
+            boxShadow: isLight ? AppColors.lightCardShadows : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,6 +384,10 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                       ),
                     ),
                   ),
+                  const ThemeQuickTogglePill(
+                    key: Key('osk_admin_auth_theme_toggle'),
+                  ),
+                  const SizedBox(width: 4),
                   IconButton(
                     key: const Key('osk_admin_back_button'),
                     tooltip: 'Wróć do aplikacji',
@@ -875,6 +882,7 @@ class _OskAdminTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Container(
       width: double.infinity,
@@ -882,6 +890,7 @@ class _OskAdminTopBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         border: Border(bottom: BorderSide(color: colors.border)),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -949,7 +958,9 @@ class _OskAdminTopBar extends StatelessWidget {
                               child: Text(
                                 'LIVE DEMO',
                                 style: AppTypography.labelSmall.copyWith(
-                                  color: colors.warning,
+                                  color: isLight
+                                      ? const Color(0xFFB45309)
+                                      : colors.warning,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1039,6 +1050,7 @@ class _OskAdminTopBar extends StatelessWidget {
                     icon: const Icon(Icons.description_outlined, size: 18),
                     label: const Text('📄 Eksport dla Starostwa'),
                   ),
+                  const ThemeQuickTogglePill(showLabel: true),
                   IconButton(
                     key: const Key('osk_admin_logout_button'),
                     tooltip: 'Wyloguj z Panelu OSK',
@@ -1236,6 +1248,9 @@ class _KpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final Color secondaryTextColor =
+        isLight ? AppColors.lightTextCaption : colors.textSecondary;
 
     return Semantics(
       button: spec.onTap != null,
@@ -1252,9 +1267,12 @@ class _KpiCard extends StatelessWidget {
             color: colors.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: spec.isSelected ? spec.accentColor : colors.border,
+              color: spec.isSelected
+                  ? spec.accentColor
+                  : (isLight ? AppColors.lightBorderStrong : colors.border),
               width: spec.isSelected ? 1.8 : 1.0,
             ),
+            boxShadow: isLight ? AppColors.lightCardShadows : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1268,7 +1286,8 @@ class _KpiCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelMedium.copyWith(
-                        color: colors.textSecondary,
+                        color: secondaryTextColor,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1292,7 +1311,7 @@ class _KpiCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
-                  color: colors.textSecondary,
+                  color: secondaryTextColor,
                 ),
               ),
             ],
@@ -1331,6 +1350,7 @@ class _OskAdminTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Container(
       width: double.infinity,
@@ -1339,6 +1359,7 @@ class _OskAdminTabBar extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Wrap(
         spacing: 6,
@@ -1363,7 +1384,11 @@ class _OskAdminTabBar extends StatelessWidget {
               child: Text(
                 tab.label,
                 style: AppTypography.labelLarge.copyWith(
-                  color: selected ? Colors.white : colors.textSecondary,
+                  color: selected
+                      ? Colors.white
+                      : (isLight
+                          ? AppColors.lightTextCaption
+                          : colors.textSecondary),
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
@@ -1842,6 +1867,7 @@ class _OskAdminMarketingStatsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     return ListenableBuilder(
       listenable: referralService,
       builder: (BuildContext context, Widget? _) {
@@ -1854,6 +1880,7 @@ class _OskAdminMarketingStatsStrip extends StatelessWidget {
             color: colors.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: colors.border),
+            boxShadow: isLight ? AppColors.lightCardShadows : null,
           ),
           child: Wrap(
             spacing: 16,

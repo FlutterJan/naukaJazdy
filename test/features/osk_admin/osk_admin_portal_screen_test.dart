@@ -198,5 +198,72 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'górny pasek posiada ThemeQuickTogglePill przełączający motyw Jasny ↔ Ciemny',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: Consumer(
+              builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final ThemeMode mode = ref.watch(
+                  appSettingsProvider.select((s) => s.themeMode),
+                );
+                return MaterialApp(
+                  theme: AppTheme.lightTheme,
+                  darkTheme: AppTheme.darkTheme,
+                  themeMode: mode,
+                  home: const OskAdminPortalScreen(),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_admin_auth_theme_toggle')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        await tester.pumpAndSettle();
+
+        final Finder togglePill =
+            find.byKey(const Key('theme_quick_toggle_pill'));
+        expect(togglePill, findsOneWidget);
+        expect(
+          container.read(appSettingsProvider).themeMode,
+          ThemeMode.light,
+        );
+
+        await tester.tap(togglePill);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(appSettingsProvider).themeMode,
+          ThemeMode.dark,
+        );
+
+        await tester.tap(togglePill);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(appSettingsProvider).themeMode,
+          ThemeMode.light,
+        );
+      },
+    );
   });
 }

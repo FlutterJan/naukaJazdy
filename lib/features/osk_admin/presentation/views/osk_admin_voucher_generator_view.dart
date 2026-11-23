@@ -204,6 +204,7 @@ class _OskAdminVoucherGeneratorViewState
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final List<OskAdminVoucherRecord> filtered = _filteredRecords;
     final int freeCount = _countByStatus(OskAdminVoucherStatus.free);
     final int activeCount = _countByStatus(OskAdminVoucherStatus.active);
@@ -213,10 +214,11 @@ class _OskAdminVoucherGeneratorViewState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _buildBatchCreatorCard(colors),
+        _buildBatchCreatorCard(colors, isLight: isLight),
         const SizedBox(height: 18),
         _buildManagerCard(
           colors: colors,
+          isLight: isLight,
           filtered: filtered,
           freeCount: freeCount,
           activeCount: activeCount,
@@ -227,7 +229,10 @@ class _OskAdminVoucherGeneratorViewState
     );
   }
 
-  Widget _buildBatchCreatorCard(AppColorExtension colors) {
+  Widget _buildBatchCreatorCard(
+    AppColorExtension colors, {
+    required bool isLight,
+  }) {
     final String schoolShort = OskAdminStateService.normalizeSchoolShortCode(
       widget.adminState.school.schoolCode,
     );
@@ -240,6 +245,7 @@ class _OskAdminVoucherGeneratorViewState
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,6 +408,7 @@ class _OskAdminVoucherGeneratorViewState
 
   Widget _buildManagerCard({
     required AppColorExtension colors,
+    required bool isLight,
     required List<OskAdminVoucherRecord> filtered,
     required int freeCount,
     required int activeCount,
@@ -414,6 +421,7 @@ class _OskAdminVoucherGeneratorViewState
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -826,10 +834,11 @@ class _VoucherStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     final (Color bg, Color fg, String text) = switch (status) {
       OskAdminVoucherStatus.free => (
           colors.successSurface,
-          colors.success,
+          isLight ? const Color(0xFF047857) : colors.success,
           '🟢 Wolny',
         ),
       OskAdminVoucherStatus.active => (
@@ -839,7 +848,7 @@ class _VoucherStatusBadge extends StatelessWidget {
         ),
       OskAdminVoucherStatus.expired => (
           colors.surfaceElevated,
-          colors.textSecondary,
+          isLight ? AppColors.lightTextCaption : colors.textSecondary,
           '⚪ Wygasły',
         ),
     };

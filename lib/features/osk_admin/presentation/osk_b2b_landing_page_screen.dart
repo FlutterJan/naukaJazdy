@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_order_and_invoicing_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
 
 /// Aktywnie podświetlone urządzenie w sekcji Hero na Landing Page B2B.
 enum _PreviewDeviceType { laptop, iphone, android }
@@ -338,11 +339,13 @@ class _TopB2bNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final bool isDesktop = MediaQuery.sizeOf(context).width >= 1024;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Container(
       decoration: BoxDecoration(
         color: colors.card,
         border: Border(bottom: BorderSide(color: colors.border)),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 28 : 14,
@@ -399,6 +402,10 @@ class _TopB2bNavBar extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (!isDesktop) ...[
+                    const SizedBox(width: 8),
+                    const ThemeQuickTogglePill(),
+                  ],
                   if (isDesktop)
                     Flexible(
                       flex: 2,
@@ -430,6 +437,7 @@ class _TopB2bNavBar extends StatelessWidget {
                               label: 'Cennik Hurtowy Kodów',
                               onPressed: onScrollToPricing,
                             ),
+                            const ThemeQuickTogglePill(showLabel: true),
                             OutlinedButton(
                               key: const Key('b2b_landing_login_button'),
                               onPressed: onOpenAdminLogin,
@@ -769,6 +777,7 @@ class _ThreeDevicesInteractivePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -776,6 +785,7 @@ class _ThreeDevicesInteractivePreview extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1221,12 +1231,14 @@ class _ProblemSolutionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1318,6 +1330,7 @@ class _CalculatorAndPricingSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final bool isDesktop = MediaQuery.sizeOf(context).width >= 1024;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     final Widget calculatorCard = Container(
       key: calculatorKey,
@@ -1326,6 +1339,7 @@ class _CalculatorAndPricingSection extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1443,7 +1457,9 @@ class _CalculatorAndPricingSection extends StatelessWidget {
                       '+${OskB2bSavingsQuote.formatPlnNumber(quote.annualSavingsPln)} zł / rok',
                       key: const Key('b2b_landing_annual_savings_value'),
                       style: AppTypography.headlineLarge.copyWith(
-                        color: colors.success,
+                        color: isLight
+                            ? const Color(0xFF047857)
+                            : colors.success,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1480,6 +1496,7 @@ class _CalculatorAndPricingSection extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1663,6 +1680,7 @@ class _FreeStarterCodesFormSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -1670,6 +1688,7 @@ class _FreeStarterCodesFormSection extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.primary.withValues(alpha: 0.45)),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1943,12 +1962,14 @@ class _B2bFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
+        boxShadow: isLight ? AppColors.lightCardShadows : null,
       ),
       child: Wrap(
         spacing: 16,
