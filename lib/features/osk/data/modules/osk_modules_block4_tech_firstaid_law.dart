@@ -578,7 +578,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
     id: 'osk_module_21',
     titlePl: 'Pierwsza pomoc przedmedyczna (ERC 2026) i wypadek (art. 44)',
     subtitlePl:
-        'Ocena oddechu 10 s, RKO dorośli (30:2) vs dzieci/niemowlęta (5 wdechów), AED krok po kroku, krwotoki i wstrząs',
+        'Ocena oddechu 10 s, RKO dorośli (30:2) vs dzieci/niemowlęta (5 wdechów), AED krok po kroku, chwyt Rauteka, krwotoki i apteczka',
     legalHoursCount: 2,
     block: OskModuleBlock.rescueAndLaw,
     relatedThematicCategoryIndices: <int>[19],
@@ -588,23 +588,549 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
       'AED',
       '30:2',
       'wypadek',
+      'kolizja',
       'art. 44',
+      'art. 162 KK',
+      'oddech agonalny',
+      'chwyt Rauteka',
+      'pozycja bezpieczna',
+      'krwotok',
+      'zadławienie',
+      'apteczka',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m21_s01',
-        titlePl: 'Algorytm BLS/RKO 30:2, AED i obowiązki na miejscu wypadku',
+        titlePl: 'Obowiązek udzielenia pomocy (art. 162 KK i art. 44 PoRD)',
         bodyParagraphsPl: <String>[
-          'Po zabezpieczeniu miejsca zdarzenia i ocenie przytomności udrażniamy drogi oddechowe i oceniamy oddech przez maksymalnie 10 sekund.',
-          'U osoby dorosłej rozpoczynamy resuscytację od 30 uciśnięć środka klatki piersiowej na głębokość 5–6 cm (tempo 100–120/min) na przemian z 2 oddechami ratowniczymi.',
+          'Każdy uczestnik ruchu drogowego oraz każdy świadek zdarzenia ma bezwzględny prawny obowiązek udzielenia pomocy osobie znajdującej się w położeniu grożącym bezpośrednim niebezpieczeństwem utraty życia albo ciężkiego uszczerbku na zdrowiu (art. 162 § 1 Kodeksu karnego). Za nieudzielenie pomocy, gdy można jej udzielić bez narażenia siebie lub innej osoby na takie niebezpieczeństwo, grozi kara pozbawienia wolności do 3 lat.',
+          'Zgodnie z art. 44 Prawa o ruchu drogowym kluczowe jest rozróżnienie między kolizją drogową a wypadkiem drogowym. W przypadku kolizji (są wyłącznie straty materialne, nikt nie został ranny ani zabity) kierujący jest obowiązany niezwłocznie usunąć pojazd z miejsca zdarzenia, aby nie powodować zagrożenia ani tamowania ruchu, a następnie podać swoje dane personalne oraz dane polisy OC na żądanie drugiego uczestnika (wzywanie Policji nie jest obowiązkowe, chyba że sprawca uciekł lub jest podejrzenie nietrzeźwości).',
+          'W przypadku wypadku drogowego (są osoby ranne lub zabite) obowiązuje zupełnie inna procedura: należy natychmiast zatrzymać pojazd, nie powodując przy tym zagrożenia bezpieczeństwa ruchu, przedsięwziąć niezbędne środki w celu zapewnienia bezpieczeństwa w miejscu wypadku, udzielić pierwszej pomocy ofiarom i wezwać zespół ratownictwa medycznego (112/999) oraz Policję. Absolutnie NIE wolno przestawiać ani usuwać pojazdów oraz zacierać śladów przed przyjazdem Policji, chyba że przemieszczenie pojazdu jest niezbędne do ratowania życia lub zdrowia poszkodowanych.',
         ],
         keyRuleHighlightPl:
-            'U dzieci i niemowląt resuscytację rozpoczynamy od 5 wstępnych oddechów ratowniczych, a dopiero potem przechodzimy do uciśnięć i oddechów.',
-        relatedSignCodes: <String>[],
+          'Nieudzielenie pomocy to przestępstwo z art. 162 KK (kara do 3 lat więzienia). Kolizja (nikt nie ranny) = usuń pojazdy z jezdni! Wypadek (są ranni lub zabici) = NIE przestawiaj pojazdów i wezwij Policję oraz Pogotowie!',
+        relatedSignCodes: <String>['A-30'],
         wordTrapWarningPl:
-            'W razie wypadku z osobami rannymi lub zabitymi (art. 44 PoRD) nie wolno przemieszczać pojazdów przed przybyciem Policji, chyba że jest to konieczne do ratowania życia.',
-        legalBasisPl: 'Art. 44 PoRD oraz Wytyczne ERC 2026',
-        minimumReadSeconds: 30,
+            'Częsta pułapka na egzaminie WORD: pytanie o to, czy po zderzeniu pojazdów zawsze należy usunąć je z jezdni. NIE — usuwasz je wyłącznie przy kolizji (brak rannych). Jeśli ktokolwiek odniósł obrażenia (wypadek), pojazdy muszą pozostać na miejscu do przyjazdu Policji!',
+        legalBasisPl:
+            'Art. 162 § 1 Kodeksu karnego (Dz.U. 1997 nr 88 poz. 553 ze zm.) oraz Art. 44 ust. 1–2 Prawa o ruchu drogowym (stan prawny 2026)',
+        mnemonicTipPl:
+            'Reguła „K-U / W-Z”: Kolizja = Usuń auta z drogi; Wypadek = Zostaw auta i Zabezpiecz ślady dla Policji.',
+        practicalExamplePl:
+            'Na skrzyżowaniu dwa auta otarły się zderzakami — nikt nie narzeka na ból, brak rannych. To kolizja: zjeżdżacie na pobliski parking lub zatokę, spisujecie oświadczenie sprawcy i nie blokujecie pasa ruchu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kolizja (brak rannych i zabitych): usuń pojazdy niezwłocznie z jezdni',
+            rightLabelPl: 'Wypadek (są ranni lub zabici): NIE przestawiaj pojazdów przed przyjazdem Policji',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kolizja: wezwanie Policji tylko przy sporze, ucieczce lub podejrzeniu alkoholu',
+            rightLabelPl: 'Wypadek: obowiązkowe wezwanie Policji i Pogotowia (112 / 999) + udzielenie pomocy',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Udzielenie pomocy bez narażenia własnego życia: obowiązek ustawowy (art. 162 KK)',
+            rightLabelPl: 'Obojętne ominięcie miejsca wypadku z rannymi: przestępstwo zagrożone karą do 3 lat więzienia',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jesteś uczestnikiem zdarzenia drogowego, w którym jedna osoba doznała złamania ręki i krwawi. Jak powinieneś postąpić z pojazdami na jezdni?',
+          optionsPl: <String>[
+            'Natychmiast przestawić oba pojazdy na pobocze, aby nie tamować ruchu',
+            'Nie przestawiać pojazdów (chyba że trzeba ratować życie), zabezpieczyć miejsce, udzielić pomocy i wezwać Policję oraz Pogotowie',
+            'Spisać oświadczenie i odjechać, bo nie doszło do śmierci uczestnika',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Skoro jest osoba ranna, zdarzenie jest wypadkiem drogowym (art. 44 ust. 2 PoRD). Pojazdów nie wolno przemieszczać przed przyjazdem Policji, chyba że jest to konieczne do ratowania życia lub zdrowia.',
+        ),
+        minimumReadSeconds: 50,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s02',
+        titlePl: 'Bezpieczeństwo własne ratownika i zabezpieczenie miejsca wypadku',
+        bodyParagraphsPl: <String>[
+          'Złota zasada ratownictwa według wytycznych ERC 2026 brzmi: „Martwy ratownik nikomu nie pomoże”. Zanim podejdziesz do rozbitego pojazdu, oceń zagrożenia (nadjeżdżający ruch, pożar, wyciek paliwa, zerwane przewody elektryczne, agresywny teren). Zatrzymaj własny pojazd w bezpiecznym miejscu (przed miejscem wypadku, aby stanowił tarczę ochronną), włącz światła awaryjne i załóż kamizelkę odblaskową jeszcze przed wyjściem z samochodu.',
+          'Kolejnym krokiem jest prawidłowe ustawienie trójkąta ostrzegawczego zgodnie z art. 50 PoRD: na autostradzie i drodze ekspresowej dokładnie 100 m za pojazdem; poza obszarem zabudowanym na pozostałych drogach w odległości 30–50 m za pojazdem; w obszarze zabudowanym bezpośrednio za pojazdem lub na nim na wysokości nie większej niż 1 m. Poproś innego świadka o kierowanie ruchem lub dawanie sygnałów ostrożnościowych z bezpiecznego pobocza.',
+          'Po podejściu do rozbitego pojazdu z zachowaniem ostrożności (zawsze zwracaj uwagę na nieodpalone poduszki powietrzne i napinacze pasów) zaciągnij hamulec ręczny (postojowy), wrzuć bieg lub tryb P oraz wyłącz zapłon i wyjmij kluczyk (w autach bezkluczykowych wyłącz przycisk Start/Stop i odsuń kluczyk poza strefę kabiny). Jeśli to bezpieczne i masz dostęp, możesz odłączyć klemę minusową akumulatora 12 V; w autach elektrycznych (EV) nigdy nie przecinaj pomarańczowych przewodów wysokiego napięcia.',
+        ],
+        keyRuleHighlightPl:
+          'Kolejność bezpieczeństwa: 1. Własne auto z awaryjnymi przed miejscem wypadku → 2. Kamizelka odblaskowa → 3. Trójkąt ostrzegawczy (100 m / 30–50 m / do 1 m) → 4. W rozbitym aucie zaciągnij ręczny i wyłącz zapłon.',
+        relatedSignCodes: <String>['D-9', 'D-7', 'A-30'],
+        wordTrapWarningPl:
+            'Na egzaminie WORD pamiętaj o dokładnych odległościach trójkąta: na autostradzie i drodze ekspresowej jest to ZAWSZE 100 m (a nie 50 m czy 150 m!), a poza obszarem zabudowanym 30–50 m.',
+        legalBasisPl:
+            'Art. 44 ust. 2 oraz Art. 50 ust. 1–2 Prawa o ruchu drogowym; Wytyczne ERC 2026 (rozdział Bezpieczeństwo miejsca zdarzenia)',
+        mnemonicTipPl:
+            'Pamiętaj o sekwencji „K-A-T-Z”: Kamizelka, Awaryjne, Trójkąt, Zapłon (wyłączony) + zaciągnięty ręczny w wraku.',
+        practicalExamplePl:
+            'Widzisz wypadek na drodze ekspresowej S7. Zatrzymujesz się 20 metrów przed wrakiem na pasie awaryjnym, skręcasz koła w stronę barierek, włączasz awaryjne, zakładasz kamizelkę w kabinie i idziesz poboczem za barierką ustawić trójkąt na 100. metrze.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Autostrada (D-9) i droga ekspresowa (D-7): trójkąt 100 m za pojazdem',
+            rightLabelPl: 'Błąd: ustawienie trójkąta tuż za autem na pasie awaryjnym drogi ekspresowej',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Poza obszarem zabudowanym: trójkąt 30–50 m • Obszar zabudowany: za autem lub na nim (<= 1 m)',
+            rightLabelPl: 'Błąd: wyjście z auta na jezdnię po zmroku bez kamizelki odblaskowej',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rozbity pojazd: zaciągnięty hamulec ręczny + wyłączony zapłon',
+            rightLabelPl: 'Błąd: zostawienie włączonego silnika (ryzyko pożaru rozlanego paliwa) lub auta na luzie',
+          ),
+        ],
+        visualDiagramId: 'breakdown_triangle_distances',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej odległości za miejscem wypadku na drodze ekspresowej należy ustawić ostrzegawczy trójkąt odblaskowy?',
+          optionsPl: <String>[
+            '30–50 metrów',
+            '100 metrów',
+            'Bezpośrednio za pojazdem (do 1 metra)',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z art. 50 PoRD na autostradzie i drodze ekspresowej trójkąt ostrzegawczy ustawia się w odległości 100 m za pojazdem.',
+        ),
+        minimumReadSeconds: 50,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s03',
+        titlePl: 'Skuteczne wezwanie pomocy pod 112 / 999 — 5 kluczowych informacji',
+        bodyParagraphsPl: <String>[
+          'W Polsce numerem alarmowym integrującym wszystkie służby jest 112, a bezpośrednim numerem do Państwowego Ratownictwa Medycznego jest 999. Jeśli w pobliżu są inni świadkowie, wskaż konkretną osobę (np. „Pan w czerwonej kurtce, proszę zadzwonić pod 112 i powiedzieć, że mamy nieprzytomnego nieoddychającego, i wrócić z potwierdzeniem”) — rozproszona odpowiedzialność w tłumie często prowadzi do tego, że nikt nie dzwoni.',
+          'Rozmowa z dyspozytorem musi być krótka, konkretna i oparta na 5 kluczowych informacjach: (1) GDZIE doszło do zdarzenia (miejscowość, ulica/nr drogi, kilometr ze słupka pikietażowego na autostradzie lub charakterystyczny punkt, kierunek jazdy), (2) CO się stało (zderzenie czołowe, potrącenie pieszego, dachowanie, czy występuje pożar lub wyciek paliwa), (3) ILU jest poszkodowanych, (4) W JAKIM są stanie (czy są przytomni, czy oddychają, czy są zakleszczeni, czy występują masywne krwotoki), (5) TWOJE dane (imię, nazwisko i numer telefonu, z którego dzwonisz).',
+          'Najważniejsza zasada komunikacji z dyspozytorem: NIGDY nie rozłączaj się pierwszy! Dyspozytor może potrzebować doprecyzowania lokalizacji lub może prowadzić Cię przez tzw. resuscytację wspomaganą przez dyspozytora (DA-CPR), dyktując rytm uciśnięć przez tryb głośnomówiący telefonu.',
+        ],
+        keyRuleHighlightPl:
+          '5 informacji pod 112/999: 1. Gdzie? 2. Co się stało? 3. Ilu poszkodowanych? 4. W jakim są stanie? 5. Twoje dane i numer — i NIGDY nie rozłączaj się pierwszy!',
+        relatedSignCodes: <String>['D-42', 'D-9'],
+        wordTrapWarningPl:
+            'Jeśli jesteś sam i poszkodowany dorosły nie oddycha, najpierw wzywasz pomoc pod 112/999 (najlepiej w trybie głośnomówiącym podczas rozpoczynania uciśnięć), aby zespół ratownictwa i AED były już w drodze.',
+        legalBasisPl:
+            'Ustawa o systemie powiadamiania ratunkowego (nr 112) oraz Wytyczne ERC 2026 (Łańcuch przeżycia: wczesne rozpoznanie i wezwanie pomocy)',
+        mnemonicTipPl:
+            'Pięć palców dłoni: 1. Gdzie, 2. Co, 3. Ilu, 4. Stan, 5. Kto dzwoni + złota zasada: „Dyspozytor odkłada słuchawkę pierwszy”.',
+        practicalExamplePl:
+            'Na drodze krajowej nr 7 odczytujesz biało-czerwony słupek kilometrowy przy jezdni (np. „DK7, kilometr 342, pas w kierunku Krakowa”). Podajesz to dyspozytorowi jako pierwszą informację, włączasz tryb głośnomówiący i kładziesz telefon przy głowie poszkodowanego.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wskazanie konkretnej osoby z tłumu do telefonu pod 112 + tryb głośnomówiący',
+            rightLabelPl: 'Błąd: rzucenie w powietrze „Niech ktoś zadzwoni!” (nikt nie czuje się wyznaczony)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Podanie pikietażu (nr drogi, km, kierunek) i stanu oddechu poszkodowanych',
+            rightLabelPl: 'Błąd: krzyk „Przyjedźcie szybko, był wypadek!” i rozłączenie się bez podania miejsca',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Która zasada obowiązuje podczas rozmowy telefonicznej z dyspozytorem numeru alarmowego 112 lub 999?',
+          optionsPl: <String>[
+            'Po podaniu miejsca zdarzenia należy jak najszybciej samemu się rozłączyć, aby nie blokować linii',
+            'Nigdy nie rozłączaj się pierwszy — poczekaj, aż dyspozytor potwierdzi przyjęcie zgłoszenia i zakończy rozmowę',
+            'Nie wolno podawać swojego imienia i nazwiska ze względu na RODO',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Nigdy nie rozłączaj się pierwszy — dyspozytor może dopytać o szczegóły dojazdu lub instruować Cię w trybie głośnomówiącym, jak prowadzić RKO.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s04',
+        titlePl: 'Ocena przytomności i oddechu (max 10 sekund) — Wzrok, Słuch, Czucie',
+        bodyParagraphsPl: <String>[
+          'Po zapewnieniu bezpieczeństwa podchodzisz do poszkodowanego i oceniasz przytomność: głośno pytasz „Halo, czy wszystko w porządku? Czy mnie Pan/Pani słyszy?” oraz delikatnie potrząsasz za oba barki. Jeśli poszkodowany nie reaguje, głośno wołasz o pomoc do osób w pobliżu i przystępujesz do oceny oddechu.',
+          'Aby ocenić oddech prawidłowo, ułóż poszkodowanego na plecach (jeśli to konieczne i bezpieczne) i udrożnij drogi oddechowe metodą czoło–żuchwa: jedną dłoń połóż na czole poszkodowanego, a dwoma palcami drugiej ręki (wskazującym i środkowym) unieś żuchwę do góry, delikatnie odchylając głowę do tyłu (uwalnia to zapadnięty język zamykający gardło).',
+          'Następnie pochyl się nad twarzą poszkodowanego i przez MAKSYMALNIE 10 SEKUND oceniaj oddech wszystkimi trzema zmysłami jednocześnie (zasada Wzrok–Słuch–Czucie): WZROKIEM obserwujesz unoszenie i opadanie klatki piersiowej, SŁUCHEM nasłuchujesz szmeru wydychanego powietrza przy ustach, a CZUCIEM wyczuwasz powiew ciepłego powietrza na swoim policzku. W ciągu 10 sekund musisz stwierdzić co najmniej 2 prawidłowe, miarowe oddechy. Uwaga na oddech agonalny (pojedyncze, powolne, głośne westchnienia lub „łapanie powietrza jak ryba”) — występuje u ok. 40% osób w pierwszych minutach nagłego zatrzymania krążenia i oznacza BRAK prawidłowego oddechu: natychmiast rozpocznij RKO!',
+        ],
+        keyRuleHighlightPl:
+          'Udrożnij drogi oddechowe (ręka na czole, 2 palce pod żuchwą) i oceniaj oddech przez MAX 10 SEKUND (Wzrok, Słuch, Czucie), szukając min. 2 prawidłowych oddechów. Oddech agonalny = BRAK oddechu → rozpocznij RKO!',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'Najczęstsza pułapka egzaminacyjna ERC: poszkodowany nie reaguje i wydaje pojedyncze, charczące westchnienia raz na kilkanaście sekund (oddech agonalny). NIE wolno kłaść go w pozycji bocznej! To objaw zatrzymania krążenia — traktujesz to jako brak oddechu i od razu zaczynasz RKO!',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Podstawowe zabiegi resuscytacyjne (BLS)',
+        mnemonicTipPl:
+            '„10 sekund, 3 zmysły, min. 2 oddechy”: Wzrok (klatka), Słuch (szmer), Czucie (policzek). Jedno westchnienie w 10 s to nie oddech!',
+        practicalExamplePl:
+            'Kierowca leży na asfalcie obok auta, nie reaguje na głos i potrząsanie za barki. Odchylasz mu głowę za czoło i żuchwę, liczysz głośno do 10 s — klatka unosi się raz z dziwnym chrapnięciem, potem cisza. Rozpoznajesz oddech agonalny, wzywasz 112 i natychmiast zaczynasz uciśnięcia klatki.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prawidłowy oddech: min. 2 równe, spokojne oddechy w ciągu 10 sekund',
+            rightLabelPl: 'Oddech agonalny: pojedyncze, nieregularne westchnienia lub cisza = BRAK oddechu',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Udrożnienie dróg oddechowych: ręka na czole + 2 palce pod częścią kostną żuchwy',
+            rightLabelPl: 'Błąd: ocenianie oddechu bez odchylenia głowy (zapadnięty język blokuje oddech)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Podczas 10-sekundowej oceny oddechu u nieprzytomnego dorosłego słyszysz tylko jedno pojedyncze, głośne westchnienie (oddech agonalny). Co robisz?',
+          optionsPl: <String>[
+            'Układam poszkodowanego w pozycji bezpiecznej bocznej, ponieważ oddycha',
+            'Traktuję to jako brak prawidłowego oddechu, wzywam 112/AED i natychmiast rozpoczynam RKO (30:2)',
+            'Czekam kolejną minutę, aby sprawdzić, czy oddech przyspieszy',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Pojedyncze westchnienia (oddech agonalny) świadczą o nagłym zatrzymaniu krążenia. Zgodnie z wytycznymi ERC traktujemy je jako brak oddechu i natychmiast podejmujemy RKO.',
+        ),
+        minimumReadSeconds: 55,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s05',
+        titlePl: 'Algorytm RKO u osoby dorosłej (30 : 2, 100–120/min, 5–6 cm)',
+        bodyParagraphsPl: <String>[
+          'Gdy nieprzytomny dorosły nie oddycha prawidłowo, natychmiast przystępujesz do resuscytacji krążeniowo-oddechowej (RKO). Poszkodowany musi leżeć na twardym, równym podłożu (na wznak). Klękasz z boku klatki piersiowej, kładziesz nadgarstek jednej dłoni na samym środku klatki piersiowej (dolna połowa mostka), drugą dłoń kładziesz na wierzchu i splatasz palce, odrywając je od żeber.',
+          'Wykonujesz 30 uciśnięć klatki piersiowej z wyprostowanymi łokciami i barkami ustawionymi pionowo nad mostkiem (uciskasz ciężarem własnego tułowia, nie siłą samych rąk). Parametry ERC 2026 dla dorosłego to: tempo 100–120 uciśnięć na minutę oraz głębokość 5–6 cm (nie głębiej niż 6 cm). Po każdym uciśnięciu musisz zapewnić pełną relaksację (powrót) klatki piersiowej, ale nie odrywaj rąk od mostka.',
+          'Po 30 uciśnięciach ponownie udrażniasz drogi oddechowe (czoło–żuchwa), zaciskasz skrzydełka nosa palcami ręki na czole i wykonujesz 2 wdechy ratownicze (każdy trwający ok. 1 sekundy, obserwując uniesienie się klatki piersiowej — łączna przerwa na 2 wdechy nie powinna przekraczać 10 sekund). Ważne: jeśli nie masz maseczki ochronnej, poszkodowany ma masywny krwotok z ust lub nie potrafisz albo nie chcesz wykonywać wdechów ratowniczych — NIE przerywaj pomocy, tylko prowadź ciągłe uciśnięcia klatki piersiowej bez przerw w tempie 100–120/min (Hands-Only CPR)!',
+        ],
+        keyRuleHighlightPl:
+          'RKO dorosły: 30 uciśnięć (środek klatki, wyprostowane łokcie, głębokość 5–6 cm, tempo 100–120/min, pełna relaksacja) : 2 wdechy. Brak chęci/możliwości wdechów = ciągłe uciśnięcia klatki bez przerw!',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'W RKO u osoby dorosłej nie sprawdzamy tętna na tętnicy szyjnej (laik często wyczuwa własne tętno lub traci cenny czas) i nie przerywamy uciśnięć do przyjazdu karetki, użycia AED albo wyraźnych oznak powrotu funkcji życiowych.',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Algorytm BLS u dorosłych',
+        mnemonicTipPl:
+            'Rytm 100–120/min to tempo przeboju „Stayin’ Alive” Bee Gees (prawie 2 uciśnięcia na sekundę). Głębokość 5–6 cm = mniej więcej wysokość pudełka zapałek.',
+        practicalExamplePl:
+            'Podczas wypadku poszkodowany ma uraz żuchwy i krew w ustach. Nie wykonujesz wdechów usta–usta — zakładasz rękawiczki i prowadzisz nieprzerwanie same uciśnięcia środka klatki piersiowej w tempie 100–120/min aż do przyjazdu zespołu ratownictwa.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Stosunek uciśnięć do wdechów u dorosłego: 30 : 2',
+            rightLabelPl: 'Jeśli nie możesz/nie chcesz robić wdechów: ciągłe uciśnięcia klatki bez przerw',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Głębokość 5–6 cm • Tempo 100–120/min • Pełna relaksacja klatki',
+            rightLabelPl: 'Błąd: uginanie łokci, zbyt płytkie uciskanie lub opieranie się ciężarem na klatce',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jakie są prawidłowe parametry uciśnięć klatki piersiowej podczas RKO u osoby dorosłej według wytycznych ERC?',
+          optionsPl: <String>[
+            'Głębokość 2–3 cm, tempo 60–80/min, stosunek 15:2',
+            'Głębokość 5–6 cm, tempo 100–120/min, stosunek 30:2 z pełną relaksacją klatki',
+            'Głębokość powyżej 8 cm, tempo 150/min, bez przerw na relaksację',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'U dorosłego uciskamy środek klatki piersiowej na głębokość 5–6 cm w tempie 100–120/min w stosunku 30 uciśnięć do 2 oddechów ratowniczych, pozwalając klatce na pełny powrót.',
+        ),
+        minimumReadSeconds: 55,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s06',
+        titlePl: 'Defibrylator AED — jak używać w 4 prostych krokach',
+        bodyParagraphsPl: <String>[
+          'Automatyczny Defibrylator Zewnętrzny (AED) to urządzenie ratujące życie przy migotaniu komór — może go użyć każdy świadek zdarzenia bez wykształcenia medycznego, ponieważ aparat sam analizuje rytm serca i nigdy nie wyzwoli wstrząsu u osoby, która go nie potrzebuje. AED znajdziesz m.in. na stacjach paliw, MOP-ach przy autostradach, dworcach, w galeriach i szkołach.',
+          'Obsługa AED zamyka się w 4 prostych krokach: KROK 1: Włącz AED (przyciskiem ON lub otwierając pokrywę) — natychmiast zacznie wydawać wyraźne komendy głosowe po polsku i pokazywać rysunki. KROK 2: Odsłoń i osusz klatkę piersiową poszkodowanego (w razie potrzeby zetrzyj wodę/pot ręcznikiem, nie naklejaj elektrody bezpośrednio na mokrą skórę ani plaster z lekiem). Przyklej dwie samoprzylepne elektrody dokładnie według rysunków: jedną pod prawym obojczykiem (po prawej stronie mostka), a drugą na lewym boku klatki piersiowej poniżej pachy.',
+          'KROK 3: Podczas gdy AED mówi „Analiza rytmu serca, nie dotykać pacjenta” oraz przed naciśnięciem migającego przycisku wyładowania (lub przed automatycznym wstrząsem), głośno krzyknij „Wszyscy odsunąć się!” i upewnij się wzrokiem, że NIKT nie dotyka poszkodowanego ani metalowych elementów stykających się z nim. KROK 4: Natychmiast po wyładowaniu (albo komunikacie „Wyładowanie niezalecane”) NIE trać ani sekundy i wróć do RKO 30:2 — elektrody pozostają przyklejone na klatce, a AED co 2 minuty samo ponowi analizę.',
+        ],
+        keyRuleHighlightPl:
+          'AED w 4 krokach: 1. Włącz AED (mówi po polsku!) → 2. Przyklej elektrody na gołą, suchą klatkę (prawy obojczyk + lewy bok pod pachą) → 3. Odsuń wszystkich przy analizie i wyładowaniu → 4. Natychmiast wróć do RKO 30:2!',
+        relatedSignCodes: <String>['D-21'],
+        wordTrapWarningPl:
+            'Po wyładowaniu AED nie sprawdzaj od razu oddechu i nie odklejaj elektrod! Zgodnie z ERC natychmiast wznawiasz uciśnięcia klatki (RKO 30:2), słuchając kolejnych poleceń defibrylatora.',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Wczesna defibrylacja AED',
+        mnemonicTipPl:
+            'Elektrody przyklejasz „na skos serca”: Prawy Obojczyk (góra) ↔ Lewa Pacha (dół). Włączasz urządzenie jako pierwsze i słuchasz jego głosu.',
+        practicalExamplePl:
+            'Na MOP-ie przy autostradzie A2 jeden świadek uciska klatkę, a drugi przynosi AED. Pierwszy nie przerywa RKO, dopóki drugi nie włączy AED, nie osuszy klatki i nie przyklei elektrod — przerywamy dotyk dopiero na komendę „Nie dotykać pacjenta”.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Elektrody na gołą, suchą skórę: pod prawym obojczykiem i na lewym boku pod pachą',
+            rightLabelPl: 'Błąd: klejenie elektrod na ubranie lub na mokrą klatkę piersiową',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Podczas analizy i wyładowania: absolutny zakaz dotykania poszkodowanego',
+            rightLabelPl: 'Błąd: trzymanie rąk na klatce w trakcie analizy rytmu (zakłóca odczyt AED)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Po wyładowaniu: natychmiastowy powrót do RKO 30:2',
+            rightLabelPl: 'Błąd: wyłączenie AED lub odklejenie elektrod po pierwszym wstrząsie',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co należy zrobić natychmiast po tym, jak defibrylator AED wykona wyładowanie elektryczne?',
+          optionsPl: <String>[
+            'Odkleić elektrody i ułożyć poszkodowanego w pozycji bezpiecznej',
+            'Natychmiast wznowić RKO (30 uciśnięć : 2 wdechy), pozostawiając elektrody na klatce',
+            'Odczekać 2 minuty bez dotykania poszkodowanego, aż serce samo podejmie pracę',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Natychmiast po wyładowaniu należy bez zwłoki kontynuować RKO (30:2) przez kolejne 2 minuty do następnej analizy AED.',
+        ),
+        minimumReadSeconds: 50,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s07',
+        titlePl: 'RKO u dziecka i niemowlęcia — kluczowa różnica na egzaminie!',
+        bodyParagraphsPl: <String>[
+          'U osób dorosłych przyczyną nagłego zatrzymania krążenia są najczęściej problemy sercowe. U dzieci (od 1. roku życia do pokwitania) oraz niemowląt (do 1. roku życia) zatrzymanie krążenia jest niemal zawsze wtórne — jego główną przyczyną jest NIEDOTLENIENIE (np. zachłyśnięcie, zakrztuszenie, podtopienie, uraz). Dlatego algorytm pediatryczny ma jedną krytyczną różnicę na samym początku.',
+          'Jeśli nieprzytomne dziecko lub niemowlę nie oddycha prawidłowo, resuscytację ZAWSZE rozpoczynasz od 5 WSTĘPNYCH ODDECHÓW RATOWNICZYCH (każdy po ok. 1 sekundzie, u niemowlęcia obejmując swoimi ustami jednocześnie usta i nos dziecka!). Dopiero po tych 5 oddechach, jeśli nie ma oznak życia, przechodzisz do uciśnięć klatki piersiowej i wdechów w stosunku 30 : 2 (dla osób przeszkolonych w pediatrycznym BLS lub zespołów dwuosobowych obowiązuje stosunek 15 : 2).',
+          'Technika uciśnięć zależy od wieku: u niemowlęcia (do 1 roku) uciskasz środek klatki piersiowej DWOMA PALCAMI jednej ręki (lub dwoma kciukami, obejmując klatkę dłońmi), a u starszego dziecka jedną ręką (lub dwiema u większego dziecka). Głębokość uciśnięć zawsze wynosi 1/3 wysokości (wymiaru przednio-tylnego) klatki piersiowej (ok. 4 cm u niemowlęcia i ok. 5 cm u dziecka) w tempie 100–120/min. Jeśli jesteś sam z dzieckiem i nie masz telefonu pod ręką, prowadź RKO przez 1 minutę, zanim pójdziesz wezwać pomoc (chyba że zadzwonisz w trybie głośnomówiącym od razu).',
+        ],
+        keyRuleHighlightPl:
+          'KLUCZOWA RÓŻNICA NA EGZAMINIE: RKO dziecka i niemowlęcia zaczynasz od 5 oddechów ratowniczych (bo przyczyną jest niedotlenienie!), potem 30:2 (lub 15:2 dla przeszkolonych). U niemowlęcia uciskasz 2 palcami na głębokość 1/3 klatki!',
+        relatedSignCodes: <String>['A-17'],
+        wordTrapWarningPl:
+            'Częsty błąd kursantów na egzaminie: zaznaczanie „30 uciśnięć na start” również dla dziecka/niemowlęcia. Zapamiętaj raz na zawsze: DOROSŁY = start 30 uciśnięć; DZIECKO / NIEMOWLĘ = start 5 oddechów ratowniczych!',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Pediatryczne podstawowe zabiegi resuscytacyjne (PBLS)',
+        mnemonicTipPl:
+            '„Dziecko = 5 na start (bo brak tlenu), 1/3 głębokości, 2 palce u niemowlaka”.',
+        practicalExamplePl:
+            'Po wyciągnięciu nieprzytomnego, nieoddychającego 8-miesięcznego niemowlęcia z fotelika samochodowego kładziesz je na twardym podłożu, delikatnie odchylasz główkę do pozycji neutralnej i wykonujesz 5 spokojnych oddechów obejmując usta i nos, a następnie uciskasz 2 palcami na głębokość 1/3 klatki.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Dorosły: start od 30 uciśnięć klatki piersiowej (głębokość 5–6 cm, dwie dłonie)',
+            rightLabelPl: 'Dziecko / Niemowlę: start od 5 oddechów ratowniczych (przyczyna: niedotlenienie!)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niemowlę (< 1 roku): 2 palce (lub 2 kciuki), głębokość 1/3 klatki (ok. 4 cm)',
+            rightLabelPl: 'Dziecko (> 1 roku): 1 lub 2 ręce, głębokość 1/3 klatki (ok. 5 cm), 30:2 lub 15:2',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Od czego należy rozpocząć resuscytację krążeniowo-oddechową u nieprzytomnego i nieoddychającego dziecka lub niemowlęcia?',
+          optionsPl: <String>[
+            'Od 30 uciśnięć klatki piersiowej obiema rękami',
+            'Od 5 wstępnych oddechów ratowniczych, a następnie naprzemiennych uciśnięć (na głębokość 1/3 klatki) i oddechów',
+            'Od ułożenia w pozycji bezpiecznej i czekania 5 minut',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'U dzieci i niemowląt zatrzymanie krążenia wynika najczęściej z niedotlenienia, dlatego według wytycznych ERC RKO zaczynamy od 5 oddechów ratowniczych.',
+        ),
+        minimumReadSeconds: 55,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s08',
+        titlePl: 'Pozycja bezpieczna ustalona (boczna)',
+        bodyParagraphsPl: <String>[
+          'Pozycję bezpieczną ustaloną (boczną) stosujemy WYŁĄCZNIE wtedy, gdy poszkodowany jest NIEPRZYTOMNY, ale PRAWIDŁOWO i miarowo ODDYCHA. Jeśli poszkodowany nie oddycha lub ma jedynie pojedyncze westchnienia (oddech agonalny), pozycja boczna jest błędem zagrażającym życiu — wtedy natychmiast wykonujesz RKO na plecach.',
+          'Głównym celem pozycji bezpiecznej jest ochrona drożności dróg oddechowych: u nieprzytomnego leżącego na plecach zwiotczały język zapada się na tylną ścianę gardła, a ślina, krew lub treść żołądkowa mogą doprowadzić do śmiertelnego zachłyśnięcia. Ułożenie na boku z lekko odchyloną głową skierowaną ku podłożu pozwala na swobodny odpływ płynów z jamy ustnej.',
+          'Jak ją wykonać poprawnie: zdejmij okulary i wyjmij twarde przedmioty z kieszeni poszkodowanego; bliższą rękę zegnij pod kątem prostym w łokciu dłonią do góry; dalszą rękę przełóż grzbietem dłoni pod przeciwległy policzek i przytrzymaj; zegnij dalszą nogę w kolanie i pociągnij za kolano, obracając poszkodowanego na bok w swoją stronę. Odchyl lekko głowę do tyłu, aby drogi oddechowe były drożne, i KONTROLUJ ODDECH CO 1 MINUTĘ aż do przyjazdu karetki! Jeśli istnieje poważne podejrzenie urazu kręgosłupa, obracamy poszkodowanego na bok tylko wtedy, gdy wymiotuje lub krwawi z ust i grozi mu uduszenie (najlepiej w kilka osób, utrzymując oś głowa–szyja–tułów).',
+        ],
+        keyRuleHighlightPl:
+          'Pozycja bezpieczna (boczna): TYLKO gdy poszkodowany jest NIEPRZYTOMNY, ale PRAWIDŁOWO ODDYCHA! Chroni przed zapadaniem języka i zachłyśnięciem — sprawdzaj oddech co 1 minutę!',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'Nigdy nie układaj w pozycji bezpiecznej osoby z oddechem agonalnym ani osoby przytomnej. Po ułożeniu na boku nie zostawiaj poszkodowanego samego — co minutę sprawdzaj, czy nadal prawidłowo oddycha!',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Postępowanie z nieprzytomnym oddychającym',
+        mnemonicTipPl:
+            '„Nieprzytomny + Oddycha = Bok + Kontrola co 60 sekund”.',
+        practicalExamplePl:
+            'Kierowca wyszedł z kolizji, ale zemdlał na poboczu — nie reaguje na głos, jednak w ciągu 10 sekund wyczuwasz na policzku 3 równe, spokojne oddechy. Układasz go w pozycji bezpiecznej bocznej, okrywasz folią NRC i co minutę pochylasz się, by sprawdzić oddech.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Nieprzytomny + prawidłowy oddech: pozycja bezpieczna boczna + kontrola co 1 min',
+            rightLabelPl: 'Nieprzytomny + brak oddechu (lub agonalny): na plecy i natychmiastowe RKO!',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Głowa w pozycji bocznej lekko odchylona w dół — płyny wypływają na zewnątrz',
+            rightLabelPl: 'Błąd: głowa zwinięta do klatki piersiowej (zatyka drogi oddechowe)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy należy ułożyć poszkodowanego w pozycji bezpiecznej ustalonej (bocznej)?',
+          optionsPl: <String>[
+            'Zawsze u każdego nieprzytomnego, nawet jeśli nie oddycha',
+            'Tylko wtedy, gdy poszkodowany jest nieprzytomny, ale prawidłowo oddycha (i sprawdzamy oddech co 1 minutę)',
+            'Wyłącznie wtedy, gdy poszkodowany jest przytomny i skarży się na ból głowy',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Pozycja bezpieczna boczna służy ochronie dróg oddechowych u osoby nieprzytomnej, która prawidłowo oddycha. Oddech należy w niej kontrolować co minutę.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s09',
+        titlePl: 'Ewakuacja z pojazdu — Chwyt Rauteka',
+        bodyParagraphsPl: <String>[
+          'Zasadą naczelną w ratownictwie drogowym jest NIEwyciąganie poszkodowanego z pojazdu bez wyraźnej potrzeby — niekontrolowane przemieszczenie może pogłębić ukryty uraz kręgosłupa lub miednicy. Jeśli poszkodowany jest przytomny lub nieprzytomny, ale oddycha, a w aucie nie ma zagrożenia, stabilizuj mu głowę i czekaj na straż pożarną oraz zespół ratownictwa medycznego.',
+          'Kiedy WOLNO (a wręcz trzeba) ewakuować poszkodowanego z pojazdu? TYLKO w sytuacji bezpośredniego zagrożenia życia: (1) pożar lub silne zadymienie auta, (2) pojazd tonie w wodzie lub osuwa się ze skarpy, (3) groźba wjechania innych pojazdów bez możliwości zabezpieczenia, (4) poszkodowany NIE oddycha i konieczne jest natychmiastowe rozpoczęcie RKO na twardym podłożu poza autem.',
+          'Bezpieczną ewakuację w pojedynkę wykonujesz Chwytem Rauteka: najpierw upewnij się, że stopy poszkodowanego nie są zakleszczone między pedałami, i odepnij lub przetnij pas bezpieczeństwa. Obróć delikatnie poszkodowanego plecami do siebie (do otwartych drzwi), przełóż obie swoje ręce pod jego pachami do przodu, chwyć dłońmi za jego zgięte w łokciu przedramię (kciuki razem z pozostałymi palcami od góry, aby nie uciskać brzucha!), oprzyj jego głowę o swój bark dla stabilizacji i płynnie wysuń go z fotela na bezpieczną odległość od wraku.',
+        ],
+        keyRuleHighlightPl:
+          'Ewakuacja z pojazdu (Chwyt Rauteka) TYLKO przy bezpośrednim zagrożeniu życia: pożar, woda/osunięcie lub brak oddechu wymagający RKO! Zawsze sprawdź nogi pod pedałami i odepnij pas przed wyciąganiem.',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy z rozbitego auta zawsze należy jak najszybciej wyciągnąć wszystkich poszkodowanych?” — NIE! Wyciągasz ich wyłącznie wtedy, gdy pozostanie w pojeździe grozi śmiercią (pożar, woda, konieczność RKO).',
+        legalBasisPl:
+            'Wytyczne ratownictwa drogowego i pierwszej pomocy przedmedycznej (ERC 2026)',
+        mnemonicTipPl:
+            '„3 powody na Rauteka”: Ogień, Woda, Brak oddechu (RKO). Chwytasz za przedramię pod pachami, nigdy za ubranie czy szyję!',
+        practicalExamplePl:
+            'Spod maski rozbitego samochodu wydobywa się gęsty dym i pojawiają się płomienie, a kierowca jest nieprzytomny. Sprawdzasz stopy przy pedałach, odpinasz pas, zakładasz ręce pod jego pachami na przedramię (Chwyt Rauteka) i odciągasz go 20 metrów od płonącego auta.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pożar, woda, brak oddechu (RKO): natychmiastowa ewakuacja Chwytem Rauteka',
+            rightLabelPl: 'Brak zagrożenia + poszkodowany oddycha: zostaw w aucie, stabilizuj głowę do przyjazdu służb',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Chwyt Rauteka: ręce pod pachami za zgięte przedramię poszkodowanego + głowa oparta o bark ratownika',
+            rightLabelPl: 'Błąd: ciągnięcie za nogi, za głowę lub bez sprawdzenia, czy stopy nie utknęły pod pedałami',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W której sytuacji wolno ewakuować poszkodowanego z rozbitego samochodu za pomocą Chwytu Rauteka?',
+          optionsPl: <String>[
+            'Zawsze, u każdego poszkodowanego zaraz po kolizji, aby usiadł na krawężniku',
+            'Wyłącznie w sytuacji bezpośredniego zagrożenia życia (np. pożar, zatopienie, konieczność natychmiastowego RKO)',
+            'Tylko wtedy, gdy przyjedzie laweta pomocy drogowej',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Bez bezpośredniego zagrożenia życia nie wyciągamy poszkodowanych z wraku ze względu na ryzyko urazu kręgosłupa. Wyjątkiem jest pożar, woda, groźba wybuchu lub konieczność wykonania RKO.',
+        ),
+        minimumReadSeconds: 50,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s10',
+        titlePl: 'Motocyklista po wypadku — zdejmowanie kasku',
+        bodyParagraphsPl: <String>[
+          'Postępowanie z motocyklistą po wypadku budzi na egzaminach najwięcej wątpliwości, tymczasem zasada jest bardzo klarowna. Jeśli motocyklista jest PRZYTOMNY albo jest nieprzytomny, ale PRAWIDŁOWO ODDYCHA — NIE ZDEJMUJ MU KASKU! Kask w takiej sytuacji stanowi naturalną ochronę i stabilizację głowy. Możesz jedynie ostrożnie rozsunąć lub podnieść szybkę (wizjer), aby ułatwić dopływ powietrza i komunikację.',
+          'Kiedy MUSISZ zdjąć kask motocykliście? Wtedy, gdy poszkodowany jest nieprzytomny i NIE ODDYCHA (konieczne jest udrożnienie dróg oddechowych i RKO), gdy WYMIOTUJE, krztusi się lub ma silny krwotok z jamy ustnej grożący uduszeniem. Wówczas ratowanie życia i drożności dróg oddechowych ma absolutny priorytet.',
+          'Zdejmowanie kasku najlepiej wykonać WE DWIE OSOBY, aby nie zginać ani nie skręcać kręgosłupa szyjnego: Osoba 1 klęka za głową motocyklisty i obiema dłońmi stabilizuje szyję i kask od dołu; Osoba 2 rozpina lub przecina pasek pod brodą, przejmuje stabilizację żuchwy i karku (wsuwając palce pod kask przy potylicy i żuchwie), a następnie Osoba 1 powoli zsuwa kask do tyłu, lekko rozchylając jego boki i uważając na nos (w kasku integralnym najpierw trzeba go lekko obrócić do tyłu, by minąć nos, a potem prosto zdjąć). Po zdjęciu kasku Osoba 2 cały czas utrzymuje głowę w osi kręgosłupa.',
+        ],
+        keyRuleHighlightPl:
+          'Motocyklista: NIE zdejmuj kasku, jeśli jest przytomny lub oddycha (uchyl tylko szybkę!). ZDEJMIJ kask (we 2 osoby, stabilizując szyję!), jeśli nie oddycha, wymiotuje lub dusi się krwią!',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'Na egzaminie WORD pamiętaj: samo rozbicie motocykla NIE jest powodem do natychmiastowego zdjęcia kasku! Zdejmujesz go wyłącznie przy braku oddechu (RKO) lub wymiotach/krwotoku zagrażającym uduszeniem.',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) oraz procedury ratownictwa drogowego',
+        mnemonicTipPl:
+            '„Oddycha = kask zostaje (uchyl wizjer); Nie oddycha lub wymiotuje = kask schodzi w 2 osoby”.',
+        practicalExamplePl:
+            'Po zderzeniu z autem motocyklista leży na jezdni i nie reaguje. Podnosisz szybkę kasku, sprawdzasz oddech — brak oddechu. Wołasz drugiego kierowcę: jedna osoba trzyma stabilnie szyję i żuchwę od spodu, druga rozpina pasek i powoli zsuwa kask w osi ciała, po czym zaczynacie RKO.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Motocyklista przytomny lub nieprzytomny, ale oddychający: NIE zdejmuj kasku (otwórz wizjer)',
+            rightLabelPl: 'Błąd: szarpanie kasku z głowy przytomnego motocyklisty na poboczu',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Motocyklista nie oddycha lub wymiotuje: ZDEJMIJ kask we dwie osoby ze stabilizacją szyi',
+            rightLabelPl: 'Błąd: próba prowadzenia RKO lub czyszczenia ust przez zamknięty kask integralny',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy należy zdjąć kask motocykliście poszkodowanemu w wypadku drogowym?',
+          optionsPl: <String>[
+            'Zawsze natychmiast po wypadku, niezależnie od jego stanu',
+            'Wyłącznie wtedy, gdy poszkodowany nie oddycha, wymiotuje lub ma krwotok zagrażający drożności dróg oddechowych — najlepiej we dwie osoby ze stabilizacją szyi',
+            'Nigdy nie wolno zdejmować kasku aż do przyjazdu karetki, nawet gdy motocyklista nie oddycha',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Jeśli motocyklista jest przytomny lub oddycha, kask pozostawiamy. Zdejmujemy go we dwie osoby (stabilizując szyję) wtedy, gdy nie oddycha (RKO) lub wymiotuje/dusi się.',
+        ),
+        minimumReadSeconds: 50,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s11',
+        titlePl: 'Masywne krwotoki, oparzenia, wstrząs i zadławienia',
+        bodyParagraphsPl: <String>[
+          'MASYWNY KRWOTOK: Włóż rękawiczki, połóż jałową gazę bezpośrednio na ranę i zastosuj silny, bezpośredni ucisk (w razie przesiąkania dokładaj kolejne warstwy gazy, nie zdejmując pierwszej!), a następnie załóż opatrunek uciskowy. Opaskę zaciskową (stazę) zakładamy wyłącznie na kończynę w krwotoku zagrażającym życiu, którego nie da się opanować uciskiem bezpośrednim — zapisz dokładną godzinę założenia.',
+          'OPARZENIA I WSTRZĄS: Oparzone miejsce natychmiast chłodź czystą, chłodną lub letnią wodą przez ok. 15–20 minut (nigdy lodem ani śniegiem!), zdejmij biżuterię/zegarek przed narastaniem obrzęku, ale NIE zrywaj wtopionego ubrania, NIE przekłuwaj pęcherzy i NIE smaruj oparzeń maściami, masłem czy białkiem! W przypadku WSTRZĄSU (blada, zimna, spocona skóra, szybkie tętno, niepokój) ułóż poszkodowanego na wznak z nogami uniesionymi ok. 30 cm (o ile brak urazu kręgosłupa, miednicy lub nóg), chroń przed wychłodzeniem folią NRC i NIE podawaj nic do picia ani jedzenia.',
+          'ZADŁAWIENIE (wg ERC 2026): Jeśli poszkodowany kaszle głośno i może mówić (niedrożność częściowa) — zachęcaj go wyłącznie do dalszego kaszlu i nie uderzaj w plecy. Jeśli nie może mówić, kaszleć ani nabrać powietrza (niedrożność całkowita): stań z boku, pochyl go mocno do przodu i wykonaj do 5 energicznych uderzeń nadgarstkiem między łopatki. Jeśli to nie pomoże, wykonaj do 5 uciśnięć nadbrzusza (chwyt Heimlicha — pięść nad pępkiem pod mostkiem, ruch do siebie i w górę; u kobiet w zaawansowanej ciąży i osób bardzo otyłych zamiast nadbrzusza wykonuj uciśnięcia środka klatki piersiowej). Cykl 5 uderzeń -> 5 uciśnięć powtarzasz do skutku lub utraty przytomności (wtedy zaczynasz RKO!).',
+        ],
+        keyRuleHighlightPl:
+          'Krwotok: mocny ucisk bezpośredni (+ dokładaj gazy) • Oparzenie: chłodna woda 15–20 min (zero maści i lodu!) • Wstrząs: pozycja przeciwwstrząsowa + ciepło (bez picia!) • Ciężkie zadławienie: 5 uderzeń między łopatki → 5 uciśnięć nadbrzusza!',
+        relatedSignCodes: <String>['A-30'],
+        wordTrapWarningPl:
+            'Uważaj na dwa klasyczne mity egzaminacyjne: 1) Przy łagodnym zadławieniu z efektywnym kaszlem NIE wolno klepać po plecach (może to przemieścić ciało obce głębiej) — zachęcaj do kaszlu! 2) Przy wstrząsie hipowolemicznym lub krwotoku poszkodowanemu NIE wolno podawać wody do picia!',
+        legalBasisPl:
+            'Wytyczne Europejskiej Rady Resuscytacji (ERC 2026) — Postępowanie w zadławieniu i urazach',
+        mnemonicTipPl:
+            'Zadławienie całkowite: „5 w plecy, 5 w brzuch” (między łopatki -> nadbrzusze). Oparzenie: „Woda tak, tłuszcz i lód nigdy”.',
+        practicalExamplePl:
+            'Pasażer krztusi się kawałkiem jabłka, łapie się za szyję i nie może wydobyć głosu. Pochylasz go do przodu, uderzasz 5 razy między łopatki; jabłko nie wypada, więc stajesz za nim, zaciskasz pięść nad pępkiem i wykonujesz energiczne uciśnięcia nadbrzusza — po trzecim uciśnięciu kawałek wypada.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zadławienie ciężkie (brak głosu/kaszlu): 5 uderzeń między łopatki → 5 uciśnięć nadbrzusza',
+            rightLabelPl: 'Zadławienie lekkie (efektywny kaszel): zachęcaj wyłącznie do kaszlu!',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Oparzenie: chłodzenie wodą 15–20 min + jałowy, nieprzywierający opatrunek',
+            rightLabelPl: 'Błąd: smarowanie maścią/tłuszczem, obkładanie lodem, przekłuwanie pęcherzy',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Krwotok: bezpośredni ucisk + dokładanie kolejnych warstw opatrunku',
+            rightLabelPl: 'Błąd: zrywanie przesiąkniętego pierwszego opatrunku (zrywa tworzący się skrzep)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaka jest prawidłowa kolejność działań przy ciężkim zadławieniu u przytomnego dorosłego (nie może mówić ani kaszleć)?',
+          optionsPl: <String>[
+            'Natychmiast podać szklankę wody do popicia',
+            'Wykonać do 5 uderzeń między łopatki, a w razie braku efektu do 5 uciśnięć nadbrzusza (naprzemiennie)',
+            'Położyć poszkodowanego na plecach i rozpocząć 30 uciśnięć klatki piersiowej',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Przy ciężkiej niedrożności dróg oddechowych wykonujemy naprzemiennie 5 uderzeń między łopatki i 5 uciśnięć nadbrzusza aż do usunięcia ciała obcego lub utraty przytomności.',
+        ),
+        minimumReadSeconds: 60,
+      ),
+      OskLessonSlide(
+        id: 'osk_m21_s12',
+        titlePl: 'Co powinno znaleźć się w dobrej apteczce samochodowej',
+        bodyParagraphsPl: <String>[
+          'W Polsce posiadanie apteczki w zwykłym samochodzie osobowym jest gorąco zalecane (obowiązkowa jest m.in. w autobusach, taksówkach i pojazdach nauki jazdy), natomiast podczas wyjazdów zagranicznych (np. do Niemiec, Czech, Austrii czy na Słowację) jest ona bezwzględnie wymagana przez prawo (standard DIN 13164). Apteczkę przechowuj w łatwo dostępnym miejscu w kabinie lub przy wejściu do bagażnika — nigdy pod ciężkimi walizkami!',
+          'Dobra, praktyczna apteczka samochodowa powinna zawierać przede wszystkim: (1) kilka par rękawiczek jednorazowych nitrylowych (ochrona własna przed krwią i zakażeniami), (2) maseczkę lub chustę z zastawką do bezpiecznego prowadzenia oddechów RKO, (3) folię termiczną NRC (ratunkową, srebrno-złotą) chroniącą przed wychłodzeniem (srebrną stroną do ciała) lub przegrzaniem (złotą stroną do ciała), (4) opatrunki jałowe różnej wielkości, bandaże dziane i elastyczne, chustę trójkątną do unieruchomienia kończyny, plastry z opatrunkiem i przylepiec, (5) bezpieczne nożyczki ratownicze z zaokrąglonymi końcami (do rozcięcia ubrania i pasów) oraz ampułki soli fizjologicznej do przemycia oczu/rany.',
+          'Czego NIE wolno trzymać w apteczce samochodowej i czego nie podajemy poszkodowanym? W apteczce NIE powinno być żadnych leków (tabletek przeciwbólowych, kropli nasercowych itp.) — w nagrzanym latem lub przemarzniętym zimą aucie leki tracą właściwości, a podanie ich osobie po wypadku może wywołać wstrząs uczuleniowy lub utrudnić diagnozę w szpitalu. Unikaj też zwykłej waty i ligniny — ich włókna przyklejają się do otwartych ran.',
+        ],
+        keyRuleHighlightPl:
+          'W dobrej apteczce: rękawiczki nitrylowe, maseczka do RKO, folia NRC srebrno-złota (srebrnym do ciała = grzeje!), jałowe opatrunki, bandaże, chusta trójkątna i nożyczki. BRAK leków i BRAK waty!',
+        relatedSignCodes: <String>['D-21'],
+        wordTrapWarningPl:
+            'Pytanie z egzaminu WORD: czy w apteczce samochodowej powinny znajdować się leki przeciwbólowe lub woda utleniona/wata? NIE — pierwsza pomoc przedmedyczna nie obejmuje podawania leków, a waty nie wolno przykładać bezpośrednio do rany!',
+        legalBasisPl:
+            'Rozporządzenie w sprawie warunków technicznych pojazdów (wyposażenie taxi/nauki jazdy/autobusów) oraz norma DIN 13164',
+        mnemonicTipPl:
+            'Folia NRC: „Srebro grzeje w środku” (srebrną stroną do ciała poszkodowanego zatrzymujesz ciepło i chronisz przed wychłodzeniem/wstrząsem).',
+        practicalExamplePl:
+            'Kompletujesz wyposażenie przed pierwszym wyjazdem własnym autem: kupujesz apteczkę DIN 13164, dokładasz dwie pary mocniejszych rękawiczek nitrylowych w swoim rozmiarze oraz maseczkę RKO i kładziesz całość w kieszeni fotela pasażera.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Obowiązkowe w apteczce: rękawiczki, maseczka RKO, folia NRC, opatrunki jałowe, nożyczki',
+            rightLabelPl: 'Zakazane / zbędne w apteczce: leki doustne, maści, zwykła wata i lignina',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Folia NRC srebrną stroną do ciała: zatrzymuje ciepło (ochrona przed wychłodzeniem)',
+            rightLabelPl: 'Folia NRC złotą stroną do ciała (srebrną na zewnątrz): odbija promienie słoneczne',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który zestaw przedmiotów stanowi prawidłowe i kompletne wyposażenie apteczki samochodowej do udzielania pierwszej pomocy?',
+          optionsPl: <String>[
+            'Tabletki przeciwbólowe, wata opatrunkowa, spirytus salicylowy i syrop na kaszel',
+            'Rękawiczki jednorazowe, maseczka do RKO, folia termiczna NRC, opatrunki jałowe, bandaże, chusta trójkątna i nożyczki (bez leków)',
+            'Wyłącznie trójkąt ostrzegawczy i gaśnica samochodowa',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Apteczka samochodowa zawiera środki ochrony osobistej i opatrunkowe (rękawiczki, maseczka RKO, folia NRC, gazy jałowe, bandaże, nożyczki), natomiast nie przechowuje się w niej leków ani waty.',
+        ),
+        minimumReadSeconds: 45,
       ),
     ],
   );
