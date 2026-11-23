@@ -506,7 +506,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
     id: 'osk_module_10',
     titlePl: 'Pierwszeństwo na skrzyżowaniach cz. 2 — łamane, STOP i ronda',
     subtitlePl:
-        'Pierwszeństwo łamane (D-1+T-6a vs A-7+T-6c), B-20 STOP oraz ruch okrężny (C-12 z A-7 i bez A-7)',
+        'Pierwszeństwo łamane (D-1+T-6a vs A-7+T-6c), B-20 STOP oraz ruch okrężny (C-12 z A-7 i bez A-7, ronda turbinowe i tramwaje)',
     legalHoursCount: 2,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[6, 7],
@@ -517,23 +517,483 @@ abstract final class OskModulesBlock2PriorityManeuvers {
       'rondo',
       'C-12',
       'B-20',
+      'rondo turbinowe',
+      'tramwaj na rondzie',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m10_s01',
-        titlePl: 'Łamane pierwszeństwo i ruch na rondach',
+        titlePl: 'Jak czytać tabliczki T-6a i T-6c — łamane pierwszeństwo',
         bodyParagraphsPl: <String>[
-          'Gdy droga z pierwszeństwem zmienia kierunek, o kolejności między dwoma pojazdami na drodze głównej lub dwoma na podporządkowanej decyduje zasada prawej ręki.',
-          'Rondo oznakowane wyłącznie znakiem C-12 (bez A-7 przed wjazdem) jest skrzyżowaniem równorzędnym — pierwszeństwo ma pojazd wjeżdżający z prawej strony.',
+          'Tabliczki T-6a, T-6b, T-6c i T-6d informują o rzeczywistym przebiegu drogi z pierwszeństwem przez skrzyżowanie, gdy droga główna nie biegnie na wprost, lecz zakręca w lewo lub w prawo.',
+          'Zasada odczytu jest zawsze taka sama: GRUBA linia oznacza drogę z pierwszeństwem (niezależnie od tego, w którą stronę zakręca), natomiast CIENKIE linie oznaczają drogi podporządkowane.',
+          'Dół tabliczki to ZAWSZE wlot, z którego nadjeżdżasz. Tabliczka T-6a jest umieszczana pod znakiem D-1 (jesteś na grubej linii — drodze głównej), a tabliczka T-6c lub T-6d pod znakiem A-7 albo B-20 (jesteś na cienkiej linii — drodze podporządkowanej).',
         ],
         keyRuleHighlightPl:
-            'Na rondzie ze znakiem A-7 przed wjazdem ustępujesz pierwszeństwa pojazdom znajdującym się już na jezdni wokół wyspy.',
-        relatedSignCodes: <String>['D-1', 'A-7', 'B-20', 'C-12', 'T-6a'],
+            'Gruba linia = droga z pierwszeństwem. Cienkie linie = drogi podporządkowane. Dół tabliczki = Twój wlot.',
+        relatedSignCodes: <String>['D-1', 'T-6a', 'A-7', 'T-6c'],
         wordTrapWarningPl:
-            'Opuszczając rondo (zjazd w prawo), tramwaj zjeżdżający z torowiska przecinającego jezdnię ma pierwszeństwo przed pojazdami samochodowymi.',
-        legalBasisPl: 'Art. 25 PoRD oraz § 5 i § 36 Rozporządzenia ZSD',
+            'Wielu kursantów odruchowo uważa, że jadący prosto zawsze ma pierwszeństwo przed skręcającym. Na skrzyżowaniu z łamanym pierwszeństwem droga główna może skręcać w lewo, a jazda prosto oznacza zjazd na podporządkowaną!',
+        legalBasisPl: '§ 5 ust. 2 i 5 oraz § 43 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            '„Dół to ja, gruba to król” — spójrz na dół tabliczki pod znakiem: jeśli od dołu wychodzi gruba kreska, jedziesz drogą z pierwszeństwem.',
+        practicalExamplePl:
+            'Podjeżdżasz do skrzyżowania ze znakiem D-1 i tabliczką T-6a, gdzie gruba linia skręca od dołu w lewo. Oznacza to, że Ty oraz kierowca nadjeżdżający z lewej strony znajdujecie się na drodze głównej, a wloty z góry i z prawej są podporządkowane.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-1 + T-6a/T-6b: stoisz na grubej linii (droga z pierwszeństwem)',
+            rightLabelPl: 'A-7/B-20 + T-6c/T-6d: stoisz na cienkiej linii (podporządkowana)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Odczyt tabliczki zawsze od jej dolnej krawędzi (Twój wlot)',
+            rightLabelPl: 'Mylenie grubej linii z kierunkiem „na wprost”',
+          ),
+        ],
         visualDiagramId: 'broken_priority_t6',
-        minimumReadSeconds: 30,
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co na tabliczce T-6a lub T-6c oznacza dolna krawędź rysunku (odcinek wychodzący z samego dołu tabliczki)?',
+          optionsPl: <String>[
+            'Wlot drogi, z którego aktualnie nadjeżdża kierujący widzący tę tabliczkę',
+            'Zawsze kierunek północny skrzyżowania niezależnie od strony wjazdu',
+            'Wyłącznie wlot drogi podporządkowanej o najmniejszym natężeniu ruchu',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Tabliczka z grupy T-6 jest zawsze orientowana względem wlotu, przed którym stoi znak — jej dolna krawędź odpowiada drodze, którą dojeżdżasz do skrzyżowania.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s02',
+        titlePl: 'Pułapka #1: Dwóch kierujących na grubej linii (drodze głównej)',
+        bodyParagraphsPl: <String>[
+          'Co dzieje się w sytuacji, gdy obaj kierowcy nadjeżdżają z ramion oznaczonych na tabliczce T-6a/T-6b grubą linią? Obaj mają ten sam status prawny — obaj znajdują się na drodze z pierwszeństwem przejazdu.',
+          'Skoro ranga obu pojazdów jest identyczna, o kolejności przejazdu między nimi decyduje ogólna reguła prawej ręki z art. 25 ust. 1 PoRD (oraz reguła ustąpienia przy skręcie w lewo z art. 25 ust. 2, gdy jadą z naprzeciwka).',
+          'Najczęstszy scenariusz WORD: główna droga skręca od Twojego wlotu w prawo. Ty chcesz jechać prosto (opuszczasz grubą linię) lub w prawo, a z prawej strony — również z grubej linii — nadjeżdża drugi samochód. Ponieważ jest po Twojej prawej stronie, to ON ma pierwszeństwo przed Tobą!',
+        ],
+        keyRuleHighlightPl:
+            'Dwóch kierujących na grubej linii ma równą rangę — rozstrzyga między nimi zasada prawej ręki (lub skrętu w lewo z naprzeciwka).',
+        relatedSignCodes: <String>['D-1', 'T-6a', 'T-6b'],
+        wordTrapWarningPl:
+            'Jeśli Ty jedziesz prosto z grubej linii, a z prawej z grubej linii nadjeżdża pojazd skręcający w lewo po łuku drogi głównej — nie myśl, że „jadący prosto ma pierwszeństwo”! Macie tory kolizyjne i on jest z Twojej prawej strony, więc musisz mu ustąpić.',
+        legalBasisPl: 'Art. 25 ust. 1 i 2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„Równi na grubej = prawa ręka” — kiedy wyeliminujesz już podporządkowanych, między pojazdami z grubej linii szukasz prawej strony.',
+        practicalExamplePl:
+            'Stoisz pod D-1 + T-6a (gruba linia idzie z dołu w prawo). Zamierzasz jechać prosto. Z prawej strony (po grubej linii) jedzie auto i chce jechać w lewo (kontynuując główną) albo prosto. Jest po Twojej prawej — ustępujesz mu!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Gruba linia z prawej strony → ustępujesz pojazdowi z prawej',
+            rightLabelPl: 'Gruba linia z lewej strony → Ty jedziesz przed nim (jesteś z jego prawej)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Najpierw jadą pojazdy z grubej linii, potem z cienkich',
+            rightLabelPl: 'Błędne zakładanie, że jadący „prosto” zawsze wygrywa na łamanym',
+          ),
+        ],
+        visualDiagramId: 'broken_priority_t6',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do skrzyżowania z D-1 + T-6a, gdzie droga z pierwszeństwem skręca w prawo. Chcesz jechać prosto, a z prawej strony (również z drogi głównej) nadjeżdża pojazd. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Pojazd nadjeżdżający z prawej strony (zasada prawej ręki między równorzędnymi na głównej)',
+            'Ty, ponieważ jedziesz prosto i nie zmieniasz kierunku jazdy',
+            'Ten pojazd, który jako pierwszy włączy kierunkowskaz',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Obaj kierujący znajdują się na drodze z pierwszeństwem (gruba linia), więc mają jednakową rangę — obowiązuje między nimi zasada prawej ręki z art. 25 ust. 1 PoRD.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s03',
+        titlePl: 'Pułapka #2: Dwóch kierujących na cienkich liniach (podporządkowanych)',
+        bodyParagraphsPl: <String>[
+          'Kiedy dojeżdżasz do skrzyżowania od strony cienkiej linii (znak A-7 lub B-20 z tabliczką T-6c/T-6d), Twoim pierwszym obowiązkiem jest ustąpienie pierwszeństwa wszystkim pojazdom poruszającym się po drodze głównej (grubej linii).',
+          'Gdy droga główna jest wolna, ale na drugim wlocie podporządkowanym (również cienka linia) stoi inny samochód, obaj macie ten sam status drogi podporządkowanej.',
+          'Między dwoma pojazdami na cienkich liniach ponownie stosujemy zasadę prawej ręki (ustępujesz pojazdowi z Twojej prawej cienkiej linii) oraz zasadę skrętu w lewo, jeśli stoicie naprzeciwko siebie i jeden z Was przecina tor ruchu drugiego jadącego prosto lub w prawo.',
+        ],
+        keyRuleHighlightPl:
+            'Po puszczeniu pojazdów z grubej linii, kierowcy na cienkich liniach rozstrzygają kolejność między sobą zasadą prawej ręki i skrętu w lewo.',
+        relatedSignCodes: <String>['A-7', 'T-6c', 'T-6d', 'B-20'],
+        wordTrapWarningPl:
+            'Pułapka egzaminacyjna: jeśli Ty masz znak A-7 + T-6c, a kierowca z drugiej cienkiej linii ma B-20 STOP + T-6d, to NIE daje Ci to pierwszeństwa przed nim! Oba znaki oznaczają drogę podporządkowaną o równej randze; o kolejności między Wami decyduje prawa ręka.',
+        legalBasisPl: 'Art. 25 ust. 1–2 PoRD oraz § 5 ust. 5 i § 21 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„Najpierw gruba, potem między cienkimi prawa ręka” — A-7 i B-20 mają tę samą rangę podporządkowania!',
+        practicalExamplePl:
+            'Stoisz na podporządkowanej A-7 + T-6c (gruba linia biegnie u góry i w prawo). Z lewej cienkiej linii stoi inny samochód i chce jechać prosto lub w lewo. Gdy główna jest pusta, Ty jedziesz pierwszy przed nim, bo znajdujesz się po jego prawej stronie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'A-7 i B-20 to równorzędna ranga podporządkowania',
+            rightLabelPl: 'Traktowanie A-7 jako „ważniejszego” niż B-20 STOP',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Cienka z prawej jedzie przed cienką z lewej (po puszczeniu głównej)',
+            rightLabelPl: 'Wymuszanie na cienkiej z prawej, bo „ja mam tylko A-7, a on STOP”',
+          ),
+        ],
+        visualDiagramId: 'broken_priority_t6',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Stoisz na drodze podporządkowanej ze znakiem A-7 + T-6c. Z Twojej prawej strony (również z drogi podporządkowanej) wyjeżdża auto ze znakiem B-20 STOP + T-6d. Droga główna jest pusta. Kto przejeżdża pierwszy?',
+          optionsPl: <String>[
+            'Auto z Twojej prawej strony (po zatrzymaniu się przed B-20), bo obowiązuje Was zasada prawej ręki',
+            'Ty, ponieważ znak A-7 ma wyższą rangę pierwszeństwa niż znak B-20 STOP',
+            'Zawsze pojazd skręcający w lewo niezależnie od strony nadjazdu',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zarówno A-7, jak i B-20 oznaczają wlot drogi podporządkowanej. Między dwoma pojazdami na wlotach podporządkowanych obowiązuje zasada prawej ręki.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s04',
+        titlePl: 'Kierunkowskazy na łamanym pierwszeństwie — błąd #1 na egzaminie!',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 22 ust. 5 PoRD kierunkowskaz służy wyłącznie do sygnalizowania ZMIANY KIERUNKU JAZDY lub pasa ruchu — nigdy nie służy do informowania, że „jedziesz drogą z pierwszeństwem”.',
+          'Jeśli gruba linia drogi z pierwszeństwem skręca w lewo (lub w prawo) i Ty jedziesz zgodnie z nią (czyli fizycznie skręcasz w lewo lub w prawo na skrzyżowaniu) — MUSISZ włączyć odpowiedni kierunkowskaz!',
+          'Jeśli natomiast droga z pierwszeństwem skręca w lewo, a Ty jedziesz fizycznie PROSTO (opuszczasz grubą linię i wjeżdżasz w podporządkowaną na wprost) — NIE włączasz kierunkowskazu, ponieważ nie zmieniasz kierunku jazdy!',
+        ],
+        keyRuleHighlightPl:
+            'Jedziesz z grubą linią w lewo = WŁĄCZASZ lewy kierunkowskaz. Jedziesz prosto z grubej linii = NIE włączasz kierunkowskazu!',
+        relatedSignCodes: <String>['D-1', 'T-6a', 'A-7', 'T-6c'],
+        wordTrapWarningPl:
+            'To najczęstsza przyczyna oblania egzaminu praktycznego w części miejskiej przy tabliczkach T-6a/T-6c: kursanci jadą prosto i włączają prawy kierunkowskaz („bo zjeżdżam z głównej”) albo skręcają po głównej w lewo bez kierunkowskazu („bo jadę główną”). Oba zachowania to błąd!',
+        legalBasisPl: 'Art. 22 ust. 5 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„Kierownica skręca = migacz miga; kierownica prosto = migacz śpi” — geometria toru jazdy decyduje o kierunkowskazie, nie grubość kreski na T-6!',
+        practicalExamplePl:
+            'Na skrzyżowaniu z D-1 + T-6a główna skręca pod kątem 90° w lewo. Jeśli jedziesz główną w lewo — włączasz lewy kierunkowskaz. Jeśli jedziesz prosto w uliczkę podporządkowaną — jedziesz bez kierunkowskazu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skręt zgodny z łamaną grubą linią w lewo → lewy kierunkowskaz',
+            rightLabelPl: 'Skręt po grubej linii bez kierunkowskazu („bo jestem na głównej”)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jazda prosto (opuszczenie grubej linii) → brak kierunkowskazu',
+            rightLabelPl: 'Włączanie prawego kierunkowskazu przy jeździe na wprost',
+          ),
+        ],
+        visualDiagramId: 'broken_priority_t6',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Droga z pierwszeństwem (D-1 + T-6a) skręca na skrzyżowaniu w lewo, a Ty chcesz pojechać prosto w drogę podporządkowaną. Co robisz z kierunkowskazem?',
+          optionsPl: <String>[
+            'Nie włączam żadnego kierunkowskazu, ponieważ nie zmieniam kierunku jazdy',
+            'Włączam prawy kierunkowskaz, bo zjeżdżam z drogi z pierwszeństwem',
+            'Włączam lewy kierunkowskaz, aby ostrzec jadących z podporządkowanej',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Kierunkowskaz sygnalizuje zmianę kierunku jazdy (skręt) lub pasa ruchu, a nie zmianę rangi drogi. Jadąc prosto, nie włączasz kierunkowskazu.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s05',
+        titlePl: 'Rondo klasyczne (C-12 + A-7) — pierwszeństwo i kierunkowskazy',
+        bodyParagraphsPl: <String>[
+          'Skrzyżowanie o ruchu okrężnym oznaczone znakami C-12 („ruch okrężny”) oraz A-7 („ustąp pierwszeństwa”) przed wjazdem to najpowszechniejszy typ ronda w Polsce.',
+          'Znak A-7 nakazuje ustąpić pierwszeństwa wszystkim pojazdom znajdującym się już na jezdni wokół wyspy centralnej. Wjeżdżasz dopiero wtedy, gdy nie zmusisz jadącego po rondzie do gwałtownego hamowania lub zmiany toru.',
+          'Kierunkowskazy na rondzie klasycznym: podczas WJAZDU na rondo NIE włączasz lewego kierunkowskazu (jedziesz jedynym dopuszczalnym kierunkiem wokół wyspy). Podczas ZJAZDU z ronda ZAWSZE włączasz prawy kierunkowskaz — dokładnie zaraz po minięciu zjazdu poprzedzającego Twój zjazd!',
+        ],
+        keyRuleHighlightPl:
+            'Rondo C-12 + A-7: ustępujesz pojazdom na rondzie. Wjazd = brak lewego kierunkowskazu. Zjazd = ZAWSZE prawy kierunkowskaz po minięciu poprzedniego zjazdu.',
+        relatedSignCodes: <String>['C-12', 'A-7', 'P-13'],
+        wordTrapWarningPl:
+            'Włączenie lewego kierunkowskazu przed wjazdem na rondo (gdy zamierzasz skręcić w lewo lub zawrócić) jest na polskim egzaminie WORD błędem sygnalizowania — wjazd na rondo nie jest zmianą kierunku jazdy w lewo. Prawy kierunkowskaz włączasz dopiero przed zjazdem (chyba że zjeżdżasz pierwszym zjazdem w prawo — wtedy możesz włączyć prawy już przed wjazdem).',
+        legalBasisPl: 'Art. 22 ust. 5 PoRD oraz § 36 ust. 1 i § 5 ust. 5 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„Wjazd bez lewego, zjazd z prawym na czas” — prawy migacz włączasz w chwili, gdy przód auta mija poprzedni wylot, aby nie zmylić czekających na poprzednim wlocie.',
+        practicalExamplePl:
+            'Chcesz pojechać na rondzie prosto (2. zjazd): dojeżdżasz do A-7 + C-12 bez kierunkowskazu, ustępujesz jadącym po obwiedni, wjeżdżasz. Zaraz po minięciu 1. zjazdu włączasz prawy kierunkowskaz i płynnie opuszczasz rondo.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wjazd na rondo bez lewego kierunkowskazu',
+            rightLabelPl: 'Wjazd na rondo z włączonym lewym kierunkowskazem',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prawy kierunkowskaz włączony zaraz po minięciu poprzedniego zjazdu',
+            rightLabelPl: 'Opuszczenie ronda całkowicie bez kierunkowskazu lub za wcześnie',
+          ),
+        ],
+        visualDiagramId: 'roundabout_types',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy należy włączyć prawy kierunkowskaz, zamierzając opuścić rondo drugim zjazdem (jazda na wprost)?',
+          optionsPl: <String>[
+            'Zaraz po minięciu pierwszego zjazdu (poprzedzającego Twój zjazd)',
+            'Jeszcze przed wjazdem na rondo',
+            'Dopiero po zjechaniu całkowicie z ronda na drogę wylotową',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Prawy kierunkowskaz włączasz niezwłocznie po minięciu zjazdu poprzedzającego ten, którym chcesz opuścić rondo — informujesz w ten sposób kierujących na wlocie i za Tobą.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s06',
+        titlePl: 'Rondo bez znaku A-7 — Rondo Równorzędne (Pułapka WORD!)',
+        bodyParagraphsPl: <String>[
+          'Jeżeli przed wjazdem na skrzyżowanie o ruchu okrężnym stoi SAM znak C-12 (brak znaku A-7 i brak B-20), oznacza to, że rondo jest SKRZYŻOWANIEM RÓWNORZĘDNYM!',
+          'Na rondzie równorzędnym (samo C-12) obowiązuje ogólna zasada prawej ręki z art. 25 ust. 1 PoRD. Oznacza to sytuację odwrotną do klasycznego ronda: pojazd WJEŻDŻAJĄCY na rondo z Twojej prawej strony MA PIERWSZEŃSTWO przed Tobą jadącym już wokół wyspy!',
+          'W praktyce oznacza to, że jadąc po obwiedni takiego ronda, musisz obserwować każdy wlot po prawej stronie i w razie potrzeby zatrzymać się na rondzie, aby wpuścić wjeżdżającego.',
+        ],
+        keyRuleHighlightPl:
+            'Samo C-12 (bez A-7) = rondo równorzędne: wjeżdżający z prawej strony ma pierwszeństwo przed jadącym już po rondzie!',
+        relatedSignCodes: <String>['C-12', 'A-5'],
+        wordTrapWarningPl:
+            'To jedna z najpodchwytliwszych pułapek na egzaminie teoretycznym za 3 punkty: zdjęcie pokazuje rondo, ale przed wjazdem stoi tylko niebieski znak C-12 (brak żółtego trójkąta A-7). Pamiętaj: na takim rondzie jadący po rondzie ustępuje wjeżdżającym z prawej!',
+        legalBasisPl: 'Art. 25 ust. 1 PoRD oraz § 36 ust. 1 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            '„Brak żółtego A-7 = prawa ręka rządzi” — zanim ruszysz na rondzie, zawsze spójrz, czy przed wjazdem wisiał żółty trójkąt A-7.',
+        practicalExamplePl:
+            'Przykładem historycznym i egzaminacyjnym są niektóre ronda bez A-7 (np. rondo przy ul. Wolskiej / na osiedlach): wjeżdżasz na nie śmiało z prawej, ale po wjeździe musisz pilnować kolejnych wlotów po prawej i przepuszczać wjeżdżających!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'C-12 + A-7: jadący po rondzie ma pierwszeństwo',
+            rightLabelPl: 'Samo C-12 (bez A-7): wjeżdżający z prawej ma pierwszeństwo',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Sprawdzenie znaków przed wlotem przed oceną pierwszeństwa',
+            rightLabelPl: 'Automatyczne zakładanie, że każde rondo działa tak samo',
+          ),
+        ],
+        visualDiagramId: 'roundabout_types',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz już po rondzie oznaczonym przed wjazdami WYŁĄCZNIE znakiem C-12 (brak znaku A-7). Z prawej strony na rondo chce wjechać samochód osobowy. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Samochód wjeżdżający na rondo z prawej strony (zasada prawej ręki na rondzie równorzędnym)',
+            'Ty, ponieważ znajdujesz się już na obwiedni ronda',
+            'Pojazd poruszający się z większą prędkością',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Brak znaku A-7 (lub B-20) przy samym C-12 oznacza skrzyżowanie równorzędne o ruchu okrężnym — wjeżdżający z prawej strony ma pierwszeństwo.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s07',
+        titlePl: 'Rondo z sygnalizacją świetlną i Rondo Turbinowe',
+        bodyParagraphsPl: <String>[
+          'Na rondzie z sygnalizacją świetlną (S-1 lub kierunkowe S-3) w momencie działania świateł znaki pierwszeństwa A-7 nie obowiązują (hierarchia art. 5 PoRD). Uważaj na sygnalizatory powtórzone wewnątrz tarczy ronda — jeśli na kolejnym wylocie stoi czerwone światło przed linią zatrzymania P-14, musisz się zatrzymać na rondzie!',
+          'Rondo turbinowe to nowoczesne skrzyżowanie o ruchu okrężnym, na którym pasy ruchu są ułożone spiralnie i oddzielone linią ciągłą (P-2) lub fizycznymi separatorami/krawężnikami.',
+          'Złota zasada ronda turbinowego: NIE ZMIENIASZ PASA w trakcie jazdy po rondzie! Musisz wybrać właściwy pas PRZED wjazdem na podstawie tablic F-10 i strzałek kierunkowych P-8a/b/c na jezdni, a następnie prowadzony liniami bezkolizyjnie opuszczasz rondo właściwym zjazdem.',
+        ],
+        keyRuleHighlightPl:
+            'Rondo turbinowe: wybierz pas PRZED wjazdem (znaki F-10 i P-8). Na samym rondzie nie zmieniasz pasa — linie ciągłe P-2 wyprowadzą Cię na właściwy zjazd.',
+        relatedSignCodes: <String>['C-12', 'A-7', 'S-1', 'F-10', 'P-8a', 'P-8b'],
+        wordTrapWarningPl:
+            'Jeśli na rondzie turbinowym pomylisz pas przed wjazdem (np. zajmiesz prawy pas, który wyprowadza tylko na 1. zjazd), nie wolno Ci przejeżdżać przez linię ciągłą P-2 ani separatory! Musisz zjechać zgodnie ze strzałką i zawrócić w bezpiecznym miejscu.',
+        legalBasisPl: 'Art. 5 i art. 22 PoRD oraz § 87 (znaki P-8) i § 90 (P-2) Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„Turbina kręci bez zmiany pasa — decyzja PRZED wjazdem, nie w środku” — patrz na asfalt i tablice F-10 już 100 m przed rondem.',
+        practicalExamplePl:
+            'Na rondzie turbinowym tablica F-10 pokazuje: prawy pas — prosto i w prawo, lewy pas — prosto i w lewo. Chcąc skręcić w lewo, zajmujesz lewy pas przed wjazdem, jedziesz po wewnętrznym pasie bez przeplatania i z prawym kierunkowskazem zjeżdżasz w lewy wylot.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rondo turbinowe: wybór pasa PRZED wjazdem i jazda bez zmiany pasa',
+            rightLabelPl: 'Przejeżdżanie przez linię ciągłą P-2 lub separatory na rondzie',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rondo z sygnalizacją: przestrzeganie świateł także wewnątrz tarczy',
+            rightLabelPl: 'Ignorowanie wewnętrznego sygnalizatora czerwonego na wylocie',
+          ),
+        ],
+        visualDiagramId: 'roundabout_types',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wjechałeś na rondo turbinowe prawym pasem, ale na rondzie zorientowałeś się, że ten pas wyprowadza wyłącznie w pierwszy zjazd w prawo, a Ty chcesz jechać prosto. Jak musisz postąpić?',
+          optionsPl: <String>[
+            'Zjechać pierwszym zjazdem zgodnie z wyznaczonym pasem (nie wolno przecinać linii ciągłej P-2)',
+            'Zatrzymać się na rondzie i przeciąć linię ciągłą P-2 na pas lewy',
+            'Cofnąć przed linią zatrzymania i zmienić pas na lewy',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Na rondzie turbinowym pasy są rozdzielone linią ciągłą P-2 (lub separatorami) — zmiana pasa na tarczy jest zabroniona, więc musisz zjechać zgodnie z kierunkiem pasa.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s08',
+        titlePl: 'Tramwaj na rondzie (C-12 + A-7) — wielka pułapka WORD!',
+        bodyParagraphsPl: <String>[
+          'Zasady pierwszeństwa tramwaju na rondzie z C-12 + A-7 to absolutny klasyk egzaminacyjny, w którym trzeba bezbłędnie rozróżnić dwa przeciwne przypadki: WJAZD tramwaju na rondo oraz ZJAZD tramwaju z ronda.',
+          'Przypadek 1 — Tramwaj WJEŻDŻA na rondo: jeżeli przed wjazdem stoi znak A-7 (lub B-20), obowiązuje on również motorniczego! Wjeżdżający tramwaj MUSI ustąpić pierwszeństwa samochodom znajdującym się już na rondzie.',
+          'Przypadek 2 — Tramwaj ZJEŻDŻA z ronda (lub przecina obwiednię ronda, opuszczając wyspę): tramwaj opuszczający rondo MA PIERWSZEŃSTWO przed samochodami jadącymi po rondzie i przed samochodami zjeżdżającymi z ronda (o ile sygnalizacja świetlna nie stanowi inaczej)!',
+        ],
+        keyRuleHighlightPl:
+            'Tramwaj WJEŻDŻAJĄCY przed A-7 ustępuje autom na rondzie. Tramwaj ZJEŻDŻAJĄCY z ronda MA PIERWSZEŃSTWO przed autami na rondzie i zjeżdżającymi!',
+        relatedSignCodes: <String>['C-12', 'A-7'],
+        wordTrapWarningPl:
+            'Kierowcy jadący po rondzie często myślą: „jestem już na rondzie, więc mam pierwszeństwo przed każdym”. To śmiertelna pułapka! Jeśli zjeżdżasz z ronda lub jedziesz jego obwiednią i przecinasz tory tramwaju OPUSZCZAJĄCEGO rondo, musisz bezwzględnie ustąpić tramwajowi!',
+        legalBasisPl: 'Art. 25 ust. 2 i art. 22 PoRD oraz § 36 ust. 1–2 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„Wjazd na rondo = A-7 trzyma tramwaj; Zjazd z ronda = tramwaj jest królem” — zawsze sprawdź na ilustracji, czy tramwaj wjeżdża, czy już zjeżdża!',
+        practicalExamplePl:
+            'Jedziesz autem po 2-pasmowym rondzie w mieście (np. Rondo Starołęka / Rondo ONZ bez świateł lub przy żółtym migającym). Tramwaj zjeżdża ze środka ronda w prawo, przecinając Twój pas ruchu — zatrzymujesz się na obwiedni i przepuszczasz tramwaj.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tramwaj ZJEŻDŻA z ronda → tramwaj ma pierwszeństwo przed autami',
+            rightLabelPl: 'Tramwaj WJEŻDŻA na rondo przed A-7 → tramwaj ustępuje autom na rondzie',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wypatrywanie torów przecinających jezdnię ronda przed każdym zjazdem',
+            rightLabelPl: 'Wymuszanie na zjeżdżającym tramwaju, bo „byłem już na rondzie”',
+          ),
+        ],
+        visualDiagramId: 'roundabout_types',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz samochodem po rondzie oznaczonym znakami C-12 + A-7 (bez sygnalizacji). Z wyspy ronda zjeżdża tramwaj i przecina Twój pas ruchu. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Tramwaj zjeżdżający z ronda — musisz mu ustąpić',
+            'Twój samochód, ponieważ znajdujesz się już na jezdni wokół wyspy',
+            'Ten pojazd, który ma włączony prawy kierunkowskaz',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Tramwaj zjeżdżający z ronda (opuszczający wyspę i przecinający pasy ruchu wokół niej) ma pierwszeństwo przed kierującymi samochodami jadącymi po rondzie lub zjeżdżającymi z niego.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s09',
+        titlePl: 'Rondo wielopasmowe (2 pasy) — wybór pasa i zmiana pasa przed zjazdem',
+        bodyParagraphsPl: <String>[
+          'Jeżeli przed rondem 2-pasmowym nie ma znaków kierunkowych (F-10, P-8), przyjmujesz czytelną i bezpieczną technikę zajmowania pasów:',
+          '• W prawo (1. zjazd): przed wjazdem zajmujesz PRAWY (zewnętrzny) pas i zjeżdżasz bezpośrednio z prawego pasa.\n• Na wprost (2. zjazd): najlepiej zająć PRAWY pas (unikasz konieczności zmiany pasa na rondzie). Jeśli wjedziesz lewym pasem, przed zjazdem musisz zmienić pas na prawy.\n• W lewo (3. zjazd) lub zawracanie (4. zjazd): przed wjazdem zajmujesz LEWY (wewnętrzny) pas.',
+          'Kluczowa zasada zjazdu z pasa wewnętrznego: zaraz po minięciu zjazdu poprzedzającego Twój zjazd włączasz PRAWY kierunkowskaz, sprawdzasz prawe lusterko i martwe pole, zmieniasz pas na prawy — USTĘPUJĄC pojazdom jadącym już prawym pasem (art. 22 ust. 4 PoRD!) — i zjeżdżasz z prawego pasa!',
+        ],
+        keyRuleHighlightPl:
+            'Zmieniając pas z wewnętrznego na zewnętrzny przed zjazdem z ronda, ZAWSZE ustępujesz pojazdom jadącym prawym pasem (art. 22 ust. 4 PoRD)!',
+        relatedSignCodes: <String>['C-12', 'A-7', 'F-10', 'P-8a', 'P-8b', 'P-8c'],
+        wordTrapWarningPl:
+            'Wielu kursantów myśli, że skoro zjeżdża z ronda z lewego pasa, to jadący prawym pasem „ma go wpuścić” albo nie ma prawa jechać dalej po rondzie. Błąd! Dopóki nie zmienisz pasa na prawy, każdy jadący prawym pasem ma przed Tobą pierwszeństwo przy zmianie pasa. Jeśli prawy pas jest zajęty, zrób dodatkowe okrążenie ronda!',
+        legalBasisPl: 'Art. 22 ust. 1, 2, 4 i 5 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„W lewo z lewego, zjazd z prawego — a jak zajęty, robisz kółko!” — dodatkowe okrążenie ronda na egzaminie jest w 100% legalne, zajechanie drogi to natychmiastowe przerwanie egzaminu.',
+        practicalExamplePl:
+            'Skręcasz w lewo na 2-pasmowym rondzie bez P-8: wjeżdżasz na lewy pas. Mijasz 1. i 2. zjazd. Tuż za 2. zjazdem włączasz prawy kierunkowskaz, patrzysz w prawe lusterko i przez prawe ramię — gdy prawy pas jest wolny, przejeżdżasz na prawy i opuszczasz rondo 3. zjazdem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zmiana pasa z lewego na prawy z ustąpieniem jadącym prawym pasem',
+            rightLabelPl: 'Ścinanie zjazdu wprost z lewego pasa przed maską auta na prawym',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wykonanie dodatkowego okrążenia ronda, gdy prawy pas jest zajęty',
+            rightLabelPl: 'Wymuszenie pierwszeństwa przy zmianie pasa na tarczy ronda',
+          ),
+        ],
+        visualDiagramId: 'roundabout_types',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz lewym (wewnętrznym) pasem ronda 2-pasmowego i chcesz zjechać kolejnym zjazdem. Na prawym (zewnętrznym) pasie równo z Tobą jedzie inny samochód i kontynuuje jazdę po rondzie. Co robisz?',
+          optionsPl: <String>[
+            'Ustępujesz mu przy zmianie pasa (przepuszczasz go lub wykonujesz dodatkowe okrążenie ronda)',
+            'Włączasz prawy kierunkowskaz i wymuszasz wjazd na prawy pas, bo masz zamiar zjechać',
+            'Zatrzymujesz się na lewym pasie ronda, aż prawy pas się zwolni',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 22 ust. 4 PoRD kierujący zmieniający pas ruchu ma obowiązek ustąpić pierwszeństwa pojazdowi jadącemu po pasie, na który zamierza wjechać.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s10',
+        titlePl: 'B-20 STOP vs A-7 — kiedy stajesz do zera, a kiedy toczysz się powoli',
+        bodyParagraphsPl: <String>[
+          'Znak B-20 („STOP”) oznacza zakaz wjazdu na skrzyżowanie bez uprzedniego zatrzymania się przed drogą z pierwszeństwem oraz obowiązek ustąpienia pierwszeństwa kierującym poruszającym się tą drogą.',
+          'Zatrzymanie przed B-20 musi być PEŁNE (prędkość 0 km/h — koła muszą stanąć!). Miejsce zatrzymania wyznacza linia bezwzględnego zatrzymania P-12 (ciągła poprzeczna). Jeśli linii P-12 brak — zatrzymujesz się w miejscu, z którego masz dobrą widoczność drogi z pierwszeństwem (ale przed wjazdem na jezdnię poprzeczną i bez blokowania przejścia dla pieszych).',
+          'Inaczej działa znak A-7 („ustąp pierwszeństwa”, linia P-13 z trójkątów): jeżeli masz dobrą widoczność i droga z pierwszeństwem jest całkowicie pusta, NIE musisz zatrzymywać pojazdu do zera — możesz toczyć się powoli (np. na 1. lub 2. biegu) i płynnie włączyć się w przejazd.',
+        ],
+        keyRuleHighlightPl:
+            'B-20 STOP = obowiązkowe 0 km/h (zawsze przed P-12 lub w miejscu widoczności). A-7 = toczysz się powoli i jedziesz płynnie, jeśli droga z pierwszeństwem jest wolna.',
+        relatedSignCodes: <String>['B-20', 'A-7', 'P-12', 'P-13'],
+        wordTrapWarningPl:
+            'Podwójna pułapka B-20 na egzaminie: 1) „Toczenie się 2 km/h” zamiast pełnego zatrzymania kończy egzamin wynikiem negatywnym! 2) Gdy przed znakiem B-20 stoi korek i zatrzymałeś się jako drugi pojazd w kolejce, po podjechaniu na pierwsze miejsce przed linię P-12 MUSISZ zatrzymać się PONOWNIE!',
+        legalBasisPl: '§ 21 (B-20), § 5 (A-7), § 89 (P-12 i P-13) Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„STOP = 0 km/h przed P-12 dla każdego auta z osobna; A-7 = płynnie, gdy czysto” — przy STOP policz w myślach „raz-dwa” po całkowitym zatrzymaniu kół.',
+        practicalExamplePl:
+            'Podjeżdżasz do znaku B-20 przed przejazdem kolejowym lub skrzyżowaniem. Przed Tobą stało jedno auto i odjechało. Podjeżdżasz do linii P-12, wciskasz hamulec do całkowitego zatrzymania (0 km/h), rozglądasz się w lewo-prawo-lewo i dopiero ruszasz.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'B-20 STOP: zawsze pełne zatrzymanie 0 km/h na pierwszym miejscu przed P-12',
+            rightLabelPl: 'Powolne toczenie się na 1. biegu przez znak B-20 STOP',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'A-7: płynny przejazd przy pełnej widoczności i pustej drodze głównej',
+            rightLabelPl: 'Zatrzymanie na środku przejścia dla pieszych zamiast przed linią P-12',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Przed znakiem B-20 STOP stał przed Tobą inny samochód, który zatrzymał się przed linią P-12 i odjechał. Podjeżdżasz do linii P-12, a droga z pierwszeństwem jest zupełnie pusta. Czy musisz się zatrzymać?',
+          optionsPl: <String>[
+            'Tak — każdy kierujący ma obowiązek zatrzymać się do 0 km/h przed linią P-12 (lub w miejscu widoczności)',
+            'Nie — wystarczyło wcześniejsze zatrzymanie w kolejce za poprzednim pojazdem',
+            'Nie — skoro droga z pierwszeństwem jest pusta, wystarczy zwolnić do 5 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Obowiązek wynikający ze znaku B-20 dotyczy każdego pojazdu z osobna po dojechaniu do linii zatrzymania P-12 (lub miejsca zapewniającego widoczność drogi z pierwszeństwem).',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m10_s11',
+        titlePl: '5 Najtrudniejszych Skrzyżowań z Egzaminów WORD (Analiza krok po kroku)',
+        bodyParagraphsPl: <String>[
+          '1. Łamane pierwszeństwo D-1 + T-6a (gruba linia skręca w prawo), Ty jedziesz prosto, a z prawej (też z grubej linii) jedzie inne auto: NIE włączasz kierunkowskazu (bo jedziesz prosto), ale USTĘPUJESZ autu z prawej (bo obaj jesteście na grubej linii — działa prawa ręka!).',
+          '2. Dwa auta na cienkich liniach (Ty masz A-7 + T-6c, pojazd z prawej ma B-20 + T-6d): po przejeździe aut z drogi głównej nie ma znaczenia, że on ma STOP, a Ty A-7 — on zatrzymuje się przed P-12 do zera, ale ma pierwszeństwo przed Tobą (jest z Twojej prawej)!',
+          '3. Rondo C-12 + A-7 z torowiskiem tramwajowym: wpuszczasz tramwaj ZJEŻDŻAJĄCY z ronda (ma pierwszeństwo przed autami na rondzie i zjeżdżającymi), ale tramwaj WJEŻDŻAJĄCY przed A-7 musi ustąpić Tobie na rondzie.',
+          '4. Rondo 2-pasmowe bez P-8: chcesz skręcić w lewo, zajmujesz lewy pas, mijasz 2. zjazd, włączasz prawy migacz i przed zmianą pasa na prawy USTĘPUJESZ autom jadącym prawym pasem (w razie tłoku robisz dodatkowe kółko).',
+          '5. B-20 STOP pod sygnalizatorem S-1: gdy świeci S-1 zielone — B-20 nie obowiązuje (hierarchia art. 5 PoRD). Gdy sygnalizacja jest wyłączona (lub miga żółte), B-20 wraca do gry i musisz stanąć do 0 km/h! Uwaga: przy czerwonym S-1 + zielonej strzałce S-2 zawsze zatrzymujesz się przed sygnalizatorem!',
+        ],
+        keyRuleHighlightPl:
+            '5 filarów pewności: 1) Prawa ręka na tej samej randze (gruba/cienka), 2) Migacz tylko przy skręcie, 3) Zjeżdżający tramwaj na rondzie ma pierwszeństwo, 4) Zmiana pasa na rondzie z ustąpieniem, 5) STOP = 0 km/h.',
+        relatedSignCodes: <String>['D-1', 'T-6a', 'A-7', 'T-6c', 'B-20', 'C-12', 'S-1'],
+        wordTrapWarningPl:
+            'Każda z tych 5 sytuacji pojawia się regularnie zarówno w testach państwowych (pytania za 3 pkt), jak i na trasach egzaminu praktycznego w miastach wojewódzkich. Przerób je z naszym symulatorem 2D skrzyżowań!',
+        legalBasisPl: 'Art. 5, art. 22, art. 25 PoRD oraz § 5, § 21, § 36, § 43, § 89, § 96 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            '„Ranga → Prawa ręka → Szyna → Migacz → Zero na STOP” — pięć kroków kontrolnych na każde trudne skrzyżowanie.',
+        practicalExamplePl:
+            'Na egzaminie dojeżdżasz do ronda przy wyłączonych światłach (miga żółte): od razu włącza się reguła znaków A-7 + C-12 i musisz szczególnie uważać na zjeżdżający z wyspy tramwaj oraz pilnować prawego kierunkowskazu przy zjeździe.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Działające S-1 zielone unieważnia A-7 i B-20 (art. 5 PoRD)',
+            rightLabelPl: 'Zatrzymywanie się na B-20 przy świecącym zielonym świetle S-1',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zielona strzałka S-2 przy czerwonym S-1 = obowiązkowy STOP przed sygnalizatorem',
+            rightLabelPl: 'Przejeżdżanie warunkowo na S-2 bez pełnego zatrzymania',
+          ),
+        ],
+        visualDiagramId: 'broken_priority_t6',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do skrzyżowania, na którym pod sygnalizatorem S-1 znajduje się znak B-20 STOP. Sygnalizator S-1 nadaje sygnał ZIELONY. Czy musisz zatrzymać się przed linią P-12?',
+          optionsPl: <String>[
+            'Nie — sygnały świetlne stoją wyżej w hierarchii norm (art. 5 PoRD) niż znaki drogowe',
+            'Tak — znak B-20 STOP obowiązuje zawsze, nawet przy zielonym świetle',
+            'Tak — ale tylko w obszarze zabudowanym między godziną 6:00 a 22:00',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z hierarchią norm z art. 5 PoRD działająca sygnalizacja świetlna ma pierwszeństwo przed znakami drogowymi (A-7, B-20, D-1). B-20 obowiązuje dopiero przy wyłączonej sygnalizacji lub żółtym świetle migającym.',
+        ),
+        minimumReadSeconds: 45,
       ),
     ],
   );

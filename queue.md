@@ -28,7 +28,7 @@
 - [x] **PROMPT 13:** **Moduł 07 (1h):** Znaki nakazu (`C-1..C-19`) i znaki informacyjne (`D-1..D-53`) — `C-13/16` (pozioma vs pionowa), pierwszeństwo, jednokierunkowe, buspasy, drogi `S` i `A`
 - [x] **PROMPT 14:** **Moduł 08 (1h):** Znaki kierunku (`E`), uzupełniające (`F`), dodatkowe (`G`), tabliczki (`T`) i znaki poziome (`P-1..P-25`, strzałki `P-8`, `P-21`, żółte oznakowanie tymczasowe)
 - [x] **PROMPT 15:** **Moduł 09 (2h):** Pierwszeństwo na skrzyżowaniach cz. 1 — skrzyżowania równorzędne (`A-5`), skręt w lewo, tramwaj na równorzędnym, zakaz wjazdu bez możliwości zjazdu (`art. 25 ust. 4`), włączanie się do ruchu
-- [ ] **PROMPT 16:** **Moduł 10 (2h):** Pierwszeństwo na skrzyżowaniach cz. 2 — łamane pierwszeństwo (`D-1+T-6a` vs `A-7+T-6c`), `B-20 STOP`, ronda (`C-12` z `A-7` i bez `A-7`, ronda wielopasmowe, tramwaj na rondzie)
+- [x] **PROMPT 16:** **Moduł 10 (2h):** Pierwszeństwo na skrzyżowaniach cz. 2 — łamane pierwszeństwo (`D-1+T-6a` vs `A-7+T-6c`), `B-20 STOP`, ronda (`C-12` z `A-7` i bez `A-7`, ronda wielopasmowe, tramwaj na rondzie)
 - [ ] **PROMPT 17:** **Moduł 11 (1h):** Prędkość dopuszczalna (wszystkie pojazdy 2026), prędkość bezpieczna, bezpieczny odstęp (`v/2` na ekspresowej i autostradzie), fizyka drogi zatrzymania
 - [ ] **PROMPT 18:** **Moduł 12 (2h):** Wyprzedzanie (`art. 24 PoRD`) — wszystkie warunki, wyprzedzanie z prawej strony (`2 vs 3 pasy`), zakazy wyprzedzania, obowiązki wyprzedzanego, wyprzedzanie pojazdów uprzywilejowanych
 - [ ] **PROMPT 19:** **Moduł 13 (1h):** Omijanie, wymijanie, zmiana pasa ruchu, **jazda na suwak (`art. 22 ust. 4a`)**, zawracanie i cofanie (wszystkie ustawowe zakazy!)
@@ -385,7 +385,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (11 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 16: Moduł 10 (2h) — Pierwszeństwo cz. 2: Łamane pierwszeństwo `T-6a/c`, `STOP` i Ronda (11 slajdów)
+### - [x] PROMPT 16: Moduł 10 (2h) — Pierwszeństwo cz. 2: Łamane pierwszeństwo `T-6a/c`, `STOP` i Ronda (11 slajdów)
 
 ```text
 ZADANIE:
