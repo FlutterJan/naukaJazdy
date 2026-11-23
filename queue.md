@@ -43,7 +43,7 @@
 - [x] **PROMPT 28:** **Moduł 22 (2h):** Dokumenty, badania techniczne (`3-2-1`), OC/AC, alkohol (`0,2‰` vs `0,5‰`), punkty karne (`20 vs 24`, ważność 1 rok), recydywa, zatrzymanie prawa jazdy i **Egzamin Państwowy WORD od kuchni**
 
 ### BLOK M3: Pogłębienie Modułów Specjalistycznych, Praktyki, 4 Języków i Certyfikacja Merytoryczna
-- [ ] **PROMPT 29:** Głęboka rozbudowa modułu motocyklowego `Kat. A/A1/A2/AM` (przeciwskręt, hamowanie w zakręcie, jazda z pasażerem i w grupie, szczegółowe kryteria i czasy zadań placowych WORD)
+- [x] **PROMPT 29:** Głęboka rozbudowa modułu motocyklowego `Kat. A/A1/A2/AM` (przeciwskręt, hamowanie w zakręcie, jazda z pasażerem i w grupie, szczegółowe kryteria i czasy zadań placowych WORD)
 - [ ] **PROMPT 30:** Głęboka rozbudowa modułu zawodowego `Kat. C/C+E/D` (Tachograf G2V2, Pakiet Mobilności, prom/pociąg, załoga 2-osobowa, mocowanie ładunków EN 12195, retarder i przewóz osób `Kat. D`)
 - [ ] **PROMPT 31:** Głęboka rozbudowa modułu `Kat. T / B+E` (kategorie przyczep O1/O2, hamulec najazdowy vs pneumatyczny, nacisk na sprzęg, pojazdy wolnobieżne i ponadgabarytowe)
 - [ ] **PROMPT 32:** Rozbudowa Trenera Pierwszej Pomocy (`OskFirstAidInteractiveTrainerScreen`) i Symulatora Placu WORD (`OskManeuveringYardSimulatorScreen`) o moduł AED, zadławienia, oparzenia oraz wszystkie 3 rodzaje parkowania
@@ -673,7 +673,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (11 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 29: Głęboka rozbudowa merytoryczna modułu motocyklowego `Kat. A/A1/A2/AM`
+### - [x] PROMPT 29: Głęboka rozbudowa merytoryczna modułu motocyklowego `Kat. A/A1/A2/AM`
 
 ```text
 ZADANIE:

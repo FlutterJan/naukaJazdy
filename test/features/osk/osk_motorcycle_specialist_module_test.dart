@@ -68,13 +68,15 @@ void main() {
         await tester.tap(find.byKey(const Key('motorcycle_tab_inspection')));
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('0 / 5 zaliczonych'), findsOneWidget);
+        expect(find.textContaining('0 / 6 zaliczonych'), findsOneWidget);
         expect(find.textContaining('20–30 mm'), findsWidgets);
         expect(find.textContaining('5 metrów do tyłu'), findsWidgets);
+        expect(find.textContaining('strój egzaminacyjny'), findsWidgets);
+        expect(find.textContaining('rękawice zakrywające całą dłoń'), findsWidgets);
 
         await tester.tap(find.byKey(const Key('motorcycle_inspection_chain')));
         await tester.pumpAndSettle();
-        expect(find.textContaining('1 / 5 zaliczonych'), findsOneWidget);
+        expect(find.textContaining('1 / 6 zaliczonych'), findsOneWidget);
       },
     );
 
@@ -91,6 +93,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('Ósemka'), findsWidgets);
+        expect(find.textContaining('5 przejazdów po ósemce'), findsWidgets);
+        expect(find.textContaining('dwukrotny przejazd przez bramki'), findsWidgets);
 
         await tester.tap(
           find.byKey(const Key('motorcycle_maneuver_chip_fast_slalom')),
@@ -104,6 +108,25 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('min. 50 km/h'), findsWidgets);
+        expect(
+          find.textContaining('przed linią początku manewru'),
+          findsWidgets,
+        );
+
+        await tester.tap(
+          find.byKey(const Key('motorcycle_maneuver_chip_hill_start')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('0,2 m'), findsWidgets);
+
+        await tester.tap(
+          find.byKey(const Key('motorcycle_maneuver_chip_hill_braking')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Hamowanie do zatrzymania w wyznaczonym miejscu'),
+          findsWidgets,
+        );
       },
     );
 
@@ -132,6 +155,11 @@ void main() {
 
         expect(find.textContaining('70–80% hamulec przedni'), findsWidgets);
         expect(find.textContaining('szyny tramwajowe'), findsWidgets);
+        expect(find.textContaining('shimmy'), findsWidgets);
+        expect(find.textContaining('Highside'), findsWidgets);
+        expect(find.textContaining('Lowside'), findsWidgets);
+        expect(find.textContaining('szyk zakładkowy'), findsWidgets);
+        expect(find.textContaining('40 km/h'), findsWidgets);
 
         final ctaFinder =
             find.byKey(const Key('motorcycle_start_training_button'));
@@ -140,6 +168,58 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(trainingStarted, isTrue);
+      },
+    );
+
+    testWidgets(
+      'obsługuje interaktywny mini-quiz 8 pytań wyłącznie dla Kat. A na dole modułu',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('motorcycle_cat_a_quiz_section')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Mini-quiz egzaminacyjny wyłącznie dla Kat. A (8 pytań)'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Wynik mini-quizu Kat. A: 0 / 8'),
+          findsOneWidget,
+        );
+
+        for (int i = 0; i < 8; i++) {
+          expect(
+            find.byKey(Key('motorcycle_quiz_question_$i')),
+            findsOneWidget,
+          );
+        }
+
+        // Odpowiedź na pytanie 1 (poprawna opcja B = indeks 1)
+        final optFinder = find.byKey(const Key('motorcycle_quiz_option_0_1'));
+        await tester.ensureVisible(optFinder);
+        await tester.tap(optFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Wynik mini-quizu Kat. A: 1 / 8 (odpowiedziano: 1 / 8)'),
+          findsOneWidget,
+        );
+
+        final resetFinder = find.byKey(const Key('motorcycle_quiz_reset_btn'));
+        await tester.ensureVisible(resetFinder);
+        await tester.tap(resetFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Wynik mini-quizu Kat. A: 0 / 8 (odpowiedziano: 0 / 8)'),
+          findsOneWidget,
+        );
       },
     );
   });

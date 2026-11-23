@@ -11,279 +11,10 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
+import 'package:nauka_jazdy/features/osk/data/osk_motorcycle_curriculum_data.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 
-/// Zakładki główne modułu specjalistycznego Kat. A / A1 / A2 / AM.
-enum MotorcycleModuleSection {
-  categories(
-    id: 'categories',
-    shortLabel: '1. Kategorie',
-    title: 'Uprawnienia AM, A1, A2, A',
-    icon: Icons.badge_outlined,
-  ),
-  inspection(
-    id: 'inspection',
-    shortLabel: '2. Obsługa WORD',
-    title: 'Kontrola i 5 m do tyłu',
-    icon: Icons.build_circle_outlined,
-  ),
-  maneuvers(
-    id: 'maneuvers',
-    shortLabel: '3. Plac manewrowy',
-    title: 'Zadania na placu WORD',
-    icon: Icons.alt_route_rounded,
-  ),
-  physics(
-    id: 'physics',
-    shortLabel: '4. Fizyka jazdy',
-    title: 'Przeciwskręt i hamowanie',
-    icon: Icons.science_outlined,
-  );
-
-  final String id;
-  final String shortLabel;
-  final String title;
-  final IconData icon;
-
-  const MotorcycleModuleSection({
-    required this.id,
-    required this.shortLabel,
-    required this.title,
-    required this.icon,
-  });
-}
-
-/// Zadania na placu manewrowym WORD dla kategorii motocyklowych.
-enum MotorcycleWordManeuver {
-  slowSlalom(
-    id: 'slow_slalom',
-    title: 'Slalom wolny („Ósemka” + bramki)',
-    badge: 'Zadanie 2',
-    speedRule: 'Niska prędkość, płynna jazda bez podparcia nogą',
-    gearRule: '1. bieg + półsprzęgło i tylny hamulec',
-    description:
-        'Przejazd po torze w kształcie ósemki w wyznaczonym prostokącie '
-        '(5-krotne powtórzenie) oraz przejazd przez bramki i slalom wolny między pachołkami.',
-    keyTips: [
-      'Patrz daleko w kierunek wyjścia z zakrętu, nigdy pod przednie koło.',
-      'Stabilizuj motocykl lekkim przytrzymaniem tylnego hamulca nożnego i stałym gazem.',
-      'Podparcie nogą, potrącenie pachołka lub najechanie na linię kończy próbę negatywnie.',
-    ],
-  ),
-  fastSlalom(
-    id: 'fast_slalom',
-    title: 'Slalom szybki (min. 30 km/h)',
-    badge: 'Zadanie 3',
-    speedRule: 'Średnia prędkość przejazdu min. 30 km/h',
-    gearRule: 'Obowiązkowo na 2. lub 3. biegu!',
-    description:
-        'Dynamiczny slalom między 5 pachołkami ze średnią prędkością co najmniej '
-        '30 km/h, wykonany obowiązkowo na 2. lub 3. biegu.',
-    keyTips: [
-      'Przejazd na 1. biegu lub poniżej średniej 30 km/h oznacza niezaliczenie próby.',
-      'Wykorzystuj lekki przeciwskręt i pracę bioder, utrzymując płynny napęd.',
-      'Rozpędź motocykl i wrzuć 2. bieg jeszcze przed wjazdem w bramkę pomiarową.',
-    ],
-  ),
-  obstacleAvoidance(
-    id: 'obstacle',
-    title: 'Ominięcie przeszkody (min. 50 km/h)',
-    badge: 'Zadanie 4',
-    speedRule: 'Prędkość najazdowa w bramce min. 50 km/h',
-    gearRule: '3. lub 4. bieg, szybki przeciwskręt',
-    description:
-        'Rozpędzenie motocykla do min. 50 km/h, ominięcie przeszkody z wyznaczonej '
-        'strony bez hamowania w trakcie omijania i powrót na pas ruchu.',
-    keyTips: [
-      'Użyj zdecydowanego przeciwskrętu: pchnięcie prawej manetki pochyla motocykl w prawo.',
-      'Nie zaciskaj przedniego hamulca w trakcie gwałtownego pochylenia motocykla.',
-      'Skup wzrok na luce obok przeszkody, a nie na samej przeszkodzie.',
-    ],
-  ),
-  hillAndEmergencyBraking(
-    id: 'hill_braking',
-    title: 'Ruszanie na wzniesieniu i hamowanie awaryjne',
-    badge: 'Zadania 5 & 6',
-    speedRule: 'Hamowanie awaryjne z prędkości min. 50 km/h',
-    gearRule: 'Wzniesienie: tylny hamulec nożny • Awaryjne: 70–80% przód + 20–30% tył',
-    description:
-        'Płynne ruszenie pod górę bez stoczenia się powyżej 0,2 m oraz gwałtowne, '
-        'kontrolowane zatrzymanie w wyznaczonym miejscu z prędkości min. 50 km/h.',
-    keyTips: [
-      'Na wzniesieniu trzymaj motocykl tylnym hamulcem nożnym — prawa ręka swobodnie operuje gazem.',
-      'Podczas hamowania awaryjnego progresywnie dociążaj przód (70–80% siły) i wspomagaj tyłem (20–30%).',
-      'Wciśnij sprzęgło tuż przed pełnym zatrzymaniem, aby silnik nie zgasł.',
-    ],
-  );
-
-  final String id;
-  final String title;
-  final String badge;
-  final String speedRule;
-  final String gearRule;
-  final String description;
-  final List<String> keyTips;
-
-  const MotorcycleWordManeuver({
-    required this.id,
-    required this.title,
-    required this.badge,
-    required this.speedRule,
-    required this.gearRule,
-    required this.description,
-    required this.keyTips,
-  });
-}
-
-/// Dane prawne kategorii motocyklowych w Polsce (stan prawny 2026).
-@immutable
-class MotorcycleCategorySpec {
-  final String code;
-  final int minAge;
-  final String ageNote;
-  final String maxCapacity;
-  final String maxPower;
-  final String powerToWeight;
-  final String vehiclesAllowed;
-  final String wordExamNote;
-
-  const MotorcycleCategorySpec({
-    required this.code,
-    required this.minAge,
-    required this.ageNote,
-    required this.maxCapacity,
-    required this.maxPower,
-    required this.powerToWeight,
-    required this.vehiclesAllowed,
-    required this.wordExamNote,
-  });
-}
-
-/// Element kontrolno-obsługowy motocykla na placu WORD.
-@immutable
-class MotorcycleInspectionItem {
-  final String id;
-  final String title;
-  final String specValue;
-  final String details;
-  final bool isMotorcycleSpecific;
-
-  const MotorcycleInspectionItem({
-    required this.id,
-    required this.title,
-    required this.specValue,
-    required this.details,
-    required this.isMotorcycleSpecific,
-  });
-}
-
-/// Katalog merytoryczny modułu motocyklowego zgodny z PoRD 2026.
-class MotorcycleModuleCatalog {
-  const MotorcycleModuleCatalog._();
-
-  static const List<MotorcycleCategorySpec> categories = [
-    MotorcycleCategorySpec(
-      code: 'AM',
-      minAge: 14,
-      ageNote: 'od 14 lat (wymagana zgoda rodzica/opiekuna do 18 r.ż.)',
-      maxCapacity: 'do 50 cm³ (spalinowy)',
-      maxPower: 'do 4 kW (elektryczny)',
-      powerToWeight: 'Prędkość maks. 45 km/h',
-      vehiclesAllowed:
-          'Motorower (2- lub 3-kołowy do 50 cm³ i 45 km/h) oraz czterokołowiec lekki (masa własna do 350 kg, Vmax 45 km/h).',
-      wordExamNote:
-          'Egzamin praktyczny odbywa się motorowerem; obowiązują zasady ruchu jak dla pojazdów silnikowych (zakaz jazdy po ścieżkach rowerowych!).',
-    ),
-    MotorcycleCategorySpec(
-      code: 'A1',
-      minAge: 16,
-      ageNote: 'od 16 lat (zgoda rodzica do 18 r.ż.)',
-      maxCapacity: 'do 125 cm³',
-      maxPower: 'do 11 kW (15 KM)',
-      powerToWeight: 'maks. 0,1 kW/kg',
-      vehiclesAllowed:
-          'Motocykl do 125 cm³, 11 kW i 0,1 kW/kg, motocykl trójkołowy o mocy do 15 kW oraz pojazdy z kat. AM.',
-      wordExamNote:
-          'Posiadacz kat. B od min. 3 lat może prowadzić w Polsce motocykle kat. A1 (125 cm³, 11 kW, 0,1 kW/kg), ale na kat. A1 potrzebny jest osobny egzamin na wyższe kategorie.',
-    ),
-    MotorcycleCategorySpec(
-      code: 'A2',
-      minAge: 18,
-      ageNote: 'od 18 lat',
-      maxCapacity: 'bez limitu cm³',
-      maxPower: 'do 35 kW (47,6 KM)',
-      powerToWeight: 'maks. 0,2 kW/kg',
-      vehiclesAllowed:
-          'Motocykl o mocy do 35 kW i 0,2 kW/kg, który NIE może powstać z motocykla o mocy ponad dwukrotnie większej (> 70 kW)! + trójkołowce do 15 kW + AM i A1.',
-      wordExamNote:
-          'Częsta pułapka WORD: motocykl fabrycznie 75 kW zdławiony do 35 kW NIE spełnia wymogów kat. A2 (ponad 2× większa moc bazowa).',
-    ),
-    MotorcycleCategorySpec(
-      code: 'A',
-      minAge: 24,
-      ageNote: 'od 20 lat (z kat. A2 od min. 2 lat) lub od 24 lat bezpośrednio',
-      maxCapacity: 'bez limitu cm³',
-      maxPower: 'bez limitu kW',
-      powerToWeight: 'bez limitu kW/kg',
-      vehiclesAllowed:
-          'Każdy motocykl, motocykl trójkołowy o mocy powyżej 15 kW (po ukończeniu 21 lat) oraz pojazdy z kat. AM, A1 i A2.',
-      wordExamNote:
-          'Ścieżka przyspieszona w wieku 20 lat wymaga posiadania dokumentu kat. A2 przez pełne 24 miesiące przed egzaminem.',
-    ),
-  ];
-
-  static const List<MotorcycleInspectionItem> inspectionItems = [
-    MotorcycleInspectionItem(
-      id: 'chain',
-      title: '1. Stan łańcucha napędowego (Dodatkowe względem Kat. B!)',
-      specValue: 'Luz 20–30 mm',
-      details:
-          'Sprawdź zwis (luz) łańcucha w połowie odległości między zębatką przednią a tylną — '
-          'prawidłowy luz wynosi zazwyczaj 20–30 mm (wg instrukcji pojazdu). Oceń czystość, '
-          'nasmarowanie oraz stan zębów zębatki (brak ostrych „rekinich” zębów).',
-      isMotorcycleSpecific: true,
-    ),
-    MotorcycleInspectionItem(
-      id: 'walk_back',
-      title: '2. Przemieszczenie motocykla o 5 m do tyłu i podpórka',
-      specValue: '5 m do tyłu • wyłączony silnik',
-      details:
-          'Obowiązkowe zadanie na placu WORD: zejdź z motocykla z wyłączonym silnikiem, '
-          'przetocz go bezpiecznie o 5 metrów do tyłu w wyznaczonym stanowisku bez utraty równowagi, '
-          'a następnie stabilnie postaw go na podpórce (bocznej lub centralnej).',
-      isMotorcycleSpecific: true,
-    ),
-    MotorcycleInspectionItem(
-      id: 'fluids',
-      title: '3. Płyny eksploatacyjne (olej, hamulcowy, chłodniczy)',
-      specValue: 'Poziom MIN–MAX',
-      details:
-          'Sprawdź poziom oleju silnikowego (w okienku kontrolnym przy wyprostowanym motocyklu), '
-          'poziom płynu hamulcowego w zbiorniczku przy prawej manetce oraz z tyłu, a także '
-          'płyn chłodniczy w zbiorniku wyrównawczym (jeśli układ jest chłodzony cieczą).',
-      isMotorcycleSpecific: false,
-    ),
-    MotorcycleInspectionItem(
-      id: 'tires',
-      title: '4. Ogumienie, koła i układ hamulcowy',
-      specValue: 'Bieżnik min. 1,6 mm',
-      details:
-          'Oceń głębokość bieżnika obu opon (min. 1,6 mm wg PoRD), brak pęknięć, ciał obcych, '
-          'wybrzuszeń oraz prawidłowe ciśnienie i brak luzów na klockach/tarczach.',
-      isMotorcycleSpecific: false,
-    ),
-    MotorcycleInspectionItem(
-      id: 'lights_gear',
-      title: '5. Oświetlenie, sygnał dźwiękowy i strój ochronny WORD',
-      specValue: 'Światła mijania 24h + strój',
-      details:
-          'Sprawdź światła pozycyjne, mijania (obowiązkowe przez całą dobę), drogowe, kierunkowskazy, '
-          'światło STOP (osobno z klamki przedniej i dźwigni nożnej!) oraz sygnał dźwiękowy. '
-          'Na egzamin wymagane: kask z atestem, obuwie za kostkę, długie spodnie, kurtka z długim rękawem i rękawice.',
-      isMotorcycleSpecific: false,
-    ),
-  ];
-}
+export 'package:nauka_jazdy/features/osk/data/osk_motorcycle_curriculum_data.dart';
 
 /// Specjalistyczny Moduł Motocyklowy Kat. A / A1 / A2 / AM.
 class OskMotorcycleSpecialistModuleScreen extends ConsumerStatefulWidget {
@@ -316,6 +47,9 @@ class _OskMotorcycleSpecialistModuleScreenState
   // Interaktywny symulator przeciwskrętu w Sekcji 4
   bool _counterSteerPushRight = true;
   double _frontBrakeShare = 75;
+
+  // Interaktywny mini-quiz Kat. A (8 pytań)
+  final Map<String, int> _quizAnswers = <String, int>{};
 
   bool _isLaunchingTraining = false;
 
@@ -557,6 +291,8 @@ class _OskMotorcycleSpecialistModuleScreenState
                                     ),
                                   ),
                                 ),
+                                const SizedBox(height: 24),
+                                _buildCategoryAQuizCard(c, animDur),
                                 const SizedBox(height: 24),
                                 _buildTrainingCtaCard(c),
                                 const SizedBox(height: 16),
@@ -1409,6 +1145,11 @@ class _OskMotorcycleSpecialistModuleScreenState
         ],
         const SizedBox(height: 16),
         _buildRainAndTramTracksCard(c),
+        const SizedBox(height: 16),
+        for (final topic in MotorcycleModuleCatalog.advancedSafetyTopics) ...[
+          _buildAdvancedSafetyTopicCard(c, topic),
+          const SizedBox(height: 14),
+        ],
       ],
     );
   }
@@ -1668,6 +1409,324 @@ class _OskMotorcycleSpecialistModuleScreenState
     );
   }
 
+  Widget _buildAdvancedSafetyTopicCard(
+    AppColorExtension c,
+    MotorcycleSafetyTopic topic,
+  ) {
+    return Container(
+      key: Key('motorcycle_safety_topic_${topic.id}'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: c.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(topic.icon, color: c.primary, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  topic.title,
+                  style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: c.warningSurface,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  topic.badge,
+                  style: AppTypography.labelSmall.copyWith(color: c.warning),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            topic.summary,
+            style: AppTypography.bodyMedium.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          for (final rule in topic.rules)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.arrow_right_rounded,
+                    size: 20,
+                    color: c.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      rule,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryAQuizCard(
+    AppColorExtension c,
+    Duration animDur,
+  ) {
+    const questions = MotorcycleModuleCatalog.categoryAQuizQuestions;
+    final answeredCount = _quizAnswers.length;
+    int correctCount = 0;
+    for (final q in questions) {
+      if (_quizAnswers[q.id] == q.correctIndex) {
+        correctCount++;
+      }
+    }
+    final allAnswered = answeredCount == questions.length;
+
+    return Container(
+      key: const Key('motorcycle_cat_a_quiz_section'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: c.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.quiz_rounded, color: c.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mini-quiz egzaminacyjny wyłącznie dla Kat. A (${questions.length} pytań)',
+                      style: AppTypography.titleLarge.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Sprawdź parametry placu WORD, strój, przeciwskręt, shimmy, szyk zakładkowy i limity PoRD 2026.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (answeredCount > 0)
+                TextButton.icon(
+                  key: const Key('motorcycle_quiz_reset_btn'),
+                  onPressed: () {
+                    HapticService.selectionClick();
+                    setState(() => _quizAnswers.clear());
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Resetuj'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: allAnswered
+                  ? (correctCount >= 7 ? c.successSurface : c.warningSurface)
+                  : c.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: allAnswered
+                    ? (correctCount >= 7 ? c.success : c.warning)
+                    : c.border,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Wynik mini-quizu Kat. A: $correctCount / ${questions.length} '
+                    '(odpowiedziano: $answeredCount / ${questions.length})',
+                    style: AppTypography.titleSmall.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+                if (allAnswered)
+                  Text(
+                    correctCount >= 7
+                        ? 'Gotowość Kat. A ✓'
+                        : 'Powtórz sekcję 3–4',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: correctCount >= 7 ? c.success : c.warning,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (int i = 0; i < questions.length; i++) ...[
+            _buildQuizQuestionItem(c, animDur, i, questions[i]),
+            if (i + 1 < questions.length) const SizedBox(height: 14),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuizQuestionItem(
+    AppColorExtension c,
+    Duration animDur,
+    int index,
+    MotorcycleCategoryAQuizQuestion q,
+  ) {
+    final selected = _quizAnswers[q.id];
+    final isAnswered = selected != null;
+
+    return Container(
+      key: Key('motorcycle_quiz_question_$index'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${index + 1}. ${q.question}',
+            style: AppTypography.titleSmall.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          for (int optIdx = 0; optIdx < q.options.length; optIdx++) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                key: Key('motorcycle_quiz_option_${index}_$optIdx'),
+                onTap: () {
+                  HapticService.selectionClick();
+                  setState(() => _quizAnswers[q.id] = optIdx);
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: AnimatedContainer(
+                  duration: animDur,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: !isAnswered
+                        ? c.card
+                        : (optIdx == q.correctIndex
+                            ? c.successSurface
+                            : (optIdx == selected
+                                ? c.errorSurface
+                                : c.card)),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: !isAnswered
+                          ? c.border
+                          : (optIdx == q.correctIndex
+                              ? c.success
+                              : (optIdx == selected ? c.error : c.border)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${String.fromCharCode(65 + optIdx)}.',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: c.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          q.options[optIdx],
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (isAnswered && optIdx == q.correctIndex)
+                        Icon(Icons.check_circle_rounded,
+                            color: c.success, size: 18),
+                      if (isAnswered &&
+                          optIdx == selected &&
+                          optIdx != q.correctIndex)
+                        Icon(Icons.cancel_rounded, color: c.error, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (isAnswered) ...[
+            const SizedBox(height: 4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: selected == q.correctIndex
+                    ? c.successSurface
+                    : c.warningSurface,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    q.explanation,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    q.legalOrWordBasis,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // WSPÓLNE NAGŁÓWKI I PRZYCISK CTA TRENINGU KAT. A
   // ---------------------------------------------------------------------------
@@ -1898,26 +1957,49 @@ class _MotorcycleManeuverDiagramPainter extends CustomPainter {
         );
         break;
 
-      case MotorcycleWordManeuver.hillAndEmergencyBraking:
-        // Rampa wzniesienia + strefa zatrzymania
+      case MotorcycleWordManeuver.hillStart:
+        // Rampa wzniesienia
         final ramp = Path()
           ..moveTo(size.width * 0.08, size.height * 0.78)
-          ..lineTo(size.width * 0.48, size.height * 0.34)
+          ..lineTo(size.width * 0.50, size.height * 0.34)
           ..lineTo(size.width * 0.92, size.height * 0.34);
         canvas.drawPath(ramp, linePaint);
 
         final stopLine = Paint()
-          ..color = successColor
+          ..color = warningColor
           ..strokeWidth = 4;
         canvas.drawLine(
-          Offset(size.width * 0.78, size.height * 0.22),
-          Offset(size.width * 0.78, size.height * 0.46),
+          Offset(size.width * 0.32, size.height * 0.44),
+          Offset(size.width * 0.32, size.height * 0.62),
           stopLine,
         );
         canvas.drawCircle(
-          Offset(size.width * 0.30, size.height * 0.54),
+          Offset(size.width * 0.32, size.height * 0.53),
           7,
           pathPaint,
+        );
+        break;
+
+      case MotorcycleWordManeuver.brakingTasks:
+        // Pas hamowania i wyznaczona linia zatrzymania
+        canvas.drawLine(
+          Offset(size.width * 0.08, size.height * 0.52),
+          Offset(size.width * 0.78, size.height * 0.52),
+          pathPaint,
+        );
+
+        final stopZone = Paint()
+          ..color = successColor
+          ..strokeWidth = 4;
+        canvas.drawLine(
+          Offset(size.width * 0.78, size.height * 0.25),
+          Offset(size.width * 0.78, size.height * 0.78),
+          stopZone,
+        );
+        canvas.drawCircle(
+          Offset(size.width * 0.78, size.height * 0.52),
+          7,
+          conePaint,
         );
         break;
     }
