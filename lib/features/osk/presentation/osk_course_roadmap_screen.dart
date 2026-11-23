@@ -45,6 +45,7 @@ class OskCourseRoadmapScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenTraps;
   final VoidCallback? onOpenReviewMistakes;
   final VoidCallback? onStartInternalExam;
+  final bool embedded;
 
   const OskCourseRoadmapScreen({
     super.key,
@@ -58,6 +59,7 @@ class OskCourseRoadmapScreen extends ConsumerStatefulWidget {
     this.onOpenTraps,
     this.onOpenReviewMistakes,
     this.onStartInternalExam,
+    this.embedded = false,
   });
 
   @override
@@ -420,104 +422,73 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
     final ({int topTrapsMastered, int unresolvedMistakes}) metrics =
         _computePracticeMetrics(settings.licenseCategory.code);
 
-    return Scaffold(
-      key: const Key('osk_course_roadmap_screen'),
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.card,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        titleSpacing: 16,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Twój Kurs OSK – Przepustka do Auta',
-              style: AppTypography.titleLarge.copyWith(
-                color: colors.textPrimary,
-              ),
-            ),
-            Text(
-              'Kategoria ${settings.licenseCategory.code} • 30 godzin lekcyjnych teorii',
-              style: AppTypography.bodySmall.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: colors.border),
-        ),
-      ),
-      body: ValueListenableBuilder<OskStudentCourseProgress>(
-        valueListenable: _repository.progressNotifier,
-        builder: (
-          BuildContext context,
-          OskStudentCourseProgress progress,
-          Widget? _,
-        ) {
-          final bool stage1Done = progress.areAllModulesCompleted;
-          final bool stage2Done = metrics.topTrapsMastered >=
-              OskStudentCourseProgress.requiredTopTrapsMastered;
-          final bool stage3Done = metrics.unresolvedMistakes <=
-              OskStudentCourseProgress.maxAllowedUnresolvedMistakes;
-          final bool stage4PrerequisitesMet =
-              stage1Done && stage2Done && stage3Done;
-          final bool isReadyForCar = progress.isReadyForCarPracticalLessons(
-            topTrapsMastered: metrics.topTrapsMastered,
-            unresolvedMistakesCount: metrics.unresolvedMistakes,
-          );
+    final Widget roadmapBody = ValueListenableBuilder<OskStudentCourseProgress>(
+      valueListenable: _repository.progressNotifier,
+      builder: (
+        BuildContext context,
+        OskStudentCourseProgress progress,
+        Widget? _,
+      ) {
+        final bool stage1Done = progress.areAllModulesCompleted;
+        final bool stage2Done = metrics.topTrapsMastered >=
+            OskStudentCourseProgress.requiredTopTrapsMastered;
+        final bool stage3Done = metrics.unresolvedMistakes <=
+            OskStudentCourseProgress.maxAllowedUnresolvedMistakes;
+        final bool stage4PrerequisitesMet =
+            stage1Done && stage2Done && stage3Done;
+        final bool isReadyForCar = progress.isReadyForCarPracticalLessons(
+          topTrapsMastered: metrics.topTrapsMastered,
+          unresolvedMistakesCount: metrics.unresolvedMistakes,
+        );
 
-          int passedModulesCount = 0;
-          for (final OskModule m in _curriculum.modules) {
-            final int score =
-                progress.moduleQuizBestScores[m.moduleNumber] ?? 0;
-            if (score >= m.passingQuizScorePercent) {
-              passedModulesCount++;
-            }
+        int passedModulesCount = 0;
+        for (final OskModule m in _curriculum.modules) {
+          final int score = progress.moduleQuizBestScores[m.moduleNumber] ?? 0;
+          if (score >= m.passingQuizScorePercent) {
+            passedModulesCount++;
           }
+        }
 
-          return LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final bool isDesktop = constraints.maxWidth >= 1024;
-              return SingleChildScrollView(
-                key: const Key('osk_roadmap_scroll'),
-                padding: EdgeInsets.symmetric(
-                  horizontal: isDesktop ? 28 : 16,
-                  vertical: 20,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1120),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: OskSchoolHeaderBanner(
-                            onProtocolTap: () => _openProtocolDialog(progress),
-                          ),
+        return LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool isDesktop = constraints.maxWidth >= 1024;
+            return SingleChildScrollView(
+              key: const Key('osk_roadmap_scroll'),
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 28 : 16,
+                vertical: 20,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: OskSchoolHeaderBanner(
+                          onProtocolTap: () => _openProtocolDialog(progress),
                         ),
-                        const OskSchoolAnnouncementBanner(
-                          margin: EdgeInsets.only(bottom: 16),
+                      ),
+                      const OskSchoolAnnouncementBanner(
+                        margin: EdgeInsets.only(bottom: 16),
+                      ),
+                      const OskAssignedHomeworkCard(
+                        margin: EdgeInsets.only(bottom: 16),
+                      ),
+                      _RoadmapHeaderCard(
+                        progress: progress,
+                        formattedStudyTime: _formatStudyTime(
+                          progress.totalActiveStudySeconds,
                         ),
-                        const OskAssignedHomeworkCard(
-                          margin: EdgeInsets.only(bottom: 16),
-                        ),
-                        _RoadmapHeaderCard(
-                          progress: progress,
-                          formattedStudyTime:
-                              _formatStudyTime(progress.totalActiveStudySeconds),
-                          isReadyForCar: isReadyForCar,
-                          animDuration: animDuration,
-                          onEditProfile: () => _openEditProfileDialog(progress),
-                          onDownloadProtocol: () =>
-                              _openProtocolDialog(progress),
-                          onOpenTrainingCard: _openTrainingCard,
-                        ),
-                        const SizedBox(height: 24),
-                        _StageStepperContainer(
+                        isReadyForCar: isReadyForCar,
+                        animDuration: animDuration,
+                        onEditProfile: () => _openEditProfileDialog(progress),
+                        onDownloadProtocol: () => _openProtocolDialog(progress),
+                        onOpenTrainingCard: _openTrainingCard,
+                      ),
+                      const SizedBox(height: 24),
+                      _StageStepperContainer(
                           stepNumber: 1,
                           isCompleted: stage1Done,
                           isActive: !stage1Done,
@@ -606,14 +577,54 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                                 progress.hasPassedInternalExam,
                           ),
                       ],
-                    ),
                   ),
                 ),
-              );
-            },
-          );
-        },
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (widget.embedded) {
+      return ColoredBox(
+        key: const Key('osk_course_roadmap_screen'),
+        color: colors.background,
+        child: roadmapBody,
+      );
+    }
+
+    return Scaffold(
+      key: const Key('osk_course_roadmap_screen'),
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        backgroundColor: colors.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 16,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Twój Kurs OSK – Przepustka do Auta',
+              style: AppTypography.titleLarge.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            Text(
+              'Kategoria ${settings.licenseCategory.code} • 30 godzin lekcyjnych teorii',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colors.border),
+        ),
       ),
+      body: roadmapBody,
     );
   }
 }

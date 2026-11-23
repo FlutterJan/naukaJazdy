@@ -25,7 +25,7 @@
 - [x] **PROMPT 10:** Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
 
 ### BLOK U3: Przebudowa Zakładki „Nauka” (`/learn`) w Zintegrowane Centrum Teorii (3 Sub-Zakładki)
-- [ ] **PROMPT 11:** Dodanie 3-segmentowego przełącznika na górze zakładki `/learn` (`lib/kategorie.dart`): **[ 1. Działy Pytań (22) | 2. Kurs OSK (22 Wykłady) | 3. Szybki Trening ]**
+- [x] **PROMPT 11:** Dodanie 3-segmentowego przełącznika na górze zakładki `/learn` (`lib/kategorie.dart`): **[ 1. Działy Pytań (22) | 2. Kurs OSK (22 Wykłady) | 3. Szybki Trening ]**
 - [ ] **PROMPT 12:** Pogrupowanie 22 działów tematycznych w `lib/kategorie.dart` w 4 przejrzyste sekcje tematyczne z filtrem pigułkowym (*Wszystkie*, *Znaki i Sygnały*, *Pierwszeństwo i Manewry*, *Pojazd, Ratownictwo i Prawo*) + pasek wyszukiwarki działu
 - [ ] **PROMPT 13:** Widok sub-zakładki **„3. Szybki Trening”** wewnątrz `/learn` — czyste karty wejścia do: *Fiszek SM-2*, *Top 100 Pułapek WORD*, *Kliniki Błędów AI*, *Wyszukiwarki Pytań* oraz *Modułów Specjalistycznych Kat. A / C / D / T*
 - [ ] **PROMPT 14:** Dopracowanie czytelności `OskCourseRoadmapScreen` w Jasnym Motywie — kompaktowy nagłówek „Przepustki do Auta” i czytelny wskaźnik postępu 22 modułów bez przytłaczających bloków tekstu
@@ -236,7 +236,7 @@
 ---
 
 ### PROMPT 11: Dodanie 3-segmentowego przełącznika na górze zakładki `/learn` (`lib/kategorie.dart`): **[ 1. Działy Pytań (22) | 2. Kurs OSK (22 Wykłady) | 3. Szybki Trening ]**
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zgromadzić całą naukę teorii w jednej zakładce **„Nauka” (`/learn`)**, tak aby użytkownik klikający „Nauka” miał u samej góry ekranu błyskawiczny wybór: czy chce rozwiązywać pytania z 22 działów, oglądać 22 moduły e-wykładów OSK, czy włączyć szybki trening (Fiszki, Pułapki, Klinika Błędów, Moduły A/C/D/T).
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/kategorie.dart`

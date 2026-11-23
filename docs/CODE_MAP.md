@@ -30,7 +30,7 @@
 ### `lib/` (Rdzeń i Punkt Wejścia)
 * `lib/main.dart` — inicjalizacja usług (`SharedPreferences`, `DataMigrationService`, `SubscriptionService`, `OfflineMediaManager`, `ConnectivityService`, `NotificationService`, `QuickActionsService`), `MyApp` z `WidgetsBindingObserver`.
 * `lib/tlumaczenia.dart` — fasada tłumaczeń `T.t(...)` kompatybilna z całym UI.
-* `lib/kategorie.dart` — widok 22 działów tematycznych (`Kategorie`, `dashboardThematicCategories`) z bramkami Freemium/PRO (działy 1–3 darmowe, 4–22 po 5 pytań próbnych lub pełny dostęp PRO).
+* `lib/kategorie.dart`, `lib/features/osk/presentation/osk_course_roadmap_screen.dart` (`embedded`) & `test/features/learning/learn_hub_segmented_tabs_test.dart` — zintegrowane centrum `/learn` (`Kategorie`, `DaylightSegmentedTabs` `learn_hub_segmented_tabs`: 1. 22 Działy Pytań z bramkami PRO, 2. osadzony `OskCourseRoadmapScreen` 30h/22 moduły, 3. `_QuickTrainingTabView` z fiszkami, pułapkami, kliniką błędów, wyszukiwarką i modułami A/C/D/T).
 * Legacy/Wrappery kompatybilności: `lib/mainPage.dart`, `lib/testy.dart`, `lib/listyTestow.dart`, `lib/question.dart`, `lib/testQuestion.dart`, `lib/gratulacje.dart`, `lib/zapisanePyt.dart`, `lib/znakiDrogowe.dart`, `lib/lista_znakow.dart`, `lib/progresBar.dart`.
 
 ### `lib/core/` (Infrastruktura, Motyw, Lokalizacja, Usługi)
