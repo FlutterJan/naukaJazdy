@@ -201,6 +201,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
+      await tester.pumpAndSettle();
+
       final btn = find.byKey(
         const Key('knowledge_broken_priority_simulator_button'),
       );

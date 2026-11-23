@@ -24,6 +24,7 @@ import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/broken_priority_simulator.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/daylight_segmented_tabs.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,7 +34,12 @@ typedef ZnakiDrogowe = RoadSignsHomeScreen;
 /// Ekran główny modułu znaków drogowych z globalną wyszukiwarką po kodzie/nazwie,
 /// przyciskiem szybkiego quizu na czas oraz siatką 10 oficjalnych kategorii.
 class RoadSignsHomeScreen extends StatefulWidget {
-  const RoadSignsHomeScreen({super.key});
+  final int initialTabIndex;
+
+  const RoadSignsHomeScreen({
+    super.key,
+    this.initialTabIndex = 0,
+  });
 
   @override
   State<RoadSignsHomeScreen> createState() => _RoadSignsHomeScreenState();
@@ -42,6 +48,7 @@ class RoadSignsHomeScreen extends StatefulWidget {
 class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  int _selectedTabIndex = 0;
   bool _isRepoLoading = false;
   List<RoadSignModel> _allSigns = const <RoadSignModel>[];
   int _bestQuizScore = 0;
@@ -54,6 +61,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedTabIndex = widget.initialTabIndex.clamp(0, 2);
     _initSignsAndStats();
   }
 
@@ -448,6 +456,66 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                   ),
                 ),
               ),
+              // 2. Nawigacja segmentowa 3 logicznych widoków (/knowledge)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  uiWidth * 0.045,
+                  0,
+                  uiWidth * 0.045,
+                  10,
+                ),
+                child: DaylightSegmentedTabs(
+                  key: const Key('knowledge_hub_segmented_tabs'),
+                  selectedIndex: _selectedTabIndex,
+                  onChanged: (int index) {
+                    if (_selectedTabIndex == index && !isSearching) return;
+                    setState(() {
+                      _selectedTabIndex = index;
+                      if (_searchQuery.isNotEmpty) {
+                        _searchController.clear();
+                        _searchQuery = '';
+                      }
+                    });
+                  },
+                  items: <DaylightTabItem>[
+                    DaylightTabItem(
+                      id: 'signs',
+                      label: T.pick(
+                        pl: 'Znaki',
+                        en: 'Signs',
+                        de: 'Zeichen',
+                        uk: 'Знаки',
+                      ),
+                      icon: Icons.traffic_rounded,
+                      badgeText:
+                          _allSigns.isNotEmpty ? '${_allSigns.length}' : '418',
+                      tabKey: const Key('knowledge_tab_signs'),
+                    ),
+                    DaylightTabItem(
+                      id: 'simulators',
+                      label: T.pick(
+                        pl: 'Symulatory & Ściąga',
+                        en: 'Simulators & Guide',
+                        de: 'Simulatoren & Info',
+                        uk: 'Симулятори & Гід',
+                      ),
+                      icon: Icons.tune_rounded,
+                      tabKey: const Key('knowledge_tab_simulators'),
+                    ),
+                    DaylightTabItem(
+                      id: 'practical',
+                      label: T.pick(
+                        pl: 'Plac WORD & Auto',
+                        en: 'Yard & Car',
+                        de: 'Platz & Auto',
+                        uk: 'Майданчик & Авто',
+                      ),
+                      icon: Icons.directions_car_filled_rounded,
+                      tabKey: const Key('knowledge_tab_practical'),
+                    ),
+                  ],
+                ),
+              ),
               Expanded(
                 child: isSearching
                     ? _buildSearchResultsList(
@@ -455,11 +523,21 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                         uiWidth: uiWidth,
                         results: searchResults,
                       )
-                    : _buildCategoriesAndQuizBody(
-                        colors: colors,
-                        uiWidth: uiWidth,
-                        rawHeight: rawHeight,
-                      ),
+                    : switch (_selectedTabIndex) {
+                        1 => _buildSimulatorsTabBody(
+                            colors: colors,
+                            uiWidth: uiWidth,
+                          ),
+                        2 => _buildPracticalTabBody(
+                            colors: colors,
+                            uiWidth: uiWidth,
+                          ),
+                        _ => _buildSignsCatalogTabBody(
+                            colors: colors,
+                            uiWidth: uiWidth,
+                            rawHeight: rawHeight,
+                          ),
+                      },
               ),
             ],
           ),
@@ -682,7 +760,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     );
   }
 
-  Widget _buildCategoriesAndQuizBody({
+  Widget _buildSignsCatalogTabBody({
     required AppColorExtension colors,
     required double uiWidth,
     required double rawHeight,
@@ -690,11 +768,12 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     const List<RoadSignCategoryMeta> metas = roadSignCategoriesMeta;
 
     return SingleChildScrollView(
+      key: const Key('knowledge_signs_tab_scroll'),
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [
-          // 2. Szybki Quiz ze znaków drogowych na czas
+          // 1. Szybki Quiz ze znaków drogowych na czas
           Padding(
             padding: EdgeInsets.fromLTRB(
               uiWidth * 0.045,
@@ -707,7 +786,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openQuiz,
             ),
           ),
-          // 2a-twin. Bliźniacze Znaki WORD (25 Par) + Pojedynek 8 s
+          // 2. Bliźniacze Znaki WORD (25 Par) + Pojedynek 8 s
           Padding(
             padding: EdgeInsets.fromLTRB(
               uiWidth * 0.045,
@@ -728,34 +807,13 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openTwinSignsModule,
             ),
           ),
-          // 2a. Interaktywny Symulator Łamanego Pierwszeństwa (D-1/A-7/T-6a/C-12)
+          // 3. Tryb Wykładowcy OSK / Rzutnik 16:9
           Padding(
             padding: EdgeInsets.fromLTRB(
               uiWidth * 0.045,
               0,
               uiWidth * 0.045,
-              10,
-            ),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_broken_priority_simulator_button'),
-              icon: Icons.compare_arrows_rounded,
-              iconColor: colors.primary,
-              iconBg: colors.primary.withValues(alpha: 0.14),
-              title: T.t('Symulator Łamanego Pierwszeństwa'),
-              subtitle: T.t(
-                'Animacja 2D: D-1 + T-6a, A-7 + T-6c, A-5 i rondo z tramwajem',
-              ),
-              badgeLabel: T.t('2D'),
-              onTap: _openBrokenPrioritySimulator,
-            ),
-          ),
-          // 2a-bis. Tryb Wykładowcy OSK / Rzutnik 16:9
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
+              14,
             ),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_classroom_board_button'),
@@ -770,14 +828,64 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openClassroomBoard,
             ),
           ),
-          // 2b. Wykłady o Skrzyżowaniach i Pierwszeństwie
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
+          // 4. Siatka 10 kategorii znaków (zachowuje oryginalny układ 2-kolumnowy)
+          for (int i = 0; i < metas.length; i += 2)
+            _buildCategoryRow(
+              colors: colors,
+              uiWidth: uiWidth,
+              rawHeight: rawHeight,
+              first: metas[i],
+              second: metas[i + 1],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSimulatorsTabBody({
+    required AppColorExtension colors,
+    required double uiWidth,
+  }) {
+    final double hPad = uiWidth * 0.045;
+    return SingleChildScrollView(
+      key: const Key('knowledge_simulators_tab_scroll'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _KnowledgeTabSectionHeader(
+            horizontalPadding: hPad,
+            title: T.pick(
+              pl: 'Symulatory skrzyżowań i ściąga PoRD 2026',
+              en: 'Intersection simulators & Road Code',
+              de: 'Kreuzungssimulatoren & StVO',
+              uk: 'Симулятори перехресть і ПДР',
+            ),
+            subtitle: T.pick(
+              pl: 'Interaktywne narzędzia teoretyczne i taryfikator',
+              en: 'Interactive theory tools and rules reference',
+              de: 'Interaktive Theoriewerkzeuge und Regeln',
+              uk: 'Інтерактивні теоретичні тренажери та правила',
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
+            child: _KnowledgeModuleCard(
+              buttonKey: const Key('knowledge_broken_priority_simulator_button'),
+              icon: Icons.compare_arrows_rounded,
+              iconColor: colors.primary,
+              iconBg: colors.primary.withValues(alpha: 0.14),
+              title: T.t('Symulator Łamanego Pierwszeństwa'),
+              subtitle: T.t(
+                'Animacja 2D: D-1 + T-6a, A-7 + T-6c, A-5 i rondo z tramwajem',
+              ),
+              badgeLabel: T.t('2D'),
+              onTap: _openBrokenPrioritySimulator,
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_intersections_button'),
               icon: Icons.alt_route_rounded,
@@ -793,14 +901,8 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openIntersectionsGuide,
             ),
           ),
-          // 2c. Ściąga z limitów prędkości, odstępów, wymiarów i Taryfikatora 2026
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
-            ),
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_cheatsheet_button'),
               icon: Icons.calculate_outlined,
@@ -813,14 +915,40 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openCheatsheet,
             ),
           ),
-          // 2d. Egzamin Praktyczny WORD (Plac manewrowy, Komora silnika, Łuk i Górka)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPracticalTabBody({
+    required AppColorExtension colors,
+    required double uiWidth,
+  }) {
+    final double hPad = uiWidth * 0.045;
+    return SingleChildScrollView(
+      key: const Key('knowledge_practical_tab_scroll'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _KnowledgeTabSectionHeader(
+            horizontalPadding: hPad,
+            title: T.pick(
+              pl: 'Plac manewrowy WORD i obsługa auta',
+              en: 'WORD maneuvering yard & car checks',
+              de: 'Übungsplatz & Fahrzeugtechnik',
+              uk: 'Майданчик WORD і будова авто',
             ),
+            subtitle: T.pick(
+              pl: 'Zadanie 1 na placu, kontrolki i ewidencja jazd',
+              en: 'Task 1 inspection, dashboard lights and driving log',
+              de: 'Aufgabe 1, Kontrollleuchten und Fahrstundenbuch',
+              uk: 'Завдання 1 на майданчику, індикатори та журнал водіння',
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_practical_button'),
               icon: Icons.directions_car_filled_rounded,
@@ -833,14 +961,8 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openPracticalExam,
             ),
           ),
-          // 2e. Kontrolki na Desce Rozdzielczej (assets/kontrolki.png)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              10,
-            ),
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_lights_button'),
               icon: Icons.warning_amber_rounded,
@@ -861,14 +983,8 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openDashboardLights,
             ),
           ),
-          // 2f. Dziennik Moich Jazd (licznik godzin, manewry i notatki)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              uiWidth * 0.045,
-              0,
-              uiWidth * 0.045,
-              14,
-            ),
+            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
             child: _KnowledgeModuleCard(
               buttonKey: const Key('knowledge_lessons_button'),
               icon: Icons.edit_calendar_rounded,
@@ -884,15 +1000,6 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
               onTap: _openLessonsTracker,
             ),
           ),
-          // 3. Siatka 10 kategorii znaków (zachowuje oryginalny układ 2-kolumnowy)
-          for (int i = 0; i < metas.length; i += 2)
-            _buildCategoryRow(
-              colors: colors,
-              uiWidth: uiWidth,
-              rawHeight: rawHeight,
-              first: metas[i],
-              second: metas[i + 1],
-            ),
         ],
       ),
     );
@@ -1161,6 +1268,45 @@ class _QuizEntryCard extends StatelessWidget {
   }
 }
 
+class _KnowledgeTabSectionHeader extends StatelessWidget {
+  final double horizontalPadding;
+  final String title;
+  final String subtitle;
+
+  const _KnowledgeTabSectionHeader({
+    required this.horizontalPadding,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 2, horizontalPadding, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTypography.titleSmall.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _KnowledgeModuleCard extends StatelessWidget {
   final Key buttonKey;
   final IconData icon;
@@ -1187,6 +1333,7 @@ class _KnowledgeModuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
 
     return Material(
       color: colors.card,
@@ -1206,13 +1353,7 @@ class _KnowledgeModuleCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: colors.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            boxShadow: isLight ? AppColors.lightCardShadows : null,
           ),
           child: Row(
             children: [

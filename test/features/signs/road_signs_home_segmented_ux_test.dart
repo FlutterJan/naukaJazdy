@@ -1,0 +1,288 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
+import 'package:nauka_jazdy/features/signs/road_signs_home_screen.dart';
+import 'package:nauka_jazdy/shared/widgets/daylight_segmented_tabs.dart';
+import 'package:nauka_jazdy/tlumaczenia.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    T.aktualnyJezyk = 0;
+  });
+
+  Future<SharedPreferences> prepareRepositories(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'kategoriaIndex': LicenseCategory.b.legacyIndex,
+      'jezykIndex': AppLanguage.pl.legacyIndex,
+    });
+    late SharedPreferences prefs;
+    await tester.runAsync(() async {
+      prefs = await SharedPreferences.getInstance();
+      await RoadSignRepository.instance.ensureInitialized();
+    });
+    return prefs;
+  }
+
+  Future<void> pumpKnowledgeHub(
+    WidgetTester tester, {
+    required SharedPreferences prefs,
+    required Size surfaceSize,
+    ThemeMode themeMode = ThemeMode.light,
+  }) async {
+    tester.view.physicalSize = surfaceSize;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          home: const RoadSignsHomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('RoadSignsHomeScreen 3-segment DaylightSegmentedTabs UX', () {
+    testWidgets(
+      'renders 3 tabs below search field, isolates cards per tab and shows 10 categories by default on mobile (375x812)',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(375, 812),
+        );
+
+        final searchFinder =
+            find.byKey(const Key('signs_global_search_field'));
+        final tabsFinder =
+            find.byKey(const Key('knowledge_hub_segmented_tabs'));
+        expect(searchFinder, findsOneWidget);
+        expect(tabsFinder, findsOneWidget);
+        expect(find.byType(DaylightSegmentedTabs), findsOneWidget);
+
+        // Pasek segmentowy znajduje się bezpośrednio pod polem wyszukiwarki.
+        expect(
+          tester.getTopLeft(tabsFinder).dy,
+          greaterThan(tester.getBottomLeft(searchFinder).dy - 1),
+        );
+
+        // 3 wymagane zakładki z odpowiednimi kluczami i etykietami.
+        expect(find.byKey(const Key('knowledge_tab_signs')), findsOneWidget);
+        expect(
+          find.byKey(const Key('knowledge_tab_simulators')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_tab_practical')),
+          findsOneWidget,
+        );
+        expect(find.text('Znaki'), findsOneWidget);
+        expect(find.text('418'), findsOneWidget);
+
+        // Tab 0 (domyślny): widoczny katalog 10 kategorii znaków + moduły znakowe.
+        expect(find.byKey(const Key('signs_quiz_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key('knowledge_twin_signs_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_classroom_board_button')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('sign_cat_prohibition')),
+          findsOneWidget,
+        );
+
+        // Karty z zakładek 1 i 2 nie zaśmiecają domyślnego widoku znaków.
+        expect(
+          find.byKey(const Key('knowledge_broken_priority_simulator_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('knowledge_intersections_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('knowledge_cheatsheet_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('knowledge_lights_button')), findsNothing);
+        expect(
+          find.byKey(const Key('knowledge_lessons_button')),
+          findsNothing,
+        );
+
+        // Przełączenie na Tab 1: Symulatory & Ściąga.
+        await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('knowledge_broken_priority_simulator_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_intersections_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_cheatsheet_button')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsNothing);
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsNothing,
+        );
+
+        // Przełączenie na Tab 2: Plac WORD & Auto.
+        await tester.tap(find.byKey(const Key('knowledge_tab_practical')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('knowledge_lights_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key('knowledge_lessons_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('knowledge_broken_priority_simulator_button')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsNothing);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'global search displays matching signs immediately regardless of active tab (Tab 1 & Tab 2) and restores active tab on clear',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(375, 812),
+        );
+
+        // Przejście do Tab 1 (Symulatory & Ściąga) i wpisanie kodu B-36.
+        await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_cheatsheet_button')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('signs_global_search_field')),
+          'B-36',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('sign_search_row_B-36')),
+          findsOneWidget,
+        );
+        expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
+
+        // Wyczyszczenie wyszukiwarki przywraca aktywną zakładkę 1.
+        await tester
+            .tap(find.byKey(const Key('signs_global_search_clear_button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_cheatsheet_button')),
+          findsOneWidget,
+        );
+
+        // Przejście do Tab 2 (Plac WORD & Auto) i wpisanie kodu A-7.
+        await tester.tap(find.byKey(const Key('knowledge_tab_practical')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('signs_global_search_field')),
+          'A-7',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('sign_search_row_A-7')),
+          findsOneWidget,
+        );
+        expect(find.text('Ustąp pierwszeństwa'), findsOneWidget);
+
+        // Wyczyszczenie przywraca Tab 2.
+        await tester
+            .tap(find.byKey(const Key('signs_global_search_clear_button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'renders cleanly in Dark Mode and Desktop 1440x900 across all 3 segments without overflow',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+        await pumpKnowledgeHub(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(1440, 900),
+          themeMode: ThemeMode.dark,
+        );
+
+        expect(
+          find.byKey(const Key('knowledge_hub_segmented_tabs')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_broken_priority_simulator_button')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('knowledge_tab_practical')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('knowledge_practical_button')),
+          findsOneWidget,
+        );
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+}
