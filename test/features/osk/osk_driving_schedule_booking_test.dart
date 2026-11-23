@@ -58,7 +58,7 @@ void main() {
           service.evaluateEligibility();
 
       expect(eligibility.isEligible, isFalse);
-      expect(eligibility.missingModulesCount, 15);
+      expect(eligibility.missingModulesCount, 22);
       expect(eligibility.hasPassedInternalExam, isFalse);
       expect(
         eligibility.lockMessage,
@@ -69,7 +69,7 @@ void main() {
       );
       expect(
         eligibility.lockMessage,
-        contains('Brakuje Ci: 15 modułów / Egzaminu Wewnętrznego'),
+        contains('Brakuje Ci: 22 modułów / Egzaminu Wewnętrznego'),
       );
 
       final DateTime targetDate = DateTime(2026, 11, 25); // Środa (> 24h)
@@ -94,7 +94,7 @@ void main() {
       expect(service.bookings, isEmpty);
     });
 
-    test('odblokowuje rezerwację po zdaniu 15 modułów i egzaminu wewnętrznego oraz obsługuje rezerwację i odwołanie >= 24h',
+    test('odblokowuje rezerwację po zdaniu 22 modułów i egzaminu wewnętrznego oraz obsługuje rezerwację i odwołanie >= 24h',
         () async {
       await _passAllTheoryAndInternalExam(courseRepo);
 

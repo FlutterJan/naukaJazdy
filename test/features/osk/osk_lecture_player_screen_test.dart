@@ -126,7 +126,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Moduł 04 z 15: Skrzyżowania i pierwszeństwo'),
+        find.text('Moduł 04 z 22: Skrzyżowania i pierwszeństwo'),
         findsOneWidget,
       );
       expect(find.text('Slajd 1 z 2'), findsOneWidget);

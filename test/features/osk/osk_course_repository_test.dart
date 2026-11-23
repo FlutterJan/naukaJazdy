@@ -38,16 +38,16 @@ void main() {
   }
 
   group('OskCourseCurriculumModel & 30h legal compliance', () {
-    test('standardCategoryB has 15 modules summing to 30h (1350 minutes)', () {
+    test('standardCategoryB has 22 modules summing to 30h (1350 minutes)', () {
       final OskCourseCurriculumModel curriculum =
           OskCourseCurriculumModel.standardCategoryB();
 
-      expect(curriculum.modules.length, 15);
+      expect(curriculum.modules.length, 22);
       expect(curriculum.totalLegalHours, 30);
       expect(curriculum.totalLegalMinutes, 1350);
       expect(curriculum.isLegallyCompliant, isTrue);
 
-      for (int i = 1; i <= 15; i++) {
+      for (int i = 1; i <= 22; i++) {
         final OskModule? module = curriculum.moduleByNumber(i);
         expect(module, isNotNull);
         expect(module!.moduleNumber, i);
@@ -59,8 +59,8 @@ void main() {
     });
   });
 
-  group('OskStudentCourseProgress sequential module unlocking (1..15)', () {
-    test('module 1 is always unlocked and modules 2..15 unlock sequentially',
+  group('OskStudentCourseProgress sequential module unlocking (1..22)', () {
+    test('module 1 is always unlocked and modules 2..22 unlock sequentially',
         () {
       final OskCourseCurriculumModel curriculum =
           OskCourseCurriculumModel.standardCategoryB();
@@ -68,9 +68,9 @@ void main() {
           OskStudentCourseProgress(curriculum: curriculum);
 
       expect(progress.isModuleUnlocked(0), isFalse);
-      expect(progress.isModuleUnlocked(16), isFalse);
+      expect(progress.isModuleUnlocked(23), isFalse);
       expect(progress.isModuleUnlocked(1), isTrue);
-      for (int m = 2; m <= 15; m++) {
+      for (int m = 2; m <= 22; m++) {
         expect(progress.isModuleUnlocked(m), isFalse);
       }
 
@@ -89,11 +89,11 @@ void main() {
       );
       expect(progress.isModuleUnlocked(2), isFalse);
 
-      // Sekwencyjne odblokowywanie modułów 1..15 po spełnieniu obu warunków.
+      // Sekwencyjne odblokowywanie modułów 1..22 po spełnieniu obu warunków.
       final Set<String> completedSlides = <String>{};
       final Map<int, int> quizScores = <int, int>{};
 
-      for (int m = 1; m <= 14; m++) {
+      for (int m = 1; m <= 21; m++) {
         final OskModule current = curriculum.moduleByNumber(m)!;
         completedSlides.addAll(current.slides.map((OskLessonSlide s) => s.id));
         quizScores[m] = 80;
@@ -103,7 +103,7 @@ void main() {
         );
         expect(progress.isModuleUnlocked(m + 1), isTrue,
             reason: 'Moduł ${m + 1} powinien być odblokowany po Module $m');
-        if (m + 2 <= 15) {
+        if (m + 2 <= 22) {
           expect(progress.isModuleUnlocked(m + 2), isFalse,
               reason: 'Moduł ${m + 2} powinien pozostać zablokowany');
         }
@@ -112,12 +112,12 @@ void main() {
   });
 
   group('Car practical lessons readiness (Przepustka do Auta)', () {
-    test('returns true only when all 15 modules, traps, mistakes & 68/74 exam pass',
+    test('returns true only when all 22 modules, traps, mistakes & 68/74 exam pass',
         () {
       final OskCourseCurriculumModel curriculum =
           OskCourseCurriculumModel.standardCategoryB();
       final Map<int, int> allPassedScores = <int, int>{
-        for (int i = 1; i <= 15; i++) i: 85,
+        for (int i = 1; i <= 22; i++) i: 85,
       };
       final Set<String> allSlides = curriculum.modules
           .expand((OskModule m) => m.slides)
@@ -130,7 +130,7 @@ void main() {
         curriculum: curriculum,
         completedSlideIds: allSlides,
         moduleQuizBestScores: <int, int>{
-          for (int i = 1; i <= 14; i++) i: 90,
+          for (int i = 1; i <= 21; i++) i: 90,
         },
         internalExamAttempts: <OskInternalExamAttemptRecord>[
           OskInternalExamAttemptRecord(
@@ -150,7 +150,7 @@ void main() {
         isFalse,
       );
 
-      // Wszystkie 15 modułów zaliczone, ale egzamin wewnętrzny 67/74 (< 68) -> false.
+      // Wszystkie 22 moduły zaliczone, ale egzamin wewnętrzny 67/74 (< 68) -> false.
       final OskStudentCourseProgress failedExam = OskStudentCourseProgress(
         curriculum: curriculum,
         completedSlideIds: allSlides,

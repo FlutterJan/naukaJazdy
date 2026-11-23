@@ -29,7 +29,7 @@ void main() {
       expect(plan.daysUntilExam, 30);
       expect(plan.mode, OskDailyPlanMode.longTerm);
       expect(plan.isEmergencyMode, isFalse);
-      expect(plan.remainingModulesCount, 11);
+      expect(plan.remainingModulesCount, 18);
       expect(plan.recommendedModulesPerDay, 1);
       expect(plan.totalEstimatedMinutes, inInclusiveRange(20, 35));
       expect(plan.tasks, hasLength(3));
@@ -66,7 +66,7 @@ void main() {
       expect(plan.daysUntilExam, 10);
       expect(plan.mode, OskDailyPlanMode.balanced);
       expect(plan.isEmergencyMode, isFalse);
-      expect(plan.remainingModulesCount, 12);
+      expect(plan.remainingModulesCount, 19);
       expect(plan.recommendedModulesPerDay, 2);
       expect(plan.totalEstimatedMinutes, inInclusiveRange(20, 35));
       expect(plan.tasks, hasLength(3));
@@ -118,7 +118,7 @@ void main() {
       },
     );
 
-    test('computes daysUntilExam safely and handles completed 15/15 edge case', () {
+    test('computes daysUntilExam safely and handles completed 22/22 edge case', () {
       final DateTime now = DateTime(2026, 11, 22, 17, 0);
       expect(
         OskAiAdaptiveStudyPlannerService.computeDaysUntilExam(null, now: now),
@@ -142,7 +142,7 @@ void main() {
       final OskAdaptiveStudyPlan completedPlan = planner.generateDailyPlan(
         const OskStudyPlannerInput(
           daysUntilExam: 12,
-          completedModulesCount: 15,
+          completedModulesCount: 22,
           unresolvedMistakesCount: 0,
           topTrapsMasteredCount: 100,
         ),

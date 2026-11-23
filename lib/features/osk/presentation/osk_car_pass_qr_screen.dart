@@ -241,9 +241,10 @@ class _OskCarPassQrScreenState extends ConsumerState<OskCarPassQrScreen>
       missing.add(
         OskCarPassMissingStage(
           id: 'modules',
-          title: 'E-Wykłady OSK ($completedModules / 15 modułów)',
+          title:
+              'E-Wykłady OSK ($completedModules / ${OskCourseCurriculumModel.totalModulesCount} modułów)',
           detail:
-              'Do ukończenia pozostało $left z 15 modułów teoretycznych (wymagane >= 80% w każdym teście kontrolnym).',
+              'Do ukończenia pozostało $left z ${OskCourseCurriculumModel.totalModulesCount} modułów teoretycznych (wymagane >= 80% w każdym teście kontrolnym).',
           routePath: '/osk/course',
         ),
       );
@@ -814,8 +815,8 @@ class _WalletPassCard extends StatelessWidget {
                         label: 'E-Wykłady',
                         value: completedModules >=
                                 OskCourseCurriculumModel.totalModulesCount
-                            ? '15 / 15 modułów (30h lekcyjnych)'
-                            : '$completedModules / 15 modułów (${completedModules * 2}h / 30h lekcyjnych)',
+                            ? '${OskCourseCurriculumModel.totalModulesCount} / ${OskCourseCurriculumModel.totalModulesCount} modułów (30h lekcyjnych)'
+                            : '$completedModules / ${OskCourseCurriculumModel.totalModulesCount} modułów (${completedModules * 2}h / 30h lekcyjnych)',
                         valueColor: completedModules >=
                                 OskCourseCurriculumModel.totalModulesCount
                             ? colors.success

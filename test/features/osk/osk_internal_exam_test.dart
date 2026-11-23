@@ -87,7 +87,7 @@ void main() {
     final OskCourseRepository repo = OskCourseRepository.detached();
     await repo.ensureInitialized(prefs: prefs);
     if (completeAllModules) {
-      for (int m = 1; m <= 15; m++) {
+      for (int m = 1; m <= 22; m++) {
         await repo.recordModuleQuizScore(m, 90);
       }
     }
@@ -95,7 +95,7 @@ void main() {
   }
 
   group('OskInternalExamService', () {
-    test('remains locked without 15 modules and unlocks with valid Instructor PIN', () async {
+    test('remains locked without 22 modules and unlocks with valid Instructor PIN', () async {
       final OskCourseRepository repo = await createRepo();
       final OskInternalExamService service = OskInternalExamService(
         courseRepository: repo,
@@ -119,7 +119,7 @@ void main() {
       expect(service.state.phase, OskInternalExamPhase.preExamRegistration);
     });
 
-    test('unlocks automatically when all 15 modules are completed', () async {
+    test('unlocks automatically when all 22 modules are completed', () async {
       final OskCourseRepository repo = await createRepo(completeAllModules: true);
       final OskInternalExamService service = OskInternalExamService(
         courseRepository: repo,

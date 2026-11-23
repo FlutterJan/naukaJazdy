@@ -31,7 +31,7 @@ void main() {
 
   OskStudentCourseProgress buildApprovedProgress() {
     final Map<int, int> allModulesPassed = <int, int>{
-      for (int i = 1; i <= 15; i++) i: 90,
+      for (int i = 1; i <= 22; i++) i: 90,
     };
     return OskStudentCourseProgress(
       studentFullName: 'Jan Kowalski',
@@ -107,7 +107,7 @@ void main() {
       expect(find.text('Anna Nowak'), findsOneWidget);
       expect(find.text('Kat. B'), findsOneWidget);
       expect(find.text('OSK Bezpieczna Droga Warszawa'), findsNWidgets(2));
-      expect(find.text('3 / 15 modułów (6h / 30h lekcyjnych)'), findsOneWidget);
+      expect(find.text('3 / 22 modułów (6h / 30h lekcyjnych)'), findsOneWidget);
       expect(find.text('35 / 100 (wymagane 80)'), findsOneWidget);
       expect(find.byKey(const Key('car_pass_missing_stages_card')),
           findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
   );
 
   testWidgets(
-    'wyświetla zieloną tarczę dopuszczenia, 15/15 modułów, wynik 72/74 pkt (ZDANY), protokół i 3 wskazówki AI po zaliczeniu',
+    'wyświetla zieloną tarczę dopuszczenia, 22/22 modułów, wynik 72/74 pkt (ZDANY), protokół i 3 wskazówki AI po zaliczeniu',
     (WidgetTester tester) async {
       final Widget app = await buildTestHarness(
         progress: buildApprovedProgress(),
@@ -149,7 +149,7 @@ void main() {
       expect(find.text('Jan Kowalski'), findsOneWidget);
       expect(find.text('Kat. B'), findsOneWidget);
       expect(find.text('OSK Mistrz Kierownicy Kraków'), findsNWidgets(2));
-      expect(find.text('15 / 15 modułów (30h lekcyjnych)'), findsOneWidget);
+      expect(find.text('22 / 22 modułów (30h lekcyjnych)'), findsOneWidget);
       expect(find.text('Zaliczono (85 / 100)'), findsOneWidget);
       expect(find.text('72 / 74 pkt (ZDANY)'), findsOneWidget);
       expect(

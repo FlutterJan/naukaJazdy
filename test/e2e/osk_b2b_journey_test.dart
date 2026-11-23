@@ -101,7 +101,7 @@ class _E2eWordExamGenerator extends WordExamGenerator {
 }
 
 List<QuestionModel> _buildModuleCheckpointQuestions() {
-  return List<QuestionModel>.generate(10, (int i) {
+  return List<QuestionModel>.generate(12, (int i) {
     return QuestionModel(
       lp: 7000 + i,
       id: 7000 + i,
@@ -457,7 +457,7 @@ void main() {
       router.push('/osk/quiz-1');
       await tester.pumpAndSettle();
 
-      for (int q = 0; q < 10; q++) {
+      for (int q = 0; q < 12; q++) {
         await tester.tap(find.byKey(const Key('checkpoint_option_2')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('checkpoint_next_button')));
@@ -472,8 +472,8 @@ void main() {
         greaterThanOrEqualTo(80),
       );
 
-      // Zaliczenie pozostałych modułów 2..15 dla odblokowania Egzaminu Wewnętrznego
-      for (int m = 2; m <= 15; m++) {
+      // Zaliczenie pozostałych modułów 2..22 dla odblokowania Egzaminu Wewnętrznego
+      for (int m = 2; m <= 22; m++) {
         await OskCourseRepository.instance.recordModuleQuizScore(m, 92);
       }
 

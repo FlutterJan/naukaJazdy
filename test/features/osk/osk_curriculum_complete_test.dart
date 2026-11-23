@@ -55,17 +55,17 @@ void main() {
     });
 
     test(
-        'OskCourseCurriculumCatalog.allModules ma 15 modułów = 30h (1350 min) i >90 slajdów',
+        'OskCourseCurriculumCatalog.allModules ma 22 moduły = 30h (1350 min) i >=220 slajdów',
         () {
       const List<OskModule> allModules = OskCourseCurriculumCatalog.allModules;
       const OskCourseCurriculumModel curriculum =
           OskCourseCurriculumCatalog.fullCategoryBCurriculum;
 
-      expect(allModules.length, 15);
+      expect(allModules.length, 22);
       expect(curriculum.isLegallyCompliant, isTrue);
       expect(curriculum.totalLegalHours, 30);
       expect(curriculum.totalLegalMinutes, 1350);
-      expect(curriculum.totalSlidesCount, greaterThan(90));
+      expect(curriculum.totalSlidesCount, greaterThanOrEqualTo(220));
 
       final Set<String> allModuleIds = <String>{};
       final Set<String> allSlideIds = <String>{};
@@ -111,12 +111,11 @@ void main() {
       }
     });
 
-    test('moduły 09..15 zawierają kluczowe normy PoRD 2026 i procedury WORD/BLS',
+    test('moduły 09..15 (OskCurriculumPart2Data) zawierają kluczowe normy PoRD 2026 i procedury WORD/BLS',
         () {
       String moduleText(int moduleNumber) {
-        final OskModule module =
-            OskCourseCurriculumCatalog.fullCategoryBCurriculum
-                .moduleByNumber(moduleNumber)!;
+        final OskModule module = OskCurriculumPart2Data.modules
+            .firstWhere((OskModule m) => m.moduleNumber == moduleNumber);
         return module.slides
             .map((OskLessonSlide s) =>
                 '${s.titlePl} ${s.bodyParagraphsPl.join(' ')} ${s.keyRuleHighlightPl} ${s.wordTrapWarningPl}')
