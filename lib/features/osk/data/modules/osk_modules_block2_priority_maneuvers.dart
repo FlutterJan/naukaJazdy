@@ -1926,35 +1926,446 @@ abstract final class OskModulesBlock2PriorityManeuvers {
   static const OskModule _module13 = OskModule(
     moduleNumber: 13,
     id: 'osk_module_13',
-    titlePl: 'Omijanie, wymijanie, suwak, zawracanie i cofanie',
+    titlePl: 'Omijanie, wymijanie, zmiana pasa, suwak, zawracanie i cofanie',
     subtitlePl:
-        'Zmiana pasa ruchu, jazda na suwak (art. 22 ust. 4a), omijanie na przejściach oraz zakazy cofania i zawracania',
+        'Definicje z art. 2 PoRD, zakazy omijania (art. 26–27), zmiana pasa, jazda na suwak (art. 22 ust. 4a), kierunkowskazy oraz zakazy zawracania i cofania',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[10, 11],
     topicKeywordsPl: <String>[
       'omijanie',
       'wymijanie',
+      'zmiana pasa',
       'suwak',
       'zawracanie',
       'cofanie',
+      'kierunkowskaz',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m13_s01',
-        titlePl: 'Jazda na suwak oraz zasady omijania i cofania',
+        titlePl: 'Wyprzedzanie vs Omijanie vs Wymijanie — definicje 1:1 z art. 2 PoRD',
         bodyParagraphsPl: <String>[
-          'Jazda na suwak obowiązuje wyłącznie w warunkach znacznego zmniejszenia prędkości (zatoru), gdy kończy się pas ruchu — pojazd na pasie kontynuowanym wpuszcza jeden pojazd z pasa zanikającego.',
-          'Zabrania się omijania pojazdu, który jechał w tym samym kierunku, lecz zatrzymał się w celu ustąpienia pierwszeństwa pieszemu.',
+          'Na egzaminie teoretycznym WORD kursanci najczęściej mylą trzy podstawowe manewry z art. 2 Ustawy Prawo o ruchu drogowym. Różnica między nimi jest absolutnie ostra i zależy od dwóch czynników: czy drugi pojazd/uczestnik ruchu się PORUSZA oraz w jakim KIERUNKU jedzie:',
+          '1) WYPRZEDZANIE (art. 2 pkt 28) — przejeżdżanie (przechodzenie) obok pojazdu lub uczestnika ruchu PORUSZAJĄCEGO SIĘ w tym samym kierunku (nawet jeśli to traktor jadący 10 km/h lub rowerzysta).\n2) OMIJANIE (art. 2 pkt 27) — przejeżdżanie (przechodzenie) obok NIERUCHOMEGO pojazdu, uczestnika ruchu lub przeszkody (np. zaparkowanego auta, pojazdu stojącego na awaryjnych, pachołków czy dziury w jezdni).',
+          '3) WYMIJANIE (art. 2 pkt 26) — przejeżdżanie (przechodzenie) obok pojazdu lub uczestnika ruchu poruszającego się w PRZECIWNYM kierunku. Zgodnie z art. 23 ust. 1 pkt 1 PoRD podczas wymijania masz obowiązek zachować bezpieczny odstęp, a w razie potrzeby zjechać na prawo i zmniejszyć prędkość lub zatrzymać się.',
         ],
         keyRuleHighlightPl:
-            'Cofanie i zawracanie są bezwzględnie zabronione w tunelu, na moście, na wiadukcie, na autostradzie i na drodze ekspresowej.',
-        relatedSignCodes: <String>['B-23', 'D-37'],
+            'Ruchomy w tym samym kierunku = WYPRZEDZANIE. Nieruchomy pojazd lub przeszkoda = OMIJANIE. Ruch z przeciwka = WYMIJANIE (zachowaj bezpieczny odstęp i zjedź w prawo!).',
+        relatedSignCodes: <String>['B-25', 'B-31', 'D-5'],
         wordTrapWarningPl:
-            'Jazda na suwak nie obowiązuje przy płynnym ruchu bez zatoru — wtedy zmieniający pas ustępuje pierwszeństwa.',
-        legalBasisPl: 'Art. 22, art. 23 i art. 26 Ustawy Prawo o ruchu drogowym',
+            'Pułapka WORD: samochód stojący przed przejściem dla pieszych lub na przystanku autobusowym jest NIERUCHOMY — przejazd obok niego to OMIJANIE, a nie wyprzedzanie! Z kolei powoli jadący kombajn jest w ruchu — to WYPRZEDZANIE.',
+        legalBasisPl: 'Art. 2 pkt 26–28 oraz art. 23 ust. 1 pkt 1 PoRD (2026)',
+        mnemonicTipPl:
+            '„WY-przedzasz = w ruchu przed Tobą, O-mijasz = stoi jak O-biekt, WY-mijasz = jedzie z naprzeciwka”.',
+        practicalExamplePl:
+            'Na wąskiej drodze osiedlowej z zaparkowanymi autami po prawej stronie widzisz samochód jadący z naprzeciwka. Najpierw OMIJASZ stojące auta, a z pojazdem z przeciwka wykonujesz WYMIJANIE, zjeżdżając w prawo w lukę między autami.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Omijanie (art. 2 pkt 27): obiekt lub pojazd NIERUCHOMY',
+            rightLabelPl: 'Wyprzedzanie (art. 2 pkt 28): pojazd PORUSZAJĄCY SIĘ w tym samym kierunku',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wymijanie (art. 2 pkt 26): pojazd z PRZECIWNEGO kierunku',
+            rightLabelPl: 'Obowiązek przy wymijaniu: bezpieczny odstęp, zjazd w prawo, ew. zatrzymanie',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Przejeżdżasz obok samochodu, który zatrzymał się na jezdni z powodu awarii i włączył światła awaryjne. Jaki manewr wykonujesz?',
+          optionsPl: <String>[
+            'Omijanie',
+            'Wyprzedzanie',
+            'Wymijanie',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Pojazd unieruchomiony z powodu awarii nie porusza się — przejeżdżanie obok niego jest zgodnie z art. 2 pkt 27 PoRD omijaniem.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s02',
+        titlePl: 'Zakazy omijania (art. 26, 27 i 28 PoRD) — piesi, rowery, kolej i tramwaj',
+        bodyParagraphsPl: <String>[
+          'Omijanie wydaje się prostym manewrem, ale ustawa wprowadza kilka BEZWZGLĘDNYCH zakazów omijania, których złamanie grozi mandatem min. 1500 zł (3000 zł w recydywie), 15 punktami karnymi oraz natychmiastowym przerwaniem egzaminu praktycznego WORD:',
+          '1) PIESI (art. 26 ust. 3 pkt 2): zabrania się omijania pojazdu, który jechał w tym samym kierunku, lecz zatrzymał się w celu ustąpienia pierwszeństwa pieszemu (przed przejściem D-6, ale też w każdym innym miejscu!).\n2) ROWERZYŚCI / HULAJNOGI (art. 27 ust. 1a): bezwzględny zakaz omijania pojazdu, który zatrzymał się przed przejazdem dla rowerów (D-6a, D-6b) w celu ustąpienia pierwszeństwa kierującemu rowerem, hulajnogą elektryczną lub UTO.\n3) PRZEJAZDY KOLEJOWE (art. 28 ust. 3 pkt 3): zakaz omijania pojazdów oczekujących na otwarcie ruchu przed zaporami/półzaporami lub sygnałem czerwonym.',
+          '4) TRAMWAJ NA PRZYSTANKU (art. 26 ust. 6): jeżeli przystanek tramwajowy (D-15) NIE jest wyposażony w wysepkę dla pasażerów, a na przystanek wjeżdża tramwaj lub stoi na nim, masz obowiązek ZATRZYMAĆ pojazd i umożliwić pieszym swobodne dojście do tramwaju lub na chodnik. Tramwaj stojący na przystanku wolno ominąć WYŁĄCZNIE wtedy, gdy jest tam wysepka dla pasażerów (lub po całkowitym zakończeniu wsiadania/wysiadania i zejściu pieszych z jezdni)!',
+        ],
+        keyRuleHighlightPl:
+            'NIGDY nie omijaj auta zatrzymanego przed przejściem dla pieszych (D-6), przejazdem dla rowerów (D-6a) ani przed zaporami kolejowymi! Tramwaj na przystanku ominiesz tylko przy wysepce dla pasażerów.',
+        relatedSignCodes: <String>['D-6', 'D-6a', 'D-15', 'G-1a'],
+        wordTrapWarningPl:
+            'Pułapka WORD: zakaz omijania przed przejściem dotyczy nawet sytuacji, gdy nie widzisz jeszcze pieszego (zasłania go ciężarówka na prawym pasie)! Jeśli pojazd na sąsiednim pasie zwalnia lub stoi przed pasami — Ty też bezwzględnie hamujesz.',
+        legalBasisPl: 'Art. 26 ust. 3 pkt 2, art. 26 ust. 6, art. 27 ust. 1a oraz art. 28 ust. 3 pkt 3 PoRD (2026)',
+        mnemonicTipPl:
+            '„Stoi sąsiad przed pasami lub rowerami? Hamuj z nim! Wysepka przy tramwaju = możesz jechać, brak wysepki = stój!”.',
+        practicalExamplePl:
+            'Jedziesz lewym pasem dwupasmowej ulicy w mieście. Dostawczak na prawym pasie zatrzymuje się przed znakiem D-6. Nawet jeśli na pasach nikogo nie widzisz, NIE wolno Ci go ominąć — musisz zatrzymać się przed przejściem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przystanek tramwajowy Z WYSEPKĄ dla pasażerów',
+            rightLabelPl: 'Przystanek BEZ WYSEPKI — obowiązkowe zatrzymanie przed tramwajem!',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pojazd stoi przed D-6 / D-6a / rogatkami kolejowymi',
+            rightLabelPl: 'Bezwzględny ZAKAZ omijania (mandat 1500 zł + 15 pkt za pasy)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy wolno Ci ominąć tramwaj stojący na przystanku komunikacji publicznej?',
+          optionsPl: <String>[
+            'Gdy przystanek jest wyposażony w wysepkę dla pasażerów (lub po całkowitym opuszczeniu jezdni przez pieszych)',
+            'Zawsze, pod warunkiem użycia sygnału dźwiękowego',
+            'Zawsze, jeśli jedziesz z prędkością poniżej 20 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 26 ust. 6 PoRD na przystanku bez wysepki kierujący musi się zatrzymać, aby zapewnić pieszym bezpieczne dojście do tramwaju lub na chodnik.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s03',
+        titlePl: 'Zmiana pasa ruchu (art. 22 ust. 4) — kto ma pierwszeństwo?',
+        bodyParagraphsPl: <String>[
+          'Zasada pierwszeństwa przy zmianie pasa ruchu w ruchu płynnym (bez zatoru drogowego) jest uregulowana w art. 22 ust. 4 PoRD i składa się z dwóch bardzo ważnych części:',
+          '1) Kierujący pojazdem, zmieniając zajmowany pas ruchu, jest obowiązany ustąpić pierwszeństwa pojazdowi jadącemu po pasie ruchu, na który zamierza wjechać (z wyjątkiem sytuacji jazdy na suwak z ust. 4a),\n2) Oraz pojazdowi WJEŻDŻAJĄCEMU na ten pas z PRAWEJ strony!',
+          'Dlaczego druga część tego przepisu jest tak ważna na egzaminie? Wyobraź sobie drogę o 3 pasach ruchu w jednym kierunku. Samochód A jedzie lewym pasem, a samochód B prawym pasem. Oba włączają kierunkowskaz i jednocześnie chcą wjechać na pas środkowy. Pierwszeństwo ma samochód B — ten z PRAWEJ strony! Przed każdą zmianą pasa sprawdź lusterko boczne, martwe pole przez ramię i zasygnalizuj manewr kierunkowskazem (art. 22 ust. 5).',
+        ],
+        keyRuleHighlightPl:
+            'Zmieniając pas ruchu, ustępujesz pojazdom jadącym już tym pasem ORAZ pojazdowi wjeżdżającemu na niego z PRAWEJ strony (art. 22 ust. 4 PoRD)!',
+        relatedSignCodes: <String>['P-4', 'P-8a', 'D-3'],
+        wordTrapWarningPl:
+            'Pułapka WORD: samo włączenie kierunkowskazu NIE daje żadnego pierwszeństwa! Ponadto przy jednoczesnej zmianie pasa przez dwa auta na środkowy pas zawsze wygrywa pojazd z PRAWEJ strony (nie ma znaczenia, kto włączył kierunkowskaz wcześniej).',
+        legalBasisPl: 'Art. 22 ust. 4 oraz ust. 5 PoRD (2026)',
+        mnemonicTipPl:
+            '„Dwa auta chcą na środek? Wygrywa PRAWA ręka” — dokładnie tak samo jak na skrzyżowaniu równorzędnym!',
+        practicalExamplePl:
+            'Na trzypasmowej trasie szybkiego ruchu chcesz zjechać z lewego pasa na środkowy. W prawym lusterku widzisz, że auto z prawego pasa właśnie włączyło lewy kierunkowskaz i zaczyna wjeżdżać na pas środkowy. Musisz mu ustąpić pierwszeństwa.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pojazd jedzie już docelowym pasem',
+            rightLabelPl: 'Ma pierwszeństwo przed każdym zmieniającym pas (poza suwakiem)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Dwa auta jednocześnie zmieniają pas na środkowy',
+            rightLabelPl: 'Pierwszeństwo ma pojazd wjeżdżający z PRAWEJ strony',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na drodze o trzech pasach ruchu w jednym kierunku samochód z lewego pasa i samochód z prawego pasa jednocześnie zamierzają wjechać na pas środkowy. Kto ma pierwszeństwo?',
+          optionsPl: <String>[
+            'Kierujący pojazdem wjeżdżającym z prawego pasa',
+            'Kierujący pojazdem z lewego pasa, bo jedzie szybciej',
+            'Ten, kto pierwszy włączył kierunkowskaz',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 22 ust. 4 PoRD nakazuje zmieniającemu pas ustąpić pierwszeństwa nie tylko jadącemu tym pasem, ale także wjeżdżającemu na niego z prawej strony.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s04',
+        titlePl: 'Jazda na suwak (art. 22 ust. 4a–4b PoRD) — kiedy obowiązuje?',
+        bodyParagraphsPl: <String>[
+          'Jazda na suwak (zamek błyskawiczny) jest w Polsce OBOWIĄZKOWA, ale wyłącznie wtedy, gdy spełnione są DWA warunki łącznie:\n1) Występuje ZNACZNE ZMNIEJSZENIE PRĘDKOŚCI na jezdni z co najmniej dwoma pasami w tym samym kierunku (korek / zator drogowy),\n2) Na jednym z pasów NIE MA możliwości kontynuacji jazdy (zanikanie pasa ruchu lub przeszkoda na pasie).',
+          'Jak działa zasada 1:1 (art. 22 ust. 4a)? Kierujący jadący pasem kontynuowanym jest obowiązany — BEZPOŚREDNIO PRZED miejscem wystąpienia przeszkody lub zanikania pasa ruchu — umożliwić jednemu pojazdowi (lub jednemu zespołowi pojazdów) zmianę pasa na sąsiedni. Uwaga: wpuszczamy dokładnie JEDNO auto przed sobą, a nie całą kolumnę!',
+          'Jak działa wariant 3 → 1 (art. 22 ust. 4b)? Gdy zanikają DWA pasy (zarówno prawy, jak i lewy) i zostaje tylko pas środkowy, kierujący na pasie środkowym musi wpuścić JEDNO auto z PRAWEJ strony i JEDNO auto z LEWEJ strony przed sobą! Dlaczego dojeżdżamy do samego końca zanikającego pasa? Bo przepis mówi wyraźnie „bezpośrednio przed miejscem zanikania pasa” — wpychanie się 200 m wcześniej psuje płynność i tworzy podwójne korki.',
+        ],
+        keyRuleHighlightPl:
+            'Suwak = KOREK + ZANIKANIE PASA (lub przeszkoda). Dojeżdżasz do samego końca pasa! Wariant 2→1: jeden pojazd przed jednym. Wariant 3→1: 1 z prawego + 1 z lewego przed jednym ze środkowego.',
+        relatedSignCodes: <String>['D-14', 'A-12b', 'A-12c'],
+        wordTrapWarningPl:
+            'Pułapka WORD: jeśli ruch jest PŁYNNY (brak korka), jazda na suwak NIE obowiązuje — wtedy zmieniający pas ma obowiązek ustąpić pierwszeństwa na zasadach ogólnych (art. 22 ust. 4)! Ponadto na pasie rozbiegowym (włączania się do ruchu na autostradzie) suwak NIE działa.',
+        legalBasisPl: 'Art. 22 ust. 4a oraz ust. 4b PoRD (2026)',
+        mnemonicTipPl:
+            '„Dwa warunki suwaka: Korek + Koniec pasa (lub przeszkoda). Na końcu pasa 1 za 1, a przy 3→1: Prawy + Lewy przed Środkowym!”.',
+        practicalExamplePl:
+            'W mieście prawy pas jest zamknięty z powodu robót drogowych i stoi korek. Kierowca jadący prawym pasem powinien dojechać do samego zwężenia i tam włączyć lewy kierunkowskaz — wtedy pojazd na lewym pasie ma prawny obowiązek go wpuścić.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Korek + koniec pasa / przeszkoda (art. 22 ust. 4a)',
+            rightLabelPl: 'Obowiązkowy SUWAK na samym końcu pasa (1:1 lub 1P+1L)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ruch płynny (bez zatoru) lub pas rozbiegowy',
+            rightLabelPl: 'Brak suwaka — zmieniający pas ustępuje pierwszeństwa',
+          ),
+        ],
         visualDiagramId: 'zipper_merge_suwak',
-        minimumReadSeconds: 30,
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na drodze o 3 pasach w jednym kierunku występują warunki zatoru, a zarówno prawy, jak i lewy pas kończą się przed zwężeniem do pasa środkowego. Kogo musi wpuścić kierujący jadący pasem środkowym?',
+          optionsPl: <String>[
+            'Jeden pojazd z prawej strony i jeden pojazd z lewej strony',
+            'Wyłącznie jeden pojazd z prawej strony',
+            'Wszystkie pojazdy z pasa lewego, a potem z prawego',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 22 ust. 4b PoRD w sytuacji zwężenia z trzech pasów do jednego (środkowego) kierujący pasem środkowym ma obowiązek umożliwić zmianę pasa jednemu pojazdowi z prawej i jednemu pojazdowi z lewej strony.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s05',
+        titlePl: 'Zmiana kierunku jazdy (skręt w prawo i w lewo) — pozycja na jezdni',
+        bodyParagraphsPl: <String>[
+          'Zanim wykonasz skręt na skrzyżowaniu, musisz ustawić samochód na właściwej części jezdni. Art. 22 ust. 2 PoRD określa precyzyjnie, do której krawędzi podjeżdżamy:',
+          '1) SKRĘT W PRAWO: kierujący jest obowiązany zbliżyć się do PRAWEJ krawędzi jezdni (chyba że pasy ruchu wskazują inaczej).\n2) SKRĘT W LEWO na drodze DWUKIERUNKOWEJ: zbliżasz się do ŚRODKA jezdni (do osi jezdni, nie przekraczając jej przed skrzyżowaniem!).\n3) SKRĘT W LEWO na drodze JEDNOKIERUNKOWEJ (D-3): zbliżasz się do LEWEJ krawędzi jezdni!',
+          'UWAGA NA WYJĄTKI (art. 22 ust. 3): zasady zbliżania do krawędzi nie stosuje się, jeżeli WYMIARY pojazdu uniemożliwiają wykonanie skrętu zgodnie z tymi przepisami (np. ciężarówka z naczepą lub autobus) albo gdy na jezdni wyznaczono pasy ruchu kierunkowe (P-8a/P-8b), np. dwa pasy do skrętu w lewo lub w prawo.',
+        ],
+        keyRuleHighlightPl:
+            'W prawo → do prawej krawędzi. W lewo na dwukierunkowej → do środka (osi) jezdni. W lewo na jednokierunkowej (D-3) → bezwzględnie do LEWEJ krawędzi!',
+        relatedSignCodes: <String>['D-3', 'P-8a', 'P-8b', 'C-2'],
+        wordTrapWarningPl:
+            'Pułapka WORD (bardzo częsty błąd na egzaminie praktycznym!): na egzaminie w mieście instruktor mówi „na najbliższym skrzyżowaniu skręcimy w lewo”. Jeśli jedziesz ulicą ze znakiem D-3 (jednokierunkowa) bez wyznaczonych pasów, a ustawisz się na środku zamiast przy LEWEJ krawędzi — oblewasz zadanie za błędną pozycję do skrętu!',
+        legalBasisPl: 'Art. 22 ust. 2 oraz ust. 3 PoRD (2026)',
+        mnemonicTipPl:
+            '„Znak D-3 (jednokierunkowa) = nikt nie jedzie z przeciwka, więc w lewo przytulasz się do LEWEGO krawężnika!”.',
+        practicalExamplePl:
+            'Jedziesz jednokierunkową ulicą w centrum miasta i masz skręcić w lewo. Ponieważ nie ma linii dzielących pasy, zjeżdżasz maksymalnie do lewej krawędzi jezdni, włączasz lewy kierunkowskaz i dopiero wjeżdżasz na skrzyżowanie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skręt w lewo na drodze DWUKIERUNKOWEJ',
+            rightLabelPl: 'Zbliżasz się do ŚRODKA (osi) jezdni',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skręt w lewo na drodze JEDNOKIERUNKOWEJ (D-3)',
+            rightLabelPl: 'Zbliżasz się do LEWEJ krawędzi jezdni',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą jednokierunkową (znak D-3) o jezdni bez wyznaczonych pasów ruchu i zamierzasz skręcić w lewo. Do której części jezdni musisz się zbliżyć?',
+          optionsPl: <String>[
+            'Do lewej krawędzi jezdni',
+            'Do środka jezdni',
+            'Do prawej krawędzi jezdni, aby mieć większy promień skrętu',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 22 ust. 2 pkt 2 PoRD przed skrętem w lewo na jezdni, na której ruch odbywa się w jednym kierunku, należy zbliżyć się do lewej krawędzi jezdni.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s06',
+        titlePl: 'Zawracanie (art. 22 ust. 6 PoRD) — gdzie NIE wolno zawracać?',
+        bodyParagraphsPl: <String>[
+          'Zawracanie to manewr zmiany kierunku jazdy o 180 stopni. Art. 22 ust. 6 PoRD wymienia listę miejsc, w których zawracanie jest BEZWZGLĘDNIE ZABRONIONE z mocy samej ustawy (nawet jeśli nie stoi tam żaden znak zakazu!):',
+          '1) w TUNELU (D-37),\n2) na MOŚCIE,\n3) na WIADUKCIE,\n4) na DRODZE JEDNOKIERUNKOWEJ (D-3),\n5) na AUTOSTRADZIE (D-9) i DRODZE EKSPRESOWEJ (D-7) — poza wyznaczonymi przejazdami dla służb ratowniczych i zarządcy drogi, zwykły kierowca nie ma prawa tam zawracać NIGDY!\n6) w warunkach, w których mogłoby to zagrozić bezpieczeństwu ruchu lub ruch ten utrudnić.',
+          'Ponadto zawracać NIE wolno, gdy zabraniają tego znaki lub sygnalizacja: B-23 („zakaz zawracania”), B-21 („zakaz skręcania w lewo” — na najbliższym skrzyżowaniu zabrania także zawracania!), P-4 („linia podwójna ciągła”), C-5 („nakaz jazdy prosto”) oraz sygnalizator kierunkowy S-3 ze strzałką skierowaną wyłącznie w lewo (bez dodatkowej strzałki zawracania w dół)!',
+        ],
+        keyRuleHighlightPl:
+            'Zakaz zawracania z ustawy: TUNEL, MOST, WIADUKT, JEDNOKIERUNKOWA (D-3), AUTOSTRADA i EKSPRESOWA! Zakaz ze znaków: B-23, B-21, P-4, C-5 oraz S-3 w lewo bez strzałki zawracania.',
+        relatedSignCodes: <String>['B-23', 'B-21', 'P-4', 'C-5', 'S-3', 'D-3'],
+        wordTrapWarningPl:
+            'Pułapka WORD nr 1: znak B-21 (zakaz skrętu w lewo) ZABRANIA RÓWNIEŻ zawracania na najbliższym skrzyżowaniu (ale B-23 nie zabrania skrętu w lewo!). Pułapka nr 2: sygnalizator kierunkowy S-3 z samą strzałką w lewo ZABRANIA zawracania!',
+        legalBasisPl: 'Art. 22 ust. 6 PoRD oraz § 22, § 86, § 97 Rozp. ZSD (2026)',
+        mnemonicTipPl:
+            '„B-21 (nie skręcaj w lewo) blokuje też zawracanie. B-23 (nie zawracaj) pozwala skręcić w lewo. S-3 bez strzałki w dół = zakaz zawracania!”.',
+        practicalExamplePl:
+            'Stoisz na pasie do skrętu w lewo na dużym skrzyżowaniu. Nad pasem świeci się sygnalizator S-3 z zieloną strzałką skierowaną wyłącznie w lewo (brak strzałki w lewo i w dół). W tej sytuacji możesz skręcić w lewo, ale zawrócić Ci NIE wolno!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Znak B-21 (zakaz skrętu w lewo)',
+            rightLabelPl: 'Zabrania skrętu w lewo ORAZ zawracania na skrzyżowaniu',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Znak B-23 (zakaz zawracania)',
+            rightLabelPl: 'Zabrania tylko zawracania — skręt w lewo jest DOZWOLONY',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który zestaw znaków lub miejsc BEZWZGLĘDNIE zabrania wykonania manewru zawracania?',
+          optionsPl: <String>[
+            'B-21, sygnalizator S-3 wyłącznie w lewo, droga jednokierunkowa (D-3) oraz wiadukt',
+            'B-23, skrzyżowanie równorzędne oraz droga dwukierunkowa w obszarze zabudowanym',
+            'Znak B-22 (zakaz skrętu w prawo) oraz linia przerywana P-1',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zarówno B-21, sygnalizator kierunkowy S-3 bez strzałki zawracania, jak i droga jednokierunkowa (D-3) oraz wiadukt (art. 22 ust. 6) bezwzględnie zabraniają zawracania.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s07',
+        titlePl: 'Cofanie (art. 23 ust. 1 pkt 3 PoRD) — zasady i bezwzględne zakazy',
+        bodyParagraphsPl: <String>[
+          'Cofanie to jazda pojazdem do tyłu, podczas której kierujący ma bardzo ograniczoną widoczność i ponosi pełną odpowiedzialność za bezpieczeństwo. Ustawa Prawo o ruchu drogowym w art. 23 ust. 1 pkt 3 wymienia pięć miejsc objętych BEZWZGLĘDNYM zakazem cofania:',
+          '1) w TUNELU (D-37),\n2) na MOŚCIE,\n3) na WIADUKCIE,\n4) na AUTOSTRADZIE (D-9),\n5) na DRODZE EKSPRESOWEJ (D-7).',
+          'Uwaga na kluczowy szczegół z autostrady i drogi ekspresowej: zakaz cofania obowiązuje tam ZAWSZE — nawet gdybyś o zaledwie 5 metrów minął zjazd, wjazd na MOP lub pas awaryjny! Jeśli miniesz zjazd na autostradzie lub ekspresowej, musisz jechać dalej do kolejnego węzła. Natomiast na drodze JEDNOKIERUNKOWEJ (D-3) cofanie jest DOZWOLONE (np. przy parkowaniu równoległym), pod warunkiem że nie utrudniasz ruchu i zachowujesz szczególną ostrożność.',
+        ],
+        keyRuleHighlightPl:
+            'Bezwzględny zakaz cofania: w TUNELU, na MOŚCIE, na WIADUKCIE, na AUTOSTRADZIE i na DRODZE EKSPRESOWEJ (nawet gdy minąłeś zjazd!). Na jednokierunkowej (D-3) cofać WOLNO.',
+        relatedSignCodes: <String>['D-37', 'D-9', 'D-7', 'D-3'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy na drodze jednokierunkowej wolno cofać?” — TAK! Wiele osób myli zakaz zawracania na jednokierunkowej z zakazem cofania. Na D-3 NIE wolno zawracać, ale WOLNO cofać (np. wjeżdżając tyłem na miejsce parkingowe).',
+        legalBasisPl: 'Art. 23 ust. 1 pkt 3 lit. b oraz art. 22 ust. 6 PoRD (2026)',
+        mnemonicTipPl:
+            '„Jednokierunkowa D-3: Zawrócić NIE wolno, ale Cofnąć (np. do parkowania) WOLNO. Autostrada/Ekspresowa/Tunel/Most/Wiadukt: ani jedno, ani drugie!”.',
+        practicalExamplePl:
+            'Jadąc drogą ekspresową S7, zagadujesz się i mijasz zjazd na stację paliw o 15 metrów. Zatrzymanie się na pasie awaryjnym i cofanie do zjazdu to skrajne wykroczenie — musisz jechać bezpiecznie do następnego węzła.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Autostrada (D-9), Ekspresowa (D-7), Tunel, Most, Wiadukt',
+            rightLabelPl: 'Zakaz COFANIA i zakaz ZAWRACANIA',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Droga jednokierunkowa (D-3)',
+            rightLabelPl: 'Zakaz ZAWRACANIA, ale COFANIE jest dozwolone',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Minąłeś zjazd na drodze ekspresowej o około 20 metrów. Czy wolno Ci cofnąć pasem awaryjnym do zjazdu?',
+          optionsPl: <String>[
+            'Nie, cofanie na drodze ekspresowej jest bezwzględnie zabronione',
+            'Tak, pod warunkiem włączenia świateł awaryjnych',
+            'Tak, jeśli za Tobą nie jedzie żaden pojazd',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 23 ust. 1 pkt 3 PoRD bezwzględnie zabrania cofania w tunelu, na moście, na wiadukcie, na autostradzie i na drodze ekspresowej.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s08',
+        titlePl: 'Szczególna ostrożność przy cofaniu i pomoc innej osoby',
+        bodyParagraphsPl: <String>[
+          'Kiedy wolno Ci już rozpocząć cofanie (np. na parkingu, osiedlu lub drodze jednokierunkowej), art. 23 ust. 1 pkt 3 PoRD nakłada na Ciebie szereg bezwzględnych obowiązków:',
+          '1) USTĄP PIERWSZEŃSTWA: cofając, zawsze ustępujesz pierwszeństwa każdemu innemu pojazdowi oraz uczestnikowi ruchu (pieszym, rowerzystom, dzieciom na hulajnogach).\n2) ZACHOWAJ SZCZEGÓLNĄ OSTROŻNOŚĆ i sprawdź, czy manewr nie spowoduje zagrożenia lub utrudnienia ruchu.\n3) UPEWNIJ SIĘ CO DO PRZESZKODY: musisz osobiście sprawdzić, czy za pojazdem nie znajduje się żadna przeszkoda (niski słupek, dziecko, pieszy).',
+          '4) OBOWIĄZKOWA POMOC INNEJ OSOBY: w razie trudności z osobistym upewnieniem się, czy za pojazdem nie ma przeszkody (np. samochód dostawczy bez tylnej szyby, zaparowane szyby, wyjazd tyłem z wąskiej bramy na ruchliwy chodnik), kierujący jest obowiązany ZAPEWNIĆ SOBIE POMOC INNEJ OSOBY! Uwaga: kamera cofania i czujniki parkowania to tylko systemy wspomagające — nie zwalniają Cię z obserwacji przez lusterka/szyby ani z odpowiedzialności.',
+        ],
+        keyRuleHighlightPl:
+            'Podczas cofania ZAWSZE ustępujesz pierwszeństwa innym, zachowujesz szczególną ostrożność, a przy trudnościach z oceną widoczności z tyłu masz obowiązek zapewnić sobie POMOC INNEJ OSOBY.',
+        relatedSignCodes: <String>['D-40', 'D-52', 'B-1'],
+        wordTrapWarningPl:
+            'Pułapka WORD: pytanie „Czy podczas cofania samochodem wyposażonym w kamerę i czujniki parkowania możesz polegać wyłącznie na obrazie z kamery?”. NIE! Kamera ma martwe strefy po bokach i przekłamuje odległość — masz obowiązek obserwować otoczenie w lusterkach i przez szyby.',
+        legalBasisPl: 'Art. 23 ust. 1 pkt 3 lit. a–b PoRD (2026)',
+        mnemonicTipPl:
+            '„Cofasz = jesteś na końcu łańcucha pierwszeństwa. Nie widzisz? Wołasz pomocnika!”.',
+        practicalExamplePl:
+            'Wyjeżdżasz tyłem autem dostawczym bez tylnej szyby z posesji na chodnik zasłonięty wysokim żywopłotem. Zamiast ryzykować potrącenie pieszego lub rowerzysty, prosisz pasażera o wyjście i pokierowanie manewrem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Dobra widoczność do tyłu',
+            rightLabelPl: 'Obserwacja przez szyby + lusterka + ustąpienie wszystkim uczestnikom',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Trudność z osobistym upewnieniem się (np. furgon, brama)',
+            rightLabelPl: 'Ustawowy obowiązek zapewnienia sobie POMOCY INNEJ OSOBY',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co musisz zrobić przed cofaniem, jeśli z powodu konstrukcji pojazdu lub warunków masz trudności z osobistym upewnieniem się, czy za autem nie ma przeszkody?',
+          optionsPl: <String>[
+            'Zapewnić sobie pomoc innej osoby',
+            'Włączyć światła awaryjne i bardzo wolno ruszyć',
+            'Użyć dwukrotnie sygnału dźwiękowego przed ruszeniem',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 23 ust. 1 pkt 3 lit. b PoRD zobowiązuje kierującego do zapewnienia sobie pomocy innej osoby w razie trudności z osobistym upewnieniem się co do braku przeszkody za pojazdem.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s09',
+        titlePl: 'Kiedy włączamy kierunkowskaz, a kiedy NIE wolno wprowadzać w błąd?',
+        bodyParagraphsPl: <String>[
+          'Art. 22 ust. 5 PoRD nakazuje zawczasu i wyraźnie sygnalizować kierunkowskazem zamiar zmiany kierunku jazdy lub pasa ruchu oraz zaprzestać sygnalizowania niezwłocznie po wykonaniu manewru. Błędne użycie kierunkowskazu wprowadza innych w błąd i jest częstym powodem oblania egzaminu praktycznego WORD!',
+          'KIEDY WŁĄCZAMY KIERUNKOWSKAZ:\n• Zmiana pasa ruchu (w tym przy jeździe na suwak i powrocie po wyprzedzaniu),\n• Skręt w prawo/lewo na skrzyżowaniu oraz zawracanie,\n• OMIJANIE przeszkody lub zaparkowanego auta, jeżeli wymaga to zmiany pasa ruchu lub wyraźnego przekroczenia osi jezdni (a następnie prawy kierunkowskaz przy powrocie na swój pas!),\n• Zjazd ze skrzyżowania o ruchu okrężnym (rondo C-12) — ZAWSZE prawy kierunkowskaz przy zjeździe!\n• Zjazd z drogi z pierwszeństwem łamanym (T-6a) lub skręt na takim skrzyżowaniu.',
+          'KIEDY NIE WŁĄCZAMY KIERUNKOWSKAZU:\n• Wjazd na ŁUK DROGI / zakręt (A-1, A-2), który NIE jest skrzyżowaniem (nie zmieniasz kierunku jazdy na skrzyżowaniu ani pasa ruchu — jedziesz dalej swoją drogą!),\n• Wjazd na rondo (C-12) przy jeździe prosto lub w prawo — w Polsce wjazd na rondo to nie skręt w lewo; włączanie lewego kierunkowskazu przed rondem bywa mylące,\n• Jazda prosto przez skrzyżowanie z pierwszeństwem łamanym (nawet jeśli droga z pierwszeństwem skręca, a Ty jedziesz na wprost!).',
+        ],
+        keyRuleHighlightPl:
+            'Wjazd na łuk drogi (bez skrzyżowania) = BEZ kierunkowskazu! Omijanie z przekroczeniem osi lub zmianą pasa = Z kierunkowskazem! Zjazd z ronda = ZAWSZE prawy kierunkowskaz!',
+        relatedSignCodes: <String>['A-1', 'A-2', 'C-12', 'T-6a'],
+        wordTrapWarningPl:
+            'Pułapka WORD: jedziesz drogą, która ostro skręca w lewo (znak A-2), a w prawo odchodzi droga podporządkowana lub gruntowa — albo w ogóle nie ma skrzyżowania. Jeśli jedziesz głównym łukiem drogi, NIE włączaj kierunkowskazu!',
+        legalBasisPl: 'Art. 22 ust. 5 PoRD (2026)',
+        mnemonicTipPl:
+            '„Kierunkowskaz służy do zmiany PASA lub KIERUNKU na skrzyżowaniu — nigdy nie sygnalizuj zwykłego zakrętu drogi!”.',
+        practicalExamplePl:
+            'Na ulicy w mieście omijasz samochód kurierski stojący przy prawym krawężniku i musisz przekroczyć przerywaną oś jezdni. Włączasz lewy kierunkowskaz przed ominięciem, a wracając na swój pas — prawy kierunkowskaz.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Omijanie z przekroczeniem osi jezdni lub zmianą pasa',
+            rightLabelPl: 'Włączasz kierunkowskaz (lewy przed, prawy po ominięciu)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zwykły łuk drogi (A-1 / A-2) bez zmiany pasa',
+            rightLabelPl: 'BEZ kierunkowskazu (nie wprowadzasz innych w błąd!)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do ostrego zakrętu drogi w prawo oznaczonego znakiem ostrzegawczym A-1 (brak skrzyżowania i zmiany pasa). Czy masz obowiązek włączyć prawy kierunkowskaz?',
+          optionsPl: <String>[
+            'Nie, na łuku drogi nie zmienia się kierunku jazdy ani pasa ruchu',
+            'Tak, przed każdym ostrym zakrętem należy użyć kierunkowskazu',
+            'Tak, ale wyłącznie poza obszarem zabudowanym',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 22 ust. 5 PoRD nakazuje sygnalizować wyłącznie zamiar zmiany kierunku jazdy lub pasa ruchu — pokonywanie łuku drogi nie wymaga włączania kierunkowskazu.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m13_s10',
+        titlePl: 'Podsumowanie zakazów manewrów: Tunel, Most, Wiadukt, A/S, D-3',
+        bodyParagraphsPl: <String>[
+          'Na koniec Modułu 13 zbierzmy w jedną tabelę egzaminacyjną wszystkie najtrudniejsze pytania o zakazy manewrów w miejscach szczególnych. Tę matrycę musisz znać na pamięć przed egzaminem teoretycznym w WORD:',
+          '1) TUNEL (D-37), MOST, WIADUKT: obowiązuje bezwzględny zakaz ZAWRACANIA (art. 22 ust. 6), zakaz COFANIA (art. 23 ust. 1 pkt 3) oraz zakaz ZATRZYMANIA I POSTOJU (art. 49 ust. 1 pkt 3).\n2) Uwaga na WYPRZEDZANIE w tunelu i na moście: ustawa NIE zawiera generalnego zakazu wyprzedzania w tunelu ani na moście, jeśli w danym kierunku są co najmniej 2 pasy ruchu lub nie ma znaku B-25 / linii P-4! (Oczywiście na moście o 1 pasie w każdym kierunku widoczność lub znaki zwykle to uniemożliwiają, ale sam fakt bycia w tunelu przy 2 pasach w jednym kierunku nie zakazuje wyprzedzania!).',
+          '3) AUTOSTRADA (D-9) i DROGA EKSPRESOWA (D-7): bezwzględny zakaz ZAWRACANIA, zakaz COFANIA, zakaz ZATRZYMANIA i POSTOJU poza wyznaczonymi miejscami (MOP) oraz zakaz holowania na autostradzie przez zwykły pojazd.\n4) DROGA JEDNOKIERUNKOWA (D-3): zakaz ZAWRACANIA, ale DOZWOLONE COFANIE (z zachowaniem szczególnej ostrożności i bez utrudniania ruchu).',
+        ],
+        keyRuleHighlightPl:
+            'Tunel / Most / Wiadukt / A / S = ZERO zawracania, ZERO cofania, ZERO zatrzymania! Droga jednokierunkowa (D-3) = ZERO zawracania, ale COFAĆ WOLNO!',
+        relatedSignCodes: <String>['D-37', 'D-9', 'D-7', 'D-3', 'B-23'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy w tunelu o dwóch pasach ruchu w tym samym kierunku wolno wyprzedzać, jeśli nie ma znaku B-25 ani linii ciągłej P-4?”. TAK! W tunelu nie wolno zawracać, cofać ani się zatrzymywać — ale wyprzedzanie w tunelu dwupasmowym w jednym kierunku nie jest zakazane przez art. 24 PoRD.',
+        legalBasisPl: 'Art. 22 ust. 6, art. 23 ust. 1 pkt 3, art. 24, art. 45 ust. 2 oraz art. 49 ust. 1 pkt 3 PoRD (2026)',
+        mnemonicTipPl:
+            '„Trzy Z w tunelu, na moście, A i S: Zakaz Zawracania, Zakaz Zatrzymania i... Cofania!”.',
+        practicalExamplePl:
+            'Przejeżdżasz przez nowoczesny dwupasmowy tunel miejski (D-37) z linią przerywaną między pasami i brakiem znaku B-25. Wolno Ci wyprzedzić wolniejszą ciężarówkę sąsiednim pasem, ale pod żadnym pozorem nie wolno Ci w tunelu cofnąć, zawrócić ani zatrzymać się na postój.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tunel (D-37), Most, Wiadukt, Autostrada (D-9), Ekspresowa (D-7)',
+            rightLabelPl: 'ZAKAZ zawracania + ZAKAZ cofania + ZAKAZ zatrzymania',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Droga jednokierunkowa (D-3)',
+            rightLabelPl: 'ZAKAZ zawracania, ale DOZWOLONE cofanie',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wyprzedzanie w tunelu o 2 pasach w jednym kierunku (brak B-25/P-4)',
+            rightLabelPl: 'DOZWOLONE (art. 24 nie zakazuje wyprzedzania w takim tunelu)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który z wymienionych manewrów jest DOZWOLONY na drodze jednokierunkowej (znak D-3), przy zachowaniu szczególnej ostrożności i nieutrudnianiu ruchu?',
+          optionsPl: <String>[
+            'Cofanie (np. podczas parkowania)',
+            'Zawracanie na środku jezdni',
+            'Jazda pod prąd na dystansie do 50 metrów',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Na drodze jednokierunkowej (D-3) art. 22 ust. 6 zabrania zawracania, natomiast art. 23 ust. 1 pkt 3 nie zabrania cofania (o ile nie powoduje ono zagrożenia ani utrudnienia ruchu).',
+        ),
+        minimumReadSeconds: 40,
       ),
     ],
   );
