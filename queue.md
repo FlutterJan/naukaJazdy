@@ -40,7 +40,7 @@
 - [x] **PROMPT 25:** **Moduł 19 (1h):** Przewóz osób, dzieci (`150/135 cm`, wyłączenie Airbagu), pasy bezpieczeństwa (zwolnienia), ładunki (`0,5 m` przód / `2,0 m` tył) oraz **przyczepy (`Kat. B` 3,5t+750kg=4,25t vs `Kod 96` vs `B+E`)**
 - [x] **PROMPT 26:** **Moduł 20 (2h):** Budowa pojazdu, Zadanie 1 na placu WORD (płyny, światła, opony `1,6 mm`), systemy ABS/ESP/ASR, **nowoczesne ADAS + auta elektryczne (EV) / hybrydy** i Eco-Driving
 - [x] **PROMPT 27:** **Moduł 21 (2h):** Pierwsza pomoc przedmedyczna (ERC 2026) i wypadek (`art. 44`) — ocena `10 s`, **RKO dorośli (30:2) vs dzieci/niemowlęta (5 wdechów)**, **AED krok po kroku**, chwyt Rauteka, krwotoki, oparzenia, zadławienia, wstrząs
-- [ ] **PROMPT 28:** **Moduł 22 (2h):** Dokumenty, badania techniczne (`3-2-1`), OC/AC, alkohol (`0,2‰` vs `0,5‰`), punkty karne (`20 vs 24`, ważność 1 rok), recydywa, zatrzymanie prawa jazdy i **Egzamin Państwowy WORD od kuchni**
+- [x] **PROMPT 28:** **Moduł 22 (2h):** Dokumenty, badania techniczne (`3-2-1`), OC/AC, alkohol (`0,2‰` vs `0,5‰`), punkty karne (`20 vs 24`, ważność 1 rok), recydywa, zatrzymanie prawa jazdy i **Egzamin Państwowy WORD od kuchni**
 
 ### BLOK M3: Pogłębienie Modułów Specjalistycznych, Praktyki, 4 Języków i Certyfikacja Merytoryczna
 - [ ] **PROMPT 29:** Głęboka rozbudowa modułu motocyklowego `Kat. A/A1/A2/AM` (przeciwskręt, hamowanie w zakręcie, jazda z pasażerem i w grupie, szczegółowe kryteria i czasy zadań placowych WORD)
@@ -651,7 +651,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (12 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 28: Moduł 22 (2h) — Dokumenty, badania, alkohol, punkty karne i Egzamin WORD od kuchni (11 slajdów)
+### - [x] PROMPT 28: Moduł 22 (2h) — Dokumenty, badania, alkohol, punkty karne i Egzamin WORD od kuchni (11 slajdów)
 
 ```text
 ZADANIE:

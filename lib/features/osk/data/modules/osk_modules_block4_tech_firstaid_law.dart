@@ -1140,32 +1140,496 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
     id: 'osk_module_22',
     titlePl: 'Dokumenty, badania (3-2-1), alkohol, punkty karne i egzamin WORD',
     subtitlePl:
-        'OC/AC, progi 0,2‰ i 0,5‰, punkty karne (20 vs 24), recydywa, zatrzymanie prawa jazdy i przebieg egzaminu WORD',
+        'Dokumenty w PL i za granicą, OC/AC/UFG, badania 3-2-1, progi 0,2‰ i 0,5‰, punkty 20/24, recydywa, art. 135 i egzamin WORD od kuchni',
     legalHoursCount: 2,
     block: OskModuleBlock.rescueAndLaw,
     relatedThematicCategoryIndices: <int>[21],
     topicKeywordsPl: <String>[
       'dokumenty',
+      'mObywatel',
+      'CEPiK',
+      'OC',
+      'UFG',
+      'badania techniczne',
       'alkohol',
       'punkty karne',
-      'badania techniczne',
       'recydywa',
+      'zatrzymanie prawa jazdy',
       'egzamin WORD',
+      'odwołanie',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m22_s01',
-        titlePl: 'Progi trzeźwości, punkty karne i badania techniczne 3-2-1',
+        titlePl: 'Dokumenty kierowcy w Polsce vs za granicą (CEPiK i mObywatel)',
         bodyParagraphsPl: <String>[
-          'Stan po użyciu alkoholu (wykroczenie) wynosi od 0,2‰ do 0,5‰ we krwi, a stan nietrzeźwości (przestępstwo) powyżej 0,5‰.',
-          'Limit punktów karnych wynosi 20 punktów w pierwszym roku od uzyskania prawa jazdy oraz 24 punkty dla pozostałych kierowców.',
+          'Od 5 grudnia 2020 r. (oraz wcześniejszego zniesienia obowiązku wożenia dowodu rejestracyjnego i polisy OC w 2018 r.) w Polsce kierujący pojazdem zarejestrowanym w RP nie ma obowiązku posiadania przy sobie fizycznego blankietu prawa jazdy, dowodu rejestracyjnego ani potwierdzenia polisy OC. Podczas kontroli drogowej Policja weryfikuje uprawnienia do kierowania i dane pojazdu bezpośrednio w systemie CEPiK (Centralna Ewidencja Pojazdów i Kierowców), a sam kierowca może potwierdzić tożsamość i uprawnienia również w aplikacji mObywatel.',
+          'Zasada „bez plastiku” kończy się dokładnie na granicy Rzeczypospolitej Polskiej. Wyjeżdżając samochodem za granicę (nawet do państw Unii Europejskiej i strefy Schengen, np. Niemiec, Czech czy Chorwacji), kierowca MUSI mieć przy sobie fizyczny dokument prawa jazdy (plastik), fizyczny dowód rejestracyjny pojazdu z ważnym wpisem badania technicznego oraz dokument potwierdzający zawarcie ubezpieczenia OC.',
+          'Dodatkowo przed wyjazdem poza obszar Europejskiego Obszaru Gospodarczego i Szwajcarii należy sprawdzić, czy dane państwo honoruje polską polisę OC w ramach tzw. Zielonej Karty (System Zielonej Karty). W krajach spoza porozumienia o wzajemnym uznawaniu ubezpieczeń na podstawie tablic rejestracyjnych (np. Turcja, Albania, Maroko, Tunezja, Macedonia Północna) wymagany jest fizyczny certyfikat Zielonej Karty wydany przez ubezpieczyciela lub wykupienie lokalnego ubezpieczenia granicznego.',
         ],
         keyRuleHighlightPl:
-            'Pierwsze okresowe badanie techniczne nowego samochodu osobowego wykonuje się przed upływem 3 lat, kolejne przed upływem 2 lat, a następne corocznie (zasada 3-2-1).',
-        relatedSignCodes: <String>[],
+            'W Polsce: brak obowiązku wożenia plastiku prawa jazdy, dowodu rejestracyjnego i OC (dane w CEPiK / mObywatel). Za granicą: ZAWSZE fizyczne prawo jazdy, dowód rejestracyjny i OC (oraz Zielona Karta w krajach spoza porozumienia)!',
+        relatedSignCodes: <String>['D-42'],
         wordTrapWarningPl:
-            'Egzamin teoretyczny w WORD trwa 25 minut, składa się z 32 pytań (20 podstawowych + 12 specjalistycznych) i wymaga uzyskania minimum 68 na 74 punkty.',
-        legalBasisPl: 'Art. 81, art. 135 PoRD oraz Ustawa o kierujących pojazdami',
+            'Pułapka WORD: mObywatel (mPrawo jazdy) działa WYŁĄCZNIE na terytorium Polski! W Niemczech, Czechach czy na Słowacji brak fizycznego plastiku prawa jazdy i dowodu rejestracyjnego traktowany jest jak jazda bez dokumentów i grozi wysokim mandatem.',
+        legalBasisPl:
+            'Art. 38 i art. 129b–129d ustawy Prawo o ruchu drogowym (CEPiK 2.0)',
+        mnemonicTipPl:
+            '„W kraju CEPiK i telefon, za granicą zawsze plastik i papier” — przed przekroczeniem granicy sprawdź portfel, schowek i ważność Zielonej Karty.',
+        practicalExamplePl:
+            'Jedziesz ze znajomymi na weekend do Pragi. Choć w Polsce od roku jeździsz wyłącznie z aplikacją mObywatel, przed wyjazdem do Czech zabierasz z domu plastikowe prawo jazdy, dowód rejestracyjny oraz wydruk polisy OC.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'W Polsce: dane sprawdzane w CEPiK, wystarcza aplikacja mObywatel / brak obowiązku wożenia plastiku',
+            rightLabelPl: 'Za granicą: obowiązkowy fizyczny plastik prawa jazdy, dowód rejestracyjny i polisa OC',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kraje UE / EOG + Wielka Brytania, Szwajcaria: wystarczy polska polisa OC (tablice PL)',
+            rightLabelPl: 'Kraje spoza porozumienia (np. Turcja, Albania, Maroko): wymagana Zielona Karta',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy jadąc samochodem zarejestrowanym w Polsce na urlop do Niemiec lub Czech, wystarczy okazać dokumenty wyłącznie w aplikacji mObywatel?',
+          optionsPl: <String>[
+            'Tak, aplikacja mObywatel jest ważna w całej Unii Europejskiej',
+            'Nie — za granicą kierowca ma obowiązek posiadać fizyczne prawo jazdy, fizyczny dowód rejestracyjny oraz polisę OC',
+            'Tak, pod warunkiem posiadania ważnego paszportu',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zwolnienie z obowiązku posiadania przy sobie dokumentów oraz aplikacja mObywatel obowiązują wyłącznie na terytorium Polski. Za granicą wymagane są fizyczne dokumenty.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s02',
+        titlePl: 'Obowiązkowe ubezpieczenie OC posiadacza pojazdu mechanicznego',
+        bodyParagraphsPl: <String>[
+          'Każdy posiadacz pojazdu mechanicznego zarejestrowanego w Polsce ma ustawowy obowiązek zawarcia umowy ubezpieczenia odpowiedzialności cywilnej (OC) — najpóźniej w dniu rejestracji pojazdu, a w przypadku pojazdu kupionego z polisą zbywcy musi zadbać o jej ciągłość. Polisa OC chroni poszkodowanych: jeżeli spowodujesz kolizję lub wypadek, Twój ubezpieczyciel wypłaci odszkodowanie za szkody na osobach i mieniu wyrządzone innym uczestnikom ruchu.',
+          'Ubezpieczenie OC nie naprawia Twojego własnego samochodu, jeśli to Ty jesteś sprawcą zdarzenia! Od ochrony własnego pojazdu (np. po zderzeniu z winy kierowcy, kradzieży, gradobiciu czy wandalizmie) służy dobrowolne ubezpieczenie Autocasco (AC). Z kolei dobrowolne ubezpieczenie NNW (Następstw Nieszczęśliwych Wypadków) zapewnia wypłatę świadczenia w razie trwałego uszczerbku na zdrowiu lub śmierci kierowcy i pasażerów ubezpieczonego auta.',
+          'Brak ciągłości obowiązkowego OC — nawet przez jeden dzień (np. przy nieopłaceniu kolejnej polisy po wygaśnięciu umowy z poprzednim właścicielem, która NIE przedłuża się automatycznie!) — skutkuje drakońskimi karami nakładanymi przez Ubezpieczeniowy Fundusz Gwarancyjny (UFG). Wysokość opłaty karnej dla samochodu osobowego zależy od płacy minimalnej i rośnie wraz z długością przerwy: do 3 dni (40% pełnej opłaty), od 4 do 14 dni (100%) oraz powyżej 14 dni (200% płacy minimalnej — w 2026 r. to blisko 10 000 zł!).',
+        ],
+        keyRuleHighlightPl:
+            'OC jest obowiązkowe (pokrywa szkody wyrządzone INNYM). AC (własne auto) i NNW (zdrowie pasażerów/kierowcy) są dobrowolne. Nawet 1 dzień przerwy w OC oznacza automatyczną karę z UFG!',
+        relatedSignCodes: <String>['D-42'],
+        wordTrapWarningPl:
+            'Pułapka życiowa i egzaminacyjna: polisa OC kupiona wraz z używanym autem po poprzednim właścicielu NIE przedłuża się automatycznie na kolejny rok! Jeśli zapomnisz wykupić własnej polisy w dniu wygaśnięcia starej, UFG wykryje przerwę w systemie CEPiK bez kontroli drogowej.',
+        legalBasisPl:
+            'Ustawa z dnia 22 maja 2003 r. o ubezpieczeniach obowiązkowych, UFG i PBUK',
+        mnemonicTipPl:
+            'OC = „Odpowiadam Cudzym” (płaci poszkodowanym), AC = „Auto Chronione” (płaci za moje auto), NNW = „Na Nasze Wypadki” (zdrowie ludzi w aucie).',
+        practicalExamplePl:
+            'Kupujesz pierwsze auto używane z ważnym OC zbywcy do 15 maja. Zapisujesz tę datę w kalendarzu z 2-tygodniowym wyprzedzeniem, bo po 15 maja stara polisa wygaśnie sama, a 16 maja bez nowej polisy wpadniesz w karę UFG.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'OC (Obowiązkowe): chroni poszkodowanych (szkody wyrządzone innym osobom i pojazdom)',
+            rightLabelPl: 'AC (Dobrowolne): chroni Twój własny pojazd (szkoda z Twojej winy, kradzież, żywioły)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Polisa zawarta przez Ciebie: co do zasady przedłuża się automatycznie (gdy opłacona w całości)',
+            rightLabelPl: 'Polisa zbywcy (po zakupie auta): wygasa z końcem okresu i NIE przedłuża się automatycznie',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co pokrywa obowiązkowe ubezpieczenie OC posiadacza pojazdu mechanicznego w razie kolizji spowodowanej przez Ciebie?',
+          optionsPl: <String>[
+            'Naprawę Twojego samochodu oraz naprawę samochodu poszkodowanego',
+            'Wyłącznie szkody na osobach i mieniu wyrządzone innym uczestnikom zdarzenia (nie naprawia Twojego auta)',
+            'Wyłącznie kradzież pojazdu i wybicie szyb na parkingu',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Ubezpieczenie OC pokrywa szkody wyrządzone osobom trzecim. Do naprawy własnego pojazdu sprawcy służy dobrowolne ubezpieczenie AC.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s03',
+        titlePl: 'Okresowe badania techniczne pojazdu — zasada „3 – 2 – 1” i wyjątki',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 81 ustawy Prawo o ruchu drogowym standardowy samochód osobowy (do 3,5 t DMC) fabrycznie nowy podlega okresowym badaniom technicznym na Stacji Kontroli Pojazdów (SKP) w cyklu „3 – 2 – 1”. Oznacza to, że pierwsze badanie wykonuje się przed upływem 3 lat od dnia pierwszej rejestracji, drugie badanie przed upływem 2 lat od dnia przeprowadzenia pierwszego badania, a każde kolejne już corocznie (co 1 rok).',
+          'Od reguły „3 – 2 – 1” ustawa przewiduje ważne wyjątki, które bardzo często pojawiają się na egzaminie teoretycznym w WORD! Badanie techniczne MUSI być przeprowadzane corocznie (co 1 rok od samego początku, nawet w nowym aucie!) dla: pojazdów przystosowanych do zasilania gazem (LPG/CNG), samochodów używanych jako TAXI, pojazdów nauki jazdy („L”), pojazdów uprzywilejowanych oraz pojazdów marki „SAM”.',
+          'Podczas badania diagnosta sprawdza m.in. układ hamulcowy, kierowniczy, zawieszenie, oświetlenie, ogumienie (min. 1,6 mm bieżnika), emisję spalin, obecność tabliczki znamionowej oraz obowiązkowe wyposażenie (gaśnica z aktualną homologacją/legalizacją oraz trójkąt ostrzegawczy). Jazda pojazdem bez ważnego badania technicznego grozi zatrzymaniem dowodu rejestracyjnego (elektronicznie w CEPiK) i wysokim mandatem!',
+        ],
+        keyRuleHighlightPl:
+            'Nowe auto osobowe: 3 – 2 – 1 (przed upływem 3 lat -> przed upływem 2 lat -> potem co 1 rok). Wyjątek 1 rok od nowości: instalacja LPG, TAXI, nauka jazdy („L”), pojazd uprzywilejowany!',
+        relatedSignCodes: <String>['D-42'],
+        wordTrapWarningPl:
+            'Klasyczna pułapka WORD: „Czy 2-letni samochód osobowy z fabryczną instalacją LPG wymaga już corocznego badania technicznego?” TAK! Montaż instalacji gazowej (LPG) wyłącza zasadę 3-2-1 i wymusza coroczne badanie na SKP.',
+        legalBasisPl:
+            'Art. 81 ust. 5–7 ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Odliczanie jak przed startem rakiety: „3 – 2 – 1 – rok!”. Ale jeśli auto ma gaz (LPG), kogut (TAXI/uprzywilejowany) albo „L”, startuje od razu od 1 roku!',
+        practicalExamplePl:
+            'Kupujesz nowy samochód z salonu 10 marca 2026 r. — pierwsze badanie zrobisz najpóźniej 10 marca 2029 r. Jeśli jednak po miesiącu zamontujesz w nim instalację LPG, na pierwsze badanie musisz pojechać już po 1 roku!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zwykłe nowe auto osobowe (benzyna / diesel / EV): pierwsze badanie przed upływem 3 lat, potem 2 lata, potem co 1 rok',
+            rightLabelPl: 'Auto z instalacją LPG, TAXI, nauka jazdy (L), uprzywilejowane: badanie techniczne CO 1 ROK od początku',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przyczepa lekka (DMC do 750 kg): bezterminowe badanie techniczne (brak przeglądów okresowych)',
+            rightLabelPl: 'Przyczepa ciężarowa (DMC > 750 kg): cykl 3 – 2 – 1 (jak samochód osobowy)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy należy przeprowadzić pierwsze okresowe badanie techniczne fabrycznie nowego samochodu osobowego bez instalacji LPG (niebędącego TAXI ani nauką jazdy)?',
+          optionsPl: <String>[
+            'Przed upływem 1 roku od dnia pierwszej rejestracji',
+            'Przed upływem 3 lat od dnia pierwszej rejestracji (następne po 2 latach, kolejne co 1 rok)',
+            'Po upływie 5 lat od daty produkcji pojazdu',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Dla zwykłego nowego samochodu osobowego obowiązuje zasada 3-2-1: pierwsze badanie przed upływem 3 lat od pierwszej rejestracji, drugie przed upływem 2 lat od pierwszego, a następne corocznie.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s04',
+        titlePl: 'Alkohol i środki odurzające (0,2‰ vs 0,5‰ i konfiskata pojazdu)',
+        bodyParagraphsPl: <String>[
+          'Polskie prawo wyznacza dwie niezwykle ostre granice zawartości alkoholu w organizmie kierującego. Poziom poniżej 0,2‰ we krwi (lub poniżej 0,1 mg/dm³ w wydychanym powietrzu) nie stanowi naruszenia prawa w ruchu drogowym — wyjątkiem są jednak kierujący wykonujący transport drogowy lub będący w pracy (tam obowiązuje zero tolerancji).',
+          'Zawartość alkoholu od 0,2‰ do 0,5‰ we krwi (od 0,1 do 0,25 mg/dm³ w wydychanym powietrzu) to STAN PO UŻYCIU ALKOHOLU (art. 87 Kodeksu wykroczeń). Jest to WYKROCZENIE, za które sąd obligatoryjnie orzeka zakaz prowadzenia pojazdów na okres od 6 miesięcy do 3 lat (ponad rok = konieczność ponownego zdawania egzaminu!), areszt albo wysoką grzywnę.',
+          'Zawartość alkoholu POWYŻEJ 0,5‰ we krwi (powyżej 0,25 mg/dm³ w wydychanym powietrzu) — oraz kierowanie pod wpływem środka odurzającego — to STAN NIETRZEŹWOŚCI (art. 178a Kodeksu karnego). Jest to PRZESTĘPSTWO zagrożone karą pozbawienia wolności do 3 lat, zakazem prowadzenia pojazdów na minimum 3 lata (do 15 lat lub dożywotnio!), świadczeniem pieniężnym min. 5000 zł oraz przepadkiem pojazdu (konfiskatą auta lub jego równowartości) przy stężeniu co najmniej 1,5‰ (lub przy recydywie / spowodowaniu wypadku w stanie nietrzeźwości)!',
+        ],
+        keyRuleHighlightPl:
+            'Poniżej 0,2‰ = dopuszczalne w PL | 0,2‰ – 0,5‰ = stan po użyciu (WYKROCZENIE, zakaz 6 mies.–3 lata) | > 0,5‰ = stan nietrzeźwości (PRZESTĘPSTWO z art. 178a KK, do 3 lat więzienia + konfiskata pojazdu od >= 1,5‰)!',
+        relatedSignCodes: <String>['D-42'],
+        wordTrapWarningPl:
+            'Pułapka WORD na granicy progów: wynik dokładnie 0,50‰ we krwi to jeszcze wykroczenie (stan po użyciu alkoholu: 0,2–0,5‰ włącznie). Przestępstwo (stan nietrzeźwości) zaczyna się POWYŻEJ 0,5‰ (np. 0,51‰)!',
+        legalBasisPl:
+            'Art. 46 ust. 2–3 ustawy o wychowaniu w trzeźwości, art. 87 KW oraz art. 178a i art. 44b KK',
+        mnemonicTipPl:
+            '„0,2 – wykroczenie start, 0,5 – przestępstwo i sąd, 1,5 – auto zabiera rząd!”',
+        practicalExamplePl:
+            'Po wieczornym spotkaniu ze znajomymi budzisz się rano i czujesz się dobrze, ale nie masz pewności. Zamiast ryzykować jazdę „na wczorajszym”, podchodzisz pieszo na najbliższy komisariat Policji lub używasz skalibrowanego alkomatu, pamiętając, że organizm spala średnio tylko ok. 0,1–0,15‰ alkoholu na godzinę.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '0,2‰ – 0,5‰ (0,10–0,25 mg/l): Stan po użyciu alkoholu — WYKROCZENIE (zakaz 6 mies.–3 lata)',
+            rightLabelPl: 'Powyżej 0,5‰ (> 0,25 mg/l): Stan nietrzeźwości — PRZESTĘPSTWO (art. 178a KK, do 3 lat więzienia)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Stężenie >= 1,5‰ lub wypadek po pijanemu: obligatoryjna konfiskata pojazdu / równowartości',
+            rightLabelPl: 'Jazda na rowerze po alkoholu: brak utraty prawa jazdy kat. B, ale wysoki mandat (1000 / 2500 zł)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Badanie alkomatem wykazało u kierowcy 0,6‰ alkoholu we krwi. Jak kwalifikuje to polskie prawo?',
+          optionsPl: <String>[
+            'Jako wykroczenie — stan po użyciu alkoholu',
+            'Jako przestępstwo (art. 178a KK) — stan nietrzeźwości, zagrożone karą do 3 lat więzienia i zakazem prowadzenia min. na 3 lata',
+            'Jako wynik dopuszczalny, jeśli kierowca jedzie poniżej 50 km/h',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Próg przestępstwa (stanu nietrzeźwości) to zawartość alkoholu we krwi powyżej 0,5‰. Wynik 0,6‰ jest przestępstwem z art. 178a Kodeksu karnego.',
+        ),
+        minimumReadSeconds: 60,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s05',
+        titlePl: 'Punkty karne i okres próbny młodego kierowcy (20 pkt vs 24 pkt)',
+        bodyParagraphsPl: <String>[
+          'Każdy świeżo upieczony kierowca w okresie pierwszego roku od dnia wydania po raz pierwszy prawa jazdy podlega niższemu limitowi punktów karnych wynoszącemu dokładnie 20 punktów. Przekroczenie 20 punktów w pierwszym roku skutkuje całkowitym cofnięciem uprawnień do kierowania pojazdami (decyzja starosty) — kierowca musi ponownie zapisać się na kurs w OSK i zdać od zera egzaminy w WORD! Co więcej, młody kierowca w pierwszym roku NIE może wziąć udziału w płatnym kursie redukującym punkty karne w WORD.',
+          'Po upływie pierwszego roku od uzyskania prawa jazdy limit rośnie do 24 punktów karnych. Przekroczenie 24 punktów nie powoduje od razu całkowitego unieważnienia kursu w OSK, lecz skutkuje zatrzymaniem prawa jazdy i skierowaniem kierowcy na badanie psychologiczne oraz egzamin sprawdzający kwalifikacje (teoria + praktyka w WORD).',
+          'Od września 2023 r. (stan prawny 2026) punkty karne kasują się po upływie 1 roku — ALE uwaga na kluczowy warunek: rok liczy się od dnia UISZCZENIA GRZYWNY (opłacenia mandatu) lub uprawomocnienia się wyroku sądu, a nie od dnia popełnienia wykroczenia! Kierowcy ze stażem dłuższym niż 1 rok mogą raz na 6 miesięcy odbyć stacjonarny kurs reedukacyjny w WORD, który redukuje 6 najstarszych punktów karnych.',
+        ],
+        keyRuleHighlightPl:
+            'Pierwszy rok od otrzymania prawa jazdy: limit 20 pkt (przekroczenie = cofnięcie uprawnień, brak kursu redukującego!). Po roku: limit 24 pkt. Punkty kasują się po 1 ROKU od opłacenia mandatu!',
+        relatedSignCodes: <String>['D-42', 'B-33'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Od kiedy biegnie roczny termin wykasowania punktów karnych?” Nie od dnia wykroczenia ani przyjęcia mandatu, lecz od dnia OPŁACENIA grzywny (uiszczenia mandatu)! Jeśli zwlekasz z zapłatą mandatu, punkty wiszą dłużej.',
+        legalBasisPl:
+            'Art. 98, art. 135 i art. 140 ustawy o kierujących pojazdami oraz ustawa PoRD',
+        mnemonicTipPl:
+            '„Pierwszy rok = 20 pkt i zero taryfy ulgowej; po roku = 24 pkt; licznik kasowania rusza dopiero po przelewie za mandat!”',
+        practicalExamplePl:
+            'Kierowca 4 miesiące po zdaniu egzaminu otrzymuje 12 pkt za nieustąpienie pieszemu i 10 pkt za prędkość (razem 22 pkt). Ponieważ w pierwszym roku limit to 20 pkt, starosta cofa mu uprawnienia — musi ponownie przejść pełny kurs i egzamin.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '1. rok posiadania prawa jazdy: limit 20 punktów karnych, brak możliwości kursu redukującego',
+            rightLabelPl: 'Powyżej 1 roku: limit 24 punkty karne, możliwość redukcji 6 pkt raz na 6 miesięcy w WORD',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przekroczenie 20 pkt w 1. roku: całkowite cofnięcie uprawnień (nowy kurs OSK + WORD)',
+            rightLabelPl: 'Kasowanie punktów: po 1 roku od uiszczenia grzywny (opłacenia mandatu)',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki jest maksymalny limit punktów karnych dla kierowcy w pierwszym roku od uzyskania po raz pierwszy prawa jazdy i od kiedy liczy się 1 rok ważności punktów?',
+          optionsPl: <String>[
+            '24 punkty; ważność punktów liczy się od dnia popełnienia wykroczenia',
+            '20 punktów; punkty kasują się po 1 roku od dnia uiszczenia grzywny (opłacenia mandatu)',
+            '20 punktów; punkty kasują się po 2 latach od zatrzymania przez Policję',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'W pierwszym roku limit wynosi 20 punktów karnych (bez możliwości kursu redukującego), a roczny okres do ich usunięcia biegnie od daty opłacenia mandatu.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s06',
+        titlePl: 'Recydywa drogowa i taryfikator mandatów za prędkość 2026',
+        bodyParagraphsPl: <String>[
+          'System kar w Polsce przewiduje surowy mechanizm tzw. RECYDYWY DROGOWEJ. Jeżeli kierowca w ciągu 2 lat od popełnienia określonego ciężkiego wykroczenia ponownie dopuści się wykroczenia z tej samej grupy katalogowej, wysokość mandatu karnego ulega PODWOJENIU (dwukrotny wzrost kary pieniężnej)!',
+          'Katalog wykroczeń objętych recydywą obejmuje najniebezpieczniejsze zachowania na drodze: przekroczenie dopuszczalnej prędkości o więcej niż 30 km/h, nieustąpienie pierwszeństwa pieszemu, omijanie pojazdu jadącego w tym samym kierunku, który zatrzymał się przed przejściem dla pieszych (D-6), wyprzedzanie na przejściu dla pieszych lub bezpośrednio przed nim, przejazd na czerwonym świetle oraz omijanie opuszczonych zapór na przejeździe kolejowym.',
+          'W taryfikatorze mandatów za prędkość podstawowe stawki przy przekroczeniu powyżej 30 km/h zaczynają się od 800 zł (31–40 km/h), 1000 zł (41–50 km/h), 1500 zł (51–60 km/h), 2000 zł (61–70 km/h) aż do 2500 zł (ponad 70 km/h). W warunkach recydywy w ciągu 2 lat kwoty te podwajają się odpowiednio do: 1600 zł, 2000 zł, 3000 zł, 4000 zł i aż 5000 zł!',
+        ],
+        keyRuleHighlightPl:
+            'Recydywa drogowa (powtórzenie w ciągu 2 LAT ciężkiego wykroczenia: prędkość >30 km/h, czerwone światło, omijanie przed D-6, wyprzedzanie na przejściu) = mandat DWUKROTNIE wyższy (nawet do 5000 zł)!',
+        relatedSignCodes: <String>['B-33', 'D-6', 'S-1'],
+        wordTrapWarningPl:
+            'Uwaga na „omijanie przed przejściem” (D-6) oraz wyprzedzanie na przejściu — to jedne z najwyżej punktowanych (15 pkt karnych!) i objętych recydywą wykroczeń. W warunkach recydywy taki mandat rośnie z 1500 zł do 3000 zł.',
+        legalBasisPl:
+            'Art. 38 § 2 Kodeksu wykroczeń oraz Rozporządzenie w sprawie wysokości grzywien (Taryfikator 2026)',
+        mnemonicTipPl:
+            '„30+ km/h, pasy D-6, czerwone S-1 — powtórzysz w 2 lata, płacisz 2× tyle do 5000 zł!”',
+        practicalExamplePl:
+            'Kierowca przekracza prędkość o 35 km/h w styczniu 2025 r. (800 zł, 9 pkt). W listopadzie 2026 r. przekracza prędkość o 55 km/h — w ramach 2-letniej recydywy zamiast 1500 zł płaci podwójny mandat 3000 zł (plus 13 pkt i utrata prawa jazdy na 3 mies., jeśli było to w obszarze zabudowanym).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prędkość +31 do +40 km/h: 800 zł (pierwszy raz)',
+            rightLabelPl: 'Recydywa w ciągu 2 lat: 1600 zł (2× wyższy mandat)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prędkość > +70 km/h: 2500 zł + 15 pkt karnych',
+            rightLabelPl: 'Recydywa > +70 km/h w ciągu 2 lat: aż 5000 zł + 15 pkt karnych',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakim czasie powtórzenie ciężkiego wykroczenia (np. przekroczenia prędkości o > 30 km/h lub wyprzedzania na przejściu) powoduje podwojenie mandatu (recydywę do 5000 zł)?',
+          optionsPl: <String>[
+            'W ciągu 6 miesięcy od poprzedniego wykroczenia',
+            'W ciągu 2 lat od popełnienia poprzedniego wykroczenia z tej samej grupy',
+            'W ciągu 5 lat od otrzymania prawa jazdy',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Recydywa drogowa obowiązuje przez 2 lata od dnia popełnienia poprzedniego wykroczenia objętego katalogiem ciężkich naruszeń, podwajając grzywnę nawet do 5000 zł.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s07',
+        titlePl: 'Kiedy Policja zatrzymuje prawo jazdy na 3 miesiące (Art. 135 PoRD)?',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 135 ustawy Prawo o ruchu drogowym Policjant ma obowiązek zatrzymać prawo jazdy (w formie elektronicznej adnotacji w CEPiK) na okres 3 miesięcy w dwóch jednoznacznych sytuacjach: po pierwsze — gdy kierujący przekroczył dopuszczalną prędkość o więcej niż 50 km/h na obszarze zabudowanym (D-42); po drugie — gdy kierujący przewozi samochodem osobowym liczbę osób przekraczającą liczbę miejsc określoną w dowodzie rejestracyjnym o więcej niż 2 osoby.',
+          'Zatrzymanie prawa jazdy za przewóz nadmiernej liczby pasażerów dotyczy sytuacji, gdy w pojeździe jedzie przynajmniej o 3 osoby za dużo względem wpisu w dowodzie rejestracyjnym (np. w aucie 5-osobowym jedzie 8 osób lub więcej). Wyjątkiem jest przekroczenie liczby miejsc w komunikacji miejskiej lub pojazdach przewożących dzieci/osoby w szczególnych przypadkach ustawowych.',
+          'Co dzieje się, jeśli kierowca zlekceważy 3-miesięczny zakaz i mimo zatrzymanego prawa jazdy wsiądzie za kierownicę? Podczas kontroli okres zatrzymania automatycznie ulega przedłużeniu do 6 miesięcy! Jeżeli zostanie złapany za kierownicą po raz kolejny w okresie przedłużenia (do 6 miesięcy), starosta wydaje decyzję o CAŁKOWITYM COFNIĘCIU uprawnień do kierowania pojazdami.',
+        ],
+        keyRuleHighlightPl:
+            'Zatrzymanie prawa jazdy na 3 miesiące (art. 135 PoRD): 1) prędkość > +50 km/h w obszarze zabudowanym (D-42) LUB 2) przewóz osób o > 2 osoby więcej niż w dowodzie rejestracyjnym (np. >= 8 w aucie 5-osobowym)!',
+        relatedSignCodes: <String>['D-42', 'B-33'],
+        wordTrapWarningPl:
+            'Pułapka egzaminacyjna WORD: „Jedziesz autem 5-osobowym w 7 osób (o 2 osoby za dużo) — czy Policja zatrzyma Ci prawo jazdy na 3 miesiące?” NIE! Ustawa mówi „o więcej niż 2 osoby” — czyli 6 lub 7 osób w 5-osobowym aucie to mandat i punkty, ale zatrzymanie prawa jazdy na 3 miesiące następuje dopiero od 8 osób (przekroczenie o 3 lub więcej)!',
+        legalBasisPl:
+            'Art. 135 ust. 1 pkt 2 oraz art. 102 ust. 1d–1e ustawy o kierujących pojazdami / PoRD',
+        mnemonicTipPl:
+            '„Ponad 50 w zabudowanym lub ponad +2 pasażerów (czyli od +3!) = 3 miesiące bez prawka”.',
+        practicalExamplePl:
+            'Na szerokiej dwupasmówce w mieście za znakiem D-42 obowiązuje 50 km/h. Kierowca jedzie 101 km/h (+51 km/h) — traci prawo jazdy na 3 miesiące już na miejscu kontroli (elektronicznie w CEPiK) i otrzymuje mandat 1500 zł oraz 13 pkt karnych.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przekroczenie > +50 km/h w obszarze zabudowanym (np. 101 km/h przy 50): zatrzymanie prawa jazdy na 3 mies.',
+            rightLabelPl: 'Przekroczenie > +50 km/h na autostradzie lub ekspresowej (poza zabudowanym): wysoki mandat/punkty, ale bez 3-mies. zatrzymania z art. 135',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Auto 5-osobowe, jedzie 7 osób (+2 ponad limit): mandat i punkty, brak zatrzymania z art. 135',
+            rightLabelPl: 'Auto 5-osobowe, jedzie 8 osób (+3, czyli > 2 ponad limit): zatrzymanie prawa jazdy na 3 mies.',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W której z poniższych sytuacji Policja zatrzyma prawo jazdy na 3 miesiące na podstawie art. 135 PoRD?',
+          optionsPl: <String>[
+            'Przekroczenie prędkości o 45 km/h w obszarze zabudowanym lub przewóz 6 osób w aucie 5-osobowym',
+            'Przekroczenie prędkości o ponad 50 km/h w obszarze zabudowanym lub przewóz osób o więcej niż 2 osoby ponad liczbę miejsc w dowodzie',
+            'Przekroczenie prędkości o 55 km/h na autostradzie poza obszarem zabudowanym',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 135 PoRD nakazuje zatrzymanie prawa jazdy na 3 miesiące za jazdę o ponad 50 km/h za szybko w obszarze zabudowanym albo przewóz liczby osób przekraczającej miejsca w dowodzie o więcej niż 2 (od +3 osób).',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s08',
+        titlePl: 'Przebieg Egzaminu Państwowego Teoretycznego w WORD',
+        bodyParagraphsPl: <String>[
+          'Egzamin państwowy teoretyczny w Wojewódzkim Ośrodku Ruchu Drogowego (WORD) trwa maksymalnie 25 minut i odbywa się na indywidualnym stanowisku komputerowym. Składa się dokładnie z 32 pytań losowanych z oficjalnej bazy Ministerstwa Infrastruktury, podzielonych na dwie części: podstawową oraz specjalistyczną (dla danej kategorii, np. B).',
+          'Część podstawowa zawiera 20 pytań z odpowiedziami TAK lub NIE: najpierw masz 20 sekund na przeczytanie treści i obejrzenie zdjęcia/filmu (film odtwarza się raz, a na jego końcu zatrzymuje się stop-klatka), a następnie dokładnie 15 sekund na zaznaczenie odpowiedzi. Część specjalistyczna zawiera 12 pytań jednokrotnego wyboru (A, B lub C), na każde z nich masz łącznie 50 sekund (czas na przeczytanie i zaznaczenie odpowiedzi).',
+          'Kluczowa zasada techniczna egzaminu WORD: NIE MA możliwości cofnięcia się do poprzedniego pytania ani poprawy już zatwierdzonej odpowiedzi! Pytania mają różne wagi punktowe: za 3 punkty (wysokie znaczenie dla bezpieczeństwa), 2 punkty (średnie) oraz 1 punkt (niskie). Maksymalna liczba punktów wynosi 74, a próg zdania to minimum 68 punktów (dozwolone jest więc stracenie najwyżej 6 punktów).',
+        ],
+        keyRuleHighlightPl:
+            'Egzamin teoretyczny WORD: 20 pytań podstawowych (20s + 15s, TAK/NIE) + 12 specjalistycznych (50s, A/B/C), brak możliwości cofania się do poprzednich pytań, czas max 25 min, zalicza 68 / 74 pkt!',
+        relatedSignCodes: <String>['D-1', 'A-7', 'B-20'],
+        wordTrapWarningPl:
+            'Najczęstszy błąd techniczny na komputerze w WORD: kliknięcie „Następne pytanie” zanim dokładnie doczytasz treść lub wyczekanie końca 20 sekund bez zaznaczenia w części podstawowej. Gdy minie czas na odpowiedź, system automatycznie przypisuje 0 punktów i przechodzi dalej.',
+        legalBasisPl:
+            'Rozporządzenie Ministra Infrastruktury w sprawie egzaminowania osób ubiegających się o uprawnienia do kierowania pojazdami',
+        mnemonicTipPl:
+            '„20 + 12 = 32 pytania | 20s + 15s na TAK/NIE | 50s na ABC | 68 z 74 daje wynik pozytywny!”',
+        practicalExamplePl:
+            'Na egzaminie w WORD widzisz w części podstawowej film z przejściem dla pieszych. Przez pierwsze 20 sekund uważnie obserwujesz pobocze i znaki (film leci raz!), a gdy pojawi się zegar 15 sekund, spokojnie klikasz TAK lub NIE i potwierdzasz przyciskiem „Następne pytanie”.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Część podstawowa: 20 pytań TAK/NIE (20 s na zapoznanie + 15 s na odpowiedź)',
+            rightLabelPl: 'Część specjalistyczna: 12 pytań A/B/C (50 s łącznie na przeczytanie i odpowiedź)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Maksymalny wynik: 74 punkty • Czas całkowity: 25 minut',
+            rightLabelPl: 'Próg zdania: minimum 68 punktów • Brak możliwości powrotu do poprzedniego pytania',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaka jest struktura oraz minimalny próg punktowy zaliczający państwowy egzamin teoretyczny w WORD (kat. B)?',
+          optionsPl: <String>[
+            '30 pytań (po 60 s każde), brak możliwości cofania, zalicza 60/70 pkt',
+            '20 pytań podstawowych (20 s + 15 s) + 12 specjalistycznych (50 s), brak możliwości cofania, zalicza 68/74 pkt',
+            '32 pytania z możliwością powrotu i poprawy odpowiedzi na końcu egzaminu, zalicza 65/74 pkt',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Egzamin teoretyczny w WORD składa się z 20 pytań podstawowych (20s+15s) i 12 specjalistycznych (50s), nie pozwala wracać do poprzednich pytań i wymaga min. 68 na 74 pkt.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s09',
+        titlePl: 'Egzamin Praktyczny w WORD (Plac + 17 zadań w mieście + Tabela nr 1)',
+        bodyParagraphsPl: <String>[
+          'Egzamin praktyczny kat. B rozpoczyna się na placu manewrowym od Zadania 1: sprawdzenia stanu technicznego (2 losowane elementy: 1 płyn/sygnał + 1 światło, czas 5 min) oraz prawidłowego przygotowania się do jazdy (fotel, zagłówek, lusterka, pasy, drzwi). Następnie wykonujesz jazdę pasem ruchu do przodu i do tyłu („łuk” — płynnie, bez zatrzymania na pasie, z zatrzymaniem przed linią końcową) oraz ruszanie z miejsca do przodu na wzniesieniu z użyciem hamulca ręcznego (auto nie może zjechać do tyłu więcej niż 0,2 m i silnik nie może zgasnąć).',
+          'Kiedy na placu masz prawo powtórzyć zadanie, a kiedy egzamin kończy się od razu? Drobny błąd techniczny (np. jednokrotne zgaśnięcie silnika, zbyt wczesne zatrzymanie przed końcem łuku, niepewne ruszenie na górce) daje prawo do JEDNEJ próby poprawkowej. Natomiast błędy krytyczne z Tabeli nr 1 — takie jak najechanie kołem na linię ograniczającą pas, potrącenie pachołka lub tyczki, wyjazd poza pas czy stworzenie zagrożenia — powodują NATYCHMIASTOWE przerwanie egzaminu z wynikiem negatywnym!',
+          'Część w ruchu drogowym obejmuje realizację minimum 17 obowiązkowych zadań (m.in. skrzyżowania równorzędne, z sygnalizacją, z łamanym pierwszeństwem, rondo, przejazd kolejowy/tramwajowy, wyprzedzanie, 1 z 3 rodzajów parkowania, zawracanie, hamowanie do zatrzymania w wyznaczonym miejscu). Egzamin w mieście trwa minimum 40 minut, ale egzaminator może go skrócić po upływie 25 minut, jeśli wszystkie wymagane zadania zostały już wykonane poprawnie! Egzaminator przerywa jazdę w mieście natychmiast przy błędach z Tabeli nr 1 (m.in. wymuszenie pierwszeństwa, przejazd na czerwonym świetle S-1, przekroczenie ciągłej linii P-4, nieustąpienie pieszemu na pasach D-6, przekroczenie prędkości o >20 km/h).',
+        ],
+        keyRuleHighlightPl:
+            'Plac: 1 drobny błąd (np. zgaśnięcie silnika) = 1 powtórka; potrącenie pachołka / najechanie na linię = KONIEC. Miasto: min. 40 min (możliwe skrócenie po 25 min po zaliczeniu 17 zadań). Tabela nr 1 (wymuszenie, czerwone, P-4) = natychmiastowe przerwanie!',
+        relatedSignCodes: <String>['P-4', 'S-1', 'D-6', 'B-20'],
+        wordTrapWarningPl:
+            'Pamiętaj: na egzaminie w mieście drobne potknięcie (np. brak kierunkowskazu przy zmianie pasa lub zgaśnięcie silnika na światłach) nie przerywa automatycznie egzaminu — wynik negatywny daje dopiero powtórzenie tego samego błędu (dwukrotnie) ALBO pojedyncze naruszenie z Tabeli nr 1!',
+        legalBasisPl:
+            'Rozporządzenie Ministra Infrastruktury w sprawie egzaminowania osób ubiegających się o uprawnienia (Tabela nr 1 i nr 2)',
+        mnemonicTipPl:
+            '„Plac: raz poprawisz zgaśnięcie, pachołek kończy podejście! Miasto: 25 minut to najkrótsza droga do prawka, gdy zaliczysz komplet zadań i unikniesz Tabeli nr 1!”',
+        practicalExamplePl:
+            'Na placu podczas ruszania na łuku silnik gaśnie Ci przy puszczaniu sprzęgła. Zachowujesz spokój — masz pełne prawo do drugiej próby! Odpalasz silnik, płynnie ruszasz i bezbłędnie przejeżdżasz łuk, po czym wyjeżdżasz na miasto.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Plac manewrowy (1 powtórka dozwolona): zgaśnięcie silnika, zatrzymanie przed strefą końcową, zjechanie < 0,2 m',
+            rightLabelPl: 'Plac manewrowy (NATYCHMIASTOWY koniec): potrącenie pachołka/tyczki, najechanie na linię ograniczającą pas',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Miasto (czas jazdy): standardowo min. 40 min; skrócenie możliwe po 25 min (po wykonaniu wszystkich zadań)',
+            rightLabelPl: 'Tabela nr 1 (przerwanie w mieście): wymuszenie pierwszeństwa, czerwone światło S-1, ciągła P-4, nieustąpienie pieszemu',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Po jakim minimalnym czasie jazdy w mieście egzaminator może zakończyć egzamin praktyczny kat. B z wynikiem pozytywnym, jeżeli wszystkie wymagane zadania zostały zaliczone?',
+          optionsPl: <String>[
+            'Po upływie 15 minut jazdy',
+            'Po upływie 25 minut jazdy (standardowo egzamin trwa co najmniej 40 minut)',
+            'Wyłącznie po pełnych 60 minutach jazdy',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Choć standardowy minimalny czas jazdy w ruchu drogowym wynosi 40 minut, przepisy pozwalają egzaminatorowi zakończyć egzamin wcześniej — po upływie 25 minut — jeśli wykonano już wszystkie zadania z arkusza.',
+        ),
+        minimumReadSeconds: 60,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s10',
+        titlePl: 'Jak opanować stres na egzaminie w WORD i złożyć odwołanie',
+        bodyParagraphsPl: <String>[
+          'Stres na egzaminie państwowym jest całkowicie naturalny — nie chodzi o to, by go wyeliminować do zera, lecz by nie przejął kontroli nad uwagą. Przed wejściem do auta zastosuj prostą technikę oddechową (4 sekundy wdech nosem – 6 sekund spokojny wydech ustami) i skupiaj się wyłącznie na najbliższym poleceniu egzaminatora, a nie na końcowym wyniku. Jeśli usłyszysz komendę, której nie zrozumiałeś (np. „na najbliższym skrzyżowaniu w lewo”), masz pełne prawo zapytać: „Czy chodzi o to skrzyżowanie za światłami?”.',
+          'Po zakończeniu egzaminu egzaminator ma obowiązek rzetelnie poinformować Cię o wyniku, a w razie wyniku negatywnego — szczegółowo omówić przyczynę i wskazać konkretne zadania oraz błędy wpisane do arkusza przebiegu egzaminu. Cały przebieg egzaminu praktycznego (od wejścia na plac aż po powrót do WORD) jest rejestrowany przez kamery i mikrofon wewnątrz pojazdu egzaminacyjnego.',
+          'Jeżeli uważasz, że egzamin został przeprowadzony niezgodnie z przepisami (np. egzaminator niesłusznie przerwał jazdę, wydał niejednoznaczne lub spóźnione polecenie albo błędnie ocenił sytuację drogową), masz prawo złożyć pisemną skargę — wniosek o unieważnienie egzaminu. Wniosek składa się do Marszałka Województwa za pośrednictwem dyrektora WORD w terminie 14 dni od dnia egzaminu. Podstawą rozstrzygnięcia jest wtedy zapis wideo i audio z kamery w aucie egzaminacyjnym!',
+        ],
+        keyRuleHighlightPl:
+            'Cały egzamin praktyczny jest nagrywany (wideo + audio). W razie niesłusznego przerwania jazdy złóż pisemny wniosek o unieważnienie egzaminu do Marszałka Województwa (przez dyrektora WORD w ciągu 14 dni)!',
+        relatedSignCodes: <String>['D-42'],
+        wordTrapWarningPl:
+            'Ważne: egzaminator nie ma obowiązku informować Cię o każdym drobnym błędzie w trakcie samej jazdy (żeby nie rozpraszać uwagi), ale przy wyniku negatywnym MUSI wskazać konkretny błąd i podstawę w arkuszu. Po egzaminie możesz też obejrzeć nagranie w WORD.',
+        legalBasisPl:
+            'Art. 67–72 ustawy o kierujących pojazdami (nadzór Marszałka Województwa i rejestracja przebiegu egzaminu)',
+        mnemonicTipPl:
+            '„Wdech 4s, wydech 6s, patrz przed siebie — a gdy trzeba bronić racji: nagranie wideo + 14 dni do Marszałka Województwa!”',
+        practicalExamplePl:
+            'Na skrzyżowaniu egzaminator gwałtownie hamuje i przerywa egzamin za rzekome wymuszenie pierwszeństwa, choć pojazd z prawej strony stał na wyjeździe z drogi wewnętrznej. Zachowujesz spokój, nie wdajesz się w kłótnię w aucie, a po powrocie do ośrodka składasz wniosek o wgląd w nagranie i unieważnienie egzaminu do Marszałka Województwa.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'W trakcie jazdy: spokojny oddech, pytanie o niejasne polecenie, brak kłótni z egzaminatorem',
+            rightLabelPl: 'Po egzaminie: pełne prawo do omówienia arkusza błędów i obejrzenia nagrania z auta',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Organ rozpatrujący odwołanie (unieważnienie egzaminu): Marszałek Województwa',
+            rightLabelPl: 'Termin i tryb złożenia skargi: 14 dni od egzaminu za pośrednictwem dyrektora WORD',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Do jakiego organu (za pośrednictwem dyrektora WORD) składa się wniosek o unieważnienie egzaminu państwowego na podstawie nagrania wideo z pojazdu?',
+          optionsPl: <String>[
+            'Do Komendanta Głównego Policji w terminie 3 dni',
+            'Do Marszałka Województwa w terminie 14 dni od dnia przeprowadzenia egzaminu',
+            'Wyłącznie do instruktora prowadzącego w OSK',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Nadzór nad przeprowadzaniem egzaminów w WORD sprawuje Marszałek Województwa. Skargę (wniosek o unieważnienie egzaminu) składa się do Marszałka za pośrednictwem dyrektora WORD w terminie 14 dni.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m22_s11',
+        titlePl: 'Gratulacje! Jesteś gotowy do Testu Modułu 22 i Egzaminu Wewnętrznego OSK',
+        bodyParagraphsPl: <String>[
+          'Gratulacje — właśnie ukończyłeś ostatni z 22 modułów teoretycznego kursu OSK (pełne 30 godzin lekcyjnych)! Przeszedłeś kompletną ścieżkę: od podstawowych pojęć PoRD, hierarchii norm i wszystkich grup znaków drogowych, przez pierwszeństwo, manewry, pieszych, rowerzystów, autostrady i światła, aż po budowę pojazdu, pierwszą pomoc ERC 2026 oraz prawo karne i zasady egzaminu w WORD.',
+          'Co dzieje się teraz? Najpierw rozwiąż Test Zaliczeniowy Modułu 22 (12 pytań sprawdzających z tego modułu). Po zaliczeniu wszystkich 22 modułów odblokujesz Oficjalny Egzamin Wewnętrzny OSK (dokładnie w rygorze WORD: 20 pytań podstawowych + 12 specjalistycznych, próg 68/74 pkt), który stanowi „Przepustkę do Auta” oraz podstawę do wygenerowania protokołu ukończenia części teoretycznej.',
+          'Po zdaniu Egzaminu Wewnętrznego OSK (oraz odbyciu 30 godzin jazd praktycznych zakończonych wewnętrznym egzaminem praktycznym) Twój Ośrodek Szkolenia Kierowców aktualizuje Twój Profil Kandydata na Kierowcę (PKK). Z zaktualizowanym numerem PKK zapisujesz się na egzamin państwowy w wybranym WORD — a dzięki opanowanym pułapkom, znakom i zasadom z tego kursu idziesz tam w pełni przygotowany po zdanie za pierwszym razem!',
+        ],
+        keyRuleHighlightPl:
+            'Kolejne kroki po Module 22: 1) Test Zaliczeniowy Modułu 22 -> 2) Egzamin Wewnętrzny OSK (68/74 pkt) -> 3) Aktualizacja PKK („Przepustka do Auta”) i zapis na egzamin państwowy w WORD!',
+        relatedSignCodes: <String>['D-42', 'D-1'],
+        wordTrapWarningPl:
+            'Przed podejściem do Egzaminu Wewnętrznego OSK zajrzyj jeszcze do sekcji „Top 100 Pułapek WORD” oraz „Moje Błędy” — przejrzenie najtrudniejszych pytań 3-punktowych przed samym egzaminem podnosi zdawalność za 1. razem o ponad 25%.',
+        legalBasisPl:
+            'Art. 23 i art. 27 ustawy o kierujących pojazdami (ukończenie szkolenia i egzamin wewnętrzny OSK)',
+        mnemonicTipPl:
+            '„22 Moduły -> Test Modułu 22 -> Egzamin Wewnętrzny OSK (68/74) -> PKK -> WORD za 1. razem!”',
+        practicalExamplePl:
+            'Zaliczasz test końcowy Modułu 22, następnie zdajesz Egzamin Wewnętrzny OSK wynikiem 72/74 pkt. Twój instruktor odblokowuje w systemie wpis ukończenia teorii i umawiacie się na pierwszą jazdę szkoleniową autem OSK!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ukończone 22 moduły (30h teorii) + Testy Modułowe: otwierają Egzamin Wewnętrzny OSK',
+            rightLabelPl: 'Zdany Egzamin Wewnętrzny OSK (min. 68/74 pkt): wpis w PKK i pełna gotowość do WORD',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Egzamin Wewnętrzny OSK: identyczny zegar i zasady punktacji (3/2/1 pkt) jak w WORD',
+            rightLabelPl: 'Protokół A4 OSK: dokumentuje Twój wynik i pozwala instruktorowi dopuścić Cię do jazd',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki wynik z Egzaminu Wewnętrznego OSK (w standardzie państwowym WORD) potwierdza pozytywne ukończenie szkolenia teoretycznego przed wpisem do PKK?',
+          optionsPl: <String>[
+            'Minimum 55 punktów na 74 możliwe',
+            'Minimum 68 punktów na 74 możliwe (identycznie jak na egzaminie państwowym w WORD)',
+            'Wystarczy sama obecność na wykładach bez egzaminu wewnętrznego',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Egzamin wewnętrzny teoretyczny w OSK odbywa się na zasadach egzaminu państwowego: składa się z 32 pytań (max 74 pkt), a do jego zaliczenia wymagane jest uzyskanie minimum 68 punktów.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
