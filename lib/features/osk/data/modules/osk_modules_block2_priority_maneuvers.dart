@@ -2375,7 +2375,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
     id: 'osk_module_14',
     titlePl: 'Zatrzymanie i postój (art. 46–50 PoRD)',
     subtitlePl:
-        'Ustawowe zakazy z odległościami (10 m / 15 m / 1,5 m), parkowanie na chodniku (T-30) i lewa krawędź jezdni',
+        'Ustawowe zakazy z metrami (10 m / 15 m / 1,5 m), parkowanie na chodniku (T-30), lewa krawędź jezdni i odholowanie pojazdu',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[11],
@@ -2385,24 +2385,461 @@ abstract final class OskModulesBlock2PriorityManeuvers {
       'parkowanie',
       '10 m',
       '15 m',
+      '1,5 m',
       'chodnik',
+      'T-30',
+      'T-24',
+      'B-35',
+      'B-36',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m14_s01',
-        titlePl: 'Odległości zakazów zatrzymania i parkowanie na chodniku',
+        titlePl: 'Zatrzymanie (<= 1 min) vs Postój (> 1 min) oraz B-35 vs B-36',
         bodyParagraphsPl: <String>[
-          'Zabrania się zatrzymania pojazdu w odległości mniejszej niż 10 m od przejazdu kolejowego, skrzyżowania, przejścia dla pieszych i przejazdu dla rowerów (przed i za, jeśli droga dwukierunkowa).',
-          'W odległości mniejszej niż 15 m od słupka lub tablicy oznaczającej przystanek nie wolno zatrzymywać pojazdu.',
+          'ZATRZYMANIE pojazdu to unieruchomienie pojazdu niewynikające z warunków lub przepisów ruchu drogowego, trwające nie dłużej niż 1 minutę, oraz każde unieruchomienie pojazdu wynikające z tych warunków lub przepisów (art. 2 pkt 29 PoRD).',
+          'POSTÓJ pojazdu to unieruchomienie pojazdu niewynikające z warunków lub przepisów ruchu drogowego, trwające dłużej niż 1 minutę (art. 2 pkt 30 PoRD).',
+          'Praktyczna różnica na znakach: znak B-35 („Zakaz postoju”) pozwala na zatrzymanie trwające do 1 minuty (np. wysadzenie pasażera). Znak B-36 („Zakaz zatrzymywania się”) zabrania nawet 1-sekundowego zatrzymania z własnej woli — wolno stanąć wyłącznie z powodu warunków lub przepisów ruchu (np. korek, czerwone światło).',
         ],
         keyRuleHighlightPl:
-            'Parkując na chodniku samochodem o DMC do 2,5 t, musisz pozostawić pieszym co najmniej 1,5 m szerokości przejścia.',
-        relatedSignCodes: <String>['B-35', 'B-36'],
+            'B-35 = zakaz postoju (> 1 min), więc do 1 minuty wolno stanąć; B-36 = całkowity zakaz zatrzymywania się (nawet na 1 sekundę z własnej woli).',
+        relatedSignCodes: <String>['B-35', 'B-36', 'B-37', 'B-38'],
         wordTrapWarningPl:
-            'Na drodze dwukierunkowej o dwóch pasach ruchu w obu kierunkach nie wolno zatrzymywać się przed przejściem dla pieszych nawet 1 m bliżej niż 10 m.',
-        legalBasisPl: 'Art. 46–50 Ustawy Prawo o ruchu drogowym',
+            'Unieruchomienie auta w korku lub przed czerwonym światłem pod znakiem B-36 NIE jest wykroczeniem — to zatrzymanie wynikające z warunków lub przepisów ruchu drogowego.',
+        legalBasisPl:
+            'Art. 2 pkt 29–30 Ustawy Prawo o ruchu drogowym; § 28 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            'B-35 ma JEDNĄ kreskę = zakaz długiego postoju (> 1 min). B-36 ma DWIE kreski (krzyżyk X) = zakaz WSZYSTKIEGO (zero zatrzymania!).',
+        practicalExamplePl:
+            'Na egzaminie WORD egzaminator prosi o zatrzymanie za skrzyżowaniem, gdzie stoi B-35: możesz stanąć na 20 sekund, ale przy B-36 musisz odmówić i szukać miejsca za strefą zakazu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'B-35: zatrzymanie <= 1 min',
+            rightLabelPl: 'B-36: zatrzymanie <= 1 min',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Stanie w korku pod B-36',
+            rightLabelPl: 'Wysadzenie pasażera pod B-36',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kierowca zatrzymał się pod znakiem B-35 na 45 sekund, aby pasażer wysiadł z bagażem. Czy naruszył przepisy?',
+          optionsPl: <String>[
+            'Nie — znak B-35 zabrania postoju (> 1 min), a zatrzymanie do 1 minuty jest dozwolone',
+            'Tak — każdy postój i zatrzymanie pod B-35 są zabronione',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Znak B-35 oznacza zakaz postoju (unieruchomienia > 1 min). Zatrzymanie do 1 minuty (art. 2 pkt 29 PoRD) nie jest objęte tym zakazem, o ile nie zachodzą inne zakazy z art. 49.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s02',
+        titlePl: 'Zatrzymanie na jezdni, poboczu oraz lewa krawędź jezdni (art. 46)',
+        bodyParagraphsPl: <String>[
+          'Zatrzymanie i postój pojazdu są dozwolone tylko w miejscu i w warunkach, w których jest on z dostatecznej odległości widoczny dla innych kierujących i nie powoduje zagrożenia bezpieczeństwa ruchu lub jego utrudnienia (art. 46 ust. 1 PoRD).',
+          'Kierujący pojazdem, zatrzymując pojazd na jezdni, jest obowiązany ustawić go jak najbliżej jej krawędzi oraz równolegle do niej. W czasie postoju na drodze poza obszarem zabudowanym pojazd powinien znajdować się, jeżeli to tylko możliwe, poza jezdnią (na poboczu).',
+          'Wyjątki lewej krawędzi jezdni (art. 46 ust. 3 i art. 49 ust. 1 pkt 7): zatrzymanie i postój przy lewej krawędzi są dozwolone wyłącznie na obszarze zabudowanym na drodze jednokierunkowej (D-3) oraz na jezdni dwukierunkowej o małym ruchu.',
+        ],
+        keyRuleHighlightPl:
+            'Poza obszarem zabudowanym w czasie postoju auto powinno stać na poboczu (poza jezdnią), jeśli jest dostępne. Przy lewej krawędzi wolno parkować tylko w obszarze zabudowanym na drodze jednokierunkowej (D-3) lub dwukierunkowej o małym ruchu.',
+        relatedSignCodes: <String>['D-3', 'D-42', 'D-43'],
+        wordTrapWarningPl:
+            'Na drodze dwukierunkowej poza obszarem zabudowanym NIE wolno parkować przy lewej krawędzi jezdni ani na lewym poboczu — jest to dozwolone tylko w obszarze zabudowanym!',
+        legalBasisPl:
+            'Art. 46 ust. 1–3 oraz art. 49 ust. 1 pkt 7 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'LEWA krawędź = TYLKO w mieście (D-42): jednokierunkowa (D-3) LUB dwukierunkowa o małym ruchu.',
+        practicalExamplePl:
+            'Na osiedlowej ulicy dwukierunkowej o małym ruchu w obszarze zabudowanym wolne miejsce jest po lewej stronie — możesz tam zaparkować równolegle do lewej krawędzi.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Lewa krawędź na D-3 w mieście',
+            rightLabelPl: 'Lewa krawędź poza miastem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Postój na poboczu poza miastem',
+            rightLabelPl: 'Postój na jezdni mimo wolnego pobocza',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy dopuszczalny jest postój pojazdu przy lewej krawędzi jezdni drogi dwukierunkowej?',
+          optionsPl: <String>[
+            'W obszarze zabudowanym na drodze o małym ruchu',
+            'Na każdej drodze, również poza obszarem zabudowanym',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 49 ust. 1 pkt 7 w zw. z art. 46 PoRD postój przy lewej krawędzi jezdni jest dopuszczalny wyłącznie w obszarze zabudowanym na drodze jednokierunkowej lub na jezdni dwukierunkowej o małym ruchu.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s03',
+        titlePl: 'Parkowanie na chodniku (art. 47 PoRD i tabliczki T-30)',
+        bodyParagraphsPl: <String>[
+          'Dopuszcza się zatrzymanie lub postój na drodze dla pieszych (chodniku) kołami jednego boku lub przedniej osi pojazdu samochodowego o dopuszczalnej masie całkowitej (DMC) nieprzekraczającej 2,5 t, pod warunkiem spełnienia 3 zasad łącznie:',
+          '1) Na danym odcinku jezdni nie obowiązuje zakaz zatrzymywania się lub postoju (np. B-35, B-36); 2) Szerokość chodnika pozostawionego dla pieszych jest taka, że nie utrudni im ruchu i jest nie mniejsza niż 1,5 m; 3) Pojazd umieszczony przednią osią na chodniku nie tamuje ruchu pojazdów na jezdni.',
+          'Z zastrzeżeniem warunku braku utrudniania ruchu pieszych oraz pozostawienia co najmniej 1,5 m, na chodniku oznaczonym znakiem D-18 z tabliczką T-30 (np. T-30a–T-30i) dopuszcza się postój sposobem wskazanym na tabliczce (w tym całym pojazdem o DMC <= 2,5 t).',
+        ],
+        keyRuleHighlightPl:
+            'Parkowanie na chodniku (kołami jednego boku lub przedniej osi): brak zakazu B-35/B-36, DMC pojazdu <= 2,5 t oraz minimum 1,5 m wolnego przejścia dla pieszych!',
+        relatedSignCodes: <String>['D-18', 'T-30', 'B-35', 'B-36'],
+        wordTrapWarningPl:
+            'Uwaga na pułapkę z DMC: limit dla chodnika to 2,5 t (a NIE 3,5 t!). Ciężki SUV lub bus o DMC 3,5 t nie może wjeżdżać kołami na chodnik w trybie art. 47.',
+        legalBasisPl: 'Art. 47 ust. 1–2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Chodnikowy duet: 2,5 t (waga auta) + 1,5 m (miejsce dla pieszego) + 0 zakazów na jezdni.',
+        practicalExamplePl:
+            'Wąski chodnik ma 2,2 m szerokości — jeśli wjedziesz kołami prawego boku na 0,9 m, pieszym zostanie tylko 1,3 m (< 1,5 m), więc parkowanie na chodniku jest zabronione.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'DMC <= 2,5 t i >= 1,5 m chodnika',
+            rightLabelPl: 'DMC 3,5 t na chodniku (art. 47)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Brak B-35/B-36 + przednia oś',
+            rightLabelPl: 'Zostawienie 1,2 m dla pieszych',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaką minimalną szerokość chodnika należy pozostawić pieszym, parkując kołami jednego boku pojazdem o DMC do 2,5 t?',
+          optionsPl: <String>['1,0 m', '1,5 m', '2,0 m'],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 47 ust. 1 pkt 2 PoRD wymaga, aby szerokość chodnika pozostawionego dla pieszych nie utrudniała im ruchu i wynosiła co najmniej 1,5 m.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s04',
+        titlePl: 'Zakazy ZATRZYMANIA z metrami: 10 m i 15 m (art. 49 ust. 1)',
+        bodyParagraphsPl: <String>[
+          'Zabrania się zatrzymania pojazdu na przejeździe kolejowym, na przejeździe tramwajowym, na skrzyżowaniu oraz w odległości mniejszej niż 10 m od przejazdu lub skrzyżowania (przed i za nimi!).',
+          'Zabrania się zatrzymania na przejściu dla pieszych, na przejeździe dla rowerów oraz w odległości mniejszej niż 10 m przed tym przejściem lub przejazdem; na drodze dwukierunkowej o dwóch pasach ruchu zakaz ten obowiązuje także w odległości 10 m ZA tym przejściem lub przejazdem!',
+          'Zabrania się zatrzymania w odległości mniejszej niż 15 m od słupka lub tablicy oznaczającej przystanek (a na przystanku z zatoką — na całej długości zatoki!) oraz w odległości mniejszej niż 15 m od punktów krańcowych wysepki, jeżeli jezdnia z prawej jej strony ma tylko jeden pas ruchu.',
+        ],
+        keyRuleHighlightPl:
+            '10 m: przejazd kolejowy/tramwajowy, skrzyżowanie oraz przed przejściem/przejazdem (a na dwukierunkowej o 2 pasach także za nim). 15 m: od słupka/tablicy przystanku (lub cała zatoka) oraz od końców wysepki (gdy 1 pas z prawej).',
+        relatedSignCodes: <String>['D-6', 'D-6a', 'D-15', 'B-36'],
+        wordTrapWarningPl:
+            'Pułapka WORD o przejście dla pieszych: na drodze jednokierunkowej wolno stanąć tuż ZA przejściem (zakaz dotyczy 10 m przed), ale na drodze dwukierunkowej o 2 pasach ruchu zakaz 10 m obowiązuje przed I za przejściem!',
+        legalBasisPl:
+            'Art. 49 ust. 1 pkt 1, 2, 9, 10 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '10 m = krzyżówki, przejazdy i zebry. 15 m = przystanki i wysepki (więcej miejsca dla autobusu!).',
+        practicalExamplePl:
+            'Na egzaminie parkujesz wzdłuż chodnika za skrzyżowaniem: upewnij się, że tył samochodu znajduje się co najmniej 10 m za linią skrzyżowania (ok. 2–2,5 długości auta).',
         visualDiagramId: 'parking_distances_49',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '10 m przed i za skrzyżowaniem',
+            rightLabelPl: '5 m przed skrzyżowaniem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: '15 m od słupka przystanku / cała zatoka',
+            rightLabelPl: '10 m od słupka przystanku',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej minimalnej odległości od słupka oznaczającego przystanek autobusowy bez zatoki wolno zatrzymać samochód?',
+          optionsPl: <String>['10 m', '15 m', '20 m'],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 49 ust. 1 pkt 9 PoRD zabrania zatrzymania pojazdu w odległości mniejszej niż 15 m od słupka lub tablicy oznaczającej przystanek, a na przystanku z zatoką — na całej jej długości.',
+        ),
+        minimumReadSeconds: 45,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s05',
+        titlePl: 'Pozostałe ustawowe zakazy ZATRZYMANIA (art. 49 ust. 1 i 3)',
+        bodyParagraphsPl: <String>[
+          'Zabrania się zatrzymania pojazdu w tunelu (D-37), na moście lub na wiadukcie, na pasie między jezdniami, a także na autostradzie (D-9) i drodze ekspresowej (D-7) w innym miejscu niż wyznaczone w tym celu.',
+          'Zabrania się zatrzymania na drodze dla rowerów, pasie ruchu dla rowerów oraz w śluzie dla rowerów (z wyjątkiem roweru), a także na powierzchni wyłączonej z ruchu (znak poziomy P-21).',
+          'Zabrania się również zatrzymania: wzdłuż linii ciągłej i przy jej końcach (jeśli zmuszałoby to pojazdy wielośladowe do najeżdżania na linię), obok linii ciągłej krawędziowej (na jezdni i poboczu) oraz bliżej niż 10 m od przedniej strony znaku lub sygnału drogowego, jeśli zostałyby zasłonięte.',
+        ],
+        keyRuleHighlightPl:
+            'Zero zatrzymania: w tunelu, na moście, na wiadukcie, na pasie między jezdniami, na drodze/pasie dla rowerów, na P-21 oraz na autostradzie i ekspresowej poza wyznaczonymi miejscami.',
+        relatedSignCodes: <String>['P-21', 'D-37', 'D-9', 'D-7', 'C-13'],
+        wordTrapWarningPl:
+            'Kierowcy często zatrzymują się „tylko na chwilę” na pasie rowerowym lub na wyłączonym polu P-21 przed skrętem. To wykroczenie z art. 49 ust. 1 i natychmiastowy błąd na egzaminie.',
+        legalBasisPl:
+            'Art. 49 ust. 1 pkt 3–8, 11 oraz ust. 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Obiekty inżynieryjne (tunel, most, wiadukt), rowerówki i P-21 — tu koło nigdy nie staje z własnej woli.',
+        practicalExamplePl:
+            'Na jezdni z wymalowaną powierzchnią wyłączoną P-21 przed wysepką nie wolno ani po niej przejeżdżać, ani tym bardziej się na niej zatrzymywać.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zatrzymanie na MOP przy D-9',
+            rightLabelPl: 'Zatrzymanie na pasie awaryjnym D-9 (bez awarii)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zatrzymanie > 10 m przed znakiem',
+            rightLabelPl: 'Zatrzymanie na drodze dla rowerów / P-21',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy kierujący samochodem osobowym może zatrzymać się na pasie ruchu dla rowerów na 30 sekund, aby wysadzić pasażera?',
+          optionsPl: <String>[
+            'Tak, jeżeli nie nadjeżdża żaden rowerzysta',
+            'Nie — art. 49 ust. 1 pkt 11 zabrania zatrzymania na pasie ruchu dla rowerów',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 49 ust. 1 pkt 11 PoRD wprowadza bezwzględny zakaz zatrzymania na drodze dla rowerów, pasie ruchu dla rowerów oraz w śluzie dla rowerów (niezależnie od czasu postoju).',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s06',
+        titlePl: 'Ustawowe zakazy POSTOJU (art. 49 ust. 2 i art. 50a PoRD)',
+        bodyParagraphsPl: <String>[
+          'Art. 49 ust. 2 PoRD zabrania POSTOJU (> 1 min): w miejscu utrudniającym wjazd lub wyjazd (w szczególności do i z bramy, garażu, parkingu lub wnęki postojowej), w miejscu utrudniającym dostęp do innego prawidłowo zaparkowanego pojazdu lub jego wyjazd, a także przed urządzeniem podziemnym (np. hydrantem przeciwpożarowym).',
+          'Zabrania się postoju przed i za przejazdem kolejowym (po obu stronach drogi) na odcinku od przejazdu do słupka wskaźnikowego z jedną kreską (G-1c), a w strefie zamieszkania (D-40) — w każdym innym miejscu niż wyznaczone w tym celu.',
+          'W obszarze zabudowanym zabrania się postoju pojazdu lub zespołu pojazdów o DMC > 16 t lub długości > 12 m poza wyznaczonymi parkingami. Ponadto pojazd pozostawiony bez tablic rejestracyjnych lub którego stan wskazuje na to, że nie jest używany (wrak / długotrwały porzucony postój > 24h w warunkach naruszenia), może zostać usunięty z drogi przez straż gminną lub Policję (art. 50a PoRD).',
+        ],
+        keyRuleHighlightPl:
+            'W zakazie postoju (art. 49 ust. 2) wolno zatrzymać się do 1 minuty (o ile nie ma zakazu zatrzymania), ale NIE wolno parkować przy bramie/garażu, przy hydrancie, w strefie zamieszkania (D-40) poza miejscami wyznaczonymi ani przed/za przejazdem do G-1c.',
+        relatedSignCodes: <String>['D-40', 'G-1c', 'B-35'],
+        wordTrapWarningPl:
+            'W strefie zamieszkania (D-40) nawet jeśli ulica jest szeroka i pusta, postój poza wyznaczonymi miejscami (malowane linie lub znak D-18) jest zawsze zabroniony!',
+        legalBasisPl:
+            'Art. 49 ust. 2 oraz art. 50a Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Brama, garaż, hydrant, D-40 poza liniami, słupek G-1c przy torach = zakaz POSTOJU (> 1 min).',
+        practicalExamplePl:
+            'W strefie zamieszkania możesz podjechać pod klatkę na 40 sekund, aby wysadzić osobę starszą (zatrzymanie <= 1 min), ale pozostawienie auta na 5 minut poza wyznaczonym miejscem to wykroczenie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zatrzymanie <= 1 min przed bramą (bez utrudnienia)',
+            rightLabelPl: 'Postój > 1 min przed bramą / garażem / hydrantem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Postój w D-40 na wyznaczonym miejscu',
+            rightLabelPl: 'Postój w D-40 przy krawężniku poza miejscem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Gdzie w strefie zamieszkania (znak D-40) wolno pozostawić samochód na postój dłuższy niż 1 minutę?',
+          optionsPl: <String>[
+            'Wszędzie przy prawej krawędzi, jeżeli zostawi się 3 m przejazdu',
+            'Wyłącznie w miejscach wyznaczonych w tym celu',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Art. 49 ust. 2 pkt 4 PoRD jednoznacznie zabrania postoju w strefie zamieszkania w innym miejscu niż wyznaczone w tym celu.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s07',
+        titlePl: 'Zatrzymanie w niedostatecznej widoczności i światła postojowe (art. 52)',
+        bodyParagraphsPl: <String>[
+          'Podczas zatrzymania lub postoju w warunkach niedostatecznej widoczności (od zmierzchu do świtu, we mgle, ulewie, śnieżycy), w miejscu niewystarczająco oświetlonym i niewyznaczonym do postoju, pojazd znajdujący się na jezdni musi mieć włączone światła pozycyjne przednie i tylne lub światła postojowe (art. 52 ust. 1 PoRD).',
+          'W pojeździe niezłączonym z przyczepą oraz w zespole pojazdów o długości nieprzekraczającej 6 m i szerokości nieprzekraczającej 2 m mogą być włączone światła postojowe jedynie od strony środka jezdni (oszczędność akumulatora na obszarze zabudowanym).',
+          'Jeżeli zatrzymanie poza obszarem zabudowanym w miejscu zabronionym wynika z uszkodzenia lub wypadku (art. 50 ust. 2 PoRD), kierujący jest obowiązany włączyć światła awaryjne (a gdy ich nie ma — światła pozycyjne) oraz ustawić ostrzegawczy trójkąt odblaskowy.',
+        ],
+        keyRuleHighlightPl:
+            'Auto stojące na nieoświetlonej jezdni po zmroku musi mieć włączone światła pozycyjne lub postojowe (od strony środka jezdni w mieście dla auta <= 6 m × 2 m).',
+        relatedSignCodes: <String>['D-42', 'D-43'],
+        wordTrapWarningPl:
+            'Światła do jazdy dziennej (DRL) świecą tylko z przodu — nie wolno używać ich do oświetlania pojazdu na postoju po zmroku!',
+        legalBasisPl:
+            'Art. 52 ust. 1–3 oraz art. 50 ust. 2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Ciemna jezdnia na postoju = Pozycyjne lub Postojowe (nigdy same dzienne DRL!).',
+        practicalExamplePl:
+            'W niektórych autach (np. grupy VW/Skoda) po wyłączeniu zapłonu i przełączeniu dźwigni kierunkowskazu w lewo włącza się lewe światło postojowe od strony osi jezdni.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Światła pozycyjne/postojowe na ciemnej jezdni',
+            rightLabelPl: 'Brak świateł na nieoświetlonej jezdni poza parkingiem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Światła wyłączone na oświetlonym parkingu',
+            rightLabelPl: 'Same światła dzienne (DRL) po zmroku na jezdni',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy samochód osobowy stojący w nocy na nieoświetlonej jezdni poza obszarem zabudowanym (poza parkingiem) musi mieć włączone światła?',
+          optionsPl: <String>[
+            'Tak — co najmniej światła pozycyjne przednie i tylne (lub awaryjne w razie awarii)',
+            'Nie, jeśli stoi przy samej prawej krawędzi jezdni',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 52 ust. 1 PoRD wymaga włączenia świateł pozycyjnych (lub postojowych w warunkach art. 52 ust. 2) podczas zatrzymania lub postoju na jezdni w warunkach niedostatecznej widoczności.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s08',
+        titlePl: 'Bezpieczne otwieranie drzwi: „Holenderski chwyt” (art. 45)',
+        bodyParagraphsPl: <String>[
+          'Art. 45 ust. 1 pkt 3 PoRD zabrania otwierania drzwi pojazdu, pozostawiania otwartych drzwi lub wysiadania bez upewnienia się, że nie spowoduje to zagrożenia bezpieczeństwa ruchu lub jego utrudnienia.',
+          'Najbezpieczniejszą techniką rekomendowaną na kursach i egzaminach WORD jest tzw. „Holenderski chwyt” (ang. Dutch Reach): kierowca otwiera lewe drzwi PRAWĄ ręką (a pasażer po prawej stronie — lewą ręką).',
+          'Sięgnięcie ręką dalszą od klamki wymusza naturalny skręt barków i głowy, dzięki czemu odruchowo patrzysz najpierw w lusterko boczne, a następnie przez lewe ramię w tzw. martwe pole — w porę zauważysz nadjeżdżającego rowerzystę, hulajnogę elektryczną lub inny pojazd!',
+        ],
+        keyRuleHighlightPl:
+            'Otwieraj drzwi kierowcy PRAWĄ ręką („Holenderski chwyt”): obrót tułowia zmusza do spojrzenia w lusterko i za ramię na nadjeżdżającego rowerzystę!',
+        relatedSignCodes: <String>['C-13', 'D-6a'],
+        wordTrapWarningPl:
+            'Otwarcie drzwi wprost pod koła rowerzysty lub jadącego auta (tzw. dooring) to pełna wina osoby otwierającej drzwi (art. 45 ust. 1 pkt 3 PoRD) i przerwanie egzaminu WORD.',
+        legalBasisPl: 'Art. 45 ust. 1 pkt 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Lewe drzwi = PRAWA ręka! Ten prosty odruch ratuje rowerzystów i punkty na egzaminie.',
+        practicalExamplePl:
+            'Na końcu egzaminu praktycznego wracasz na plac lub zatrzymujesz się przy krawężniku: przed otwarciem drzwi zaciągnij hamulec postojowy, sięgnij prawą ręką do klamki i spójrz za ramię.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Otwarcie drzwi prawą ręką + spojrzenie za ramię',
+            rightLabelPl: 'Szybkie otwarcie drzwi lewą ręką bez patrzenia',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dlaczego instruktorzy uczą otwierania drzwi kierowcy prawą ręką („Holenderski chwyt”)?',
+          optionsPl: <String>[
+            'Wymusza to obrót tułowia i spojrzenie za ramię w martwe pole na nadjeżdżającego rowerzystę',
+            'Chroni zamek drzwi przed zamarznięciem zimą',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Sięgnięcie prawą ręką do lewej klamki powoduje automatyczny obrót ciała, ułatwiając obserwację lusterka i martwego pola zgodnie z art. 45 ust. 1 pkt 3 PoRD.',
+        ),
         minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s09',
+        titlePl: 'Odholowanie pojazdu na koszt właściciela (art. 130a + T-24 + P-20)',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 130a ust. 1 PoRD pojazd jest usuwany z drogi na koszt właściciela przez Policję lub straż gminną (miejską) m.in. w razie: 1) pozostawienia pojazdu w miejscu, gdzie jest to zabronione i utrudnia ruch lub zagraża bezpieczeństwu; 2) przekroczenia dopuszczalnych wymiarów, masy lub nacisku osi.',
+          'Obligatoryjne odholowanie następuje także w razie pozostawienia pojazdu bez wymaganej karty parkingowej w miejscu przeznaczonym dla pojazdu osoby niepełnosprawnej — tzw. koperta P-20 ze znakiem D-18a i tabliczką T-29!',
+          'Dodatkowo pojazd zostanie odholowany z każdego miejsca objętego znakiem zakazu (B-35 lub B-36) z tabliczką T-24 („Tabliczka wskazująca, że zaparkowany pojazd zostanie usunięty na koszt właściciela”) — nawet jeśli w danej chwili nie blokuje ruchu.',
+        ],
+        keyRuleHighlightPl:
+            'Odholowanie na koszt właściciela (art. 130a): zakaz + utrudnienie/zagrożenie ruchu, brak karty parkingowej na kopercie P-20 z T-29 lub postój pod znakiem z tabliczką T-24!',
+        relatedSignCodes: <String>['T-24', 'D-18a', 'T-29', 'P-20', 'B-36'],
+        wordTrapWarningPl:
+            'Tabliczka T-24 pod B-35 lub B-36 oznacza automatyczne odholowanie na koszt właściciela — nie wystarczy już sam mandat!',
+        legalBasisPl:
+            'Art. 130a ust. 1 Ustawy Prawo o ruchu drogowym; § 28 i § 52 Rozporządzenia ZSD',
+        mnemonicTipPl:
+            'T-24 (ikona lawety) = jedziesz na parking strzeżony. T-29 + P-20 = koperta tylko z ważną kartą parkingową.',
+        practicalExamplePl:
+            'Zaparkowanie na miejscu dla osób z niepełnosprawnością (D-18a + T-29 + P-20) bez karty parkingowej wyłożonej za przednią szybą kończy się wysokim mandatem, punktami karnymi i lawetą z art. 130a.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Koperta P-20 + T-29 z ważną kartą za szybą',
+            rightLabelPl: 'Koperta P-20 + T-29 bez karty parkingowej',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Postój poza strefą B-36 + T-24',
+            rightLabelPl: 'Postój pod B-36 + T-24 („na minutkę”)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co oznacza tabliczka T-24 umieszczona pod znakiem zakazu zatrzymywania się lub postoju?',
+          optionsPl: <String>[
+            'Zakaz obowiązuje wyłącznie przez 24 godziny w tygodniu',
+            'Zaparkowany pojazd zostanie usunięty z drogi na koszt właściciela',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Tabliczka T-24 informuje, że w razie naruszenia zakazu pojazd zostanie usunięty (odholowany) na koszt właściciela na podstawie art. 130a ust. 1 pkt 5 PoRD.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m14_s10',
+        titlePl: 'Ściągawka liczbowa: 1 min | 1,5 m | 2,5 t | 10 m | 15 m',
+        bodyParagraphsPl: <String>[
+          'Zapamiętaj 5 kluczowych liczb rozdziału o zatrzymaniu i postoju: 1 min (granica między zatrzymaniem a postojem), 1,5 m (minimum wolnego chodnika dla pieszych) oraz 2,5 t (maksymalna DMC pojazdu parkującego na chodniku wg art. 47).',
+          'Odległości zakazów zatrzymania z art. 49 ust. 1: 10 m (skrzyżowania, przejazdy kolejowe i tramwajowe, przejścia dla pieszych i przejazdy rowerowe — przed, a na dwukierunkowej o 2 pasach także za; zasłonięcie znaku/sygnału) oraz 15 m (od słupka/tablicy przystanku lub cała zatoka oraz od końców wysepki przy 1 pasie z prawej).',
+          'Dodatkowe progi z art. 49 ust. 2: 16 t DMC / 12 m długości (zakaz postoju w obszarze zabudowanym poza wyznaczonymi parkingami) oraz G-1c (zakaz postoju przed i za przejazdem kolejowym od torów do słupka z jedną kreską).',
+        ],
+        keyRuleHighlightPl:
+            '1 min (zatrzymanie vs postój) • 1,5 m (piesi na chodniku) • 2,5 t (DMC na chodniku) • 10 m (skrzyżowania, przejazdy, przejścia) • 15 m (przystanki, wysepki).',
+        relatedSignCodes: <String>['B-35', 'B-36', 'T-30', 'T-24', 'D-15'],
+        wordTrapWarningPl:
+            'Najczęstsze pomyłki na testach WORD to zamiana 2,5 t na 3,5 t (chodnik!) oraz 15 m na 10 m (przystanek!).',
+        legalBasisPl:
+            'Art. 2 pkt 29–30, art. 46–50, art. 52 i art. 130a Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '1 min → 1,5 m → 2,5 t → 10 m → 15 m: pięć liczb rosnąco zamyka cały rozdział parkowania!',
+        practicalExamplePl:
+            'Przed każdym parkowaniem na egzaminie w mieście zadaj sobie 3 szybkie pytania: czy nie ma B-35/B-36, czy mam 10 m od skrzyżowania/przejścia (15 m od przystanku) oraz czy piesi mają 1,5 m.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '10 m: skrzyżowanie, przejazd, przejście',
+            rightLabelPl: '15 m: skrzyżowanie i przejście',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: '15 m: przystanek i wysepka (1 pas)',
+            rightLabelPl: '2,5 t: dowolna ciężarówka na chodniku',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który zestaw liczb poprawnie opisuje: (A) minimalną szerokość chodnika dla pieszych, (B) max DMC auta na chodniku, (C) zakaz zatrzymania od słupka przystanku?',
+          optionsPl: <String>[
+            'A: 1,5 m | B: 2,5 t | C: 15 m',
+            'A: 1,2 m | B: 3,5 t | C: 10 m',
+            'A: 1,5 m | B: 3,5 t | C: 15 m',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Poprawne wartości z art. 47 i art. 49 ust. 1 pkt 9 PoRD to: 1,5 m dla pieszych, 2,5 t DMC na chodniku oraz 15 m od słupka lub tablicy przystanku.',
+        ),
+        minimumReadSeconds: 40,
       ),
     ],
   );
