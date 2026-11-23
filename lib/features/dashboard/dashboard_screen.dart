@@ -668,12 +668,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       topBar,
                       const SizedBox(height: 12),
                       const CompactOskStatusStrip(),
-                      const OskDailyStudyPlanCard(
-                        margin: EdgeInsets.only(top: 12),
-                      ),
                       const SizedBox(height: 12),
-                      _HeroReadinessCard(
-                        stats: stats,
+                      UnifiedHeroNextStepCard(
+                        data: UnifiedHeroNextStepData(
+                          passChancePercent: stats.passChancePercent,
+                          overallProgress: stats.overallProgress,
+                          answeredQuestions: stats.answeredQuestions,
+                          totalQuestions: stats.totalQuestions,
+                          completedTestsCount: stats.completedTestsCount,
+                          resumeCategoryTitle: stats.resumeCategoryTitle,
+                        ),
+                        gamification: gamification,
+                        wordPassReport: wordPassReport,
                         examDate: settings.examDate,
                         onOpenStats: () {
                           HapticService.lightImpact();
@@ -681,9 +687,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         },
                         onContinueTap: () =>
                             _resumeLastCategory(stats, settings.licenseCategory),
+                        wordPassGaugeCard: wordPassGaugeCard,
+                        dailyStudyPlanCard: const OskDailyStudyPlanCard(),
                       ),
-                      const SizedBox(height: 14),
-                      wordPassGaugeCard,
                       const SizedBox(height: 14),
                       MobileOskCourseBanner(
                         oskPass: stats.oskPass,
@@ -1004,7 +1010,7 @@ class _DashboardTopBar extends StatelessWidget {
                 ),
               ),
               const GlobalCommandPaletteTriggerButton(
-                key: Key('global_command_palette_trigger'),
+                key: Key('dashboard_global_search_button'),
               ),
               const ThemeQuickTogglePill(),
             ],
@@ -1015,24 +1021,86 @@ class _DashboardTopBar extends StatelessWidget {
   }
 }
 
-class _HeroReadinessCard extends StatelessWidget {
-  final _DashboardSnapshot stats;
+/// Dane podsumowania gotowości i kontynuacji nauki dla [UnifiedHeroNextStepCard].
+@immutable
+class UnifiedHeroNextStepData {
+  final int passChancePercent;
+  final double overallProgress;
+  final int answeredQuestions;
+  final int totalQuestions;
+  final int completedTestsCount;
+  final String resumeCategoryTitle;
+
+  const UnifiedHeroNextStepData({
+    required this.passChancePercent,
+    required this.overallProgress,
+    required this.answeredQuestions,
+    required this.totalQuestions,
+    required this.completedTestsCount,
+    required this.resumeCategoryTitle,
+  });
+}
+
+/// Skonsolidowana karta główna „Twój Następny Krok & Gotowość WORD”,
+/// łącząca wynik gotowości, pasek dziennego celu/serii, rekomendowany następny krok
+/// oraz rozwijany panel ze szczegółowym raportem [WordPassProbabilityGaugeCard]
+/// i 3-punktowym planem [OskDailyStudyPlanCard].
+class UnifiedHeroNextStepCard extends StatefulWidget {
+  final UnifiedHeroNextStepData data;
+  final GamificationSnapshot gamification;
+  final WordPassPredictionReport wordPassReport;
   final DateTime? examDate;
   final VoidCallback onOpenStats;
   final VoidCallback onContinueTap;
+  final Widget? wordPassGaugeCard;
+  final Widget? dailyStudyPlanCard;
+  final bool initiallyExpanded;
 
-  const _HeroReadinessCard({
-    required this.stats,
+  const UnifiedHeroNextStepCard({
+    super.key,
+    required this.data,
+    required this.gamification,
+    required this.wordPassReport,
     required this.examDate,
     required this.onOpenStats,
     required this.onContinueTap,
+    this.wordPassGaugeCard,
+    this.dailyStudyPlanCard,
+    this.initiallyExpanded = false,
   });
 
+  @override
+  State<UnifiedHeroNextStepCard> createState() =>
+      _UnifiedHeroNextStepCardState();
+}
+
+class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
+  late bool _isExpanded;
+  bool _toggleHovered = false;
+  bool _toggleFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.initiallyExpanded;
+  }
+
+  void _toggleExpanded() {
+    HapticService.selectionClick();
+    setState(() {
+      _isExpanded = !_isExpanded;
+    });
+  }
+
   String _buildSubtitle() {
-    if (examDate != null) {
+    if (widget.examDate != null) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      final target = DateTime(examDate!.year, examDate!.month, examDate!.day);
+      final target = DateTime(
+        widget.examDate!.year,
+        widget.examDate!.month,
+        widget.examDate!.day,
+      );
       final diff = target.difference(today).inDays;
       if (diff == 0) {
         return T.t('Dzisiaj Twój egzamin państwowy WORD — powodzenia!');
@@ -1047,29 +1115,69 @@ class _HeroReadinessCard extends StatelessWidget {
       }
     }
 
-    if (stats.passChancePercent >= 75) {
+    if (widget.data.passChancePercent >= 75) {
       return T.t('Wysoka gotowość! Utrwal trudniejsze pytania i powtórki.');
     }
-    if (stats.passChancePercent >= 40) {
+    if (widget.data.passChancePercent >= 40) {
       return T.t('Dobry kierunek — rozwiąż kolejny test próbny WORD.');
     }
-    if (stats.answeredQuestions == 0 && stats.completedTestsCount == 0) {
+    if (widget.data.answeredQuestions == 0 &&
+        widget.data.completedTestsCount == 0) {
       return T.t('Rozpocznij naukę działami i sprawdź się w symulacji WORD.');
     }
     return T.t('Przerabiaj kolejne działy, aby podnieść pewność na egzaminie.');
   }
 
+  Color _aiAccentForTier(AppColorExtension colors, WordReadinessTier tier) {
+    switch (tier) {
+      case WordReadinessTier.expert:
+      case WordReadinessTier.high:
+        return colors.success;
+      case WordReadinessTier.medium:
+        return colors.warning;
+      case WordReadinessTier.low:
+        return colors.error;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final Color gaugeColor = stats.passChancePercent >= 75
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final Duration animDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
+
+    final Color gaugeColor = widget.data.passChancePercent >= 75
         ? colors.success
-        : stats.passChancePercent >= 40
+        : widget.data.passChancePercent >= 40
             ? colors.primary
             : colors.warning;
 
+    final Color aiAccent =
+        _aiAccentForTier(colors, widget.wordPassReport.readinessTier);
+
+    final int streakDays = widget.gamification.currentStreakDays;
+    final String dayWord = streakDays == 1 ? T.t('dzień') : T.t('dni');
+    final bool goalDone = widget.gamification.isDailyGoalCompleted;
+    final Color goalColor = goalDone ? colors.success : colors.primary;
+
+    final String recommendedStep = widget.wordPassReport.boostActions.isNotEmpty
+        ? widget.wordPassReport.boostActions.first.description
+        : T.tf('Kontynuuj dział: {title}', <String, Object?>{
+            'title': widget.data.resumeCategoryTitle,
+          });
+
+    final Widget resolvedDailyPlanCard =
+        widget.dailyStudyPlanCard ?? const OskDailyStudyPlanCard();
+    final Widget resolvedWordPassGaugeCard = widget.wordPassGaugeCard ??
+        WordPassProbabilityGaugeCard(
+          report: widget.wordPassReport,
+        );
+
     return AppCard(
+      key: const Key('unified_hero_next_step_card'),
       padding: const EdgeInsets.all(20),
+      borderColor: gaugeColor.withValues(alpha: 0.28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1080,14 +1188,39 @@ class _HeroReadinessCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      T.t('GOTOWOŚĆ EGZAMINACYJNA'),
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.sparkles,
+                            size: 13,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              T.t('Twój Następny Krok & Gotowość WORD'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     Text(
                       T.t('Szansa na zdanie egzaminu'),
                       style: AppTypography.titleLarge.copyWith(
@@ -1095,7 +1228,7 @@ class _HeroReadinessCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       _buildSubtitle(),
                       style: AppTypography.bodySmall.copyWith(
@@ -1110,19 +1243,20 @@ class _HeroReadinessCard extends StatelessWidget {
                 container: true,
                 button: true,
                 label: T.t('Szansa na zdanie egzaminu'),
-                value: '${stats.passChancePercent}%',
+                value: '${widget.data.passChancePercent}%',
                 hint: T.t('Otwórz szczegółowe statystyki'),
                 excludeSemantics: true,
                 child: InkWell(
                   key: const Key('dashboard_open_statistics_gauge'),
-                  onTap: onOpenStats,
+                  onTap: widget.onOpenStats,
                   borderRadius: BorderRadius.circular(999),
                   child: CircularPercentIndicator(
                     radius: 41,
                     lineWidth: 8,
-                    percent: (stats.passChancePercent / 100.0).clamp(0.0, 1.0),
-                    animation: true,
-                    animationDuration: 550,
+                    percent:
+                        (widget.data.passChancePercent / 100.0).clamp(0.0, 1.0),
+                    animation: !reduceMotion,
+                    animationDuration: reduceMotion ? 0 : 550,
                     circularStrokeCap: CircularStrokeCap.round,
                     backgroundColor: colors.border,
                     progressColor: gaugeColor,
@@ -1131,7 +1265,7 @@ class _HeroReadinessCard extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          '${stats.passChancePercent}%',
+                          '${widget.data.passChancePercent}%',
                           style: AppTypography.titleLarge.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w800,
@@ -1145,18 +1279,244 @@ class _HeroReadinessCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          ProgressBar(progress: stats.overallProgress),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          ProgressBar(progress: widget.data.overallProgress),
+          const SizedBox(height: 14),
+          Container(
+            key: const Key('unified_hero_daily_streak_strip'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _HeroCompactPill(
+                      icon: goalDone
+                          ? Icons.check_circle_rounded
+                          : CupertinoIcons.bolt_fill,
+                      label: T.tf('Cel dnia: {done}/{target}', <String, Object?>{
+                        'done': widget.gamification.todayQuestionsCount,
+                        'target': widget.gamification.dailyGoalTarget,
+                      }),
+                      color: goalColor,
+                    ),
+                    _HeroCompactPill(
+                      icon: CupertinoIcons.flame_fill,
+                      label: '$streakDays $dayWord',
+                      color: colors.warning,
+                    ),
+                    _HeroCompactPill(
+                      icon: Icons.analytics_rounded,
+                      label: T.tf('AI WORD: {percent}%', <String, Object?>{
+                        'percent': widget.wordPassReport.probabilityPercent,
+                      }),
+                      color: aiAccent,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: widget.gamification.dailyGoalRatio.clamp(0.0, 1.0),
+                    minHeight: 5,
+                    backgroundColor: colors.border,
+                    valueColor: AlwaysStoppedAnimation<Color>(goalColor),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.explore_rounded,
+                      size: 16,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        recommendedStep,
+                        key: const Key('unified_hero_recommended_step_text'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           FilledButton.icon(
-            onPressed: onContinueTap,
+            key: const Key('unified_hero_continue_cta'),
+            onPressed: widget.onContinueTap,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
             icon: const Icon(CupertinoIcons.play_fill, size: 18),
             label: Text(
               T.tf('Kontynuuj naukę (Dział: {title})', <String, Object?>{
-                'title': stats.resumeCategoryTitle,
+                'title': widget.data.resumeCategoryTitle,
               }),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            container: true,
+            button: true,
+            toggled: _isExpanded,
+            label: T.t('Szczegóły analizy AI i plan dnia (3 kroki)'),
+            excludeSemantics: true,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => setState(() => _toggleHovered = true),
+              onExit: (_) => setState(() => _toggleHovered = false),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('dashboard_expand_ai_plan_toggle'),
+                  onTap: _toggleExpanded,
+                  onFocusChange: (focused) =>
+                      setState(() => _toggleFocused = focused),
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: animDuration,
+                    curve: Curves.easeOutCubic,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (_toggleHovered || _isExpanded)
+                          ? colors.surfaceElevated
+                          : colors.card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _toggleFocused
+                            ? colors.primary
+                            : (_isExpanded
+                                ? colors.primary.withValues(alpha: 0.35)
+                                : colors.border),
+                        width: _toggleFocused ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          CupertinoIcons.sparkles,
+                          size: 17,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            T.t('Szczegóły analizy AI i plan dnia (3 kroki)'),
+                            style: AppTypography.labelLarge.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _isExpanded ? 0.5 : 0.0,
+                          duration: animDuration,
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 22,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Builder(
+            builder: (BuildContext context) {
+              final Widget expandedContent = _isExpanded
+                  ? Padding(
+                      key: const Key('unified_hero_expanded_panel'),
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          resolvedDailyPlanCard,
+                          const SizedBox(height: 12),
+                          resolvedWordPassGaugeCard,
+                        ],
+                      ),
+                    )
+                  : const SizedBox.shrink();
+
+              if (reduceMotion) return expandedContent;
+              return AnimatedSize(
+                duration: animDuration,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: expandedContent,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroCompactPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _HeroCompactPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
