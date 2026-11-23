@@ -47,7 +47,7 @@
 - [x] **PROMPT 30:** Głęboka rozbudowa modułu zawodowego `Kat. C/C+E/D` (Tachograf G2V2, Pakiet Mobilności, prom/pociąg, załoga 2-osobowa, mocowanie ładunków EN 12195, retarder i przewóz osób `Kat. D`)
 - [x] **PROMPT 31:** Głęboka rozbudowa modułu `Kat. T / B+E` (kategorie przyczep O1/O2, hamulec najazdowy vs pneumatyczny, nacisk na sprzęg, pojazdy wolnobieżne i ponadgabarytowe)
 - [x] **PROMPT 32:** Rozbudowa Trenera Pierwszej Pomocy (`OskFirstAidInteractiveTrainerScreen`) i Symulatora Placu WORD (`OskManeuveringYardSimulatorScreen`) o moduł AED, zadławienia, oparzenia oraz wszystkie 3 rodzaje parkowania
-- [ ] **PROMPT 33:** Aktualizacja trybu dwujęzycznego obcokrajowców (`OskForeignStudentBilingualHelper`) i słownika pojęć dla wszystkich 22 modułów (`PL + UA/EN/DE`)
+- [x] **PROMPT 33:** Aktualizacja trybu dwujęzycznego obcokrajowców (`OskForeignStudentBilingualHelper`) i słownika pojęć dla wszystkich 22 modułów (`PL + UA/EN/DE`)
 - [ ] **PROMPT 34:** Automatyczny Audytor Głębokości i Zgodności Prawnej Kursu OSK (`test/features/osk/osk_curriculum_depth_and_accuracy_test.dart`) — walidacja 22 modułów, min. 220 slajdów, mikro-pytań i zakaz przestarzałych przepisów
 - [ ] **PROMPT 35:** Aktualizacja i przejście 100% testów OSK, Kiosku, Panelu Admina, Harmonogramu Grup (22 bloki = 30h) oraz testów E2E B2B pod architekturę 22 modułów
 - [ ] **PROMPT 36:** 🏆 Finałowa Certyfikacja Merytoryczna OSK 2.0 — `flutter analyze` (0 błędów), 100% zielonych testów i `flutter build web --release`
@@ -749,7 +749,7 @@ SZCZEGÓŁOWE WYMAGANIA TECHNICZNE:
 
 ---
 
-### - [ ] PROMPT 33: Aktualizacja trybu dwujęzycznego (`OskForeignStudentBilingualHelper`) dla 22 modułów (`PL + UA/EN/DE`)
+### - [x] PROMPT 33: Aktualizacja trybu dwujęzycznego (`OskForeignStudentBilingualHelper`) dla 22 modułów (`PL + UA/EN/DE`)
 
 ```text
 ZADANIE:

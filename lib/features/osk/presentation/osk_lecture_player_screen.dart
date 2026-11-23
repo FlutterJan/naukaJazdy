@@ -1718,7 +1718,9 @@ class _OskLecturePlayerScreenState
                       );
                     },
                     icon: const Icon(Icons.menu_book_rounded, size: 16),
-                    label: const Text('Słownik WORD (100)'),
+                    label: Text(
+                      'Słownik WORD (${OskForeignStudentBilingualHelper.glossaryTerms.length})',
+                    ),
                   ),
                 ],
               ),
@@ -1747,6 +1749,30 @@ class _OskLecturePlayerScreenState
               height: 1.45,
             ),
           ),
+          if (assistance.translatedLegalBasis != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              key: const Key('osk_lecture_bilingual_legal_basis'),
+              '⚖️ ${assistance.translatedLegalBasis!}',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (assistance.translatedMnemonicTip != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              key: const Key('osk_lecture_bilingual_mnemonic_tip'),
+              '💡 ${assistance.translatedMnemonicTip!}',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+                fontStyle: FontStyle.italic,
+                height: 1.4,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),

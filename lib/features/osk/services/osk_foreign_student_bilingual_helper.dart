@@ -80,6 +80,8 @@ class OskBilingualSlideAssistance {
   final String translatedTitle;
   final String translatedKeyRule;
   final String translatedWordTrap;
+  final String? translatedLegalBasis;
+  final String? translatedMnemonicTip;
   final List<OskGlossaryTerm> matchedTerms;
   final OskGlossaryTerm featuredExaminerCommand;
 
@@ -88,6 +90,8 @@ class OskBilingualSlideAssistance {
     required this.translatedTitle,
     required this.translatedKeyRule,
     required this.translatedWordTrap,
+    this.translatedLegalBasis,
+    this.translatedMnemonicTip,
     required this.matchedTerms,
     required this.featuredExaminerCommand,
   });
@@ -95,9 +99,9 @@ class OskBilingualSlideAssistance {
 
 /// Serwis wspierający szkolenie obcokrajowców w polskich OSK (PL + UA / EN / DE).
 ///
-/// Zawiera słownik 100 kluczowych pojęć, napisów na tabliczkach `T-*`, komend
-/// egzaminatora WORD oraz elementów pod maską, a także generator dwujęzycznych
-/// podpowiedzi do slajdów wykładowych i obsługę polskiej wymowy TTS.
+/// Zawiera słownik ponad 140 kluczowych pojęć dla wszystkich 22 modułów kursu OSK,
+/// napisów na tabliczkach `T-*`, komend egzaminatora WORD oraz elementów pod maską,
+/// a także generator dwujęzycznych podpowiedzi do slajdów wykładowych i polski TTS.
 abstract final class OskForeignStudentBilingualHelper {
   static const List<AppLanguage> foreignLanguages = <AppLanguage>[
     AppLanguage.uk,
@@ -294,11 +298,45 @@ abstract final class OskForeignStudentBilingualHelper {
       },
     );
 
+    final String? legalBasisRaw = slide.legalBasisPl?.trim();
+    final String? translatedLegalBasis =
+        (legalBasisRaw == null || legalBasisRaw.isEmpty)
+            ? null
+            : _translateSlideText(
+                polishText: legalBasisRaw,
+                language: lang,
+                matchedTerms: matched,
+                prefixLabel: switch (lang) {
+                  AppLanguage.uk => 'Правова підстава',
+                  AppLanguage.en => 'Legal basis',
+                  AppLanguage.de => 'Rechtsgrundlage',
+                  AppLanguage.pl => 'Podstawa prawna',
+                },
+              );
+
+    final String? mnemonicTipRaw = slide.mnemonicTipPl?.trim();
+    final String? translatedMnemonicTip =
+        (mnemonicTipRaw == null || mnemonicTipRaw.isEmpty)
+            ? null
+            : _translateSlideText(
+                polishText: mnemonicTipRaw,
+                language: lang,
+                matchedTerms: matched,
+                prefixLabel: switch (lang) {
+                  AppLanguage.uk => 'Як запам’ятати',
+                  AppLanguage.en => 'Memory tip',
+                  AppLanguage.de => 'Eselsbrücke',
+                  AppLanguage.pl => 'Jak zapamiętać',
+                },
+              );
+
     return OskBilingualSlideAssistance(
       targetLanguage: lang,
       translatedTitle: translatedTitle,
       translatedKeyRule: translatedKeyRule,
       translatedWordTrap: translatedWordTrap,
+      translatedLegalBasis: translatedLegalBasis,
+      translatedMnemonicTip: translatedMnemonicTip,
       matchedTerms: matched,
       featuredExaminerCommand: command,
     );
@@ -311,7 +349,9 @@ abstract final class OskForeignStudentBilingualHelper {
     final String combinedText = '${slide.titlePl} '
             '${slide.bodyParagraphsPl.join(' ')} '
             '${slide.keyRuleHighlightPl} '
-            '${slide.wordTrapWarningPl}'
+            '${slide.wordTrapWarningPl} '
+            '${slide.legalBasisPl ?? ''} '
+            '${slide.mnemonicTipPl ?? ''}'
         .toLowerCase();
 
     final List<OskGlossaryTerm> scored = <OskGlossaryTerm>[];
@@ -502,9 +542,129 @@ abstract final class OskForeignStudentBilingualHelper {
       en: 'expressway (120 km/h dual / 100 km/h single carriageway)',
       de: 'Schnellstraße (120 km/h zweibahnig / 100 km/h einbahnig)',
     ),
+    _BilingualPhraseReplacement(
+      plPattern: 'jazda na suwak',
+      uk: 'рух за принципом «блискавки» (обов’язковий у заторі)',
+      en: 'zipper merge (mandatory in traffic congestion)',
+      de: 'Reißverschlussverfahren (bei Stau vorgeschrieben)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'korytarz życia',
+      uk: 'коридор життя (рятувальний коридор для спецтранспорту)',
+      en: 'emergency corridor (life corridor for rescue vehicles)',
+      de: 'Rettungsgasse (für Einsatzfahrzeuge)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'defibrylator aed',
+      uk: 'автоматичний зовнішній дефібрилятор (AED)',
+      en: 'automated external defibrillator (AED)',
+      de: 'automatisierter externer Defibrillator (AED)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'pojazd elektryczny',
+      uk: 'електромобіль (EV, високовольтна батарея)',
+      en: 'electric vehicle (EV, high-voltage battery)',
+      de: 'Elektrofahrzeug (EV, Hochvoltbatterie)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'tachograf',
+      uk: 'тахограф (реєстратор часу водіння та відпочинку)',
+      en: 'tachograph (driving and rest time recorder)',
+      de: 'Fahrtenschreiber (Tachograph)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'recydywa',
+      uk: 'рецидив (подвійний штраф за повторне порушення протягом 2 років)',
+      en: 'recidivism (double fine for repeat serious offence within 2 years)',
+      de: 'Wiederholungstat (doppeltes Bußgeld innerhalb von 2 Jahren)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'strefa ruchu',
+      uk: 'зона руху (діють усі правила ПДР)',
+      en: 'traffic zone (full Highway Code applies)',
+      de: 'Verkehrszone (volle StVO gilt)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'droga wewnętrzna',
+      uk: 'внутрішня дорога (прилегла територія)',
+      en: 'internal / private road',
+      de: 'Privatstraße / innerbetriebliche Straße',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'włączanie się do ruchu',
+      uk: 'початок руху / виїзд на дорогу (обов’язково дати дорогу всім)',
+      en: 'entering traffic (must yield to all road users)',
+      de: 'Einfahren in den fließenden Verkehr (Vorfahrt gewähren)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'zasada ograniczonego zaufania',
+      uk: 'принцип обмеженої довіри',
+      en: 'principle of limited trust',
+      de: 'Grundsatz des eingeschränkten Vertrauens',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'akwaplanacja',
+      uk: 'аквапланування (втрата зчеплення на шарі води)',
+      en: 'aquaplaning (hydroplaning on wet road)',
+      de: 'Aquaplaning (Aufschwimmen auf nasser Fahrbahn)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'martwe pole',
+      uk: 'сліпа зона дзеркал',
+      en: 'blind spot',
+      de: 'toter Winkel',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'okres próbny',
+      uk: 'випробувальний термін (2 роки для нового водія)',
+      en: 'probationary period (2 years for new drivers)',
+      de: 'Probezeit (2 Jahre für Fahranfänger)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'resuscytacja',
+      uk: 'серцево-легенева реанімація (30:2)',
+      en: 'cardiopulmonary resuscitation (CPR 30:2)',
+      de: 'Herz-Lungen-Wiederbelebung (30:2)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'ruch okrężny',
+      uk: 'круговий рух (кільце)',
+      en: 'roundabout traffic',
+      de: 'Kreisverkehr',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'pojazd uprzywilejowany',
+      uk: 'транспортний засіб із проблисковим маячком та сиреною',
+      en: 'emergency vehicle (with blue lights and siren)',
+      de: 'Einsatzfahrzeug mit Sonderrechten (Blaulicht und Martinshorn)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'droga zatrzymania',
+      uk: 'зупинний шлях (реакція + гальмування)',
+      en: 'stopping distance (reaction + braking)',
+      de: 'Anhalteweg (Reaktionsweg + Bremsweg)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'zmiana pasa ruchu',
+      uk: 'перестроювання (зміна смуги руху)',
+      en: 'lane change',
+      de: 'Fahrstreifenwechsel',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'prawo o ruchu drogowym',
+      uk: 'Закон «Про дорожній рух» (PoRD)',
+      en: 'Polish Road Traffic Act (PoRD)',
+      de: 'Polnisches Straßenverkehrsgesetz (PoRD)',
+    ),
+    _BilingualPhraseReplacement(
+      plPattern: 'adas',
+      uk: 'системи допомоги водієві ADAS (AEB, LKA, ACC)',
+      en: 'ADAS driver assistance systems (AEB, LKA, ACC)',
+      de: 'ADAS-Fahrerassistenzsysteme (AEB, LKA, ACC)',
+    ),
   ];
 
-  /// Kompletny słownik 100 kluczowych pojęć i komend WORD (25 × 4 sekcje).
+  /// Kompletny słownik 144 kluczowych pojęć i komend WORD dla wszystkich 22 modułów.
   static const List<OskGlossaryTerm> glossaryTerms = <OskGlossaryTerm>[
     // =========================================================================
     // SEKCJA 1: NAPISY NA POLSKICH TABLICZKACH POD ZNAKAMI (T-*) — 25 POJĘĆ
@@ -2257,6 +2417,766 @@ abstract final class OskForeignStudentBilingualHelper {
           'Curved windshield icon with three wavy arrows — vital during rain on the exam.',
       examContextDe:
           'Symbol einer gewölbten Scheibe mit drei Wellenpfeilen — wichtig bei Regen.',
+    ),
+    // =========================================================================
+    // ROZSZERZENIE DLA 22 MODUŁÓW OSK (44 NOWE POJĘCIA: ŁĄCZNIE 144 HASŁA)
+    // =========================================================================
+    OskGlossaryTerm(
+      id: 'plate_26',
+      section: OskGlossarySection.signPlates,
+      polishTerm: 'Strefa czystego transportu (D-54 / D-55)',
+      phoneticHint: 'STRE-fa chis-TE-go trans-POR-tu',
+      translationUk: 'Зона чистого транспорту (SCT)',
+      translationEn: 'Clean Transport Zone (Low Emission Zone)',
+      translationDe: 'Umweltzone / saubere Transportzone',
+      relatedSignCode: 'D-54',
+      examContextPl:
+          'Znak D-54 wyznacza strefę miejską dostępną dla pojazdów spełniających normy emisji lub EV.',
+      examContextUk:
+          'Знак D-54 позначає міську зону, дозволену для еко-авто або електромобілів (EV).',
+      examContextEn:
+          'Sign D-54 marks an urban zone restricted to compliant low-emission or EV vehicles.',
+      examContextDe:
+          'Zeichen D-54 markiert eine städtische Umweltzone für schadstoffarme Fahrzeuge und EV.',
+    ),
+    OskGlossaryTerm(
+      id: 'plate_27',
+      section: OskGlossarySection.signPlates,
+      polishTerm: 'Stacja ładowania EV (D-23a)',
+      phoneticHint: 'STA-tsya wa-do-VA-nya E-fau',
+      translationUk: 'Станція зарядки електромобілів (EV)',
+      translationEn: 'EV charging station (D-23a)',
+      translationDe: 'E-Ladestation (EV, D-23a)',
+      relatedSignCode: 'D-23a',
+      examContextPl:
+          'Na miejscu oznaczonym D-23a i kopertą EV parkować mogą wyłącznie pojazdy elektryczne na czas ładowania.',
+      examContextUk:
+          'На місці зі знаком D-23a паркуватися можуть лише електромобілі під час заряджання.',
+      examContextEn:
+          'Only electric vehicles actively charging may park at bays marked with D-23a.',
+      examContextDe:
+          'An Plätzen mit Zeichen D-23a dürfen nur Elektrofahrzeuge während des Ladevorgangs parken.',
+    ),
+    OskGlossaryTerm(
+      id: 'plate_28',
+      section: OskGlossarySection.signPlates,
+      polishTerm: 'Przebieg drogi z pierwszeństwem (T-6a)',
+      phoneticHint: 'PSHE-byek DRO-gee z pyer-VSHEN-stvem',
+      translationUk: 'Напрямок головної дороги (ламана лінія)',
+      translationEn: 'Course of priority road (broken priority T-6a)',
+      translationDe: 'Verlauf der Vorfahrtstraße (abknickende Vorfahrt)',
+      relatedSignCode: 'T-6a',
+      examContextPl:
+          'Gruba linia oznacza drogę z pierwszeństwem — przy zmianie jej kierunku włączasz kierunkowskaz.',
+      examContextUk:
+          'Товста лінія показує головну дорогу — при зміні її напрямку обов’язковий поворотник.',
+      examContextEn:
+          'The thick line shows the priority road — you must still use your indicator when following a bend.',
+      examContextDe:
+          'Die dicke Linie zeigt die Vorfahrtstraße — beim Folgen des Knicks immer blinken.',
+    ),
+    OskGlossaryTerm(
+      id: 'plate_29',
+      section: OskGlossarySection.signPlates,
+      polishTerm: 'Tabliczka z nazwą miejscowości (E-17a vs D-42)',
+      phoneticHint: 'tab-LICH-ka z NAZ-von myeys-tso-VOSH-chee',
+      translationUk: 'Зелена табличка з назвою населеного пункту (не D-42!)',
+      translationEn: 'Green locality name sign (E-17a — not built-up area)',
+      translationDe: 'Grüne Ortstafel (E-17a — keine geschlossene Ortschaft)',
+      relatedSignCode: 'E-17a',
+      examContextPl:
+          'Zielona tablica E-17a NIE wprowadza limitu 50 km/h — obowiązuje dopiero od znaku D-42.',
+      examContextUk:
+          'Зелена табличка E-17a НЕ вводить ліміт 50 км/год — він діє лише від знака D-42.',
+      examContextEn:
+          'Green sign E-17a does NOT trigger the 50 km/h urban limit — only white D-42 does.',
+      examContextDe:
+          'Die grüne Tafel E-17a löst kein Tempo 50 aus — dies gilt erst ab Zeichen D-42.',
+    ),
+    OskGlossaryTerm(
+      id: 'plate_30',
+      section: OskGlossarySection.signPlates,
+      polishTerm: 'Stanowisko dla osoby niepełnosprawnej (T-29)',
+      phoneticHint: 'sta-no-VEE-sko dla o-SO-bi nye-pew-no-SPRAV-ney',
+      translationUk: 'Місце для особи з інвалідністю (синя «коперта»)',
+      translationEn: 'Disabled parking bay plate (T-29)',
+      translationDe: 'Behindertenparkplatz-Zusatzzeichen (T-29)',
+      relatedSignCode: 'T-29',
+      examContextPl:
+          'Parkowanie bez karty parkingowej na miejscu T-29 grozi wysokim mandatem, 6 pkt i odholowaniem.',
+      examContextUk:
+          'Паркування без картки на місці T-29 загрожує високим штрафом, 6 балами та евакуацією.',
+      examContextEn:
+          'Parking without a valid disability badge in a T-29 bay brings a heavy fine, 6 points and towing.',
+      examContextDe:
+          'Parken ohne Behindertenausweis auf T-29 führt zu hohem Bußgeld, 6 Punkten und Abschleppen.',
+    ),
+    OskGlossaryTerm(
+      id: 'cmd_26',
+      section: OskGlossarySection.examinerCommands,
+      polishTerm: 'Proszę zastosować jazdę na suwak przy zwężeniu',
+      phoneticHint: 'PRO-sheh za-sto-SO-vach YAZ-deh na SU-vak',
+      translationUk: 'Будь ласка, застосуйте рух за принципом «блискавки» на звуженні',
+      translationEn: 'Please apply the zipper merge at the lane narrowing',
+      translationDe: 'Bitte wenden Sie bei der Verengung das Reißverschlussverfahren an',
+      examContextPl:
+          'Dojedź do końca zanikającego pasa i wjedź naprzemiennie przed jedno auto na pasie kontynuowanym.',
+      examContextUk:
+          'Доїдьте до кінця смуги, що закінчується, і в’їдьте по черзі через одне авто.',
+      examContextEn:
+          'Drive to the end of the closing lane and merge alternately one vehicle at a time.',
+      examContextDe:
+          'Fahren Sie bis zum Ende der endenden Spur vor und fädeln Sie sich abwechselnd ein.',
+    ),
+    OskGlossaryTerm(
+      id: 'cmd_27',
+      section: OskGlossarySection.examinerCommands,
+      polishTerm: 'Proszę utworzyć korytarz życia i przepuścić karetkę',
+      phoneticHint: 'PRO-sheh u-TVO-zhich ko-RI-tazh ZHI-cha',
+      translationUk: 'Будь ласка, утворіть «коридор життя» та пропустіть швидку допомогу',
+      translationEn: 'Please form an emergency corridor and let the ambulance pass',
+      translationDe: 'Bitte bilden Sie eine Rettungsgasse für den Rettungswagen',
+      examContextPl:
+          'Na lewym pasie zjedź maksymalnie w lewo, a na pozostałych pasach maksymalnie w prawo.',
+      examContextUk:
+          'На лівій смузі з’їдьте максимально вліво, а на інших смугах — максимально вправо.',
+      examContextEn:
+          'Leftmost lane pulls hard left; all other lanes pull hard right to clear the centre.',
+      examContextDe:
+          'Linke Spur ganz nach links, alle anderen Spuren ganz nach rechts ausweichen.',
+    ),
+    OskGlossaryTerm(
+      id: 'cmd_28',
+      section: OskGlossarySection.examinerCommands,
+      polishTerm: 'Proszę włączyć tylne światło przeciwmgłowe',
+      phoneticHint: 'PRO-sheh VWON-chich TIL-neh SHVYA-two',
+      translationUk: 'Будь ласка, увімкніть задній протитуманний ліхтар',
+      translationEn: 'Please switch on the rear fog light',
+      translationDe: 'Bitte schalten Sie die Nebelschlussleuchte ein',
+      examContextPl:
+          'Dozwolone wyłącznie przy przejrzystości powietrza poniżej 50 metrów.',
+      examContextUk:
+          'Дозволено використовувати лише при видимості менше 50 метрів.',
+      examContextEn:
+          'Allowed only when visibility drops below 50 metres in fog or heavy rain.',
+      examContextDe:
+          'Darf nur bei einer Sichtweite unter 50 Metern eingeschaltet werden.',
+    ),
+    OskGlossaryTerm(
+      id: 'cmd_29',
+      section: OskGlossarySection.examinerCommands,
+      polishTerm: 'Proszę zawrócić z wykorzystaniem infrastruktury (bramy)',
+      phoneticHint: 'PRO-sheh za-VROO-cheech z vi-ko-zhis-TA-nyem BRA-mi',
+      translationUk: 'Будь ласка, розверніться з використанням заїзду (брами)',
+      translationEn: 'Please turn around using a driveway or entrance',
+      translationDe: 'Bitte wenden Sie unter Nutzung einer Einfahrt',
+      examContextPl:
+          'Włącz kierunkowskaz, upewnij się w lusterkach i nie blokuj pieszych na chodniku.',
+      examContextUk:
+          'Увімкніть поворотник, перевірте дзеркала та не перекривайте шлях пішоходам.',
+      examContextEn:
+          'Signal early, check mirrors and blind spots, and do not obstruct pedestrians.',
+      examContextDe:
+          'Rechtzeitig blinken, Spiegel prüfen und Fußgänger nicht behindern.',
+    ),
+    OskGlossaryTerm(
+      id: 'cmd_30',
+      section: OskGlossarySection.examinerCommands,
+      polishTerm: 'Proszę wskazać miejsce wlewu płynu AdBlue',
+      phoneticHint: 'PRO-sheh VSKA-zach VLEV AD-bloo',
+      translationUk: 'Будь ласка, покажіть горловину для заливки рідини AdBlue',
+      translationEn: 'Please point out the AdBlue filler cap',
+      translationDe: 'Bitte zeigen Sie den Einfüllstutzen für AdBlue',
+      examContextPl:
+          'Niebieski korek obok wlewu paliwa lub w bagażniku (w nowoczesnych autach z silnikiem Diesla).',
+      examContextUk:
+          'Синя кришка поруч із горловиною паливного баку або в багажнику дизельного авто.',
+      examContextEn:
+          'Blue cap next to the fuel filler or in the boot on modern diesel vehicles.',
+      examContextDe:
+          'Blauer Deckel neben dem Tankstutzen oder im Kofferraum moderner Dieselfahrzeuge.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_26',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Jazda na suwak (art. 22 ust. 4a PoRD)',
+      phoneticHint: 'YAZ-da na SU-vak',
+      translationUk: 'Рух за принципом «блискавки» (сувак)',
+      translationEn: 'Zipper merge rule (mandatory in congestion)',
+      translationDe: 'Reißverschlussverfahren (Pflicht bei Stau)',
+      examContextPl:
+          'Obowiązkowa w warunkach znacznego zmniejszenia prędkości przy zaniku pasa ruchu.',
+      examContextUk:
+          'Обов’язковий у заторі перед закінченням смуги руху — впускаємо по одному авто.',
+      examContextEn:
+          'Mandatory in heavy slow traffic where a lane ends — alternate one vehicle per lane.',
+      examContextDe:
+          'Bei stockendem Verkehr und Wegfall einer Spur zwingend abwechselnd einfädeln.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_27',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Korytarz życia (art. 9 ust. 2 PoRD)',
+      phoneticHint: 'ko-RI-tazh ZHI-cha',
+      translationUk: 'Коридор життя (рятувальний коридор)',
+      translationEn: 'Emergency life corridor (rescue lane)',
+      translationDe: 'Rettungsgasse (bei Stau auf Autobahnen)',
+      examContextPl:
+          'Tworzymy w korku zawczasu, zanim nadjedzie karetka: lewy pas w lewo, reszta w prawo.',
+      examContextUk:
+          'Формується у заторі завчасно: ліва смуга — ліворуч, усі інші смуги — праворуч.',
+      examContextEn:
+          'Must be formed proactively in traffic jams: left lane moves left, all others move right.',
+      examContextDe:
+          'Bereits bei Staubildung anlegen: linke Spur nach links, alle anderen nach rechts.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_28',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Recydywa drogowa (podwójny mandat)',
+      phoneticHint: 're-tsi-DI-va dro-GO-va',
+      translationUk: 'Дорожній рецидив (подвійний штраф протягом 2 років)',
+      translationEn: 'Traffic recidivism (double fine within 2 years)',
+      translationDe: 'Verkehrs-Wiederholungstat (doppeltes Bußgeld)',
+      examContextPl:
+          'Ponowne popełnienie najcięższych wykroczeń (np. >30 km/h, wyprzedzanie na przejściu) w 2 lata = 2× mandat.',
+      examContextUk:
+          'Повторне грубе порушення протягом 2 років означає подвоєння суми штрафу.',
+      examContextEn:
+          'Repeating major offences (e.g. >30 km/h speeding, overtaking on crosswalk) within 2 years doubles the fine.',
+      examContextDe:
+          'Wiederholung schwerer Verstöße innerhalb von 2 Jahren verdoppelt das Bußgeld.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_29',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Tachograf cyfrowy (WE 561/2006)',
+      phoneticHint: 'ta-HO-graf tsi-FRO-vi',
+      translationUk: 'Цифровий тахограф (режим праці та відпочинку)',
+      translationEn: 'Digital tachograph (EU Reg. 561/2006)',
+      translationDe: 'Digitaler Tachograph / Fahrtenschreiber',
+      examContextPl:
+          'Rejestruje czas jazdy (maks. 4,5 h bez przerwy 45 min, 9 h dziennie) w pojazdach kat. C/D.',
+      examContextUk:
+          'Фіксує час водіння (макс. 4,5 год без перерви 45 хв, 9 год на добу) для кат. C/D.',
+      examContextEn:
+          'Records driving/rest times (max 4.5h before 45m break, 9h daily) for cat. C/D.',
+      examContextDe:
+          'Zeichnet Lenk- und Ruhezeiten auf (max. 4,5 h vor 45 Min. Pause, 9 h täglich).',
+    ),
+    OskGlossaryTerm(
+      id: 'code_30',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Okres próbny (2 lata / limit 20 pkt)',
+      phoneticHint: 'O-kres PROOB-ni',
+      translationUk: 'Випробувальний термін для нового водія (ліміт 20 балів)',
+      translationEn: 'Probationary period (2 years / 20 penalty points max)',
+      translationDe: 'Probezeit (2 Jahre / max. 20 Strafpunkte)',
+      examContextPl:
+          'W pierwszym roku od wydania prawa jazdy limit wynosi 20 punktów karnych (nie 24).',
+      examContextUk:
+          'У перший рік після отримання прав ліміт штрафних балів становить 20 (не 24).',
+      examContextEn:
+          'During the first year after passing, the penalty point limit is 20 (not 24).',
+      examContextDe:
+          'Im ersten Jahr nach Erwerb der Fahrerlaubnis liegt das Punktelimit bei 20 (statt 24).',
+    ),
+    OskGlossaryTerm(
+      id: 'code_31',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Droga twarda vs gruntowa (granica 20 m)',
+      phoneticHint: 'DRO-ga TVAR-da vs grun-TO-va',
+      translationUk: 'Дорога з твердим покриттям проти ґрунтової (20 м)',
+      translationEn: 'Hard-surfaced vs dirt road (20 m rule)',
+      translationDe: 'Befestigte Straße vs. Feldweg (20-Meter-Regel)',
+      examContextPl:
+          'Droga o nawierzchni bitumicznej/betonowej/brukowej dłuższa niż 20 m jest drogą twardą.',
+      examContextUk:
+          'Дорога з асфальту, бетону чи бруківки довша за 20 м вважається дорогою з твердим покриттям.',
+      examContextEn:
+          'A paved surface longer than 20 metres counts as a hard-surfaced road; exiting a dirt road is entering traffic.',
+      examContextDe:
+          'Asphalt/Pflaster über 20 m gilt als befestigte Straße; Ausfahrt vom Feldweg ist Einfahren.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_32',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Strefa ruchu (D-52 / D-53)',
+      phoneticHint: 'STRE-fa RU-hu',
+      translationUk: 'Зона руху (на внутрішній території діють ПДР)',
+      translationEn: 'Traffic zone (D-52 — full Highway Code applies)',
+      translationDe: 'Verkehrszone (D-52 — volle StVO gilt)',
+      relatedSignCode: 'D-52',
+      examContextPl:
+          'Na parkingach centrów handlowych ze znakiem D-52 obowiązują wszystkie zasady PoRD i znaki.',
+      examContextUk:
+          'На паркінгах ТЦ зі знаком D-52 діють усі правила ПДР та штрафи поліції.',
+      examContextEn:
+          'Inside shopping-centre car parks marked D-52, all Road Traffic Act rules and fines apply.',
+      examContextDe:
+          'Auf Parkplätzen mit Zeichen D-52 gelten alle Regeln der StVO einschließlich Bußgelder.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_33',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Sygnalizator kierunkowy (S-3)',
+      phoneticHint: 'sig-na-li-ZA-tor kye-run-KO-vi',
+      translationUk: 'Світлофор із контурними стрілками (безконфліктний S-3)',
+      translationEn: 'Directional traffic light S-3 (conflict-free)',
+      translationDe: 'Richtungspfeilampel S-3 (konfliktfrei)',
+      relatedSignCode: 'S-3',
+      examContextPl:
+          'Zielone światło na S-3 gwarantuje brak kolizji z pieszymi i autami; zakaz zawracania przy strzałce w lewo.',
+      examContextUk:
+          'Зелена стрілка на S-3 гарантує відсутність конфлікту з пішоходами, але розворот зі стрілкою вліво заборонений.',
+      examContextEn:
+          'Green S-3 guarantees no crossing traffic or pedestrians; U-turn is forbidden with a left-only arrow.',
+      examContextDe:
+          'Grüner Pfeil S-3 garantiert konfliktfreies Abbiegen; Wenden bei reinem Linkspfeil verboten.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_34',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Skrzyżowanie o ruchu okrężnym (C-12)',
+      phoneticHint: 'skshi-zho-VA-nye o RU-hu ok-RENZH-nim',
+      translationUk: 'Перехрестя з круговим рухом (кільце)',
+      translationEn: 'Roundabout intersection (C-12)',
+      translationDe: 'Kreisverkehr (Zeichen C-12)',
+      relatedSignCode: 'C-12',
+      examContextPl:
+          'Przy wjeździe na rondo bez znaku A-7 pierwszeństwo ma wjeżdżający z prawej (zasada równorzędna)!',
+      examContextUk:
+          'Без знака A-7 перед кільцем діє правило правої руки — перевагу має той, хто в’їжджає!',
+      examContextEn:
+          'Without an A-7 yield sign at the entry, vehicles entering from the right have priority!',
+      examContextDe:
+          'Ohne Zeichen A-7 an der Einfahrt gilt im Kreisverkehr Rechts-vor-Links!',
+    ),
+    OskGlossaryTerm(
+      id: 'code_35',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Martwe pole widzenia (Blind Spot)',
+      phoneticHint: 'MART-veh PO-leh',
+      translationUk: 'Сліпа зона (мертва зона дзеркал)',
+      translationEn: 'Blind spot (mirror coverage gap)',
+      translationDe: 'Toter Winkel (Spiegellücke)',
+      examContextPl:
+          'Przed zmianą pasa ruchu zawsze wykonaj szybkie spojrzenie przez ramię (kontrola martwego pola).',
+      examContextUk:
+          'Перед зміною смуги завжди киньте швидкий погляд через плече (контроль сліпої зони).',
+      examContextEn:
+          'Always perform a quick shoulder check before changing lanes to cover the blind spot.',
+      examContextDe:
+          'Vor jedem Fahrstreifenwechsel immer den Schulterblick für den toten Winkel ausführen.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_36',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Akwaplanacja (poduszka wodna)',
+      phoneticHint: 'ak-va-pla-NA-tsya',
+      translationUk: 'Аквапланування (водяна подушка під шинами)',
+      translationEn: 'Aquaplaning / hydroplaning',
+      translationDe: 'Aquaplaning (Aufschwimmen auf Wasserfilm)',
+      examContextPl:
+          'Gdy auto traci kontakt z jezdnią na wodzie: zdejmij nogę z gazu i trzymaj kierownicę prosto — nie hamuj gwałtownie.',
+      examContextUk:
+          'При акваплануванні відпустіть газ і тримайте кермо прямо — не гальмуйте різко.',
+      examContextEn:
+          'If tyres hydroplane: ease off the throttle and hold the wheel straight — do not brake hard.',
+      examContextDe:
+          'Bei Aquaplaning Gas wegnehmen und Lenkrad gerade halten — nicht ruckartig bremsen.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_37',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Czas reakcji i droga zatrzymania',
+      phoneticHint: 'chas re-AK-tsyi i DRO-ga za-tshi-MA-nya',
+      translationUk: 'Час реакції (1 с) та повний зупинний шлях',
+      translationEn: 'Reaction time and total stopping distance',
+      translationDe: 'Reaktionszeit und Anhalteweg',
+      examContextPl:
+          'Droga zatrzymania = droga reakcji (ok. 1 s) + droga hamowania (rośnie z kwadratem prędkości).',
+      examContextUk:
+          'Зупинний шлях = шлях реакції (~1 с) + гальмівний шлях (зростає пропорційно квадрату швидкості).',
+      examContextEn:
+          'Stopping distance = reaction distance (~1 s) + braking distance (scales with speed squared).',
+      examContextDe:
+          'Anhalteweg = Reaktionsweg (~1 s) + Bremsweg (wächst quadratisch mit der Geschwindigkeit).',
+    ),
+    OskGlossaryTerm(
+      id: 'code_38',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Pojazd uprzywilejowany (błysk + dźwięk)',
+      phoneticHint: 'PO-yazd up-shi-vi-le-yo-VA-ni',
+      translationUk: 'Транспортний засіб із перевагою (маячок + сирена)',
+      translationEn: 'Emergency vehicle (blue lights AND siren)',
+      translationDe: 'Einsatzfahrzeug (Blaulicht UND Einsatzhorn)',
+      examContextPl:
+          'Pojazd jest uprzywilejowany tylko wtedy, gdy wysyła jednocześnie sygnały świetlne (niebieskie) i dźwiękowe.',
+      examContextUk:
+          'Спецтранспорт має пріоритет лише за одночасного ввімкнення синіх маячків і сирени.',
+      examContextEn:
+          'A vehicle has emergency priority only when BOTH blue flashing lights and siren are active.',
+      examContextDe:
+          'Sonderrechte gelten nur bei gleichzeitig eingeschaltetem Blaulicht und Martinshorn.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_39',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Przejazd kolejowo-drogowy (kat. A–F)',
+      phoneticHint: 'PSHE-yazd ko-le-YO-vo dro-GO-vi',
+      translationUk: 'Залізничний переїзд (категорії A–F)',
+      translationEn: 'Railway level crossing (categories A–F)',
+      translationDe: 'Bahnübergang (Kategorien A–F)',
+      relatedSignCode: 'G-1a',
+      examContextPl:
+          'Zakaz wjazdu na przejazd, jeśli po drugiej stronie nie ma miejsca na kontynuowanie jazdy.',
+      examContextUk:
+          'Заборонено виїжджати на переїзд, якщо за ним немає місця для продовження руху.',
+      examContextEn:
+          'Never enter a level crossing unless there is enough space on the other side to clear it.',
+      examContextDe:
+          'Befahren eines Bahnübergangs verboten, wenn dahinter kein Platz zum Weiterfahren ist.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_40',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Zakaz wyprzedzania na przejściu dla pieszych',
+      phoneticHint: 'ZA-kaz vi-pshe-DZA-nya na PSHEY-shchyu',
+      translationUk: 'Заборона обгону на пішохідному переході та перед ним',
+      translationEn: 'Ban on overtaking at or immediately before a crosswalk',
+      translationDe: 'Überholverbot am und unmittelbar vor dem Zebrastreifen',
+      examContextPl:
+          'Wyprzedzanie na przejściu (bez kierowanego ruchu) to jedno z najgroźniejszych naruszeń: 1500 zł (3000 zł recydywa) i 15 pkt.',
+      examContextUk:
+          'Обгін на переході чи перед ним — грубе порушення: 1500 злотих (3000 у рецидиві) та 15 балів.',
+      examContextEn:
+          'Overtaking at an uncontrolled pedestrian crossing carries 1500 PLN (3000 PLN repeat) and 15 points.',
+      examContextDe:
+          'Überholen am Zebrastreifen wird mit 1500 PLN (3000 PLN bei Wiederholung) und 15 Punkten geahndet.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_41',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Przewożenie dzieci i fotelik (150 cm)',
+      phoneticHint: 'pshe-vo-ZHE-nye DYE-chee i fo-TE-lik',
+      translationUk: 'Перевезення дітей та автокрісло (до 150 см)',
+      translationEn: 'Child restraint seat requirement (under 150 cm)',
+      translationDe: 'Kindersitzpflicht (unter 150 cm Körpergröße)',
+      examContextPl:
+          'Dziecko poniżej 150 cm wzrostu musi podróżować w foteliku lub innym urządzeniu podtrzymującym.',
+      examContextUk:
+          'Дитина зростом до 150 см має їхати в автокріслі або бустері.',
+      examContextEn:
+          'Children under 150 cm in height must travel in an approved child safety seat.',
+      examContextDe:
+          'Kinder unter 150 cm Körpergröße müssen in einem geeigneten Kindersitz gesichert sein.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_42',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Zatrzymanie prawa jazdy za >50 km/h (3 mies.)',
+      phoneticHint: 'za-tshi-MA-nye PRA-va YAZ-di',
+      translationUk: 'Позбавлення прав на 3 місяці за перевищення >50 км/год',
+      translationEn: '3-month licence suspension for >50 km/h speeding',
+      translationDe: '3 Monate Fahrverbot bei >50 km/h Überschreitung',
+      examContextPl:
+          'Przekroczenie prędkości o ponad 50 km/h w obszarze zabudowanym (lub na jednojezdniowej dwukierunkowej poza nim) = 3 mies. bez prawa jazdy.',
+      examContextUk:
+          'Перевищення швидкості понад 50 км/год у населеному пункті = вилучення прав на 3 місяці.',
+      examContextEn:
+          'Exceeding the speed limit by >50 km/h in a built-up area triggers an automatic 3-month suspension.',
+      examContextDe:
+          'Über 50 km/h zu schnell innerorts führt zu sofortigem 3-monatigem Führerscheinentzug.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_43',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Stan po użyciu alkoholu vs nietrzeźwość',
+      phoneticHint: 'stan po u-ZHI-chyu al-ko-HO-lu',
+      translationUk: 'Стан сп’яніння (0,2–0,5‰) проти нетверезості (>0,5‰)',
+      translationEn: 'Impaired (0.2–0.5‰) vs intoxicated (>0.5‰)',
+      translationDe: 'Alkoholeinfluss (0,2–0,5‰) vs. Trunkenheit (>0,5‰)',
+      examContextPl:
+          'Od 0,2‰ do 0,5‰ to wykroczenie; powyżej 0,5‰ (0,25 mg/l) to przestępstwo (utrata praw i konfiskata auta od 1,5‰).',
+      examContextUk:
+          '0,2–0,5‰ — правопорушення; понад 0,5‰ — кримінальний злочин і конфіскація авто від 1,5‰.',
+      examContextEn:
+          '0.2–0.5‰ is a traffic offence; above 0.5‰ is a criminal offence with mandatory driving ban.',
+      examContextDe:
+          '0,2–0,5‰ ist eine Ordnungswidrigkeit; über 0,5‰ eine Straftat mit Führerscheinentzug.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_44',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Zatrzymanie dowodu rejestracyjnego (CEP)',
+      phoneticHint: 'za-tshi-MA-nye do-VO-du',
+      translationUk: 'Електронне затримання техпаспорта (CEP)',
+      translationEn: 'Electronic retention of registration certificate (CEP)',
+      translationDe: 'Elektronische Einziehung der Zulassung (CEP)',
+      examContextPl:
+          'Brak ważnego badania technicznego, zagrożenie bezpieczeństwa lub nadmierny hałas/spaliny = wpis zatrzymania w CEP.',
+      examContextUk:
+          'Відсутність техогляду або загроза безпеці = електронне блокування техпаспорта в базі CEP.',
+      examContextEn:
+          'Expired MOT or safety defect results in an electronic registration retention entry in CEP.',
+      examContextDe:
+          'Abgelaufene HU oder Sicherheitsmangel führt zur elektronischen Einziehung im CEP-Register.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_45',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Trójkąt ostrzegawczy (autostrada 100 m)',
+      phoneticHint: 'TROOY-kont os-tshe-GAV-chi',
+      translationUk: 'Знак аварійної зупинки (на автомагістралі — 100 м)',
+      translationEn: 'Warning triangle (100 m behind on motorway)',
+      translationDe: 'Warndreieck (100 m Abstand auf der Autobahn)',
+      examContextPl:
+          'Ustawienie trójkąta: autostrada/ekspresowa = 100 m, poza zabudowanym = 30–50 m, w zabudowanym = za pojazdem (do 1 m).',
+      examContextUk:
+          'Автомагістраль — 100 м; поза населеним пунктом — 30–50 м; у місті — одразу за авто.',
+      examContextEn:
+          'Motorway/expressway: 100 m; outside built-up area: 30–50 m; built-up area: right behind the car.',
+      examContextDe:
+          'Autobahn/Schnellstraße: 100 m; außerorts: 30–50 m; innerorts: direkt hinter dem Fahrzeug.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_46',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Światła do jazdy dziennej vs mijania',
+      phoneticHint: 'SHVYA-twa do YAZ-di DYEN-ney',
+      translationUk: 'Денні ходові вогні проти ближнього світла',
+      translationEn: 'Daytime running lights (DRL) vs dipped beams',
+      translationDe: 'Tagfahrlicht vs. Abblendlicht',
+      examContextPl:
+          'Na światłach dziennych możesz jechać wyłącznie od świtu do zmierzchu w warunkach normalnej przejrzystości powietrza.',
+      examContextUk:
+          'На денних вогнях (DRL) можна їхати лише вдень за доброї видимості; у туман/дощ/тунель — тільки ближнє світло!',
+      examContextEn:
+          'DRL may be used only from dawn to dusk in clear weather; switch to dipped beams in rain, fog or tunnels.',
+      examContextDe:
+          'Tagfahrlicht nur bei Tageslicht und klarer Sicht; bei Regen, Nebel oder im Tunnel Abblendlicht einschalten.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_47',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Hulajnoga elektryczna i UTO (limit 20 km/h)',
+      phoneticHint: 'hu-lay-NO-ga e-lek-TRICH-na',
+      translationUk: 'Електросамокат і персональний електротранспорт (20 км/год)',
+      translationEn: 'E-scooter and personal mobility device (20 km/h)',
+      translationDe: 'E-Scooter und Elektrokleinstfahrzeuge (20 km/h)',
+      examContextPl:
+          'Na chodniku kierujący hulajnogą elektryczną porusza się z prędkością zbliżoną do pieszego i ustępuje mu miejsca.',
+      examContextUk:
+          'На тротуарі електросамокат їде зі швидкістю пішохода та завжди поступається пішоходам.',
+      examContextEn:
+          'When riding on a pavement, e-scooters must match walking speed and yield to pedestrians.',
+      examContextDe:
+          'Auf Gehwegen müssen E-Scooter Schrittgeschwindigkeit fahren und Fußgängern Vorrang geben.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_48',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Limity prędkości kat. B (50 / 90 / 100 / 120 / 140)',
+      phoneticHint: 'li-MI-ti prend-KOSH-chee',
+      translationUk: 'Обмеження швидкості для кат. B (50/90/100/120/140)',
+      translationEn: 'Speed limits for cat. B (50 / 90 / 100 / 120 / 140 km/h)',
+      translationDe: 'Tempolimits Klasse B (50 / 90 / 100 / 120 / 140 km/h)',
+      examContextPl:
+          'Autostrada 140, ekspresowa 2-jezdniowa 120, ekspresowa 1-jezdniowa lub dwujezdniowa zwykła 100, zwykła 90, zabudowany 50.',
+      examContextUk:
+          'Автомагістраль 140, швидкісна 120/100, поза містом 90, у місті 50 км/год.',
+      examContextEn:
+          'Motorway 140, dual expressway 120, single expressway 100, rural road 90, built-up 50 km/h.',
+      examContextDe:
+          'Autobahn 140, Schnellstraße 120/100, außerorts 90, innerorts 50 km/h.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_49',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Holowanie pojazdu (30 / 60 km/h)',
+      phoneticHint: 'ho-lo-VA-nye po-YAZ-du',
+      translationUk: 'Буксирування автомобіля (30 км/год у місті, 60 поза містом)',
+      translationEn: 'Towing a vehicle (30 km/h urban / 60 km/h rural)',
+      translationDe: 'Abschleppen (30 km/h innerorts / 60 km/h außerorts)',
+      examContextPl:
+          'Zakaz holowania na autostradzie (wyjątek: holowniki specjalistyczne do najbliższego zjazdu). Linka 4–6 m.',
+      examContextUk:
+          'Буксирування на автомагістралі заборонене (крім спецтехніки до найближчого з’їзду). Трос 4–6 м.',
+      examContextEn:
+          'Towing by regular cars is banned on motorways; tow rope length must be 4–6 m with red/white warning.',
+      examContextDe:
+          'Abschleppen durch Pkw auf Autobahnen verboten; Abschleppseil 4–6 m lang.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_50',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Przewóz ładunku i gabaryty (2,55 m / 4 m)',
+      phoneticHint: 'PSHE-vooz wa-DUN-ku',
+      translationUk: 'Перевезення вантажу та габарити авто',
+      translationEn: 'Cargo loading and vehicle dimensions',
+      translationDe: 'Ladungssicherung und Fahrzeugabmessungen',
+      examContextPl:
+          'Ładunek nie może wystawać z przodu o >0,5 m od pojazdu (>1,5 m od siedzenia kierowcy) ani z tyłu o >2 m.',
+      examContextUk:
+          'Вантаж не може виступати спереду понад 0,5 м і ззаду понад 2 м (понад 0,5 м — обов’язково позначити).',
+      examContextEn:
+          'Cargo may protrude max 0.5 m to the front and max 2 m to the rear (mark protrusions >0.5 m).',
+      examContextDe:
+          'Ladung darf vorn max. 0,5 m und hinten max. 2 m überstehen (ab 0,5 m kennzeichnen).',
+    ),
+    OskGlossaryTerm(
+      id: 'code_51',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Kolizja drogowa vs wypadek drogowy',
+      phoneticHint: 'ko-LEE-zya vs vi-PA-dek',
+      translationUk: 'Дрібне зіткнення (колізія) проти ДТП з постраждалими',
+      translationEn: 'Minor collision (property damage) vs injury accident',
+      translationDe: 'Sachschadenunfall vs. Verkehrsunfall mit Personenschaden',
+      examContextPl:
+          'Przy samej kolizji bez rannych niezwłocznie usuń auta z jezdni; przy wypadku wezwij 112 i zabezpiecz miejsce.',
+      examContextUk:
+          'У разі зіткнення без травмованих приберіть авто з проїзної частини; якщо є поранені — викликайте 112.',
+      examContextEn:
+          'If no one is injured, clear vehicles off the road immediately; if injured, call 112 and leave vehicles in place.',
+      examContextDe:
+          'Bei reinem Sachschaden Fahrbahn sofort räumen; bei Verletzten 112 rufen und Unfallstelle sichern.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_52',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Obowiązkowe ubezpieczenie OC i UFG',
+      phoneticHint: 'u-bez-pye-CHE-nye O-tseh',
+      translationUk: 'Обов’язкове страхування цивільної відповідальності (OC)',
+      translationEn: 'Mandatory third-party liability insurance (OC)',
+      translationDe: 'Kfz-Haftpflichtversicherung (OC)',
+      examContextPl:
+          'Brak OC nawet przez 1 dzień grozi wysoką karą z Ubezpieczeniowego Funduszu Gwarancyjnego (UFG).',
+      examContextUk:
+          'Навіть 1 день без страховки OC загрожує високим штрафом від фонду UFG.',
+      examContextEn:
+          'Even a single day without valid OC insurance triggers severe statutory fines from UFG.',
+      examContextDe:
+          'Schon ein Tag ohne gültige Haftpflichtversicherung führt zu hohen Strafen durch den UFG-Fonds.',
+    ),
+    OskGlossaryTerm(
+      id: 'code_53',
+      section: OskGlossarySection.highwayCodeTerms,
+      polishTerm: 'Zasada ograniczonego zaufania (art. 4 PoRD)',
+      phoneticHint: 'za-SA-da og-ra-ni-CHO-ne-go za-u-FA-nya',
+      translationUk: 'Принцип обмеженої довіри на дорозі',
+      translationEn: 'Principle of limited trust on the road',
+      translationDe: 'Grundsatz des eingeschränkten Vertrauens',
+      examContextPl:
+          'Masz prawo liczyć, że inni przestrzegają przepisów, chyba że ich zachowanie wskazuje na coś przeciwnego.',
+      examContextUk:
+          'Ви можете розраховувати на дотримання правил іншими, доки їхня поведінка не свідчить про зворотне.',
+      examContextEn:
+          'You may assume others obey traffic laws unless circumstances show they may act otherwise.',
+      examContextDe:
+          'Sie dürfen auf regelkonformes Verhalten vertrauen, außer Anzeichen sprechen dagegen.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_26',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'Systemy wspomagania kierowcy ADAS (AEB, LKA, ACC)',
+      phoneticHint: 'sis-TE-mi A-das',
+      translationUk: 'Системи допомоги водієві ADAS (AEB, LKA, ACC)',
+      translationEn: 'ADAS Driver Assistance Systems (AEB, LKA, ACC)',
+      translationDe: 'Fahrerassistenzsysteme ADAS (AEB, LKA, ACC)',
+      examContextPl:
+          'AEB (awaryjne hamowanie), LKA (utrzymanie pasa), ACC (aktywny tempomat) wspomagają, lecz nie zastępują kierowcy.',
+      examContextUk:
+          'AEB (екстрене гальмування), LKA (утримання смуги), ACC (адаптивний круїз) допомагають, але відповідає водій.',
+      examContextEn:
+          'AEB, LKA and ACC assist the driver, but full legal responsibility always remains with the driver.',
+      examContextDe:
+          'AEB, LKA und ACC unterstützen den Fahrer, ersetzen aber niemals seine volle Verantwortung.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_27',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'Pojazd elektryczny EV (bateria HV i rekuperacja)',
+      phoneticHint: 'PO-yazd e-lek-TRICH-ni E-fau',
+      translationUk: 'Електромобіль EV (високовольтна батарея та рекуперація)',
+      translationEn: 'Electric Vehicle EV (HV battery & regenerative braking)',
+      translationDe: 'Elektrofahrzeug EV (Hochvoltbatterie & Rekuperation)',
+      examContextPl:
+          'Pomarańczowe przewody pod maską EV to instalacja wysokiego napięcia (HV) — nie wolno ich dotykać przy awarii.',
+      examContextUk:
+          'Помаранчеві кабелі під капотом EV — це висока напруга (HV), не торкайтеся їх при аварії.',
+      examContextEn:
+          'Orange cables under an EV bonnet carry high voltage (HV) — never touch them after a crash.',
+      examContextDe:
+          'Orangefarbene Kabel im EV-Motorraum führen Hochspannung (HV) — nach Unfall niemals berühren.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_28',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'Defibrylator AED (automatyczna defibrylacja)',
+      phoneticHint: 'de-fib-ri-LA-tor A-E-De',
+      translationUk: 'Автоматичний зовнішній дефібрилятор AED',
+      translationEn: 'Automated External Defibrillator (AED)',
+      translationDe: 'Automatisierter Externer Defibrillator (AED)',
+      examContextPl:
+          'Włącz urządzenie AED i przyklej elektrody na odsłoniętą klatkę piersiową; urządzenie samo analizuje rytm.',
+      examContextUk:
+          'Увімкніть AED, наклейте електроди на оголену грудну клітку та виконуйте голосові команди.',
+      examContextEn:
+          'Turn on the AED, attach pads to bare chest and follow voice prompts; never touch patient during shock.',
+      examContextDe:
+          'AED einschalten, Elektroden auf den freien Brustkorb kleben und den Sprachanweisungen folgen.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_29',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'Resuscytacja krążeniowo-oddechowa RKO (30:2)',
+      phoneticHint: 're-sus-tsi-TA-tsya er-ka-O',
+      translationUk: 'Серцево-легенева реанімація RKO (30 натискань : 2 вдихи)',
+      translationEn: 'Cardiopulmonary resuscitation CPR (30:2 at 100–120/min)',
+      translationDe: 'Herz-Lungen-Wiederbelebung (30:2 bei 100–120/Min.)',
+      examContextPl:
+          'U dorosłego bez oddechu wykonuj 30 uciśnięć klatki piersiowej na głębokość 5–6 cm (100–120/min) i 2 oddechy.',
+      examContextUk:
+          'Дорослим без дихання: 30 натискань на глибину 5–6 см (100–120/хв) та 2 рятівні вдихи.',
+      examContextEn:
+          'For an unresponsive non-breathing adult: 30 chest compressions (5–6 cm, 100–120/min) to 2 rescue breaths.',
+      examContextDe:
+          'Bei Atemstillstand: 30 Herzdruckmassagen (5–6 cm tief, 100–120/Min.) im Wechsel mit 2 Beatmungen.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_30',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'Płyn AdBlue (układ SCR w dieslu)',
+      phoneticHint: 'pwin AD-bloo',
+      translationUk: 'Рідина AdBlue (система очищення вихлопу SCR)',
+      translationEn: 'AdBlue / DEF fluid (diesel SCR system)',
+      translationDe: 'AdBlue-Flüssigkeit (SCR-Abgasnachbehandlung)',
+      examContextPl:
+          'Brak płynu AdBlue uniemożliwi ponowne uruchomienie silnika Diesla po zgaszeniu.',
+      examContextUk:
+          'Відсутність рідини AdBlue заблокує повторний запуск дизельного двигуна.',
+      examContextEn:
+          'Running out of AdBlue prevents a modern diesel engine from restarting once switched off.',
+      examContextDe:
+          'Ist der AdBlue-Tank leer, lässt sich ein moderner Dieselmotor nicht mehr neu starten.',
+    ),
+    OskGlossaryTerm(
+      id: 'hood_31',
+      section: OskGlossarySection.underHoodElements,
+      polishTerm: 'System eCall (112) oraz ESP / ABS',
+      phoneticHint: 'SIS-tem i-KOL o-raz E-ES-PE / A-BE-ES',
+      translationUk: 'Система автоматичного виклику eCall (112) та ESP / ABS',
+      translationEn: 'eCall emergency system (112) and ESP / ABS',
+      translationDe: 'eCall-Notrufsystem (112) sowie ESP / ABS',
+      examContextPl:
+          'eCall automatycznie łączy z numerem 112 po otwarciu poduszek powietrznych; ABS zapobiega blokowaniu kół przy hamowaniu.',
+      examContextUk:
+          'eCall автоматично викликає 112 при спрацюванні подушок; ABS запобігає блокуванню коліс.',
+      examContextEn:
+          'eCall automatically dials 112 when airbags deploy; ABS prevents wheel lockup under hard braking.',
+      examContextDe:
+          'eCall wählt nach Airbag-Auslösung automatisch 112; ABS verhindert das Blockieren der Räder.',
     ),
   ];
 }

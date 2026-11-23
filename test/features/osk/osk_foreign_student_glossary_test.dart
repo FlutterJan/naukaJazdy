@@ -39,21 +39,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('OskForeignStudentBilingualHelper — testy jednostkowe', () {
-    test('zawiera dokładnie 100 unikalnych pojęć (po 25 w każdej z 4 sekcji)', () {
+    test('zawiera ponad 140 unikalnych pojęć (min. 25 w każdej z 4 sekcji)', () {
       const List<OskGlossaryTerm> all =
           OskForeignStudentBilingualHelper.glossaryTerms;
-      expect(all.length, 100);
+      expect(all.length, greaterThan(140));
 
       final Set<String> ids = all.map((OskGlossaryTerm t) => t.id).toSet();
-      expect(ids.length, 100);
+      expect(ids.length, all.length);
 
       for (final OskGlossarySection section in OskGlossarySection.values) {
         final List<OskGlossaryTerm> inSection =
             OskForeignStudentBilingualHelper.termsForSection(section);
         expect(
           inSection.length,
-          25,
-          reason: 'Sekcja ${section.id} powinna mieć 25 haseł',
+          greaterThanOrEqualTo(25),
+          reason: 'Sekcja ${section.id} powinna mieć co najmniej 25 haseł',
         );
       }
 
@@ -173,7 +173,10 @@ void main() {
 
         expect(find.byKey(const Key('osk_legal_glossary_screen')), findsOneWidget);
         expect(find.text('Nie dotyczy…'), findsOneWidget);
-        expect(find.text('25 / 25'), findsOneWidget);
+        final int plateCount = OskForeignStudentBilingualHelper.termsForSection(
+          OskGlossarySection.signPlates,
+        ).length;
+        expect(find.text('$plateCount / $plateCount'), findsOneWidget);
 
         // Przełączenie języka na Angielski (EN)
         await tester.tap(find.byKey(const Key('osk_glossary_lang_en')));
@@ -207,7 +210,10 @@ void main() {
           find.byKey(const Key('osk_glossary_term_hood_06')),
           findsOneWidget,
         );
-        expect(find.text('1 / 25'), findsOneWidget);
+        final int hoodCount = OskForeignStudentBilingualHelper.termsForSection(
+          OskGlossarySection.underHoodElements,
+        ).length;
+        expect(find.text('1 / $hoodCount'), findsOneWidget);
       },
     );
   });
