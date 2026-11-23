@@ -54,14 +54,8 @@ class AppCard extends StatefulWidget {
     this.excludeChildSemantics = false,
   });
 
-  /// Domyślny miękki cień kart design systemu (`blurRadius: 16`, `offset: (0, 4)`, `opacity: 0.04`).
-  static List<BoxShadow> get defaultShadow => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.04),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
-        ),
-      ];
+  /// Domyślny wielowarstwowy cień Daylight Precision dla kart design systemu.
+  static List<BoxShadow> get defaultShadow => AppColors.lightCardShadows;
 
   @override
   State<AppCard> createState() => _AppCardState();
@@ -70,6 +64,7 @@ class AppCard extends StatefulWidget {
 class _AppCardState extends State<AppCard> {
   static const Duration _scaleDuration = Duration(milliseconds: 120);
   bool _isPressed = false;
+  bool _isHovered = false;
 
   bool get _isInteractive => widget.onTap != null || widget.onLongPress != null;
 
@@ -77,6 +72,13 @@ class _AppCardState extends State<AppCard> {
     if (_isPressed == pressed || !mounted) return;
     setState(() {
       _isPressed = pressed;
+    });
+  }
+
+  void _setHovered(bool hovered) {
+    if (_isHovered == hovered || !mounted) return;
+    setState(() {
+      _isHovered = hovered;
     });
   }
 
@@ -99,11 +101,27 @@ class _AppCardState extends State<AppCard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(widget.borderRadius);
     final effectiveBackground = widget.backgroundColor ?? colors.card;
-    final effectiveBorderColor = widget.borderColor ?? colors.border;
-    final effectiveShadows =
-        widget.showShadow ? (widget.boxShadow ?? AppCard.defaultShadow) : null;
+    final Color baseBorderColor = widget.borderColor ?? colors.border;
+    final Color effectiveBorderColor = (_isInteractive && _isHovered && !isDark)
+        ? Color.lerp(baseBorderColor, colors.primary, 0.32) ?? baseBorderColor
+        : baseBorderColor;
+    final List<BoxShadow>? effectiveShadows = !widget.showShadow
+        ? null
+        : (widget.boxShadow ??
+            (isDark
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.22),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : (_isInteractive && _isHovered
+                    ? AppColors.lightHeroShadows
+                    : AppCard.defaultShadow)));
 
     Widget content = Padding(
       padding: widget.padding,
@@ -111,14 +129,23 @@ class _AppCardState extends State<AppCard> {
     );
 
     if (_isInteractive) {
-      content = InkWell(
-        borderRadius: radius,
-        onTap: widget.onTap != null ? _handleTap : null,
-        onLongPress: widget.onLongPress != null ? _handleLongPress : null,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        child: content,
+      content = MouseRegion(
+        onEnter: (_) => _setHovered(true),
+        onExit: (_) => _setHovered(false),
+        child: InkWell(
+          borderRadius: radius,
+          hoverColor: isDark
+              ? Colors.white.withValues(alpha: 0.03)
+              : AppColors.lightSurfaceHover.withValues(alpha: 0.45),
+          splashColor: colors.primary.withValues(alpha: 0.08),
+          highlightColor: colors.primary.withValues(alpha: 0.04),
+          onTap: widget.onTap != null ? _handleTap : null,
+          onLongPress: widget.onLongPress != null ? _handleLongPress : null,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          child: content,
+        ),
       );
     }
 

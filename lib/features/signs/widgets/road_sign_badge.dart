@@ -147,7 +147,9 @@ class RoadSignBadge extends StatelessWidget {
       size: size,
     );
 
-    final String url = imageUrl?.trim() ?? '';
+    final String url = (imageUrl?.trim().isNotEmpty ?? false)
+        ? imageUrl!.trim()
+        : RoadSignModel.defaultPngAssetPath(code);
     if (url.isEmpty) {
       return layer1;
     }
@@ -168,6 +170,7 @@ class RoadSignBadge extends StatelessWidget {
         width: size,
         height: size,
         cacheWidth: decodeWidthPx,
+        filterQuality: FilterQuality.high,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => layer1,
       );
@@ -273,22 +276,34 @@ class _OfficialSignVectorLayer extends StatelessWidget {
       return canvasShield;
     }
 
+    final String resolvedPngPath = RoadSignModel.defaultPngAssetPath(code);
     final String resolvedSvgPath = (officialAssetPath?.trim().isNotEmpty ?? false)
         ? officialAssetPath!.trim()
         : RoadSignModel.defaultOfficialAssetPath(code);
 
-    if (resolvedSvgPath.isEmpty ||
-        !resolvedSvgPath.toLowerCase().endsWith('.svg')) {
-      return canvasShield;
+    final Widget svgFallback = (resolvedSvgPath.isNotEmpty &&
+            resolvedSvgPath.toLowerCase().endsWith('.svg'))
+        ? SvgPicture.asset(
+            resolvedSvgPath,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            placeholderBuilder: (_) => canvasShield,
+            errorBuilder: (_, __, ___) => canvasShield,
+          )
+        : canvasShield;
+
+    if (resolvedPngPath.isEmpty) {
+      return svgFallback;
     }
 
-    return SvgPicture.asset(
-      resolvedSvgPath,
+    return Image.asset(
+      resolvedPngPath,
       width: size,
       height: size,
+      filterQuality: FilterQuality.high,
       fit: BoxFit.contain,
-      placeholderBuilder: (_) => canvasShield,
-      errorBuilder: (_, __, ___) => canvasShield,
+      errorBuilder: (_, __, ___) => svgFallback,
     );
   }
 }

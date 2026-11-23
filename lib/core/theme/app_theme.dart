@@ -356,6 +356,53 @@ abstract final class AppTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primary,
         linearTrackColor: tokens.border,
+        circularTrackColor: tokens.border,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: AppColors.primary,
+        unselectedLabelColor: tokens.textSecondary,
+        labelStyle: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
+        unselectedLabelStyle: AppTypography.labelLarge.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
+        indicatorColor: AppColors.primary,
+        dividerColor: tokens.border,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurfaceElevated : AppColors.lightTextPrimary,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: AppTypography.labelSmall.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: tokens.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: isDark ? 4 : 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: tokens.border, width: 1),
+        ),
+        textStyle: textTheme.bodyMedium,
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        backgroundColor: tokens.card,
+        collapsedBackgroundColor: tokens.card,
+        textColor: tokens.textPrimary,
+        collapsedTextColor: tokens.textPrimary,
+        iconColor: AppColors.primary,
+        collapsedIconColor: tokens.textSecondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_cardRadius),
+          side: BorderSide(color: tokens.border, width: 1),
+        ),
+        collapsedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_cardRadius),
+          side: BorderSide(color: tokens.border, width: 1),
+        ),
       ),
     );
   }

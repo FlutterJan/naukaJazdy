@@ -1,6 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <rect x="16" y="16" width="168" height="168" rx="10" fill="#0055A5" stroke="#000000" stroke-width="3"/>
-  <rect x="22" y="22" width="156" height="156" rx="8" fill="none" stroke="#FFFFFF" stroke-width="4"/>
-  <text x="100" y="112" text-anchor="middle" font-family="Inter, sans-serif" font-size="32" font-weight="800" fill="#FFFFFF">D-4a</text>
-  
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" width="88" height="88">
+  <rect x="0" y="0" width="3" height="1" fill="#FFFFFF"/>
+  <rect x="3" y="0" width="81" height="1" fill="#0055A5"/>
+  <rect x="84" y="0" width="4" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="1" width="85" height="1" fill="#FFFFFF"/>
+  <rect x="85" y="1" width="1" height="1" fill="#0055A5"/>
+  <rect x="86" y="1" width="2" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="2" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="1" y="2" width="1" height="1" fill="#0055A5"/>
+  <rect x="2" y="2" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="3" y="2" width="82" height="1" fill="#0055A5"/>
+  <rect x="85" y="2" width="3" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="3" width="2" height="1" fill="#FFFFFF"/>
+  <rect x="86" y="3" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="87" y="3" width="1" height="1" fill="#0055A5"/>
+  <rect x="86" y="4" width="2" height="1" fill="#FFFFFF"/>
+  <rect x="2" y="3" width="84" height="8" fill="#0055A5"/>
+  <rect x="18" y="11" width="52" height="1" fill="#FFFFFF"/>
+  <rect x="18" y="12" width="1" height="11" fill="#FFFFFF"/>
+  <rect x="19" y="12" width="50" height="11" fill="#D40000"/>
+  <rect x="69" y="12" width="1" height="11" fill="#FFFFFF"/>
+  <rect x="2" y="11" width="16" height="13" fill="#0055A5"/>
+  <rect x="70" y="11" width="16" height="13" fill="#0055A5"/>
+  <rect x="18" y="23" width="52" height="1" fill="#FFFFFF"/>
+  <rect x="2" y="24" width="31" height="53" fill="#0055A5"/>
+  <rect x="33" y="24" width="22" height="53" fill="#FFFFFF"/>
+  <rect x="55" y="24" width="31" height="53" fill="#0055A5"/>
+  <rect x="0" y="4" width="1" height="79" fill="#0055A5"/>
+  <rect x="1" y="4" width="1" height="79" fill="#FFFFFF"/>
+  <rect x="86" y="5" width="1" height="79" fill="#FFFFFF"/>
+  <rect x="87" y="5" width="1" height="79" fill="#0055A5"/>
+  <rect x="2" y="77" width="84" height="8" fill="#0055A5"/>
+  <rect x="0" y="83" width="2" height="2" fill="#FFFFFF"/>
+  <rect x="86" y="84" width="2" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="85" width="3" height="1" fill="#FFFFFF"/>
+  <rect x="3" y="85" width="82" height="1" fill="#0055A5"/>
+  <rect x="85" y="85" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="86" y="85" width="1" height="1" fill="#0055A5"/>
+  <rect x="87" y="85" width="1" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="86" width="2" height="1" fill="#FFFFFF"/>
+  <rect x="2" y="86" width="1" height="1" fill="#0055A5"/>
+  <rect x="3" y="86" width="85" height="1" fill="#FFFFFF"/>
+  <rect x="0" y="87" width="4" height="1" fill="#FFFFFF"/>
+  <rect x="4" y="87" width="80" height="1" fill="#0055A5"/>
+  <rect x="84" y="87" width="4" height="1" fill="#FFFFFF"/>
 </svg>

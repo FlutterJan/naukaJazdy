@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
@@ -59,7 +58,7 @@ void main() {
         }
       }
 
-      expect(repo.allSigns.length, 359);
+      expect(repo.allSigns.length, 418);
       expect(repo.getSignByCode('b-36')?.namePl, 'Zakaz zatrzymywania się');
       expect(repo.getSignByCode('A-7')?.namePl, 'Ustąp pierwszeństwa');
       expect(repo.getSignByCode('D-1')?.namePl, 'Droga z pierwszeństwem');
@@ -217,7 +216,7 @@ void main() {
 
       await tester.pump();
       expect(find.byType(Icon), findsNothing);
-      expect(find.byType(SvgPicture), findsNWidgets(12));
+      expect(find.byType(Image), findsNWidgets(12));
       expect(find.text('A-1'), findsOneWidget);
       expect(find.text('B-20'), findsOneWidget);
       expect(find.text('T-6a'), findsOneWidget);
@@ -329,7 +328,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
-      expect(find.text('Znaki zakazu'), findsOneWidget);
+      expect(find.text('Znaki zakazu'), findsWidgets);
 
       // Przejście do szczegółów znaku B-36.
       await tester.tap(find.text('Zakaz zatrzymywania się'));

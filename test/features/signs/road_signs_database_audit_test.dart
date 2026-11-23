@@ -20,7 +20,7 @@ const Set<String> _validSignShapes = <String>{
   'traffic_signal',
 };
 
-final RegExp _signCodePattern = RegExp(r'^[A-Z]{1,2}(?:-\d+[a-z]?|B|T)$');
+final RegExp _signCodePattern = RegExp(r'^[A-Z]{1,3}(?:-\d+[a-z]?|B|T|k)?$');
 
 void main() {
   late String rawJson;

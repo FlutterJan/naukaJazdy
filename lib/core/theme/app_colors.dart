@@ -58,16 +58,50 @@ abstract final class AppColors {
   );
 
   // ---------------------------------------------------------------------------
-  // Motyw jasny (Light)
+  // Motyw jasny (Light — Daylight Precision 2026: Linear / Stripe / Apple HIG)
   // ---------------------------------------------------------------------------
 
   static const Color lightBackground = Color(0xFFF8FAFC);
+  static const Color lightCanvasSubtle = Color(0xFFF1F5F9);
   static const Color lightCard = Color(0xFFFFFFFF);
   static const Color lightSurfaceElevated = Color(0xFFF1F5F9);
+  static const Color lightSurfaceHover = Color(0xFFEFF6FF);
   static const Color lightBorder = Color(0xFFE2E8F0);
   static const Color lightBorderStrong = Color(0xFFCBD5E1);
   static const Color lightTextPrimary = Color(0xFF0F172A);
   static const Color lightTextSecondary = Color(0xFF64748B);
+  static const Color lightTextCaption = Color(0xFF475569);
+
+  /// Wielowarstwowy cień Daylight Precision dla kart w motywie jasnym
+  /// (mikro-cień kontaktowy + miękka poświata ambientowa w stylu Stripe/Apple).
+  static const List<BoxShadow> lightCardShadows = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x070F172A),
+      blurRadius: 3,
+      offset: Offset(0, 1),
+    ),
+    BoxShadow(
+      color: Color(0x0B0F172A),
+      blurRadius: 18,
+      spreadRadius: -2,
+      offset: Offset(0, 6),
+    ),
+  ];
+
+  /// Wyrazisty cień dla kart Hero i elementów interaktywnych (hover/active) w motywie jasnym.
+  static const List<BoxShadow> lightHeroShadows = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0A2563EB),
+      blurRadius: 8,
+      offset: Offset(0, 2),
+    ),
+    BoxShadow(
+      color: Color(0x140F172A),
+      blurRadius: 28,
+      spreadRadius: -4,
+      offset: Offset(0, 10),
+    ),
+  ];
 
   // ---------------------------------------------------------------------------
   // Motyw ciemny (Dark — OLED friendly)

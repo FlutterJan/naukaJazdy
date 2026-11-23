@@ -44,9 +44,17 @@ class RoadSignModel {
     return 'assets/signs_svg/$normalized.svg';
   }
 
+  /// Buduje domyślną ścieżkę lokalnego pliku PNG pobranego ze znaki-drogowe.pl.
+  static String defaultPngAssetPath(String code) {
+    final String normalized = code.trim().replaceAll('/', '_').replaceAll(' ', '_');
+    if (normalized.isEmpty) return '';
+    return 'assets/signs_png/$normalized.png';
+  }
+
   factory RoadSignModel.fromJson(Map<String, dynamic> json) {
     final String parsedCode = (json['code'] as String? ?? '').trim();
     final String rawAssetPath = (json['officialAssetPath'] as String? ?? '').trim();
+    final String rawImageUrl = (json['imageUrl'] as String? ?? '').trim();
     final List<dynamic>? rawConfused = json['confusedWithCodes'] as List<dynamic>?;
     final List<String> parsedConfused = rawConfused == null
         ? const <String>[]
@@ -67,7 +75,9 @@ class RoadSignModel {
       descriptionPl: (json['descriptionPl'] as String? ?? '').trim(),
       legalRule: (json['legalRule'] as String? ?? '').trim(),
       svgOrIconType: (json['svgOrIconType'] as String? ?? '').trim(),
-      imageUrl: (json['imageUrl'] as String?)?.trim(),
+      imageUrl: rawImageUrl.isNotEmpty
+          ? rawImageUrl
+          : defaultPngAssetPath(parsedCode),
       officialAssetPath: rawAssetPath.isNotEmpty
           ? rawAssetPath
           : defaultOfficialAssetPath(parsedCode),

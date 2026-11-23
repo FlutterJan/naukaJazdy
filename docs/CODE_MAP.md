@@ -65,8 +65,8 @@
 ### `lib/data/` (Modele Danych, Presety i Repozytoria)
 * `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).
 * `lib/data/models/road_sign_model.dart` — `RoadSignModel` (z polami Czerwonej Księgi: `officialAssetPath`, `signShape`, `wordTrapNotePl`, `penaltyInfoPl`, `confusedWithCodes`) i `RoadSignCategory`.
-* `tool/validate_road_signs_db.dart` & `test/features/signs/road_signs_database_audit_test.dart` — skrypt CLI i test audytu 359 znaków `assets/road_signs_pl.json` wg Dz.U. 2019 poz. 2310.
-* `tool/fetch_official_polish_signs_svg.dart`, `assets/signs_svg/` (`manifest.json` + 359 plików `.svg`) & `test/features/signs/official_svg_assets_test.dart` — generator/pobieracz oficjalnych wektorów SVG znaków (`OfficialPolishSignSvgGenerator`, `flutter_svg`).
+* `tool/validate_road_signs_db.dart` & `test/features/signs/road_signs_database_audit_test.dart` — skrypt CLI i test audytu 418 znaków `assets/road_signs_pl.json` wg Dz.U. 2019 poz. 2310 i `znaki-drogowe.pl`.
+* `tool/sync_znaki_drogowe_pl.py`, `assets/signs_png/` (418 plików `.png`), `assets/signs_svg/` (`manifest.json` + 418 plików `.svg`) & `test/features/signs/official_svg_assets_test.dart` — synchronizator 1:1 znaków z `https://znaki-drogowe.pl` (pobiera oryginalne grafiki PNG do `assets/signs_png/`, generuje wektory RLE SVG w `assets/signs_svg/` i aktualizuje `assets/road_signs_pl.json`).
 * `lib/data/models/user_progress_model.dart` — `QuestionProgress`, `QuestionStatus`.
 * `lib/data/models/exam_attempt_model.dart` — zapis podejścia do egzaminu WORD (`score / 74`, czas, odpowiedzi).
 * `lib/data/presets/word_exam_presets.dart` — zestawy egzaminacyjne WORD.

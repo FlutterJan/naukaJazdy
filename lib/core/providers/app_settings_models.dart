@@ -135,7 +135,7 @@ class AppSettingsState {
   const AppSettingsState({
     this.licenseCategory = LicenseCategory.b,
     this.language = AppLanguage.pl,
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.light,
     this.hapticsEnabled = true,
     this.soundEnabled = true,
     this.examDate,
@@ -227,7 +227,8 @@ class AppSettingsState {
     return switch (value) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
     };
   }
 

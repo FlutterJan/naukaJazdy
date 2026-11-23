@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <rect x="10" y="10" width="180" height="180" rx="16" fill="#374151" stroke="#000000" stroke-width="3"/>
-  <line x1="100" y1="20" x2="100" y2="180" stroke="#FFFFFF" stroke-width="12" stroke-dasharray="28 20"/>
-  <rect x="16" y="152" width="64" height="28" rx="6" fill="#000000"/>
-  <text x="48" y="172" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">P-1</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 138" width="22" height="138">
+  <rect x="0" y="0" width="22" height="7" fill="#374151"/>
+  <rect x="0" y="7" width="9" height="42" fill="#374151"/>
+  <rect x="9" y="7" width="4" height="42" fill="#FFFFFF"/>
+  <rect x="13" y="7" width="9" height="42" fill="#374151"/>
+  <rect x="0" y="49" width="22" height="37" fill="#374151"/>
+  <rect x="0" y="86" width="9" height="45" fill="#374151"/>
+  <rect x="9" y="86" width="4" height="45" fill="#FFFFFF"/>
+  <rect x="13" y="86" width="9" height="45" fill="#374151"/>
+  <rect x="0" y="131" width="22" height="7" fill="#374151"/>
 </svg>

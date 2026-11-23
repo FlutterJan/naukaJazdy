@@ -10,7 +10,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AppSettingsNotifier & T synchronization', () {
-    test('defaults to LicenseCategory.b, AppLanguage.pl, ThemeMode.system and persists changes',
+    test('defaults to LicenseCategory.b, AppLanguage.pl, ThemeMode.light and persists changes',
         () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
@@ -23,7 +23,7 @@ void main() {
       final initial = container.read(appSettingsProvider);
       expect(initial.licenseCategory, LicenseCategory.b);
       expect(initial.language, AppLanguage.pl);
-      expect(initial.themeMode, ThemeMode.system);
+      expect(initial.themeMode, ThemeMode.light);
       expect(initial.hapticsEnabled, isTrue);
       expect(initial.soundEnabled, isTrue);
       expect(initial.examDate, isNull);

@@ -98,6 +98,7 @@ flutter:
     # Upewnij się, że w tym folderze są tylko pliki, a nie kolejne foldery.
     - assets/pogrupowaneBazy/
     - assets/signs_svg/
+    - assets/signs_png/
 
   fonts:
      - family: Inter

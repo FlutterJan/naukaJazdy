@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 
 /// Oficjalna paleta barw polskich znaków drogowych wg Rozporządzenia
 /// Ministra Infrastruktury oraz SWiA (Dz.U. 2019 poz. 2310 — „Czerwona Księga”).
@@ -39,16 +40,31 @@ class PolishOfficialSignCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Widget fallbackPaint = CustomPaint(
+      painter: PolishOfficialSignPainter(
+        code: code,
+        customValue: customValue,
+      ),
+    );
+
+    final String pngPath = RoadSignModel.defaultPngAssetPath(code);
+    final bool hasCustomValue =
+        customValue != null && customValue!.trim().isNotEmpty;
+
     return RepaintBoundary(
       child: SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(
-          painter: PolishOfficialSignPainter(
-            code: code,
-            customValue: customValue,
-          ),
-        ),
+        child: (!hasCustomValue && pngPath.isNotEmpty)
+            ? Image.asset(
+                pngPath,
+                width: size,
+                height: size,
+                filterQuality: FilterQuality.high,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => fallbackPaint,
+              )
+            : fallbackPaint,
       ),
     );
   }
