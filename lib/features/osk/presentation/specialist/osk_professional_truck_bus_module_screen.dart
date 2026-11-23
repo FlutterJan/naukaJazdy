@@ -35,6 +35,18 @@ enum TruckBusModuleSection {
     shortLabel: '4. Sprzęganie C+E / D',
     title: 'Sprzęganie i rozprzęganie',
     icon: Icons.link_rounded,
+  ),
+  cargoSecuring(
+    id: 'cargo',
+    shortLabel: '5. Mocowanie EN 12195',
+    title: 'Mocowanie ładunków (EN 12195-1)',
+    icon: Icons.inventory_2_rounded,
+  ),
+  brakesAndBus(
+    id: 'brakes_bus',
+    shortLabel: '6. Hamulce i Kat. D',
+    title: 'Hamulce pneumatyczne i Kat. D',
+    icon: Icons.directions_bus_filled_rounded,
   );
 
   final String id;
@@ -177,7 +189,7 @@ enum WeeklyRestVariant {
   });
 }
 
-/// Wynik walidacji czasu pracy kierowcy wg WE 561/2006.
+/// Wynik walidacji czasu pracy kierowcy wg WE 561/2006 i Pakietu Mobilności.
 class TachographWe561Evaluation {
   final bool continuousDrivingOk;
   final bool breakPatternOk;
@@ -185,6 +197,7 @@ class TachographWe561Evaluation {
   final bool week1Ok;
   final bool week2Ok;
   final bool biweeklyOk;
+  final bool nightWorkOk;
   final int remainingWeek2Hours;
   final int biweeklyTotalHours;
   final List<String> violations;
@@ -196,6 +209,7 @@ class TachographWe561Evaluation {
     required this.week1Ok,
     required this.week2Ok,
     required this.biweeklyOk,
+    this.nightWorkOk = true,
     required this.remainingWeek2Hours,
     required this.biweeklyTotalHours,
     required this.violations,
@@ -204,7 +218,7 @@ class TachographWe561Evaluation {
   bool get isFullyCompliant => violations.isEmpty;
 }
 
-/// Czysty kalkulator norm czasu pracy kierowcy (Rozporządzenie WE 561/2006).
+/// Czysty kalkulator norm czasu pracy kierowcy (Rozporządzenie WE 561/2006 + Pakiet Mobilności).
 abstract final class TachographWe561Calculator {
   static const int maxContinuousDrivingMinutes = 270; // 4 h 30 min
   static const int minBreakMinutes = 45;
@@ -214,6 +228,11 @@ abstract final class TachographWe561Calculator {
   static const int maxWeeklyDrivingHours = 56;
   static const int maxBiweeklyDrivingHours = 90;
   static const int maxReducedDailyRestsBetweenWeekly = 3;
+  static const int maxNightShiftTotalWorkHours = 10;
+  static const int multiManningWindowHours = 30;
+  static const int multiManningMinRestHours = 9;
+  static const int ferryMaxInterruptions = 2;
+  static const int ferryMaxInterruptionMinutes = 60;
 
   static int remainingHoursForWeek2(int week1Hours) {
     final byBiweekly = maxBiweeklyDrivingHours - week1Hours;
@@ -227,6 +246,8 @@ abstract final class TachographWe561Calculator {
     required int extended10hDaysUsed,
     required int week1Hours,
     required int week2Hours,
+    bool isNightWork = false,
+    int totalNightShiftWorkHours = 8,
   }) {
     final violations = <String>[];
 
@@ -271,6 +292,13 @@ abstract final class TachographWe561Calculator {
       );
     }
 
+    final nightOk = !isNightWork || totalNightShiftWorkHours <= maxNightShiftTotalWorkHours;
+    if (!nightOk) {
+      violations.add(
+        'Praca w porze nocnej: łączny czas pracy (jazda + inna praca) nie może przekroczyć 10 h w dobie (aktualnie $totalNightShiftWorkHours h)!',
+      );
+    }
+
     return TachographWe561Evaluation(
       continuousDrivingOk: continuousOk,
       breakPatternOk: breakOk,
@@ -278,10 +306,99 @@ abstract final class TachographWe561Calculator {
       week1Ok: w1Ok,
       week2Ok: w2Ok,
       biweeklyOk: biweeklyOk,
+      nightWorkOk: nightOk,
       remainingWeek2Hours: remainingHoursForWeek2(week1Hours),
       biweeklyTotalHours: biweeklyTotal,
       violations: List<String>.unmodifiable(violations),
     );
+  }
+}
+
+/// Wynik obliczeń mocowania ładunku wg normy PN-EN 12195-1.
+class CargoSecuringEvaluation {
+  final int cargoMassKg;
+  final double forwardForceDan;
+  final double lateralForceDan;
+  final double backwardForceDan;
+  final double frictionCoeff;
+  final int angleDegrees;
+  final int stfDan;
+  final int requiredStrapsTopOver;
+
+  const CargoSecuringEvaluation({
+    required this.cargoMassKg,
+    required this.forwardForceDan,
+    required this.lateralForceDan,
+    required this.backwardForceDan,
+    required this.frictionCoeff,
+    required this.angleDegrees,
+    required this.stfDan,
+    required this.requiredStrapsTopOver,
+  });
+}
+
+/// Kalkulator sił bezwładności i mocowania dociskowego wg normy EN 12195-1.
+abstract final class CargoSecuringEn12195Calculator {
+  static const double forwardAccelerationG = 0.8; // hamowanie
+  static const double lateralAccelerationG = 0.5; // zakręty
+  static const double backwardAccelerationG = 0.5; // przyspieszanie
+  static const double frictionWithoutMat = 0.25;
+  static const double frictionWithAntiSlipMat = 0.60;
+
+  static CargoSecuringEvaluation evaluate({
+    required int cargoMassKg,
+    required bool useAntiSlipMat,
+    required int angleDegrees,
+    int stfDan = 500,
+  }) {
+    final weightDan = cargoMassKg.toDouble(); // 1 kgf ≈ 0,981 daN ≈ 1 daN (norma uproszczona WORD)
+    final forward = weightDan * forwardAccelerationG;
+    final lateral = weightDan * lateralAccelerationG;
+    final backward = weightDan * backwardAccelerationG;
+
+    final mu = useAntiSlipMat ? frictionWithAntiSlipMat : frictionWithoutMat;
+    // Siła do zrównoważenia przy hamowaniu do przodu (0,8 G) z uwzględnieniem tarcia:
+    // F_needed = (0,8 - mu) * Q / mu (dla mocowania dociskowego od góry z dwiema gałęziami 2 * STF * sin(alpha))
+    final sinAlpha = _sinDeg(angleDegrees.clamp(30, 90));
+    final netHorizontalRatio = (forwardAccelerationG - mu).clamp(0.0, forwardAccelerationG);
+    final requiredNormalForce = netHorizontalRatio == 0
+        ? 0.0
+        : (netHorizontalRatio * weightDan) / mu;
+    final singleStrapVerticalForce = (2.0 * stfDan * sinAlpha).clamp(1.0, 100000.0);
+    final straps = requiredNormalForce <= 0
+        ? 1
+        : (requiredNormalForce / singleStrapVerticalForce).ceil().clamp(1, 30);
+
+    return CargoSecuringEvaluation(
+      cargoMassKg: cargoMassKg,
+      forwardForceDan: forward,
+      lateralForceDan: lateral,
+      backwardForceDan: backward,
+      frictionCoeff: mu,
+      angleDegrees: angleDegrees,
+      stfDan: stfDan,
+      requiredStrapsTopOver: straps,
+    );
+  }
+
+  static double _sinDeg(int deg) {
+    // Aproksymacja dokładna dla kątów 30..90° (bez importu dart:math jeśli zbędny, lub prosta tabela)
+    switch (deg) {
+      case 30:
+        return 0.50;
+      case 45:
+        return 0.71;
+      case 60:
+        return 0.87;
+      case 75:
+        return 0.97;
+      case 90:
+        return 1.00;
+      default:
+        // Liniowa interpolacja między 30° (0.5) a 90° (1.0) w przybliżeniu krzywej sin
+        final t = (deg - 30) / 60.0;
+        return 0.5 + 0.5 * (t * (1.45 - 0.45 * t));
+    }
   }
 }
 
@@ -478,17 +595,21 @@ class _OskProfessionalTruckBusModuleScreenState
     extends ConsumerState<OskProfessionalTruckBusModuleScreen> {
   TruckBusModuleSection _activeSection = TruckBusModuleSection.tachograph;
 
-  // Zakładka 1: Symulator Tachografu WE 561/2006
+  // Zakładka 1: Symulator Tachografu WE 561/2006 + G2V2 i pora nocna
   int _continuousDrivingMinutes = 270; // 4h 30min
   ContinuousBreakPattern _breakPattern = ContinuousBreakPattern.split15Then30;
   int _extended10hDaysUsed = 2;
   int _week1Hours = 56;
   int _week2Hours = 34;
+  bool _isNightWork = false;
+  int _nightShiftTotalWorkHours = 9;
 
-  // Zakładka 2: Odpoczynki
+  // Zakładka 2: Odpoczynki + Załoga dwuosobowa + Prom/pociąg
   DailyRestVariant _dailyRestVariant = DailyRestVariant.regular11;
   int _reducedDailyRestsCount = 2;
   WeeklyRestVariant _weeklyRestVariant = WeeklyRestVariant.regular45;
+  bool _isMultiManning = false;
+  bool _isFerryMode = false;
 
   // Zakładka 3: Wymiary i masy
   String _selectedDimensionId = kTruckBusDimensionsCatalog.first.id;
@@ -496,6 +617,15 @@ class _OskProfessionalTruckBusModuleScreenState
   // Zakładka 4: Sprzęganie / Rozprzęganie
   bool _isUncouplingMode = false;
   final Set<String> _completedCouplingSteps = <String>{};
+
+  // Zakładka 5: Mocowanie ładunków (EN 12195-1)
+  int _cargoMassKg = 10000;
+  bool _useAntiSlipMat = true;
+  int _lashingAngleDeg = 60;
+  int _strapStfDan = 500;
+
+  // Zakładka 6: Hamulce pneumatyczne / Zwalniacze i Specyfika Kat. D
+  bool _isSlipperyDescent = false;
 
   String? _launchingCategory;
 
@@ -603,6 +733,14 @@ class _OskProfessionalTruckBusModuleScreenState
     }
     if (key == LogicalKeyboardKey.digit4) {
       _selectSection(TruckBusModuleSection.coupling);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit5) {
+      _selectSection(TruckBusModuleSection.cargoSecuring);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.digit6) {
+      _selectSection(TruckBusModuleSection.brakesAndBus);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.keyI) {
@@ -839,6 +977,10 @@ class _OskProfessionalTruckBusModuleScreenState
         _buildDimensionsSection(c, animDur, isDesktop),
       TruckBusModuleSection.coupling =>
         _buildCouplingSection(c, animDur, isDesktop),
+      TruckBusModuleSection.cargoSecuring =>
+        _buildCargoSecuringSection(c, animDur, isDesktop),
+      TruckBusModuleSection.brakesAndBus =>
+        _buildBrakesAndBusSection(c, animDur, isDesktop),
     };
   }
 
@@ -856,6 +998,8 @@ class _OskProfessionalTruckBusModuleScreenState
       extended10hDaysUsed: _extended10hDaysUsed,
       week1Hours: _week1Hours,
       week2Hours: _week2Hours,
+      isNightWork: _isNightWork,
+      totalNightShiftWorkHours: _nightShiftTotalWorkHours,
     );
 
     final continuousHours = _continuousDrivingMinutes ~/ 60;
@@ -895,7 +1039,127 @@ class _OskProfessionalTruckBusModuleScreenState
           const SizedBox(height: 16),
           _buildWeeklyBiweeklyCard(c, animDur, eval),
         ],
+        const SizedBox(height: 16),
+        _buildG2v2AndNightWorkCard(c, eval, isDesktop),
       ],
+    );
+  }
+
+  Widget _buildG2v2AndNightWorkCard(
+    AppColorExtension c,
+    TachographWe561Evaluation eval,
+    bool isDesktop,
+  ) {
+    return _panelCard(
+      c: c,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.memory_rounded, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tachograf G2V2, Pakiet Mobilności i Jazda w porze nocnej',
+                  style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _infoPillTile(
+                c: c,
+                icon: Icons.public_rounded,
+                title: 'Przekroczenia granic (G2V2)',
+                body:
+                    'Tachograf 2. generacji (G2V2) automatycznie rejestruje przekroczenie granicy przez GNSS. W starszych tachografach wpisu symbolu kraju dokonuje się na najbliższym bezpiecznym postoju.',
+              ),
+              _infoPillTile(
+                c: c,
+                icon: Icons.local_shipping_outlined,
+                title: 'Załadunki i rozładunki (G2V2)',
+                body:
+                    'Kierowca rejestruje w tachografie G2V2 pozycję i operację załadunku, rozładunku lub załadunku/rozładunku — dane służą kontroli kabotażu i delegowania.',
+              ),
+              _infoPillTile(
+                c: c,
+                icon: Icons.power_settings_new_rounded,
+                title: 'Tryb OUT (poza WE 561/2006)',
+                body:
+                    'Używany wyłącznie, gdy przejazd nie podlega pod WE 561/2006 (np. teren prywatny, jazda serwisowa/przegląd bez ładunku, transport zwolniony art. 3/13).',
+              ),
+            ],
+          ),
+          const Divider(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Jazda i praca w porze nocnej (limit 10 h w dobie)',
+                      style: AppTypography.titleSmall.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Jeżeli praca jest wykonywana w porze nocnej, łączny czas pracy kierowcy (jazda + inna praca) nie może przekroczyć 10 h w danej dobie.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const Key('tachograph_night_work_switch'),
+                value: _isNightWork,
+                onChanged: (v) {
+                  HapticService.lightImpact();
+                  setState(() => _isNightWork = v);
+                },
+              ),
+            ],
+          ),
+          if (_isNightWork) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Łączny czas pracy w dobie nocnej:',
+                  style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+                ),
+                Text(
+                  '$_nightShiftTotalWorkHours / 10 h max',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: eval.nightWorkOk ? c.success : c.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              key: const Key('tachograph_night_work_slider'),
+              value: _nightShiftTotalWorkHours.toDouble(),
+              min: 4,
+              max: 14,
+              divisions: 10,
+              label: '$_nightShiftTotalWorkHours h',
+              onChanged: (v) =>
+                  setState(() => _nightShiftTotalWorkHours = v.round()),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1261,7 +1525,128 @@ class _OskProfessionalTruckBusModuleScreenState
           const SizedBox(height: 16),
           _buildWeeklyRestCard(c),
         ],
+        const SizedBox(height: 16),
+        _buildMobilitySpecialRestCard(c, isDesktop),
       ],
+    );
+  }
+
+  Widget _buildMobilitySpecialRestCard(AppColorExtension c, bool isDesktop) {
+    return _panelCard(
+      c: c,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.directions_boat_filled_rounded, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Wyjątki Pakietu Mobilności: Prom/Pociąg i Załoga Dwuosobowa',
+                  style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(
+                key: const Key('rest_ferry_mode_chip'),
+                label: const Text('Zasada promu / pociągu (11 h)'),
+                selected: _isFerryMode,
+                onSelected: (v) {
+                  HapticService.lightImpact();
+                  setState(() => _isFerryMode = v);
+                },
+              ),
+              FilterChip(
+                key: const Key('rest_multi_manning_chip'),
+                label: const Text('Załoga dwuosobowa (9 h w 30 h)'),
+                selected: _isMultiManning,
+                onSelected: (v) {
+                  HapticService.lightImpact();
+                  setState(() => _isMultiManning = v);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isDesktop)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _buildFerryRuleBox(c)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildMultiManningRuleBox(c)),
+              ],
+            )
+          else ...[
+            _buildFerryRuleBox(c),
+            const SizedBox(height: 12),
+            _buildMultiManningRuleBox(c),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFerryRuleBox(AppColorExtension c) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _isFerryMode ? c.primary.withValues(alpha: 0.08) : c.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _isFerryMode ? c.primary : c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Prom / Pociąg — przerwanie odpoczynku 11 h',
+            style: AppTypography.titleSmall.copyWith(
+              color: c.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Regularny dzienny okres odpoczynku (min. 11 h) może być przerwany maksymalnie 2 razy innymi czynnościami (wjazd/zjazd), których łączny czas nie może przekroczyć 1 h (60 min). Warunek: kierowca ma dostęp do koi lub kuszetki.',
+            style: AppTypography.bodySmall.copyWith(color: c.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMultiManningRuleBox(AppColorExtension c) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _isMultiManning ? c.primary.withValues(alpha: 0.08) : c.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _isMultiManning ? c.primary : c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Załoga dwuosobowa (Multi-manning)',
+            style: AppTypography.titleSmall.copyWith(
+              color: c.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Każdy kierowca w załodze musi odebrać nowy odpoczynek dzienny trwający co najmniej 9 h w ciągu 30 h od zakończenia poprzedniego odpoczynku. Przez pierwszą 1 h jazdy obecność drugiego kierowcy jest fakultatywna (może dosiąść w ciągu pierwszej godziny).',
+            style: AppTypography.bodySmall.copyWith(color: c.textPrimary),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1589,6 +1974,36 @@ class _OskProfessionalTruckBusModuleScreenState
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: c.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.primary.withValues(alpha: 0.45)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Dopuszczalne naciski na osie w Polsce (PoRD):',
+                      style: AppTypography.titleSmall.copyWith(
+                        color: c.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '• Pojedyncza oś napędowa: max 11,5 t (11 500 kg) na drogach publicznych.\n'
+                      '• Pojedyncza oś nienapędowa: max 10,0 t.\n'
+                      '• Przekroczenie nacisku na oś napędową (> 11,5 t) grozi wysoką karą administracyjną ITD i zakazem dalszej jazdy nawet wtedy, gdy całkowite DMC (40 t) nie zostało przekroczone!',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -1786,6 +2201,480 @@ class _OskProfessionalTruckBusModuleScreenState
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. MOCOWANIE ŁADUNKÓW (NORMA EN 12195-1)
+  // ---------------------------------------------------------------------------
+  Widget _buildCargoSecuringSection(
+    AppColorExtension c,
+    Duration animDur,
+    bool isDesktop,
+  ) {
+    final eval = CargoSecuringEn12195Calculator.evaluate(
+      cargoMassKg: _cargoMassKg,
+      useAntiSlipMat: _useAntiSlipMat,
+      angleDegrees: _lashingAngleDeg,
+      stfDan: _strapStfDan,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildStatusBanner(
+          c: c,
+          isOk: _useAntiSlipMat && _lashingAngleDeg >= 45,
+          okTitle: 'Optymalne zabezpieczenie ładunku wg PN-EN 12195-1',
+          okSubtitle:
+              'Masa $_cargoMassKg kg • Mata antypoślizgowa μ=${eval.frictionCoeff.toStringAsFixed(2)} • Kąt $_lashingAngleDeg° • Wymagane pasy dociskowe (STF $_strapStfDan daN): ${eval.requiredStrapsTopOver} szt.',
+          errorTitle: 'Wysokie zapotrzebowanie na pasy mocujące!',
+          errorLines: [
+            if (!_useAntiSlipMat)
+              'Brak maty antypoślizgowej (μ = 0,25): tarcie nie równoważy siły hamowania 0,8 G — potrzebujesz aż ${eval.requiredStrapsTopOver} pasów!',
+            if (_lashingAngleDeg < 45)
+              'Zbyt mały kąt mocowania ($_lashingAngleDeg°): spada składowa pionowa docisku (sin α). Zwiększ kąt lub zastosuj odciąg prosty (LC).',
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (isDesktop)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _buildCargoForcesCard(c, eval)),
+              const SizedBox(width: 16),
+              Expanded(child: _buildCargoStrapsCard(c, eval)),
+            ],
+          )
+        else ...[
+          _buildCargoForcesCard(c, eval),
+          const SizedBox(height: 16),
+          _buildCargoStrapsCard(c, eval),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCargoForcesCard(
+    AppColorExtension c,
+    CargoSecuringEvaluation eval,
+  ) {
+    return _panelCard(
+      c: c,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.compare_arrows_rounded, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Siły działające na ładunek (Norma EN 12195-1)',
+                  style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Podczas jazdy w transporcie drogowym na ładunek działają siły bezwładności: '
+            '0,8 G do przodu (hamowanie), 0,5 G na boki (zakręty) oraz 0,5 G do tyłu (przyspieszanie).',
+            style: AppTypography.bodySmall.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Masa ładunku:',
+                style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+              ),
+              Text(
+                '${eval.cargoMassKg} kg',
+                style: AppTypography.titleSmall.copyWith(
+                  color: c.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            key: const Key('cargo_mass_slider'),
+            value: _cargoMassKg.toDouble(),
+            min: 1000,
+            max: 24000,
+            divisions: 23,
+            label: '$_cargoMassKg kg',
+            onChanged: (v) => setState(() => _cargoMassKg = v.round()),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              _metricBadge(
+                c,
+                'Do przodu (0,8 G)',
+                '${eval.forwardForceDan.round()} daN',
+              ),
+              _metricBadge(
+                c,
+                'Na boki (0,5 G)',
+                '${eval.lateralForceDan.round()} daN',
+              ),
+              _metricBadge(
+                c,
+                'Do tyłu (0,5 G)',
+                '${eval.backwardForceDan.round()} daN',
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Maty antypoślizgowe (μ = 0,60 zamiast 0,25)',
+                      style: AppTypography.labelLarge.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Zwiększają tarcie między ładunkiem a podłogą naczepy, radykalnie redukując liczbę pasów.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const Key('cargo_antislip_switch'),
+                value: _useAntiSlipMat,
+                onChanged: (v) {
+                  HapticService.lightImpact();
+                  setState(() => _useAntiSlipMat = v);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCargoStrapsCard(
+    AppColorExtension c,
+    CargoSecuringEvaluation eval,
+  ) {
+    return _panelCard(
+      c: c,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.straighten_rounded, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Parametry pasów (LC vs STF) i kąt mocowania',
+                  style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _infoPillTile(
+            c: c,
+            icon: Icons.label_important_outline_rounded,
+            title: 'LC (Lashing Capacity) vs STF (Standard Tension Force)',
+            body:
+                '• LC (zdolność mocowania, np. 2500 daN) — maksymalna siła przy mocowaniu odciągowym (prostym, bez docisku).\n'
+                '• STF (siła napięcia wstępnego, np. 350–500 daN) — siła docisku uzyskiwana grzechotką przy mocowaniu opasaniem od góry!',
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Kąt mocowania pasa od poziomu:',
+                style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+              ),
+              Text(
+                '$_lashingAngleDeg°',
+                style: AppTypography.titleSmall.copyWith(
+                  color: _lashingAngleDeg >= 45 ? c.primary : c.warning,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            key: const Key('cargo_angle_slider'),
+            value: _lashingAngleDeg.toDouble(),
+            min: 30,
+            max: 90,
+            divisions: 4,
+            label: '$_lashingAngleDeg°',
+            onChanged: (v) => setState(() => _lashingAngleDeg = v.round()),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Siła napięcia wstępnego pasa (STF):',
+            style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final stf in const [350, 500, 750])
+                ChoiceChip(
+                  key: Key('cargo_stf_$stf'),
+                  label: Text('STF $stf daN'),
+                  selected: _strapStfDan == stf,
+                  onSelected: (_) {
+                    HapticService.lightImpact();
+                    setState(() => _strapStfDan = stf);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.primary.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded, color: c.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Szacowana liczba pasów dociskowych (od góry): ${eval.requiredStrapsTopOver} szt. (zabezpieczenie na 0,8 G do przodu).',
+                    style: AppTypography.labelLarge.copyWith(
+                      color: c.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. UKŁADY HAMULCOWE PNEUMATYCZNE, ZWALNIACZE I SPECYFIKA KAT. D
+  // ---------------------------------------------------------------------------
+  Widget _buildBrakesAndBusSection(
+    AppColorExtension c,
+    Duration animDur,
+    bool isDesktop,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _panelCard(
+          c: c,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.speed_rounded, color: c.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Układy hamulcowe pneumatyczne i zwalniacze (Retarder / Intarder / Hamulec górski)',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Na długich zjazdach z gór nie wolno ciągłym naciskiem "palić" hamulców zasadniczych (tarczowych/bębnowych): przegrzanie okładzin powoduje zjawisko fadingu (utratę skuteczności hamowania), pożar piast/opon oraz nadmierny ubytek sprężonego powietrza w zbiornikach.',
+                style: AppTypography.bodySmall.copyWith(color: c.textPrimary),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const Key('brakes_dry_descent_chip'),
+                    label: const Text('Długi zjazd górski (suchy asfalt)'),
+                    selected: !_isSlipperyDescent,
+                    onSelected: (_) {
+                      HapticService.lightImpact();
+                      setState(() => _isSlipperyDescent = false);
+                    },
+                  ),
+                  ChoiceChip(
+                    key: const Key('brakes_slippery_descent_chip'),
+                    label: const Text('Śliska nawierzchnia (lód / śnieg)'),
+                    selected: _isSlipperyDescent,
+                    onSelected: (_) {
+                      HapticService.lightImpact();
+                      setState(() => _isSlipperyDescent = true);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: _isSlipperyDescent ? c.warningSurface : c.successSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isSlipperyDescent ? c.warning : c.success,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isSlipperyDescent
+                          ? 'UWAGA NA ŚLISKIEJ NAWIERZCHNI: ogranicz użycie retardera!'
+                          : 'Prawidłowa technika zjazdu z użyciem zwalniaczy:',
+                      style: AppTypography.titleSmall.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isSlipperyDescent
+                          ? 'Retarder / intarder oraz hamulec silnikowy (wydechowy/górski) działają WYŁĄCZNIE na koła osi napędowej. Na lodzie lub śniegu gwałtowne włączenie wysokiego stopnia retardera może zablokować oś napędową i wprowadzić zestaw lub autobus w poślizg (scyzoryk)!'
+                          : '1. Przed rozpoczęciem zjazdu zredukuj bieg (wyższe obroty silnika zwiększają wydajność hamulca górskiego i chłodzenia cieczą retardera/intardera).\n'
+                              '2. Włącz odpowiedni stopień retardera (hydrodynamicznego) lub hamulca silnikowego, utrzymując stałą bezpieczną prędkość.\n'
+                              '3. Hamulca zasadniczego (roboczego) używaj tylko doraźnie i krótko (hamowanie impulsowe), aby utrzymać ciśnienie w układzie pneumatycznym i nie przegrzać tarcz.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _panelCard(
+          c: c,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.directions_bus_rounded, color: c.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Specyfika egzaminacyjna Kat. D (Autobusy)',
+                      style: AppTypography.titleMedium.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _infoPillTile(
+                    c: c,
+                    icon: Icons.exit_to_app_rounded,
+                    title: 'Wyjścia awaryjne i młoteczki',
+                    body:
+                        'Wyjścia awaryjne (drzwi z zaworem otwarcia awaryjnego, okna wybijane, klapy dachowe) muszą być drożne — bez bagażu. Młoteczki bezpieczeństwa wiszą przy oknach: szybę hartowaną zbija się w rogu (nie w środku!).',
+                  ),
+                  _infoPillTile(
+                    c: c,
+                    icon: Icons.fire_extinguisher_rounded,
+                    title: 'Gaśnice w autobusie',
+                    body:
+                        'Autobus (powyżej 22 miejsc) musi być wyposażony w co najmniej 2 gaśnice (jedna w pobliżu miejsca kierowcy, druga w przestrzeni pasażerskiej), łatwo dostępne, oznakowane i z ważną kontrolą okresową.',
+                  ),
+                  _infoPillTile(
+                    c: c,
+                    icon: Icons.train_rounded,
+                    title: 'Przejazdy kolejowe',
+                    body:
+                        'Zakaz wjazdu na przejazd kolejowy, jeśli po drugiej stronie nie ma miejsca na cały długi autobus (13,5–18,75 m). Uwaga na mały prześwit i zwis tylny na garbach! Przy awarii rogatek / ograniczonej widoczności kierowca powinien upewnić się otwierając drzwi i nasłuchując.',
+                  ),
+                  _infoPillTile(
+                    c: c,
+                    icon: Icons.visibility_off_rounded,
+                    title: 'Strefy ślepe i zachodzenie ogona',
+                    body:
+                        'Autobus ma rozległe martwe pola: bezpośrednio przed przednią szybą (piesi), po prawej stronie wzdłuż drzwi oraz z tyłu. Długi zwis tylny przy ostrym skręcie "zachodzi" na sąsiedni pas lub chodnik nawet o ponad 1 m!',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _infoPillTile({
+    required AppColorExtension c,
+    required IconData icon,
+    required String title,
+    required String body,
+  }) {
+    return Container(
+      width: 360,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: c.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: c.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: AppTypography.bodySmall.copyWith(color: c.textSecondary),
+          ),
+        ],
       ),
     );
   }

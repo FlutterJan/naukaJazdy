@@ -38,6 +38,57 @@ void main() {
       expect(eval.remainingWeek2Hours, 34);
       expect(eval.violations.length, 4);
     });
+
+    test('egzekwuje limit 10 h łącznej pracy w dobie przy pracy w porze nocnej', () {
+      final okEval = TachographWe561Calculator.evaluate(
+        continuousMinutes: 270,
+        breakPattern: ContinuousBreakPattern.single45,
+        extended10hDaysUsed: 1,
+        week1Hours: 40,
+        week2Hours: 40,
+        isNightWork: true,
+        totalNightShiftWorkHours: 10,
+      );
+      expect(okEval.isFullyCompliant, isTrue);
+      expect(okEval.nightWorkOk, isTrue);
+
+      final badEval = TachographWe561Calculator.evaluate(
+        continuousMinutes: 270,
+        breakPattern: ContinuousBreakPattern.single45,
+        extended10hDaysUsed: 1,
+        week1Hours: 40,
+        week2Hours: 40,
+        isNightWork: true,
+        totalNightShiftWorkHours: 11,
+      );
+      expect(badEval.isFullyCompliant, isFalse);
+      expect(badEval.nightWorkOk, isFalse);
+      expect(badEval.violations.single, contains('10 h'));
+    });
+  });
+
+  group('CargoSecuringEn12195Calculator (unit)', () {
+    test('wylicza siły 0,8 G przód / 0,5 G boki / 0,5 G tył oraz wpływ maty antypoślizgowej', () {
+      final withMat = CargoSecuringEn12195Calculator.evaluate(
+        cargoMassKg: 10000,
+        useAntiSlipMat: true,
+        angleDegrees: 60,
+        stfDan: 500,
+      );
+      final withoutMat = CargoSecuringEn12195Calculator.evaluate(
+        cargoMassKg: 10000,
+        useAntiSlipMat: false,
+        angleDegrees: 60,
+        stfDan: 500,
+      );
+
+      expect(withMat.forwardForceDan, 8000);
+      expect(withMat.lateralForceDan, 5000);
+      expect(withMat.backwardForceDan, 5000);
+      expect(withMat.frictionCoeff, 0.60);
+      expect(withoutMat.frictionCoeff, 0.25);
+      expect(withMat.requiredStrapsTopOver, lessThan(withoutMat.requiredStrapsTopOver));
+    });
   });
 
   Widget buildSubject({
@@ -190,6 +241,82 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(startedCategories, ['C', 'D']);
+      },
+    );
+
+    testWidgets(
+      'wyświetla Pakiet Mobilności (G2V2, OUT, pora nocna, prom 11h, załoga 9h/30h, oś 11,5 t)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('G2V2'), findsWidgets);
+        expect(find.textContaining('Tryb OUT'), findsOneWidget);
+        expect(find.textContaining('porze nocnej'), findsWidgets);
+
+        await tester.tap(find.byKey(const Key('truck_bus_tab_rest')));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Prom / Pociąg'), findsOneWidget);
+        expect(find.textContaining('30 h'), findsWidgets);
+        expect(find.textContaining('fakultatywna'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('truck_bus_tab_dimensions')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('11,5 t'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'obsługuje zakładki Mocowanie EN 12195-1 oraz Hamulce / Retarder / Specyfika Kat. D',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+
+        final cargoTab = find.byKey(const Key('truck_bus_tab_cargo'));
+        await tester.ensureVisible(cargoTab);
+        await tester.tap(cargoTab);
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('0,8 G'), findsWidgets);
+        expect(find.textContaining('0,5 G'), findsWidgets);
+        expect(find.textContaining('LC (Lashing Capacity)'), findsOneWidget);
+        expect(find.textContaining('STF'), findsWidgets);
+
+        final antiSlipSwitch = find.byKey(const Key('cargo_antislip_switch'));
+        await tester.ensureVisible(antiSlipSwitch);
+        await tester.tap(antiSlipSwitch);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Brak maty antypoślizgowej'),
+          findsOneWidget,
+        );
+
+        final brakesTab = find.byKey(const Key('truck_bus_tab_brakes_bus'));
+        await tester.ensureVisible(brakesTab);
+        await tester.tap(brakesTab);
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Retarder / Intarder'), findsWidgets);
+        expect(find.text('Wyjścia awaryjne i młoteczki'), findsOneWidget);
+        expect(find.text('Gaśnice w autobusie'), findsOneWidget);
+        expect(find.text('Przejazdy kolejowe'), findsOneWidget);
+        expect(find.textContaining('Strefy ślepe'), findsWidgets);
+
+        final slipperyChip = find.byKey(const Key('brakes_slippery_descent_chip'));
+        await tester.ensureVisible(slipperyChip);
+        await tester.tap(slipperyChip);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('UWAGA NA ŚLISKIEJ NAWIERZCHNI'),
+          findsOneWidget,
+        );
       },
     );
   });
