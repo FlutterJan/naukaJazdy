@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/accessibility/pjm_and_dyslexia_support.dart';
+import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
@@ -25,6 +26,7 @@ import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/desktop_word_exam_station_layout.dart';
 import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
@@ -1658,19 +1660,35 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       );
     }
 
-    Widget buildTrainingFeedbackSection() {
+    Widget buildTrainingFeedbackSection({bool includeRelatedSigns = false}) {
       if (evaluation == null) return const SizedBox.shrink();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 14),
           _TrainingFeedbackCard(
             isCorrect: evaluation.isCorrect,
             pointsEarned: evaluation.pointsEarned,
+            pointsPossible: evaluation.pointsPossible,
             correctAnswer: evaluation.correctAnswer,
             runningTotalScore: widget.currentScore + evaluation.pointsEarned,
             explanation: dane[8].trim(),
+            languageCode: _currentAppLanguage.code,
+            questionModel: _loadedQuestionModel,
           ),
+          if (includeRelatedSigns)
+            _loadedQuestionModel != null
+                ? RelatedRoadSignsStrip.fromQuestion(
+                    question: _loadedQuestionModel!,
+                    languageCode: _currentAppLanguage.code,
+                  )
+                : RelatedRoadSignsStrip.fromQuestionData(
+                    questionText: pytanie,
+                    explanationPl: dane[8],
+                    answers: isYesNot
+                        ? const <String>[]
+                        : <String>[odpowiedz1, odpowiedz2, odpowiedz3],
+                    languageCode: _currentAppLanguage.code,
+                  ),
           const SizedBox(height: 10),
           AskAiInstructorButton(
             key: const Key('exam_training_ask_ai_button'),
@@ -1796,6 +1814,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       ),
     );
 
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isDesktopWordStation = MediaQuery.sizeOf(context).width >= 1024.0;
     final String licenseCode =
         UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
@@ -1889,10 +1908,16 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                 : T.t('Tryb Państwowy'),
                         style: AppTypography.labelSmall.copyWith(
                           color: _isHardcoreWordStress
-                              ? AppColors.error
+                              ? (isDark
+                                  ? AppColors.error
+                                  : const Color(0xFFB91C1C))
                               : _isTrainingMode
-                                  ? colors.warning
-                                  : colors.primary,
+                                  ? (isDark
+                                      ? colors.warning
+                                      : const Color(0xFFB45309))
+                                  : (isDark
+                                      ? colors.primary
+                                      : AppColors.primaryHover),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -2113,22 +2138,29 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                             CrossAxisAlignment.stretch,
                                         children: [
                                           Container(
-                                            padding: const EdgeInsets.all(16),
+                                            padding: const EdgeInsets.all(18),
                                             decoration: BoxDecoration(
                                               color: colors.card,
                                               borderRadius:
                                                   BorderRadius.circular(18),
                                               border: Border.all(
-                                                color: colors.border,
+                                                color: isDark
+                                                    ? colors.border
+                                                    : AppColors.lightBorderStrong,
                                               ),
+                                              boxShadow: isDark
+                                                  ? null
+                                                  : AppColors.lightCardShadows,
                                             ),
                                             child: Text(
                                               pytanie,
                                               textAlign: TextAlign.start,
                                               style: AppTypography.bodyLarge
                                                   .copyWith(
+                                                fontSize: 17,
+                                                height: 1.45,
                                                 color: colors.textPrimary,
-                                                fontWeight: FontWeight.w500,
+                                                fontWeight: FontWeight.w600,
                                               ),
                                             ),
                                           ),
@@ -2136,7 +2168,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                           buildAnswersSection(),
                                           const SizedBox(height: 12),
                                           buildAccessibilitySection(),
-                                          buildTrainingFeedbackSection(),
+                                          buildTrainingFeedbackSection(
+                                            includeRelatedSigns: true,
+                                          ),
                                           const SizedBox(height: 18),
                                           buildPrimaryActionButton(),
                                         ],
@@ -2182,17 +2216,38 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                   child: buildAccessibilitySection(),
                                 ),
                                 Container(
-                                  margin: EdgeInsets.all(uiWidth * 0.05),
+                                  margin: EdgeInsets.symmetric(
+                                    horizontal: uiWidth * 0.04,
+                                    vertical: 14,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.card,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? colors.border
+                                          : AppColors.lightBorderStrong,
+                                    ),
+                                    boxShadow: isDark
+                                        ? null
+                                        : AppColors.lightCardShadows,
+                                  ),
                                   child: Text(
                                     pytanie,
                                     textAlign: TextAlign.center,
                                     style: AppTypography.bodyLarge.copyWith(
+                                      fontSize: 17,
+                                      height: 1.45,
                                       color: colors.textPrimary,
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
-                                SizedBox(height: rawHeight * 0.015),
+                                SizedBox(height: rawHeight * 0.01),
                                 Padding(
                                   padding: EdgeInsets.symmetric(
                                     horizontal: uiWidth * 0.04,
@@ -2203,7 +2258,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                                   padding: EdgeInsets.symmetric(
                                     horizontal: uiWidth * 0.04,
                                   ),
-                                  child: buildTrainingFeedbackSection(),
+                                  child: buildTrainingFeedbackSection(
+                                    includeRelatedSigns: true,
+                                  ),
                                 ),
                                 const SizedBox(height: 18),
                                 Padding(
@@ -2353,10 +2410,11 @@ class _ExamStatusPanel extends StatelessWidget {
       );
     } catch (_) {}
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color pointsAccent = switch (pointsValue) {
-      3 => AppColors.error,
-      2 => AppColors.warning,
-      _ => AppColors.primary,
+      3 => isDark ? AppColors.error : const Color(0xFFB91C1C),
+      2 => isDark ? AppColors.warning : const Color(0xFFB45309),
+      _ => isDark ? AppColors.primary : AppColors.primaryHover,
     };
 
     return Container(
@@ -2369,13 +2427,15 @@ class _ExamStatusPanel extends StatelessWidget {
         border: Border.all(
           color: isCritical ? AppColors.error.withValues(alpha: 0.5) : colors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2584,16 +2644,22 @@ class _StatusCapsule extends StatelessWidget {
 class _TrainingFeedbackCard extends StatelessWidget {
   final bool isCorrect;
   final int pointsEarned;
+  final int pointsPossible;
   final String correctAnswer;
   final int runningTotalScore;
   final String explanation;
+  final String languageCode;
+  final QuestionModel? questionModel;
 
   const _TrainingFeedbackCard({
     required this.isCorrect,
     required this.pointsEarned,
+    required this.pointsPossible,
     required this.correctAnswer,
     required this.runningTotalScore,
     required this.explanation,
+    required this.languageCode,
+    this.questionModel,
   });
 
   @override
@@ -2606,68 +2672,68 @@ class _TrainingFeedbackCard extends StatelessWidget {
       );
     } catch (_) {}
     final colors = context.appColors;
-    final Color accent = isCorrect ? colors.success : colors.error;
-    final Color bg = isCorrect ? colors.successSurface : colors.errorSurface;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final String? localizedExplanation = questionModel != null
+        ? MultilingualQuestionExplanationService.instance
+            .localizedExplanationFor(
+              questionModel!,
+              AppLanguage.fromCode(languageCode),
+            )
+        : null;
+    final String? legalCitation = questionModel != null
+        ? LegalArticleCitationResolver.instance
+            .resolveForQuestion(questionModel!)
+            .localizedPill(languageCode)
+        : null;
 
-    return Container(
+    return Column(
       key: const Key('exam_training_feedback_card'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accent.withValues(alpha: 0.45)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExamExplanationCard(
+          isVisible: true,
+          isCorrect: isCorrect,
+          points: pointsPossible > 0 ? pointsPossible : pointsEarned,
+          correctAnswerLabel: correctAnswer,
+          explanationPl: explanation,
+          languageCode: languageCode,
+          localizedExplanation: localizedExplanation,
+          legalCitation: legalCitation,
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: isDark ? colors.surfaceElevated : AppColors.lightSurfaceElevated,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
             children: [
               Icon(
-                isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                size: 20,
-                color: accent,
+                Icons.score_rounded,
+                size: 16,
+                color: isDark ? colors.primary : AppColors.primaryHover,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isCorrect
-                      ? T.tf('Poprawna odpowiedź! Zdobyto +{points} pkt', {
-                          'points': pointsEarned,
-                        })
-                      : T.tf(
-                          'Błędna odpowiedź • Zdobyto 0 pkt (Poprawna: {correct})',
-                          {'correct': T.t(correctAnswer)},
-                        ),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
+                  T.tf('Suma punktów w zestawie: {score} / {max} pkt', {
+                    'score': runningTotalScore,
+                    'max': WordExamGenerator.maxPoints,
+                  }),
+                  style: AppTypography.labelMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            T.tf('Suma punktów w zestawie: {score} / {max} pkt', {
-              'score': runningTotalScore,
-              'max': WordExamGenerator.maxPoints,
-            }),
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (explanation.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              explanation,
-              style: AppTypography.bodySmall.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -2677,17 +2743,20 @@ void showAlertDialog(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (BuildContext dialogContext) {
+      final colors = dialogContext.appColors;
       final Widget okButton = TextButton(
-        style: const ButtonStyle(
-          backgroundColor:
-              WidgetStatePropertyAll(Color.fromARGB(55, 244, 67, 54)),
+        style: TextButton.styleFrom(
+          backgroundColor: colors.errorSurface,
+          foregroundColor: colors.error,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: Text(
           T.t('Wyjdź'),
-          style: const TextStyle(
-            fontWeight: FontWeight.w400,
-            fontSize: 14,
-            color: Color.fromARGB(180, 0, 0, 0),
+          style: AppTypography.labelLarge.copyWith(
+            color: colors.error,
+            fontWeight: FontWeight.w700,
           ),
         ),
         onPressed: () {
@@ -2703,16 +2772,18 @@ void showAlertDialog(BuildContext context) {
       );
 
       final Widget cancelButton = TextButton(
-        style: const ButtonStyle(
-          backgroundColor:
-              WidgetStatePropertyAll(Color.fromARGB(40, 244, 67, 54)),
+        style: TextButton.styleFrom(
+          backgroundColor: colors.surfaceElevated,
+          foregroundColor: colors.textPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: Text(
           T.t('Anuluj'),
-          style: const TextStyle(
-            fontWeight: FontWeight.w400,
-            fontSize: 14,
-            color: Color.fromARGB(180, 0, 0, 0),
+          style: AppTypography.labelLarge.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w600,
           ),
         ),
         onPressed: () {
@@ -2721,20 +2792,22 @@ void showAlertDialog(BuildContext context) {
       );
 
       return AlertDialog(
+        backgroundColor: colors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.border),
+        ),
         title: Text(
           T.t('Zakończ'),
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 24,
-            color: Colors.black87,
+          style: AppTypography.headlineSmall.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.w700,
           ),
         ),
         content: Text(
           T.t('Czy napewno chcesz zakończyć test?'),
-          style: const TextStyle(
-            fontWeight: FontWeight.w400,
-            fontSize: 18,
-            color: Color.fromARGB(200, 0, 0, 0),
+          style: AppTypography.bodyLarge.copyWith(
+            color: colors.textSecondary,
           ),
         ),
         actions: [

@@ -901,19 +901,20 @@ class _QuestionPointsBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ({Color text, Color bg, Color border}) palette = switch (points) {
       >= 3 => (
-          text: colors.error,
+          text: isDark ? colors.error : const Color(0xFFB91C1C),
           bg: colors.errorSurface,
           border: colors.error.withValues(alpha: 0.45),
         ),
       2 => (
-          text: colors.warning,
+          text: isDark ? colors.warning : const Color(0xFFB45309),
           bg: colors.warningSurface,
           border: colors.warning.withValues(alpha: 0.45),
         ),
       _ => (
-          text: colors.primary,
+          text: isDark ? colors.primary : AppColors.primaryHover,
           bg: colors.primary.withValues(alpha: 0.14),
           border: colors.primary.withValues(alpha: 0.4),
         ),
@@ -1098,6 +1099,7 @@ class _QuestionPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final List<String> answers = question.getAnswers(languageCode);
 
     return AppSettingsScopeBuilder(
@@ -1163,20 +1165,29 @@ class _QuestionPageBody extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(16),
+                              key: const Key('learning_question_card'),
+                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
                                 color: colors.card,
                                 borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: colors.border),
+                                border: Border.all(
+                                  color: isDark
+                                      ? colors.border
+                                      : AppColors.lightBorderStrong,
+                                ),
+                                boxShadow:
+                                    isDark ? null : AppColors.lightCardShadows,
                               ),
                               child: Text(
                                 question.getQuestion(languageCode),
+                                key: const Key('learning_question_text'),
                                 textAlign: TextAlign.start,
                                 style: PjmAndAccessibilitySupport
                                     .applyDyslexiaTextStyle(
                                   AppTypography.bodyLarge.copyWith(
+                                    fontSize: 18,
                                     color: colors.textPrimary,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                     height: 1.45,
                                   ),
                                   enabled: dyslexiaEnabled,
@@ -1224,19 +1235,33 @@ class _QuestionPageBody extends StatelessWidget {
                     preloader: preloader,
                     photoProviderBuilder: photoProviderBuilder,
                   ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: uiWidth * 0.02,
-                      vertical: 18,
+                  Container(
+                    key: const Key('learning_question_card'),
+                    margin: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark
+                            ? colors.border
+                            : AppColors.lightBorderStrong,
+                      ),
+                      boxShadow: isDark ? null : AppColors.lightCardShadows,
                     ),
                     child: Text(
                       question.getQuestion(languageCode),
+                      key: const Key('learning_question_text'),
                       textAlign: TextAlign.center,
                       style:
                           PjmAndAccessibilitySupport.applyDyslexiaTextStyle(
                         AppTypography.bodyLarge.copyWith(
+                          fontSize: 17.5,
                           color: colors.textPrimary,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           height: 1.45,
                         ),
                         enabled: dyslexiaEnabled,
@@ -1360,7 +1385,10 @@ class _QuestionBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final Color strongBorder = Theme.of(context).brightness == Brightness.dark
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color explainAccent =
+        isDark ? colors.warning : const Color(0xFFB45309);
+    final Color strongBorder = isDark
         ? AppColors.darkBorderStrong
         : AppColors.lightBorderStrong;
 
@@ -1453,7 +1481,7 @@ class _QuestionBottomBar extends StatelessWidget {
                                   Icon(
                                     CupertinoIcons.lightbulb_fill,
                                     size: 16,
-                                    color: colors.warning,
+                                    color: explainAccent,
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
@@ -1461,7 +1489,7 @@ class _QuestionBottomBar extends StatelessWidget {
                                     style: AppTypography.labelLarge.copyWith(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: colors.warning,
+                                      color: explainAccent,
                                     ),
                                   ),
                                 ],

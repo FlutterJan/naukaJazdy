@@ -13,6 +13,9 @@ class AppCard extends StatefulWidget {
   final Color? backgroundColor;
   final Color? borderColor;
   final double borderWidth;
+  final Color? hoverBackgroundColor;
+  final Color? hoverBorderColor;
+  final double? hoverBorderWidth;
   final double borderRadius;
   final Gradient? gradient;
   final List<BoxShadow>? boxShadow;
@@ -38,6 +41,9 @@ class AppCard extends StatefulWidget {
     this.backgroundColor,
     this.borderColor,
     this.borderWidth = 1.0,
+    this.hoverBackgroundColor,
+    this.hoverBorderColor,
+    this.hoverBorderWidth,
     this.borderRadius = 20.0,
     this.gradient,
     this.boxShadow,
@@ -103,11 +109,22 @@ class _AppCardState extends State<AppCard> {
     final colors = context.appColors;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(widget.borderRadius);
-    final effectiveBackground = widget.backgroundColor ?? colors.card;
+    final effectiveBackground =
+        (_isInteractive && _isHovered && widget.hoverBackgroundColor != null)
+            ? widget.hoverBackgroundColor!
+            : (widget.backgroundColor ?? colors.card);
     final Color baseBorderColor = widget.borderColor ?? colors.border;
-    final Color effectiveBorderColor = (_isInteractive && _isHovered && !isDark)
-        ? Color.lerp(baseBorderColor, colors.primary, 0.32) ?? baseBorderColor
+    final Color effectiveBorderColor = (_isInteractive && _isHovered)
+        ? (widget.hoverBorderColor ??
+            (!isDark
+                ? (Color.lerp(baseBorderColor, colors.primary, 0.32) ??
+                    baseBorderColor)
+                : baseBorderColor))
         : baseBorderColor;
+    final double effectiveBorderWidth =
+        (_isInteractive && _isHovered && widget.hoverBorderWidth != null)
+            ? widget.hoverBorderWidth!
+            : widget.borderWidth;
     final List<BoxShadow>? effectiveShadows = !widget.showShadow
         ? null
         : (widget.boxShadow ??
@@ -134,9 +151,11 @@ class _AppCardState extends State<AppCard> {
         onExit: (_) => _setHovered(false),
         child: InkWell(
           borderRadius: radius,
-          hoverColor: isDark
-              ? Colors.white.withValues(alpha: 0.03)
-              : AppColors.lightSurfaceHover.withValues(alpha: 0.45),
+          hoverColor: widget.hoverBackgroundColor != null
+              ? Colors.transparent
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : AppColors.lightSurfaceHover.withValues(alpha: 0.45)),
           splashColor: colors.primary.withValues(alpha: 0.08),
           highlightColor: colors.primary.withValues(alpha: 0.04),
           onTap: widget.onTap != null ? _handleTap : null,
@@ -160,7 +179,7 @@ class _AppCardState extends State<AppCard> {
         borderRadius: radius,
         border: Border.all(
           color: effectiveBorderColor,
-          width: widget.borderWidth,
+          width: effectiveBorderWidth,
         ),
       ),
       child: Material(

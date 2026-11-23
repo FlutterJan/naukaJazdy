@@ -288,7 +288,9 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
                                 Icon(
                                   CupertinoIcons.lightbulb_fill,
                                   size: 14,
-                                  color: colors.warning,
+                                  color: isDark
+                                      ? colors.warning
+                                      : const Color(0xFFB45309),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(

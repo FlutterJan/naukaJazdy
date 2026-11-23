@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -15,6 +16,9 @@ import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
+import 'package:nauka_jazdy/features/learning/question_screen.dart';
+import 'package:nauka_jazdy/shared/widgets/answer_buttons.dart';
+import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
@@ -384,10 +388,158 @@ void main() {
           findsOneWidget,
         );
         expect(
+          find.byKey(const Key('exam_explanation_card')),
+          findsOneWidget,
+        );
+        expect(find.byType(ExamExplanationCard), findsOneWidget);
+        expect(
           find.byKey(const Key('exam_training_ask_ai_button')),
           findsOneWidget,
         );
         expect(find.byKey(const Key('exam_next_button')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Daylight Precision answer buttons (TAK/NIE, A/B/C) show #FFFFFF + 1.5px #CBD5E1, #EFF6FF/#2563EB on hover, and physical keycaps',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  YesNoAnswerBar(
+                    selectedValue: null,
+                    onSelected: (_) {},
+                  ),
+                  const SizedBox(height: 16),
+                  AbcAnswerList(
+                    options: const ['Opcja A', 'Opcja B', 'Opcja C'],
+                    selectedValue: null,
+                    onSelected: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final Finder yesOption = find.byKey(const Key('yes_no_option_2'));
+        final Finder abcOption1 = find.byKey(const Key('abc_option_1'));
+
+        Container findOptionContainer(Finder root) {
+          return tester.widget<Container>(
+            find
+                .descendant(of: root, matching: find.byType(Container))
+                .first,
+          );
+        }
+
+        final Container yesIdleContainer = findOptionContainer(yesOption);
+        final BoxDecoration yesIdleBg =
+            yesIdleContainer.decoration! as BoxDecoration;
+        final BoxDecoration yesIdleBorder =
+            yesIdleContainer.foregroundDecoration! as BoxDecoration;
+        expect(yesIdleBg.color, const Color(0xFFFFFFFF));
+        expect(yesIdleBorder.border!.top.color, const Color(0xFFCBD5E1));
+        expect(yesIdleBorder.border!.top.width, 1.5);
+
+        final Container abcIdleContainer = findOptionContainer(abcOption1);
+        final BoxDecoration abcIdleBg =
+            abcIdleContainer.decoration! as BoxDecoration;
+        final BoxDecoration abcIdleBorder =
+            abcIdleContainer.foregroundDecoration! as BoxDecoration;
+        expect(abcIdleBg.color, const Color(0xFFFFFFFF));
+        expect(abcIdleBorder.border!.top.color, const Color(0xFFCBD5E1));
+        expect(abcIdleBorder.border!.top.width, 1.5);
+
+        // Hover myszką na przycisk TAK -> tło #EFF6FF, obrys #2563EB.
+        final TestGesture mouse =
+            await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(yesOption));
+        await tester.pump();
+
+        final Container yesHoverContainer = findOptionContainer(yesOption);
+        final BoxDecoration yesHoverBg =
+            yesHoverContainer.decoration! as BoxDecoration;
+        final BoxDecoration yesHoverBorder =
+            yesHoverContainer.foregroundDecoration! as BoxDecoration;
+        expect(yesHoverBg.color, AppColors.lightSurfaceHover);
+        expect(yesHoverBorder.border!.top.color, AppColors.primary);
+
+        // Weryfikacja fizycznych klawiszy KeyboardShortcutKeyBadge (#F1F5F9 + #CBD5E1).
+        final Finder tHint = find.byKey(const Key('key_hint_T'));
+        final DecoratedBox tKeyLip = tester.widget<DecoratedBox>(
+          find
+              .descendant(of: tHint, matching: find.byType(DecoratedBox))
+              .first,
+        );
+        expect(
+          (tKeyLip.decoration as BoxDecoration).color,
+          const Color(0xFFCBD5E1),
+        );
+        final Container tKeyFace = tester.widget<Container>(
+          find.descendant(of: tHint, matching: find.byType(Container)).first,
+        );
+        expect(
+          (tKeyFace.decoration as BoxDecoration).color,
+          const Color(0xFFF1F5F9),
+        );
+      },
+    );
+
+    testWidgets(
+      'QuestionScreen renders high-contrast question card and ExamExplanationCard after answer in Light Mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        late QuestionModel sampleQuestion;
+        await tester.runAsync(() async {
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+          sampleQuestion = QuestionRepository.instance
+              .getAllQuestionsForLicense('B')
+              .firstWhere((q) => q.isYesNo);
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: QuestionScreen(
+                kategoriaPrawaJazdy: 0,
+                index: const <int>[],
+                akutlanyIndexPyt: 0,
+                indexKategorii: 0,
+                questionIds: <int>[sampleQuestion.id],
+                photoProviderBuilder: (_) => const _ImmediateImageProvider(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const Key('learning_question_card')), findsOneWidget);
+        expect(find.byKey(const Key('learning_question_text')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('yes_no_option_2')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byKey(const Key('exam_explanation_card')), findsOneWidget);
       },
     );
 

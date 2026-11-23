@@ -305,48 +305,71 @@ class _RelatedSignChipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final RoadSignWordInsight insight = getWordInsightForSign(sign);
     final bool hasTrap =
         sign.wordTrapNotePl.trim().isNotEmpty ||
         (insight.trapHighlight?.trim().isNotEmpty ?? false);
     final String signTitle = sign.getLocalizedName(langIndex);
+    final String resolvedImageUrl =
+        (sign.imageUrl != null && sign.imageUrl!.trim().isNotEmpty)
+            ? sign.imageUrl!.trim()
+            : RoadSignModel.defaultPngAssetPath(sign.code);
 
     return Semantics(
       button: true,
       label: '${sign.code} $signTitle',
       hint: T.t('Otwórz kartę znaku z przepisem i mandatem', language: language),
       child: Material(
-        color: colors.card,
+        color: isDark ? colors.card : Colors.white,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           key: Key('related_sign_chip_${sign.code}'),
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          hoverColor: colors.primary.withValues(alpha: 0.10),
+          hoverColor: isDark
+              ? colors.primary.withValues(alpha: 0.14)
+              : AppColors.lightSurfaceHover,
           focusColor: colors.primary.withValues(alpha: 0.16),
           child: Container(
-            width: 176,
-            constraints: const BoxConstraints(minHeight: 74),
+            width: 184,
+            constraints: const BoxConstraints(minHeight: 76),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: hasTrap
-                    ? colors.warning.withValues(alpha: 0.55)
-                    : colors.border,
+                    ? colors.warning.withValues(alpha: 0.60)
+                    : (isDark ? colors.border : AppColors.lightBorderStrong),
+                width: 1.2,
               ),
+              boxShadow: isDark ? null : AppColors.lightCardShadows,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                RoadSignBadge(
-                  code: sign.code,
-                  category: sign.category,
-                  svgOrIconType: sign.svgOrIconType,
-                  imageUrl: sign.imageUrl,
-                  officialAssetPath: sign.officialAssetPath,
-                  size: 46,
-                  showCodeLabel: false,
+                Container(
+                  width: 52,
+                  height: 52,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isDark ? colors.border : AppColors.lightBorder,
+                    ),
+                  ),
+                  child: Center(
+                    child: RoadSignBadge(
+                      code: sign.code,
+                      category: sign.category,
+                      svgOrIconType: sign.svgOrIconType,
+                      imageUrl: resolvedImageUrl,
+                      officialAssetPath: sign.officialAssetPath,
+                      size: 42,
+                      showCodeLabel: false,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -406,7 +429,9 @@ class _RelatedSignChipCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.labelSmall.copyWith(
                               fontSize: 10,
-                              color: colors.warning,
+                              color: isDark
+                                  ? colors.warning
+                                  : const Color(0xFFB45309),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -440,8 +465,13 @@ class _RoadSignQuickDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final RoadSignWordInsight insight = getWordInsightForSign(sign);
     final String localizedName = sign.getLocalizedName(langIndex);
+    final String resolvedImageUrl =
+        (sign.imageUrl != null && sign.imageUrl!.trim().isNotEmpty)
+            ? sign.imageUrl!.trim()
+            : RoadSignModel.defaultPngAssetPath(sign.code);
     final String trapText = sign.wordTrapNotePl.trim().isNotEmpty
         ? sign.wordTrapNotePl.trim()
         : (insight.trapHighlight?.trim() ?? '');
@@ -505,17 +535,30 @@ class _RoadSignQuickDetailContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
-                    child: RoadSignBadge(
-                      code: sign.code,
-                      category: sign.category,
-                      svgOrIconType: sign.svgOrIconType,
-                      imageUrl: sign.imageUrl,
-                      officialAssetPath: sign.officialAssetPath,
-                      size: 96,
-                      showCodeLabel: true,
-                      interactiveZoomOnTap: true,
-                      signName: localizedName,
-                      legalRule: ruleText,
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark
+                              ? colors.border
+                              : AppColors.lightBorderStrong,
+                        ),
+                        boxShadow: isDark ? null : AppColors.lightCardShadows,
+                      ),
+                      child: RoadSignBadge(
+                        code: sign.code,
+                        category: sign.category,
+                        svgOrIconType: sign.svgOrIconType,
+                        imageUrl: resolvedImageUrl,
+                        officialAssetPath: sign.officialAssetPath,
+                        size: 132,
+                        showCodeLabel: true,
+                        interactiveZoomOnTap: true,
+                        signName: localizedName,
+                        legalRule: ruleText,
+                      ),
                     ),
                   ),
                   if (langIndex != 0 && sign.namePl.isNotEmpty) ...[

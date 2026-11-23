@@ -195,10 +195,11 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color pointsAccent = switch (pointsValue) {
-      3 => AppColors.error,
-      2 => AppColors.warning,
-      _ => AppColors.primary,
+      3 => isDark ? AppColors.error : const Color(0xFFB91C1C),
+      2 => isDark ? AppColors.warning : const Color(0xFFB45309),
+      _ => isDark ? AppColors.primary : AppColors.primaryHover,
     };
 
     return Container(
@@ -212,13 +213,15 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
               ? AppColors.error.withValues(alpha: 0.55)
               : colors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : AppColors.lightCardShadows,
       ),
       child: Row(
         children: [
@@ -260,7 +263,8 @@ class _DesktopWordTopStatusBar extends StatelessWidget {
                   _TopWordBadge(
                     icon: Icons.school_rounded,
                     label: T.t('Tryb Treningowy'),
-                    foregroundColor: colors.warning,
+                    foregroundColor:
+                        isDark ? colors.warning : const Color(0xFFB45309),
                     backgroundColor: colors.warningSurface,
                     borderColor: colors.warning.withValues(alpha: 0.35),
                   ),
@@ -487,6 +491,7 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -518,7 +523,12 @@ class _DesktopLeftMediaAndQuestionPane extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.card,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: colors.border),
+                  border: Border.all(
+                    color: isDark
+                        ? colors.border
+                        : AppColors.lightBorderStrong,
+                  ),
+                  boxShadow: isDark ? null : AppColors.lightCardShadows,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -598,6 +608,7 @@ class _DesktopRightAnswerPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       key: const Key('desktop_word_right_pane'),
@@ -606,6 +617,7 @@ class _DesktopRightAnswerPane extends StatelessWidget {
         color: colors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -307,27 +307,42 @@ class KeyboardShortcutKeyBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color bgColor = inverted
-        ? Colors.white.withValues(alpha: 0.2)
-        : colors.surfaceElevated;
+        ? Colors.white.withValues(alpha: 0.22)
+        : (isDark ? colors.surfaceElevated : AppColors.lightSurfaceElevated);
     final Color borderColor = inverted
-        ? Colors.white.withValues(alpha: 0.35)
-        : colors.border;
-    final Color textColor = inverted ? Colors.white : colors.textSecondary;
+        ? Colors.white.withValues(alpha: 0.40)
+        : (isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong);
+    final Color bottomLipColor = inverted
+        ? Colors.white.withValues(alpha: 0.52)
+        : (isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong);
+    final Color textColor = inverted
+        ? Colors.white
+        : (isDark ? colors.textPrimary : AppColors.lightTextPrimary);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor, width: 1),
+        color: bottomLipColor,
+        borderRadius: BorderRadius.circular(7),
       ),
-      child: Text(
-        '[$label]',
-        style: AppTypography.labelSmall.copyWith(
-          color: textColor,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: borderColor, width: 1),
+          ),
+          child: Text(
+            '[$label]',
+            style: AppTypography.labelSmall.copyWith(
+              color: textColor,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
         ),
       ),
     );

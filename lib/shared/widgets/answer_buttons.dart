@@ -30,6 +30,8 @@ class _OptionStyleSpec {
   final Color backgroundColor;
   final Color borderColor;
   final double borderWidth;
+  final Color? hoverBackgroundColor;
+  final Color? hoverBorderColor;
   final Color contentColor;
 
   const _OptionStyleSpec({
@@ -37,6 +39,8 @@ class _OptionStyleSpec {
     required this.backgroundColor,
     required this.borderColor,
     required this.borderWidth,
+    this.hoverBackgroundColor,
+    this.hoverBorderColor,
     required this.contentColor,
   });
 }
@@ -156,6 +160,7 @@ class YesNoAnswerBar extends StatelessWidget {
   _OptionStyleSpec _styleForOption(
     _OptionVisualState state,
     AppColorExtension colors,
+    bool isDark,
   ) {
     return switch (state) {
       _OptionVisualState.studyCorrectSelected => _OptionStyleSpec(
@@ -177,7 +182,7 @@ class YesNoAnswerBar extends StatelessWidget {
           backgroundColor: colors.successSurface,
           borderColor: colors.success,
           borderWidth: 2.0,
-          contentColor: colors.success,
+          contentColor: isDark ? colors.success : const Color(0xFF047857),
         ),
       _OptionVisualState.examSelected => _OptionStyleSpec(
           state: state,
@@ -188,9 +193,16 @@ class YesNoAnswerBar extends StatelessWidget {
         ),
       _OptionVisualState.idle => _OptionStyleSpec(
           state: state,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderWidth: 1.0,
+          backgroundColor: isDark ? colors.card : AppColors.lightCard,
+          borderColor:
+              isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong,
+          borderWidth: 1.5,
+          hoverBackgroundColor: enabled
+              ? (isDark
+                  ? colors.primary.withValues(alpha: 0.14)
+                  : AppColors.lightSurfaceHover)
+              : null,
+          hoverBorderColor: enabled ? AppColors.primary : null,
           contentColor: colors.textPrimary,
         ),
     };
@@ -203,6 +215,7 @@ class YesNoAnswerBar extends StatelessWidget {
     required IconData defaultIcon,
     required int? correctValue,
     required AppColorExtension colors,
+    required bool isDark,
   }) {
     final visualState = _resolveOptionState(
       optionValue: optionValue,
@@ -210,7 +223,7 @@ class YesNoAnswerBar extends StatelessWidget {
       correctValue: correctValue,
       mode: mode,
     );
-    final spec = _styleForOption(visualState, colors);
+    final spec = _styleForOption(visualState, colors, isDark);
 
     final IconData effectiveIcon = switch (visualState) {
       _OptionVisualState.studyCorrectSelected ||
@@ -240,6 +253,9 @@ class YesNoAnswerBar extends StatelessWidget {
         backgroundColor: spec.backgroundColor,
         borderColor: spec.borderColor,
         borderWidth: spec.borderWidth,
+        hoverBackgroundColor: spec.hoverBackgroundColor,
+        hoverBorderColor: spec.hoverBorderColor,
+        hoverBorderWidth: spec.hoverBorderColor != null ? 1.5 : null,
         enableHaptics: false,
         semanticButton: true,
         semanticSelected: isSelected,
@@ -296,6 +312,7 @@ class YesNoAnswerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final int? correctValue = _normalizeYesNoCorrect(correctAnswer);
 
     return Row(
@@ -308,6 +325,7 @@ class YesNoAnswerBar extends StatelessWidget {
             defaultIcon: CupertinoIcons.xmark,
             correctValue: correctValue,
             colors: colors,
+            isDark: isDark,
           ),
         ),
         const SizedBox(width: 16),
@@ -319,6 +337,7 @@ class YesNoAnswerBar extends StatelessWidget {
             defaultIcon: CupertinoIcons.checkmark,
             correctValue: correctValue,
             colors: colors,
+            isDark: isDark,
           ),
         ),
       ],
@@ -415,9 +434,13 @@ class _AbcAnswerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isInteractive = onTap != null;
     final Color cardBg;
     final Color borderColor;
     final double borderWidth;
+    final Color? hoverBg;
+    final Color? hoverBorder;
     final Color badgeBg;
     final Color badgeBorder;
     final Color badgeText;
@@ -429,45 +452,63 @@ class _AbcAnswerCard extends StatelessWidget {
         cardBg = colors.successSurface;
         borderColor = colors.success;
         borderWidth = 2.0;
+        hoverBg = null;
+        hoverBorder = null;
         badgeBg = colors.success;
         badgeBorder = colors.success;
         badgeText = Colors.white;
         trailingIcon = CupertinoIcons.checkmark_circle_fill;
-        trailingColor = colors.success;
+        trailingColor = isDark ? colors.success : const Color(0xFF047857);
       case _OptionVisualState.studyWrongSelected:
         cardBg = colors.errorSurface;
         borderColor = colors.error;
         borderWidth = 2.0;
+        hoverBg = null;
+        hoverBorder = null;
         badgeBg = colors.error;
         badgeBorder = colors.error;
         badgeText = Colors.white;
         trailingIcon = CupertinoIcons.xmark_circle_fill;
-        trailingColor = colors.error;
+        trailingColor = isDark ? colors.error : const Color(0xFFB91C1C);
       case _OptionVisualState.studyCorrectRevealed:
         cardBg = colors.successSurface;
         borderColor = colors.success;
         borderWidth = 2.0;
+        hoverBg = null;
+        hoverBorder = null;
         badgeBg = colors.success;
         badgeBorder = colors.success;
         badgeText = Colors.white;
         trailingIcon = CupertinoIcons.checkmark_circle_fill;
-        trailingColor = colors.success;
+        trailingColor = isDark ? colors.success : const Color(0xFF047857);
       case _OptionVisualState.examSelected:
-        cardBg = colors.primary.withValues(alpha: 0.08);
+        cardBg = isDark
+            ? colors.primary.withValues(alpha: 0.16)
+            : AppColors.lightSurfaceHover;
         borderColor = colors.primary;
         borderWidth = 2.0;
+        hoverBg = null;
+        hoverBorder = null;
         badgeBg = colors.primary;
         badgeBorder = colors.primary;
         badgeText = Colors.white;
         trailingIcon = CupertinoIcons.checkmark_circle_fill;
         trailingColor = colors.primary;
       case _OptionVisualState.idle:
-        cardBg = colors.card;
-        borderColor = colors.border;
-        borderWidth = 1.0;
+        cardBg = isDark ? colors.card : AppColors.lightCard;
+        borderColor =
+            isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong;
+        borderWidth = 1.5;
+        hoverBg = isInteractive
+            ? (isDark
+                ? colors.primary.withValues(alpha: 0.14)
+                : AppColors.lightSurfaceHover)
+            : null;
+        hoverBorder = isInteractive ? AppColors.primary : null;
         badgeBg = colors.surfaceElevated;
-        badgeBorder = colors.border;
-        badgeText = colors.textSecondary;
+        badgeBorder =
+            isDark ? AppColors.darkBorderStrong : AppColors.lightBorderStrong;
+        badgeText = isDark ? colors.textPrimary : AppColors.lightTextPrimary;
         trailingIcon = null;
         trailingColor = null;
     }
@@ -482,6 +523,9 @@ class _AbcAnswerCard extends StatelessWidget {
       backgroundColor: cardBg,
       borderColor: borderColor,
       borderWidth: borderWidth,
+      hoverBackgroundColor: hoverBg,
+      hoverBorderColor: hoverBorder,
+      hoverBorderWidth: hoverBorder != null ? 1.5 : null,
       enableHaptics: false,
       semanticButton: true,
       semanticSelected: isSelected,
