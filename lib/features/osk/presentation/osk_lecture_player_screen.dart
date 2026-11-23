@@ -71,6 +71,7 @@ class _OskLecturePlayerScreenState
   int _sessionStartSeconds = 0;
   late bool _bilingualModeEnabled;
   late AppLanguage _bilingualTargetLanguage;
+  bool _focusModeEnabled = false;
   final Map<String, int> _selectedInlineAnswers = <String, int>{};
   final Set<String> _nudgedInlineSlides = <String>{};
   late final Set<String> _previouslyCompletedSlideIds;
@@ -206,6 +207,14 @@ class _OskLecturePlayerScreenState
   Future<void> _goToPreviousSlide() async {
     if (_isFirstSlide) return;
     await _goToSlide(_currentSlideIndex - 1);
+  }
+
+  void _toggleFocusMode() {
+    HapticService.selectionClick();
+    _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
+    setState(() {
+      _focusModeEnabled = !_focusModeEnabled;
+    });
   }
 
   Future<void> _handlePrimaryNextAction() async {
@@ -553,43 +562,47 @@ class _OskLecturePlayerScreenState
           body: SafeArea(
             child: FocusTraversalGroup(
               policy: OrderedTraversalPolicy(),
-              child: Column(
-                children: [
-                  _buildTopBar(context, colors, timerState, reduceMotion),
-                if (timerState.isPaused) _buildPauseBanner(colors, timerState),
-                Expanded(
-                  child: slide == null
-                      ? _buildEmptyState(colors)
-                      : NotificationListener<ScrollNotification>(
-                          onNotification: (ScrollNotification notification) {
-                            if (notification is ScrollUpdateNotification) {
-                              _timerService.registerActivity(
-                                type: OskStudyActivityType.scroll,
-                              );
-                            }
-                            return false;
-                          },
-                          child: LayoutBuilder(
-                            builder: (
-                              BuildContext context,
-                              BoxConstraints constraints,
-                            ) {
-                              final bool isDesktop =
-                                  constraints.maxWidth >= 1024;
-                              return _buildSlideBody(
-                                context: context,
-                                colors: colors,
-                                slide: slide,
-                                timerState: timerState,
-                                isDesktop: isDesktop,
-                              );
-                            },
-                          ),
-                        ),
-                ),
-                _buildBottomControlBar(context, colors, timerState),
-              ],
-            ),
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool isDesktop = constraints.maxWidth >= 1024;
+                  return Column(
+                    children: [
+                      _buildTopBar(
+                        context,
+                        colors,
+                        timerState,
+                        reduceMotion,
+                        isDesktop: isDesktop,
+                      ),
+                      if (timerState.isPaused)
+                        _buildPauseBanner(colors, timerState),
+                      Expanded(
+                        child: slide == null
+                            ? _buildEmptyState(colors)
+                            : NotificationListener<ScrollNotification>(
+                                onNotification:
+                                    (ScrollNotification notification) {
+                                  if (notification is ScrollUpdateNotification) {
+                                    _timerService.registerActivity(
+                                      type: OskStudyActivityType.scroll,
+                                    );
+                                  }
+                                  return false;
+                                },
+                                child: _buildSlideBody(
+                                  context: context,
+                                  colors: colors,
+                                  slide: slide,
+                                  timerState: timerState,
+                                  isDesktop: isDesktop,
+                                ),
+                              ),
+                      ),
+                      _buildBottomControlBar(context, colors, timerState),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -601,8 +614,9 @@ class _OskLecturePlayerScreenState
     BuildContext context,
     AppColorExtension colors,
     OskStudyTimerState timerState,
-    bool reduceMotion,
-  ) {
+    bool reduceMotion, {
+    required bool isDesktop,
+  }) {
     final int totalSlides = widget.module.slides.length;
     final double slideProgress = totalSlides == 0
         ? 0.0
@@ -610,11 +624,12 @@ class _OskLecturePlayerScreenState
     final String paddedModule =
         widget.module.moduleNumber.toString().padLeft(2, '0');
     final bool isSpeaking = _ttsService.isSpeaking;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        color: colors.card,
+        color: isDark ? colors.card : AppColors.lightCard,
         border: Border(bottom: BorderSide(color: colors.border)),
       ),
       child: Column(
@@ -695,6 +710,59 @@ class _OskLecturePlayerScreenState
                   ],
                 ),
               ),
+              if (isDesktop) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: _focusModeEnabled
+                      ? 'Wyłącz tryb skupienia (pokaż spis slajdów)'
+                      : 'Włącz tryb skupienia (ukryj spis slajdów)',
+                  child: Semantics(
+                    button: true,
+                    toggled: _focusModeEnabled,
+                    label: 'Tryb skupienia',
+                    child: OutlinedButton.icon(
+                      key: const Key('osk_lecture_focus_mode_toggle'),
+                      onPressed: _toggleFocusMode,
+                      icon: Icon(
+                        _focusModeEnabled
+                            ? Icons.fullscreen_exit_rounded
+                            : Icons.center_focus_strong_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Tryb skupienia'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        backgroundColor: _focusModeEnabled
+                            ? (isDark
+                                ? AppColors.primaryContainerDark
+                                : const Color(0xFFEFF6FF))
+                            : colors.surfaceElevated,
+                        foregroundColor: _focusModeEnabled
+                            ? colors.primary
+                            : colors.textPrimary,
+                        side: BorderSide(
+                          color: _focusModeEnabled
+                              ? colors.primary
+                              : colors.border,
+                          width: _focusModeEnabled ? 1.5 : 1,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: AppTypography.labelLarge.copyWith(
+                          fontWeight: _focusModeEnabled
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               IconButton.filledTonal(
                 key: const Key('osk_lecture_tts_button'),
@@ -810,16 +878,22 @@ class _OskLecturePlayerScreenState
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bool showDesktopSidePanel = isDesktop && !_focusModeEnabled;
+    final bool isExpandedFocusDesktop = isDesktop && _focusModeEnabled;
     final Color primaryContainer = isDark
         ? AppColors.primaryContainerDark
         : AppColors.primaryContainerLight;
 
     final Widget mainContentCard = Container(
-      padding: EdgeInsets.all(isDesktop ? 28 : 20),
+      key: const Key('osk_lecture_main_card'),
+      padding: EdgeInsets.all(
+        isExpandedFocusDesktop ? 36 : (isDesktop ? 28 : 20),
+      ),
       decoration: BoxDecoration(
-        color: colors.card,
+        color: isDark ? colors.card : AppColors.lightCard,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -900,12 +974,16 @@ class _OskLecturePlayerScreenState
             OskSlideVisualDiagram(
               key: const Key('osk_lecture_visual_diagram'),
               diagramId: slide.visualDiagramId!,
-              height: isDesktop ? 260 : 220,
+              height: isExpandedFocusDesktop ? 330 : (isDesktop ? 260 : 220),
             ),
           ],
-          if (!isDesktop && hasSigns) ...[
+          if (!showDesktopSidePanel && hasSigns) ...[
             const SizedBox(height: 16),
-            _buildRelatedSignsSection(colors, slide.relatedSignCodes),
+            _buildRelatedSignsSection(
+              colors,
+              slide.relatedSignCodes,
+              isDark: isDark,
+            ),
           ],
           const SizedBox(height: 18),
           for (int i = 0; i < slide.bodyParagraphsPl.length; i++) ...[
@@ -921,7 +999,11 @@ class _OskLecturePlayerScreenState
           ],
           if (hasComparison) ...[
             const SizedBox(height: 20),
-            _buildComparisonTableCard(colors, slide.comparisonRows),
+            _buildComparisonTableCard(
+              colors,
+              slide.comparisonRows,
+              isExpandedFocus: isExpandedFocusDesktop,
+            ),
           ],
           const SizedBox(height: 22),
           _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
@@ -959,13 +1041,13 @@ class _OskLecturePlayerScreenState
       ),
     );
 
-    if (isDesktop && hasSigns) {
+    if (showDesktopSidePanel) {
       return SingleChildScrollView(
         controller: _contentScrollController,
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
+            constraints: const BoxConstraints(maxWidth: 1200),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -973,9 +1055,11 @@ class _OskLecturePlayerScreenState
                 const SizedBox(width: 24),
                 Expanded(
                   flex: 4,
-                  child: _buildRelatedSignsSection(
-                    colors,
-                    slide.relatedSignCodes,
+                  child: _buildDesktopSidePanel(
+                    colors: colors,
+                    slide: slide,
+                    isDark: isDark,
+                    hasSigns: hasSigns,
                   ),
                 ),
               ],
@@ -993,9 +1077,201 @@ class _OskLecturePlayerScreenState
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
+          constraints: BoxConstraints(
+            maxWidth: isExpandedFocusDesktop ? 1040 : 880,
+          ),
           child: mainContentCard,
         ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopSidePanel({
+    required AppColorExtension colors,
+    required OskLessonSlide slide,
+    required bool isDark,
+    required bool hasSigns,
+  }) {
+    return Column(
+      key: const Key('osk_lecture_side_panel'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildDesktopSlidesOutlineCard(colors: colors, isDark: isDark),
+        if (hasSigns) ...[
+          const SizedBox(height: 18),
+          _buildRelatedSignsSection(
+            colors,
+            slide.relatedSignCodes,
+            isDark: isDark,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDesktopSlidesOutlineCard({
+    required AppColorExtension colors,
+    required bool isDark,
+  }) {
+    final Set<String> completedIds = _repository.progress.completedSlideIds;
+    final int totalSlides = widget.module.slides.length;
+    final Color activeBg =
+        isDark ? AppColors.primaryContainerDark : const Color(0xFFEFF6FF);
+
+    return Container(
+      key: const Key('osk_lecture_desktop_slides_panel'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.format_list_bulleted_rounded,
+                size: 20,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Spis slajdów',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isDark ? colors.card : AppColors.lightCard,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Text(
+                  '${_currentSlideIndex + 1}/$totalSlides',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 340),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: totalSlides,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (BuildContext context, int index) {
+                final OskLessonSlide itemSlide = widget.module.slides[index];
+                final bool isCurrent = index == _currentSlideIndex;
+                final bool isDone = completedIds.contains(itemSlide.id);
+                final bool isUnlocked =
+                    isDone || isCurrent || index <= _currentSlideIndex;
+                final String statusLabel = isCurrent
+                    ? 'Aktualny'
+                    : (isDone
+                        ? 'Zaliczony'
+                        : (isUnlocked ? 'Dostępny' : 'Zablokowany'));
+
+                return Semantics(
+                  button: isUnlocked,
+                  selected: isCurrent,
+                  label: 'Slajd ${index + 1}: ${itemSlide.titlePl}',
+                  child: Material(
+                    color: isCurrent
+                        ? activeBg
+                        : (isDark ? colors.card : AppColors.lightCard),
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      key: Key('osk_lecture_side_slide_$index'),
+                      borderRadius: BorderRadius.circular(12),
+                      mouseCursor: isUnlocked
+                          ? SystemMouseCursors.click
+                          : SystemMouseCursors.basic,
+                      onTap: isUnlocked
+                          ? () => unawaited(_goToSlide(index))
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isCurrent ? colors.primary : colors.border,
+                            width: isCurrent ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                isDone
+                                    ? Icons.check_circle_rounded
+                                    : (isCurrent
+                                        ? Icons.play_circle_filled_rounded
+                                        : (isUnlocked
+                                            ? Icons.radio_button_unchecked_rounded
+                                            : Icons.lock_outline_rounded)),
+                                size: 18,
+                                color: isDone
+                                    ? AppColors.success
+                                    : (isCurrent
+                                        ? colors.primary
+                                        : colors.textSecondary),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${index + 1}. ${itemSlide.titlePl}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.labelLarge.copyWith(
+                                      color: isUnlocked
+                                          ? colors.textPrimary
+                                          : colors.textSecondary,
+                                      fontWeight: isCurrent
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    statusLabel,
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: isCurrent
+                                          ? colors.primary
+                                          : colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1071,8 +1347,9 @@ class _OskLecturePlayerScreenState
 
   Widget _buildRelatedSignsSection(
     AppColorExtension colors,
-    List<String> signCodes,
-  ) {
+    List<String> signCodes, {
+    required bool isDark,
+  }) {
     return Container(
       key: const Key('osk_lecture_signs_section'),
       padding: const EdgeInsets.all(18),
@@ -1107,16 +1384,26 @@ class _OskLecturePlayerScreenState
           ),
           const SizedBox(height: 16),
           Wrap(
-            spacing: 14,
-            runSpacing: 14,
+            spacing: 12,
+            runSpacing: 12,
             children: signCodes
                 .map(
-                  (String code) => RoadSignBadge(
-                    key: Key('osk_lecture_sign_badge_$code'),
-                    code: code,
-                    size: 76,
-                    showCodeLabel: true,
-                    interactiveZoomOnTap: true,
+                  (String code) => Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark ? colors.border : AppColors.lightBorder,
+                      ),
+                    ),
+                    child: RoadSignBadge(
+                      key: Key('osk_lecture_sign_badge_$code'),
+                      code: code,
+                      size: 76,
+                      showCodeLabel: true,
+                      interactiveZoomOnTap: true,
+                    ),
                   ),
                 )
                 .toList(growable: false),
@@ -1166,6 +1453,7 @@ class _OskLecturePlayerScreenState
   }
 
   Widget _buildWordTrapCard(AppColorExtension colors, String trapText) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       key: const Key('osk_lecture_word_trap_card'),
       width: double.infinity,
@@ -1183,14 +1471,14 @@ class _OskLecturePlayerScreenState
           Text(
             '⚠️ Pułapka WORD',
             style: AppTypography.titleSmall.copyWith(
-              color: AppColors.warning,
+              color: isDark ? AppColors.warning : const Color(0xFF92400E),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             trapText,
             style: AppTypography.bodyMedium.copyWith(
-              color: colors.textPrimary,
+              color: isDark ? colors.textPrimary : const Color(0xFF0F172A),
               height: 1.45,
             ),
           ),
@@ -1204,6 +1492,7 @@ class _OskLecturePlayerScreenState
     Color primaryContainer,
     String legalBasisPl,
   ) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final String displayLabel =
         legalBasisPl.startsWith('⚖️') ? legalBasisPl : '⚖️ $legalBasisPl';
     return Semantics(
@@ -1212,14 +1501,16 @@ class _OskLecturePlayerScreenState
         key: const Key('osk_lecture_legal_basis_pill'),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: colors.surfaceElevated,
+          color: isDark ? primaryContainer : const Color(0xFFEFF6FF),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+          border: Border.all(
+            color: colors.primary.withValues(alpha: isDark ? 0.45 : 0.25),
+          ),
         ),
         child: Text(
           displayLabel,
           style: AppTypography.labelMedium.copyWith(
-            color: colors.primary,
+            color: isDark ? colors.textPrimary : const Color(0xFF0F172A),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1229,8 +1520,9 @@ class _OskLecturePlayerScreenState
 
   Widget _buildComparisonTableCard(
     AppColorExtension colors,
-    List<OskSlideComparisonRow> rows,
-  ) {
+    List<OskSlideComparisonRow> rows, {
+    bool isExpandedFocus = false,
+  }) {
     return Container(
       key: const Key('osk_lecture_comparison_table'),
       width: double.infinity,
@@ -1243,7 +1535,12 @@ class _OskLecturePlayerScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: EdgeInsets.fromLTRB(
+              isExpandedFocus ? 20 : 16,
+              12,
+              isExpandedFocus ? 20 : 16,
+              10,
+            ),
             child: Row(
               children: [
                 Icon(
@@ -1274,6 +1571,7 @@ class _OskLecturePlayerScreenState
                       colors: colors,
                       text: rows[i].leftLabelPl,
                       isGood: rows[i].leftGood,
+                      isExpandedFocus: isExpandedFocus,
                     ),
                   ),
                   VerticalDivider(width: 1, color: colors.border),
@@ -1282,6 +1580,7 @@ class _OskLecturePlayerScreenState
                       colors: colors,
                       text: rows[i].rightLabelPl,
                       isGood: rows[i].rightGood,
+                      isExpandedFocus: isExpandedFocus,
                     ),
                   ),
                 ],
@@ -1298,13 +1597,17 @@ class _OskLecturePlayerScreenState
     required AppColorExtension colors,
     required String text,
     required bool isGood,
+    bool isExpandedFocus = false,
   }) {
     final Color statusColor = isGood ? AppColors.success : colors.error;
     final Color cellBg = isGood
         ? colors.successSurface.withValues(alpha: 0.45)
         : colors.errorSurface.withValues(alpha: 0.45);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: isExpandedFocus ? 16 : 12,
+        vertical: isExpandedFocus ? 13 : 10,
+      ),
       color: cellBg,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1335,9 +1638,11 @@ class _OskLecturePlayerScreenState
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color mnemonicBg = isDark
         ? AppColors.proContainerDark.withValues(alpha: 0.45)
-        : AppColors.proContainerLight;
-    final Color mnemonicAccent =
-        isDark ? AppColors.onProContainerDark : AppColors.onProContainerLight;
+        : const Color(0xFFFFFBEB);
+    final Color mnemonicHeadingColor =
+        isDark ? AppColors.onProContainerDark : const Color(0xFF0F172A);
+    final Color mnemonicBodyColor =
+        isDark ? colors.textPrimary : const Color(0xFF0F172A);
 
     return Container(
       key: const Key('osk_lecture_mnemonic_card'),
@@ -1347,7 +1652,9 @@ class _OskLecturePlayerScreenState
         color: mnemonicBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.proPurple.withValues(alpha: 0.4),
+          color: isDark
+              ? AppColors.proPurple.withValues(alpha: 0.4)
+              : AppColors.warning.withValues(alpha: 0.35),
         ),
       ),
       child: Column(
@@ -1356,14 +1663,14 @@ class _OskLecturePlayerScreenState
           Text(
             '🧠 Jak zapamiętać w 5 sekund',
             style: AppTypography.titleSmall.copyWith(
-              color: mnemonicAccent,
+              color: mnemonicHeadingColor,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             mnemonicTipPl,
             style: AppTypography.bodyMedium.copyWith(
-              color: colors.textPrimary,
+              color: mnemonicBodyColor,
               height: 1.45,
             ),
           ),
@@ -1376,15 +1683,16 @@ class _OskLecturePlayerScreenState
     AppColorExtension colors,
     String practicalExamplePl,
   ) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       key: const Key('osk_lecture_practical_example_card'),
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.successSurface,
+        color: isDark ? colors.successSurface : const Color(0xFFECFDF5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.success.withValues(alpha: 0.4),
+          color: AppColors.success.withValues(alpha: isDark ? 0.4 : 0.35),
         ),
       ),
       child: Column(
@@ -1393,14 +1701,14 @@ class _OskLecturePlayerScreenState
           Text(
             '🚗 W praktyce na trasie WORD',
             style: AppTypography.titleSmall.copyWith(
-              color: AppColors.success,
+              color: isDark ? AppColors.success : const Color(0xFF0F172A),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             practicalExamplePl,
             style: AppTypography.bodyMedium.copyWith(
-              color: colors.textPrimary,
+              color: isDark ? colors.textPrimary : const Color(0xFF0F172A),
               height: 1.45,
             ),
           ),

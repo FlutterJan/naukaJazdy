@@ -29,7 +29,7 @@
 - [x] **PROMPT 12:** Pogrupowanie 22 działów tematycznych w `lib/kategorie.dart` w 4 przejrzyste sekcje tematyczne z filtrem pigułkowym (*Wszystkie*, *Znaki i Sygnały*, *Pierwszeństwo i Manewry*, *Pojazd, Ratownictwo i Prawo*) + pasek wyszukiwarki działu
 - [x] **PROMPT 13:** Widok sub-zakładki **„3. Szybki Trening”** wewnątrz `/learn` — czyste karty wejścia do: *Fiszek SM-2*, *Top 100 Pułapek WORD*, *Kliniki Błędów AI*, *Wyszukiwarki Pytań* oraz *Modułów Specjalistycznych Kat. A / C / D / T*
 - [x] **PROMPT 14:** Dopracowanie czytelności `OskCourseRoadmapScreen` w Jasnym Motywie — kompaktowy nagłówek „Przepustki do Auta” i czytelny wskaźnik postępu 22 modułów bez przytłaczających bloków tekstu
-- [ ] **PROMPT 15:** Dopracowanie `OskLecturePlayerScreen` w Jasnym Motywie — tryb „Skupienie na Treści” (Focus Mode), wyraźna separacja slajdu od panelu bocznego i czyste tarcze znaków `RoadSignBadge` na białym tle
+- [x] **PROMPT 15:** Dopracowanie `OskLecturePlayerScreen` w Jasnym Motywie — tryb „Skupienie na Treści” (Focus Mode), wyraźna separacja slajdu od panelu bocznego i czyste tarcze znaków `RoadSignBadge` na białym tle
 
 ### BLOK U4: Przebudowa Zakładki „Znaki” (`/knowledge`) — Koniec z Zakopanymi Kategoriami Znaków!
 - [ ] **PROMPT 16:** Podział `RoadSignsHomeScreen` (`lib/features/signs/road_signs_home_screen.dart`) za pomocą `DaylightSegmentedTabs` na 3 logiczne widoki: **[ 1. Znaki (418) | 2. Symulatory & Ściąga | 3. Plac WORD & Auto ]**
@@ -312,7 +312,7 @@
 ---
 
 ### PROMPT 15: Dopracowanie `OskLecturePlayerScreen` w Jasnym Motywie — tryb „Skupienie na Treści” (Focus Mode), wyraźna separacja slajdu od panelu bocznego i czyste tarcze znaków `RoadSignBadge` na białym tle
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Dopracować odtwarzacz e-wykładów `OskLecturePlayerScreen` (`lib/features/osk/presentation/osk_lecture_player_screen.dart`) w Jasnym Motywie na wzór **Brilliant.org / Apple Books**, dodając przełącznik **Trybu Skupienia (Focus Mode)** ukrywający boczny spis slajdów na życzenie kursanta.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/osk/presentation/osk_lecture_player_screen.dart`

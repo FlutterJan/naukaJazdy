@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/services/question_tts_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
@@ -266,6 +267,129 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(find.text('Slajd 2 z 2'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Tryb skupienia (Focus Mode) chowa boczny spis slajdów i powiększa kartę, diagram oraz tabelę',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pumpAndSettle();
+
+      final Finder focusToggle =
+          find.byKey(const Key('osk_lecture_focus_mode_toggle'));
+      expect(focusToggle, findsOneWidget);
+      expect(find.text('Tryb skupienia'), findsOneWidget);
+      expect(find.byKey(const Key('osk_lecture_side_panel')), findsOneWidget);
+      expect(
+        find.byKey(const Key('osk_lecture_desktop_slides_panel')),
+        findsOneWidget,
+      );
+
+      final Size cardSizeBefore =
+          tester.getSize(find.byKey(const Key('osk_lecture_main_card')));
+      final Size diagramSizeBefore =
+          tester.getSize(find.byKey(const Key('osk_lecture_visual_diagram')));
+      final Size tableSizeBefore =
+          tester.getSize(find.byKey(const Key('osk_lecture_comparison_table')));
+
+      // Włącz tryb skupienia
+      await tester.tap(focusToggle);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('osk_lecture_side_panel')), findsNothing);
+      expect(
+        find.byKey(const Key('osk_lecture_desktop_slides_panel')),
+        findsNothing,
+      );
+
+      final Size cardSizeFocused =
+          tester.getSize(find.byKey(const Key('osk_lecture_main_card')));
+      final Size diagramSizeFocused =
+          tester.getSize(find.byKey(const Key('osk_lecture_visual_diagram')));
+      final Size tableSizeFocused =
+          tester.getSize(find.byKey(const Key('osk_lecture_comparison_table')));
+
+      expect(cardSizeFocused.width, greaterThan(cardSizeBefore.width));
+      expect(diagramSizeFocused.width, greaterThan(diagramSizeBefore.width));
+      expect(diagramSizeFocused.height, greaterThan(diagramSizeBefore.height));
+      expect(tableSizeFocused.width, greaterThan(tableSizeBefore.width));
+
+      // Znaki pozostają dostępne także w trybie skupienia
+      expect(find.byKey(const Key('osk_lecture_signs_section')), findsOneWidget);
+      expect(find.byType(RoadSignBadge), findsNWidgets(2));
+
+      // Wyłącz tryb skupienia -> panel boczny wraca
+      await tester.tap(focusToggle);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('osk_lecture_side_panel')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Jasny motyw Daylight Precision stosuje białe płótno z cieniem oraz pastelowe pigułki z tekstem #0F172A',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pumpAndSettle();
+
+      final Container mainCard = tester.widget<Container>(
+        find.byKey(const Key('osk_lecture_main_card')),
+      );
+      final BoxDecoration mainDeco = mainCard.decoration! as BoxDecoration;
+      expect(mainDeco.color, const Color(0xFFFFFFFF));
+      expect(mainDeco.boxShadow, AppColors.lightCardShadows);
+
+      final Container legalPill = tester.widget<Container>(
+        find.byKey(const Key('osk_lecture_legal_basis_pill')),
+      );
+      final BoxDecoration legalDeco = legalPill.decoration! as BoxDecoration;
+      expect(legalDeco.color, const Color(0xFFEFF6FF));
+      final Text legalText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('osk_lecture_legal_basis_pill')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(legalText.style?.color, const Color(0xFF0F172A));
+
+      final Container mnemonicCard = tester.widget<Container>(
+        find.byKey(const Key('osk_lecture_mnemonic_card')),
+      );
+      final BoxDecoration mnemonicDeco =
+          mnemonicCard.decoration! as BoxDecoration;
+      expect(mnemonicDeco.color, const Color(0xFFFFFBEB));
+      final Text mnemonicHeader = tester.widget<Text>(
+        find.text('🧠 Jak zapamiętać w 5 sekund'),
+      );
+      expect(mnemonicHeader.style?.color, const Color(0xFF0F172A));
+
+      final Container practicalCard = tester.widget<Container>(
+        find.byKey(const Key('osk_lecture_practical_example_card')),
+      );
+      final BoxDecoration practicalDeco =
+          practicalCard.decoration! as BoxDecoration;
+      expect(practicalDeco.color, const Color(0xFFECFDF5));
+      final Text practicalHeader = tester.widget<Text>(
+        find.text('🚗 W praktyce na trasie WORD'),
+      );
+      expect(practicalHeader.style?.color, const Color(0xFF0F172A));
+
+      // Tarcze RoadSignBadge są osadzone na czystym białym tle
+      final Finder badgeFinder =
+          find.byKey(const Key('osk_lecture_sign_badge_B-35'));
+      final Container badgePad = tester.widget<Container>(
+        find.ancestor(of: badgeFinder, matching: find.byType(Container)).first,
+      );
+      final BoxDecoration badgePadDeco = badgePad.decoration! as BoxDecoration;
+      expect(badgePadDeco.color, Colors.white);
     },
   );
 }
