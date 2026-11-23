@@ -13,7 +13,7 @@
 ### BLOK U1: Fundamenty Design Systemu „Daylight Precision 2026” i Szybkie Przełączanie Motywu
 - [x] **PROMPT 01:** Globalny przełącznik Jasny/Ciemny Motyw 1-Click (`ThemeQuickTogglePill`) w TopBarze Dashboardu i `DesktopSidebar` + utrwalenie domyślnego `ThemeMode.light`
 - [x] **PROMPT 02:** Komponent nawigacji segmentowej klasy Apple/Linear (`DaylightSegmentedTabs`) do porządkowania złożonych ekranów bez przewijania
-- [ ] **PROMPT 03:** Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
+- [x] **PROMPT 03:** Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
 - [ ] **PROMPT 04:** Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
 - [ ] **PROMPT 05:** Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
 
@@ -94,7 +94,7 @@
 ---
 
 ### PROMPT 03: Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zapewnić kursantowi 100% orientacji „gdzie jestem i jak stąd wrócić” na każdym ekranie podrzędnym (symulatory, szczegóły znaku, fiszki, pułapki, kompendium).
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/shared/widgets/daylight_page_header.dart` (nowy widżet + `DaylightBreadcrumbItem`)
