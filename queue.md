@@ -36,7 +36,7 @@
 - [x] **PROMPT 17:** Widok **[1. Znaki (418)]** w `RoadSignsHomeScreen` — siatka 10 kategorii znaków drogowych widoczna **natychmiast na pierwszym ekranie** pod wyszukiwarką + 2 kompaktowe pigułki akcji u góry (*Quiz na czas*, *25 Par Bliźniaczych*)
 - [x] **PROMPT 18:** Widok **[2. Symulatory & Ściąga]** w `RoadSignsHomeScreen` — uporządkowana siatka 6 interaktywnych narzędzi teoretycznych (*Laboratorium 30 Skrzyżowań 2D*, *Łamane Pierwszeństwo 2D*, *Wykłady o Skrzyżowaniach*, *Fizyka Drogi Hamowania*, *Kalkulator Punktów i Recydywy*, *Ściąga PoRD 2026*, *Trener Pierwszej Pomocy RKO/AED*)
 - [x] **PROMPT 19:** Widok **[3. Plac WORD & Auto]** w `RoadSignsHomeScreen` — uporządkowana siatka narzędzi praktycznych (*Zadanie 1: Pod Maską i Światła*, *Atlas 5 Aut Egzaminacyjnych WORD*, *Symulator Placu 2D: Łuk i 3 Parkowania*, *AI Egzaminator Głosowy*, *Wirtualny Kokpit 32 Kontrolek*, *Dziennik 30h Jazd*)
-- [ ] **PROMPT 20:** Dopracowanie `RoadSignsListScreen` i `RoadSignDetailScreen` w Jasnym Motywie — ekspozycja pobranych grafik PNG 1:1 ze `znaki-drogowe.pl` bez zbędnych podwójnych ramek, z szybkim filtrem podkategorii (np. w `Znaki dodatkowe`: *G-1..G-4*, *Urządzenia BRD U-**, *Kierowanie ruchem KP-**)
+- [x] **PROMPT 20:** Dopracowanie `RoadSignsListScreen` i `RoadSignDetailScreen` w Jasnym Motywie — ekspozycja pobranych grafik PNG 1:1 ze `znaki-drogowe.pl` bez zbędnych podwójnych ramek, z szybkim filtrem podkategorii (np. w `Znaki dodatkowe`: *G-1..G-4*, *Urządzenia BRD U-**, *Kierowanie ruchem KP-**)
 
 ### BLOK U5: Uporządkowanie Zakładek „Egzamin” (`/exam`), „Powtórki” (`/saved`) oraz „Profil & OSK” (`/profile`)
 - [ ] **PROMPT 21:** Minimalizacja `ExamHubScreen` (`lib/features/exam/exam_hub_screen.dart`) — główna karta *Egzamin Państwowy WORD 1:1* na górze, rząd 3 kafelków trybów (*Kreator Własny*, *Tryb Stresu WORD*, *Egzamin Wewnętrzny OSK*) oraz zwijana sekcja 40 arkuszy predefiniowanych
@@ -405,7 +405,7 @@
 ---
 
 ### PROMPT 20: Dopracowanie `RoadSignsListScreen` i `RoadSignDetailScreen` w Jasnym Motywie — ekspozycja pobranych grafik PNG 1:1 ze `znaki-drogowe.pl` bez zbędnych podwójnych ramek, z szybkim filtrem podkategorii (np. w `Znaki dodatkowe`: *G-1..G-4*, *Urządzenia BRD U-**, *Kierowanie ruchem KP-**)
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Wykorzystać pełen potencjał wszystkich 418 znaków pobranych ze `znaki-drogowe.pl` w `RoadSignsListScreen` (`lib/features/signs/road_signs_list_screen.dart`) i `RoadSignDetailScreen`, dodając szybkie filtry podgrup (szczególnie w kategorii `additional`, która zawiera teraz znaki `G-*`, urządzenia BRD `U-*`, kierowanie ruchem przez policjanta `KP-*` oraz znaki tramwajowe `AT/BT`).
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/signs/road_signs_list_screen.dart`

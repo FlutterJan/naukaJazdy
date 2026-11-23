@@ -15,10 +15,158 @@ import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Wsteczny alias zachowujący pełną kompatybilność z istniejącym kodem i testami.
 typedef ListaZnakow = RoadSignsListScreen;
+
+/// Definicja pigułki szybkiego filtrowania podkategorii na [RoadSignsListScreen].
+@immutable
+class RoadSignSubfilterOption {
+  final String id;
+  final String label;
+  final int count;
+  final bool Function(RoadSignModel sign) matches;
+
+  const RoadSignSubfilterOption({
+    required this.id,
+    required this.label,
+    required this.count,
+    required this.matches,
+  });
+}
+
+/// Wyznacza podfiltry podkategorii znaków, gdy kategoria [categoryId] zawiera
+/// więcej niż jedną rodzinę prefiksów kodów (np. `additional` -> G, U, KP, AT/BT;
+/// `traffic_lights` -> S-1..S-7, S-3a..h, SB/ST).
+List<RoadSignSubfilterOption> resolveRoadSignSubfilters(
+  String categoryId,
+  List<RoadSignModel> signs,
+) {
+  if (signs.length < 2) return const <RoadSignSubfilterOption>[];
+
+  final String normalizedCat = categoryId.trim().toLowerCase();
+
+  List<RoadSignSubfilterOption> buildFromBuckets(
+    List<({String id, String label, bool Function(RoadSignModel) test})> defs,
+  ) {
+    final List<RoadSignSubfilterOption> nonEmpty = <RoadSignSubfilterOption>[];
+    for (final def in defs) {
+      final int matchedCount = signs.where(def.test).length;
+      if (matchedCount > 0) {
+        nonEmpty.add(
+          RoadSignSubfilterOption(
+            id: def.id,
+            label: def.label,
+            count: matchedCount,
+            matches: def.test,
+          ),
+        );
+      }
+    }
+    if (nonEmpty.length < 2) return const <RoadSignSubfilterOption>[];
+
+    return <RoadSignSubfilterOption>[
+      RoadSignSubfilterOption(
+        id: 'all',
+        label: 'Wszystkie',
+        count: signs.length,
+        matches: (_) => true,
+      ),
+      ...nonEmpty,
+    ];
+  }
+
+  if (normalizedCat == 'additional') {
+    return buildFromBuckets([
+      (
+        id: 'G',
+        label: 'Kolejowe (G)',
+        test: (s) => s.code.trim().toUpperCase().startsWith('G-'),
+      ),
+      (
+        id: 'U',
+        label: 'Urządzenia BRD (U)',
+        test: (s) => s.code.trim().toUpperCase().startsWith('U-'),
+      ),
+      (
+        id: 'KP',
+        label: 'Policjant (KP)',
+        test: (s) => s.code.trim().toUpperCase().startsWith('KP-'),
+      ),
+      (
+        id: 'AT_BT',
+        label: 'Tramwajowe (AT/BT)',
+        test: (s) {
+          final u = s.code.trim().toUpperCase();
+          return u.startsWith('AT-') || u.startsWith('BT-');
+        },
+      ),
+    ]);
+  }
+
+  if (normalizedCat == 'traffic_lights') {
+    final RegExp directionalRegex = RegExp(r'^S-3[A-H]$', caseSensitive: false);
+    return buildFromBuckets([
+      (
+        id: 'S_GENERAL',
+        label: 'Ogólne (S-1..S-7)',
+        test: (s) {
+          final u = s.code.trim().toUpperCase();
+          return u.startsWith('S-') && !directionalRegex.hasMatch(u);
+        },
+      ),
+      (
+        id: 'S_DIR',
+        label: 'Kierunkowe (S-3a..h)',
+        test: (s) => directionalRegex.hasMatch(s.code.trim()),
+      ),
+      (
+        id: 'SB_ST',
+        label: 'Autobusy i Tramwaje (SB/ST)',
+        test: (s) {
+          final u = s.code.trim().toUpperCase();
+          return u.startsWith('SB') || u.startsWith('ST');
+        },
+      ),
+    ]);
+  }
+
+  // Ogólna heurystyka rodzin prefiksów literowych kodów dla pozostałych kategorii.
+  final RegExp prefixRegex = RegExp(r'^[A-Za-z]+');
+  final Map<String, int> prefixCounts = <String, int>{};
+  for (final sign in signs) {
+    final Match? match = prefixRegex.firstMatch(sign.code.trim().toUpperCase());
+    if (match == null) continue;
+    final String prefix = match.group(0)!;
+    prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
+  }
+
+  if (prefixCounts.length < 2) {
+    return const <RoadSignSubfilterOption>[];
+  }
+
+  final List<String> sortedPrefixes = prefixCounts.keys.toList()..sort();
+  return <RoadSignSubfilterOption>[
+    RoadSignSubfilterOption(
+      id: 'all',
+      label: 'Wszystkie',
+      count: signs.length,
+      matches: (_) => true,
+    ),
+    for (final prefix in sortedPrefixes)
+      RoadSignSubfilterOption(
+        id: prefix,
+        label: '$prefix-*',
+        count: prefixCounts[prefix]!,
+        matches: (s) {
+          final Match? m = prefixRegex.firstMatch(s.code.trim().toUpperCase());
+          return m?.group(0) == prefix;
+        },
+      ),
+  ];
+}
 
 /// Ekran wyświetlający listę znaków drogowych z lokalnej bazy offline
 /// (`assets/road_signs_pl.json`) wraz z wyszukiwarką i przejściem do szczegółów znaku.
@@ -43,8 +191,9 @@ class RoadSignsListScreen extends StatefulWidget {
 
 class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
   final TextEditingController _searchController = TextEditingController();
-  late final Future<List<RoadSignModel>> _signsFuture;
+  late Future<List<RoadSignModel>> _signsFuture;
   String _searchQuery = '';
+  String _selectedSubfilterId = 'all';
   String _licenseCode = 'B';
   int _languageIndex = 0;
 
@@ -59,6 +208,18 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
   void initState() {
     super.initState();
     _signsFuture = _loadOfflineSigns();
+  }
+
+  @override
+  void didUpdateWidget(covariant RoadSignsListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryId != widget.categoryId ||
+        oldWidget.URL != widget.URL) {
+      _selectedSubfilterId = 'all';
+      _searchQuery = '';
+      _searchController.clear();
+      _signsFuture = _loadOfflineSigns();
+    }
   }
 
   @override
@@ -133,9 +294,10 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final double rawWidth = MediaQuery.of(context).size.width;
-    final double rawHeight = MediaQuery.of(context).size.height;
-    final double uiWidth = math.min(rawWidth, 600.0);
+    final double uiWidth = math.min(rawWidth, 760.0);
+    final double horizontalPadding = rawWidth >= 600 ? 20.0 : 16.0;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -163,7 +325,7 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
           textAlign: TextAlign.left,
           style: AppTypography.titleLarge.copyWith(
             color: colors.textPrimary,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
@@ -205,12 +367,6 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
               }
 
               final allSigns = snapshot.data ?? const <RoadSignModel>[];
-              final filteredSigns = searchRoadSigns(
-                allSigns,
-                query: _searchQuery,
-                languageIndex: _languageIndex,
-              );
-
               if (allSigns.isEmpty) {
                 return Center(
                   child: Text(
@@ -222,14 +378,35 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                 );
               }
 
+              final List<RoadSignSubfilterOption> subfilters =
+                  resolveRoadSignSubfilters(_resolvedCategoryKey, allSigns);
+              final RoadSignSubfilterOption? activeSubfilter =
+                  subfilters.isEmpty
+                      ? null
+                      : subfilters.firstWhere(
+                          (f) => f.id == _selectedSubfilterId,
+                          orElse: () => subfilters.first,
+                        );
+              final List<RoadSignModel> subfilteredSigns =
+                  activeSubfilter == null
+                      ? allSigns
+                      : allSigns
+                          .where(activeSubfilter.matches)
+                          .toList(growable: false);
+              final filteredSigns = searchRoadSigns(
+                subfilteredSigns,
+                query: _searchQuery,
+                languageIndex: _languageIndex,
+              );
+
               return Column(
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      uiWidth * 0.042,
+                      horizontalPadding,
                       8,
-                      uiWidth * 0.042,
-                      8,
+                      horizontalPadding,
+                      subfilters.length > 1 ? 10 : 8,
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -267,131 +444,163 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: colors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: colors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(16),
                           borderSide:
                               BorderSide(color: colors.primary, width: 1.5),
                         ),
                       ),
                     ),
                   ),
+                  if (subfilters.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: SingleChildScrollView(
+                        key: const Key('signs_subfilter_bar'),
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding,
+                        ),
+                        child: Row(
+                          children: [
+                            for (int i = 0; i < subfilters.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              _SubfilterChoiceChip(
+                                option: subfilters[i],
+                                selected: activeSubfilter?.id == subfilters[i].id,
+                                onSelected: () {
+                                  HapticService.selectionClick();
+                                  setState(() {
+                                    _selectedSubfilterId = subfilters[i].id;
+                                  });
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: filteredSigns.isEmpty
                         ? Center(
-                            child: Text(
-                              T.t('Brak znaków pasujących do wyszukiwania.'),
-                              style: AppTypography.bodyMedium.copyWith(
-                                color: colors.textSecondary,
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    T.t('Brak znaków pasujących do wyszukiwania.'),
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.bodyMedium.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                  if (_searchQuery.isNotEmpty ||
+                                      _selectedSubfilterId != 'all') ...[
+                                    const SizedBox(height: 12),
+                                    OutlinedButton(
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() {
+                                          _searchQuery = '';
+                                          _selectedSubfilterId = 'all';
+                                        });
+                                      },
+                                      child: Text(T.t('Pokaż wszystkie')),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           )
-                        : ListView.builder(
-                            padding: EdgeInsets.symmetric(
-                              vertical: rawHeight * 0.01,
+                        : ListView.separated(
+                            padding: EdgeInsets.fromLTRB(
+                              horizontalPadding,
+                              6,
+                              horizontalPadding,
+                              24,
                             ),
                             itemCount: filteredSigns.length,
                             physics: const BouncingScrollPhysics(),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
                             itemBuilder: (BuildContext context, int index) {
                               final sign = filteredSigns[index];
                               final displayName =
                                   sign.getLocalizedName(_languageIndex);
+                              final Widget signBadge = RoadSignBadge(
+                                code: sign.code,
+                                category: sign.category,
+                                svgOrIconType: sign.svgOrIconType,
+                                imageUrl: sign.imageUrl,
+                                officialAssetPath: sign.officialAssetPath,
+                                size: 68,
+                                showCodeLabel: true,
+                              );
 
-                              return Container(
+                              return AppCard(
                                 key: ValueKey('sign_list_row_${sign.code}'),
-                                margin: EdgeInsets.symmetric(
-                                  horizontal: uiWidth * 0.042,
-                                  vertical: uiWidth * 0.018,
+                                onTap: () => _openSignDetails(sign),
+                                borderRadius: 18.0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: colors.card,
-                                  borderRadius: BorderRadius.circular(22.0),
-                                  border: Border.all(color: colors.border),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.05),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Semantics(
-                                  container: true,
-                                  button: true,
-                                  label: '${sign.code}, $displayName',
-                                  value: sign.descriptionPl,
-                                  excludeSemantics: true,
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(22.0),
-                                      onTap: () => _openSignDetails(sign),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 14,
-                                        ),
-                                        child: Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    displayName,
-                                                    style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontFamily: 'Inter',
-                                                      color: colors.textPrimary,
-                                                      fontSize: uiWidth * 0.042,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 6),
-                                                  Text(
-                                                    sign.descriptionPl,
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                      fontFamily: 'Inter',
-                                                      height: 1.35,
-                                                      color:
-                                                          colors.textSecondary,
-                                                      fontSize: uiWidth * 0.032,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
+                                semanticButton: true,
+                                semanticLabel: '${sign.code}, $displayName',
+                                semanticValue: sign.descriptionPl,
+                                excludeChildSemantics: true,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            displayName,
+                                            style: AppTypography.titleMedium
+                                                .copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: colors.textPrimary,
                                             ),
-                                            const SizedBox(width: 14),
-                                            RoadSignBadge(
-                                              code: sign.code,
-                                              category: sign.category,
-                                              svgOrIconType: sign.svgOrIconType,
-                                              imageUrl: sign.imageUrl,
-                                              officialAssetPath:
-                                                  sign.officialAssetPath,
-                                              size: uiWidth * 0.17,
-                                              showCodeLabel: true,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            sign.descriptionPl,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                              height: 1.4,
+                                              color: colors.textSecondary,
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 14),
+                                    if (isDark)
+                                      Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        child: signBadge,
+                                      )
+                                    else
+                                      signBadge,
+                                  ],
                                 ),
                               );
                             },
@@ -402,6 +611,67 @@ class _RoadSignsListScreenState extends State<RoadSignsListScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SubfilterChoiceChip extends StatelessWidget {
+  final RoadSignSubfilterOption option;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  const _SubfilterChoiceChip({
+    required this.option,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return ChoiceChip(
+      key: Key('signs_subfilter_chip_${option.id}'),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onSelected(),
+      backgroundColor: colors.card,
+      selectedColor: colors.primary,
+      side: BorderSide(
+        color: selected ? colors.primary : colors.border,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            T.t(option.label),
+            style: AppTypography.labelMedium.copyWith(
+              color: selected ? Colors.white : colors.textPrimary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '${option.count}',
+              style: AppTypography.labelSmall.copyWith(
+                color: selected ? Colors.white : colors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
