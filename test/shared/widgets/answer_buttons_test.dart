@@ -263,7 +263,7 @@ void main() {
           .foregroundDecoration! as BoxDecoration;
       expect(
         examOtherFg.border,
-        Border.all(color: AppColors.lightBorder, width: 1),
+        Border.all(color: AppColors.lightBorderStrong, width: 1.5),
       );
     });
   });

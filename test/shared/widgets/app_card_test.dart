@@ -58,11 +58,8 @@ void main() {
       final decoration = container.decoration! as BoxDecoration;
       expect(decoration.color, AppColors.lightCard);
       expect(decoration.borderRadius, BorderRadius.circular(20));
-      expect(decoration.boxShadow, hasLength(1));
-      final shadow = decoration.boxShadow!.single;
-      expect(shadow.blurRadius, 16);
-      expect(shadow.offset, const Offset(0, 4));
-      expect(shadow.color.a, closeTo(0.04, 0.005));
+      expect(decoration.boxShadow, hasLength(2));
+      expect(decoration.boxShadow, AppColors.lightCardShadows);
 
       final foreground = container.foregroundDecoration! as BoxDecoration;
       expect(foreground.borderRadius, BorderRadius.circular(20));

@@ -50,7 +50,7 @@
 - [x] **PROMPT 27:** Dopracowanie Jasnego Motywu w Panelu Administracyjnym OSK (`OskAdminPortalScreen`) i Landing Page B2B (`OskB2bLandingPageScreen`) — przełącznik Jasny/Ciemny dla biura OSK i wysoki kontrast tabel kursantów
 - [x] **PROMPT 28:** Audyt i korekta mikro-interakcji, fokusów klawiaturowych (`FocusVisible`) i zaokrągleń (`18px` karty, `14px` przyciski, `12px` chipy) we wszystkich 5 głównych zakładkach
 - [x] **PROMPT 29:** Automatyczny Test Strażnika Architektury UI/UX i Jasnego Motywu (`test/core/theme/daylight_ux_architecture_audit_test.dart`) — weryfikacja domyślnego `ThemeMode.light`, kontrastu WCAG, nawigacji 3-segmentowej w `/learn` i `/knowledge` oraz braku przepełnienia (`RenderFlex overflow`) na mobile `375×812` i desktopie `1440×900`
-- [ ] **PROMPT 30:** 🏆 Finałowa Certyfikacja UI/UX Daylight Precision 2.0 — `flutter analyze` (0 błędów), 100% zielonych testów i produkcyjny build `flutter build web --release`
+- [x] **PROMPT 30:** 🏆 Finałowa Certyfikacja UI/UX Daylight Precision 2.0 — `flutter analyze` (0 błędów), 100% zielonych testów i produkcyjny build `flutter build web --release`
 
 ---
 
@@ -574,7 +574,7 @@
 ---
 
 ### PROMPT 30: 🏆 Finałowa Certyfikacja UI/UX Daylight Precision 2.0 — `flutter analyze` (0 błędów), 100% zielonych testów i produkcyjny build `flutter build web --release`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Przeprowadzić pełną weryfikację regresyjną całej aplikacji po minimalizacji UI/UX i wdrożeniu Jasnego Motywu Daylight Precision 2.0 oraz zbudować produkcyjną paczkę Web.
 - **Pliki do modyfikacji / utworzenia:**
   - `docs/CODE_MAP.md` (końcowa synchronizacja mapy kodu)

@@ -57,9 +57,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      const colors = AppColorExtension.light;
-
-      // 1. Pytanie 1 / 3, pasek liniowy ~0.33, odznaka 3 pkt (czerwona).
+      // 1. Pytanie 1 / 3, pasek liniowy ~0.33, odznaka 3 pkt (czerwona WCAG).
       expect(find.text('Pytanie 1 / 3'), findsOneWidget);
       final LinearProgressIndicator bar1 = tester.widget(
         find.byKey(const Key('question_linear_progress')),
@@ -79,7 +77,7 @@ void main() {
           matching: find.text('3 pkt'),
         ),
       );
-      expect(badge3Text.style?.color, colors.error);
+      expect(badge3Text.style?.color, const Color(0xFFB91C1C));
 
       // Przycisk Poprzednie nieaktywny na pierwszym pytaniu, opcja Pomiń aktywna przed odpowiedzią.
       final OutlinedButton prevOnFirst = tester.widget(
@@ -96,7 +94,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Następne pytanie'), findsOneWidget);
 
-      // Przejście do pytania 2 (2 pkt pomarańczowa).
+      // Przejście do pytania 2 (2 pkt bursztynowa WCAG).
       await tester.tap(find.byKey(const Key('question_next_button')));
       await tester.pumpAndSettle();
 
@@ -112,7 +110,7 @@ void main() {
           matching: find.text('2 pkt'),
         ),
       );
-      expect(badge2Text.style?.color, colors.warning);
+      expect(badge2Text.style?.color, const Color(0xFFB45309));
 
       // Przycisk Poprzednie jest teraz aktywny i cofa do 1/3.
       final OutlinedButton prevOnSecond = tester.widget(
@@ -120,7 +118,7 @@ void main() {
       );
       expect(prevOnSecond.onPressed, isNotNull);
 
-      // Przejście przez Pomiń do pytania 3 (1 pkt niebieska).
+      // Przejście przez Pomiń do pytania 3 (1 pkt niebieska WCAG).
       await tester.tap(find.byKey(const Key('question_next_button')));
       await tester.pumpAndSettle();
 
@@ -131,7 +129,7 @@ void main() {
           matching: find.text('1 pkt'),
         ),
       );
-      expect(badge1Text.style?.color, colors.primary);
+      expect(badge1Text.style?.color, AppColors.primaryHover);
 
       // Cofnięcie przyciskiem Poprzednie -> wraca na pytanie 2 / 3.
       await tester.tap(find.byKey(const Key('question_prev_button')));

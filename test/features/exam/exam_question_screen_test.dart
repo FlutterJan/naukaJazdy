@@ -752,7 +752,7 @@ void main() {
         );
         expect(
           find.text(
-            'Poprawna odpowiedź! Zdobyto +${specializedNoMedia.points} pkt',
+            '✓ Dobrze! (+${specializedNoMedia.points} pkt)',
           ),
           findsOneWidget,
         );
@@ -773,7 +773,7 @@ void main() {
         await tester.pump();
         expect(
           find.text(
-            'Poprawna odpowiedź! Zdobyto +${specializedNoMedia.points} pkt',
+            '✓ Dobrze! (+${specializedNoMedia.points} pkt)',
           ),
           findsOneWidget,
         );
