@@ -186,16 +186,17 @@ void main() {
       expect(find.byType(ProgressBar), findsOneWidget);
       expect(find.byType(AnimatedPositioned), findsOneWidget);
 
-      // Wszystkie 4 kafelki Bento + szeroka karta dolna
+      // Wszystkie 4 kafelki Bento 2x2 + brak zdublowanej karty losowego egzaminu
       expect(find.text('Nauka działami'), findsOneWidget);
       expect(find.text('Symulacja Egzaminu'), findsOneWidget);
       expect(find.text('Zdanych: 1/40'), findsOneWidget);
       expect(find.text('Ostatni: 70 / 74 pkt'), findsOneWidget);
       expect(find.text('Powtórka Błędów i Zapisane'), findsOneWidget);
       expect(find.text('Znaki Drogowe i Przepisy'), findsOneWidget);
+      expect(find.text('418 znaków 1:1'), findsOneWidget);
       expect(
         find.text('Losowy Egzamin Państwowy WORD (32 pytania)'),
-        findsOneWidget,
+        findsNothing,
       );
 
       // Przełączenie kategorii i języka z pigułki Top Bar
@@ -304,12 +305,18 @@ void main() {
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
 
-      // Start losowego egzaminu WORD (32 pytania)
-      await tester.ensureVisible(
-        find.text('Losowy Egzamin Państwowy WORD (32 pytania)'),
-      );
+      // Start losowego egzaminu WORD (32 pytania) z centrum egzaminacyjnego (/exam)
+      await tester.ensureVisible(find.text('Symulacja Egzaminu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Losowy Egzamin Państwowy WORD (32 pytania)'));
+      await tester.tap(find.text('Symulacja Egzaminu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Testy), findsOneWidget);
+
+      final Finder startWordExamBtn =
+          find.text('Rozpocznij pełny egzamin WORD');
+      await tester.ensureVisible(startWordExamBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(startWordExamBtn);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 

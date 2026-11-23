@@ -84,8 +84,8 @@
 
 ### `lib/features/` (Moduły Funkcjonalne)
 * **Dashboard (`lib/features/dashboard/`):**
-  * `dashboard_screen.dart` & `test/features/dashboard/unified_hero_dashboard_test.dart` — ekran główny Bento z przyciskiem `Key('dashboard_global_search_button')` w `_DashboardTopBar` oraz skonsolidowaną kartą `UnifiedHeroNextStepCard` (`UnifiedHeroNextStepData`, rozwijany panel `Key('dashboard_expand_ai_plan_toggle')` dla `WordPassProbabilityGaugeCard` i `OskDailyStudyPlanCard`), licznikiem do egzaminu, kafelkami Bento i banerem prawnym `https://www.gov.pl/web/infrastruktura`.
-  * `widgets/desktop_bento_dashboard.dart` & `test/features/dashboard/desktop_dashboard_bento_test.dart` — desktopowa siatka Bento 16:9 (`DesktopBentoDashboard`, `DashboardOskPassData`, `MobileOskCourseBanner`) dla ekranów `>= 1024 px` (2/3 Hero + 1/3 Przepustka do Auta + 3 kolumny dolne).
+  * `dashboard_screen.dart`, `test/features/dashboard/unified_hero_dashboard_test.dart` & `test/features/dashboard/mobile_dashboard_bento_clarity_test.dart` — ekran główny z przyciskiem `Key('dashboard_global_search_button')` w `_DashboardTopBar`, skonsolidowaną kartą `UnifiedHeroNextStepCard` (`UnifiedHeroNextStepData`, panel `Key('dashboard_expand_ai_plan_toggle')`), mobilną siatką Bento 2×2 (`mobile_dashboard_bento_grid`: `dashboard_bento_tile_learn/exam/saved/signs`, `418 znaków 1:1`, bez zdublowanego `_RandomWordExamCard`) i banerem prawnym `https://www.gov.pl/web/infrastruktura`.
+  * `widgets/desktop_bento_dashboard.dart` & `test/features/dashboard/desktop_dashboard_bento_test.dart` — desktopowa siatka Bento 16:9 (`DesktopBentoDashboard`, `DashboardOskPassData`) dla ekranów `>= 1024 px` oraz kompaktowy `MobileOskCourseBanner` ze zintegrowanym przyciskiem `Key('dashboard_osk_voucher_button')` (*„Kod OSK”*).
 * **AI Instruktor (`lib/features/ai_instructor/`):**
   * `ai_instructor_sheet.dart` — dolny arkusz czatu i wyjaśnień *„✨ Zapytaj AI Instruktora”*.
   * `models/ai_instructor_models.dart`, `widgets/ask_ai_instructor_button.dart`.

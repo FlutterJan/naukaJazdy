@@ -38,15 +38,18 @@ class DashboardOskPassData {
   }
 }
 
-/// Kompaktowy baner wejścia do Kursu OSK na ekranach mobilnych (`< 1024 px`).
+/// Kompaktowy baner wejścia do Kursu OSK na ekranach mobilnych (`< 1024 px`)
+/// ze zintegrowanym przyciskiem aktywacji vouchera OSK.
 class MobileOskCourseBanner extends StatelessWidget {
   final DashboardOskPassData oskPass;
   final VoidCallback onTap;
+  final VoidCallback? onRedeemVoucherTap;
 
   const MobileOskCourseBanner({
     super.key,
     required this.oskPass,
     required this.onTap,
+    this.onRedeemVoucherTap,
   });
 
   @override
@@ -59,52 +62,172 @@ class MobileOskCourseBanner extends StatelessWidget {
     return AppCard(
       key: const Key('mobile_osk_course_banner'),
       onTap: onTap,
-      borderColor: colors.primary.withValues(alpha: 0.35),
-      padding: const EdgeInsets.all(16),
-      child: Row(
+      borderRadius: 18,
+      borderColor: colors.primary.withValues(alpha: 0.30),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              CupertinoIcons.rosette,
-              size: 22,
-              color: colors.primary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  T.t('Twój Kurs OSK – Przepustka do Auta'),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${T.t('Moduły E-Wykładów')}: ${oskPass.completedModules}/${oskPass.totalModules} • '
-                  '${T.t('Egzamin Wewnętrzny')}: $examStatus',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
+                child: Icon(
+                  CupertinoIcons.rosette,
+                  size: 22,
+                  color: colors.primary,
                 ),
-              ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      T.t('Twój Kurs OSK – Przepustka do Auta'),
+                      style: AppTypography.titleSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${T.t('Moduły E-Wykładów')}: ${oskPass.completedModules}/${oskPass.totalModules} • '
+                      '${T.t('Egzamin Wewnętrzny')}: $examStatus',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: colors.primary,
+              ),
+            ],
+          ),
+          if (onRedeemVoucherTap != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: colors.border),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      T.t('Masz kod ze swojej szkoły jazdy?'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _MobileOskVoucherPillButton(
+                    key: const Key('dashboard_osk_voucher_button'),
+                    onTap: onRedeemVoucherTap!,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: colors.primary,
-          ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _MobileOskVoucherPillButton extends StatefulWidget {
+  final VoidCallback onTap;
+
+  const _MobileOskVoucherPillButton({
+    super.key,
+    required this.onTap,
+  });
+
+  @override
+  State<_MobileOskVoucherPillButton> createState() =>
+      _MobileOskVoucherPillButtonState();
+}
+
+class _MobileOskVoucherPillButtonState
+    extends State<_MobileOskVoucherPillButton> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final Duration duration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 140);
+
+    return Semantics(
+      button: true,
+      label: T.t('Aktywuj kod ze szkoły jazdy OSK'),
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            borderRadius: BorderRadius.circular(12),
+            hoverColor: colors.primary.withValues(alpha: 0.14),
+            splashColor: colors.primary.withValues(alpha: 0.16),
+            child: AnimatedContainer(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 38),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _hovered
+                    ? colors.primary.withValues(alpha: 0.16)
+                    : colors.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _focused
+                      ? colors.primary
+                      : colors.primary.withValues(alpha: 0.30),
+                  width: _focused ? 1.5 : 1.0,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.qr_code_2_rounded,
+                    size: 16,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    T.t('Kod OSK'),
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

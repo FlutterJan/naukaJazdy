@@ -354,6 +354,30 @@ const Map<String, List<String>> commonAndNavigationL10n = <String, List<String>>
     '10 Zeichenkategorien',
     '10 категорій знаків',
   ],
+  '418 znaków 1:1': [
+    '418 znaków 1:1',
+    '418 signs 1:1',
+    '418 Zeichen 1:1',
+    '418 знаків 1:1',
+  ],
+  'Kod OSK': [
+    'Kod OSK',
+    'OSK code',
+    'OSK-Code',
+    'Код OSK',
+  ],
+  'Masz kod ze swojej szkoły jazdy?': [
+    'Masz kod ze swojej szkoły jazdy?',
+    'Have a code from your driving school?',
+    'Code von Ihrer Fahrschule?',
+    'Маєте код від своєї автошколи?',
+  ],
+  'Aktywuj kod ze szkoły jazdy OSK': [
+    'Aktywuj kod ze szkoły jazdy OSK',
+    'Activate driving school OSK code',
+    'Fahrschul-OSK-Code aktivieren',
+    'Активувати код автошколи OSK',
+  ],
   'Brak dostępnych pytań dla kategorii {code}.': [
     'Brak dostępnych pytań dla kategorii {code}.',
     'No questions available for category {code}.',

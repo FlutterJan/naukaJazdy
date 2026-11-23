@@ -20,7 +20,7 @@
 ### BLOK U2: Radykalna Minimalizacja Ekranu Głównego (`DashboardScreen` & `DesktopBentoDashboard`)
 - [x] **PROMPT 06:** Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
 - [x] **PROMPT 07:** Konsolidacja 3 dublujących się kart gotowości (`_HeroReadinessCard`, `WordPassProbabilityGaugeCard`, `OskDailyStudyPlanCard`) w 1 krystalicznie czystą kartę `UnifiedHeroNextStepCard`
-- [ ] **PROMPT 08:** Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
+- [x] **PROMPT 08:** Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
 - [ ] **PROMPT 09:** Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
 - [ ] **PROMPT 10:** Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
 
@@ -182,7 +182,7 @@
 ---
 
 ### PROMPT 08: Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Sprawić, aby pod kartą Hero na telefonie znajdowała się krystalicznie czytelna siatka **4 głównych filarów aplikacji (Bento 2×2)**, bez dublowania kart egzaminacyjnych.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/dashboard/dashboard_screen.dart`

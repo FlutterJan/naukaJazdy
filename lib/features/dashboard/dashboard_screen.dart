@@ -691,121 +691,110 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         dailyStudyPlanCard: const OskDailyStudyPlanCard(),
                       ),
                       const SizedBox(height: 14),
+                      Column(
+                        key: const Key('mobile_dashboard_bento_grid'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ResponsiveBentoPair(
+                            first: _BentoTile(
+                              tileKey: const Key('dashboard_bento_tile_learn'),
+                              title: T.t('Nauka działami'),
+                              icon: CupertinoIcons.book_fill,
+                              accentColor: colors.primary,
+                              primaryValue: T.tf(
+                                '{answered} / {total} pytań',
+                                <String, Object?>{
+                                  'answered': stats.answeredQuestions,
+                                  'total': stats.totalQuestions,
+                                },
+                              ),
+                              footer: ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: learnRatio,
+                                  minHeight: 6,
+                                  color: colors.primary,
+                                  backgroundColor: colors.border,
+                                ),
+                              ),
+                              onTap: () => context.go('/learn'),
+                            ),
+                            second: _BentoTile(
+                              tileKey: const Key('dashboard_bento_tile_exam'),
+                              title: T.t('Symulacja Egzaminu'),
+                              icon: CupertinoIcons.doc_checkmark_fill,
+                              accentColor: colors.secondary,
+                              primaryValue: T.tf(
+                                'Zdanych: {passed}/{total}',
+                                <String, Object?>{
+                                  'passed': stats.passedTestsCount,
+                                  'total': stats.totalTestsCount,
+                                },
+                              ),
+                              footer: _ExamLastScorePill(
+                                lastScore: stats.lastTestScore,
+                              ),
+                              onTap: () => context.go('/exam'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _ResponsiveBentoPair(
+                            first: _BentoTile(
+                              tileKey: const Key('dashboard_bento_tile_saved'),
+                              title: T.t('Powtórka Błędów i Zapisane'),
+                              icon: CupertinoIcons.bookmark_fill,
+                              accentColor: stats.wrongCount > 0
+                                  ? colors.error
+                                  : colors.warning,
+                              primaryValue: T.tf(
+                                '{count} do powtórki',
+                                <String, Object?>{'count': stats.wrongCount},
+                              ),
+                              footer: Text(
+                                T.tf('Zapisane: {count}', <String, Object?>{
+                                  'count': stats.favoriteCount,
+                                }),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                              onTap: () => context.push('/learn/saved'),
+                            ),
+                            second: _BentoTile(
+                              tileKey: const Key('dashboard_bento_tile_signs'),
+                              title: T.t('Znaki Drogowe i Przepisy'),
+                              icon: CupertinoIcons.compass_fill,
+                              accentColor: colors.success,
+                              primaryValue: T.t('418 znaków 1:1'),
+                              footer: Text(
+                                T.t('10 kategorii znaków'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                              onTap: () => context.go('/knowledge'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       MobileOskCourseBanner(
                         oskPass: stats.oskPass,
                         onTap: () {
                           HapticService.lightImpact();
                           context.go('/osk/course');
                         },
-                      ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          key: const Key('dashboard_osk_voucher_button'),
-                          onPressed: () => OskVoucherRedeemSheet.show(context),
-                          icon: Icon(
-                            Icons.qr_code_2_rounded,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                          label: Text(
-                            'Aktywuj kod ze szkoły jazdy OSK',
-                            style: AppTypography.labelMedium.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
-                        ),
+                        onRedeemVoucherTap: () {
+                          HapticService.lightImpact();
+                          OskVoucherRedeemSheet.show(context);
+                        },
                       ),
                       const SizedBox(height: 14),
                       dailyGoalCard,
-                      const SizedBox(height: 14),
-                      _ResponsiveBentoPair(
-                        first: _BentoTile(
-                          title: T.t('Nauka działami'),
-                          icon: CupertinoIcons.book_fill,
-                          accentColor: colors.primary,
-                          primaryValue: T.tf(
-                            '{answered} / {total} pytań',
-                            <String, Object?>{
-                              'answered': stats.answeredQuestions,
-                              'total': stats.totalQuestions,
-                            },
-                          ),
-                          footer: ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: learnRatio,
-                              minHeight: 6,
-                              color: colors.primary,
-                              backgroundColor: colors.border,
-                            ),
-                          ),
-                          onTap: () => context.go('/learn'),
-                        ),
-                        second: _BentoTile(
-                          title: T.t('Symulacja Egzaminu'),
-                          icon: CupertinoIcons.doc_checkmark_fill,
-                          accentColor: colors.secondary,
-                          primaryValue: T.tf(
-                            'Zdanych: {passed}/{total}',
-                            <String, Object?>{
-                              'passed': stats.passedTestsCount,
-                              'total': stats.totalTestsCount,
-                            },
-                          ),
-                          footer: _ExamLastScorePill(
-                            lastScore: stats.lastTestScore,
-                          ),
-                          onTap: () => context.go('/exam'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _ResponsiveBentoPair(
-                        first: _BentoTile(
-                          title: T.t('Powtórka Błędów i Zapisane'),
-                          icon: CupertinoIcons.bookmark_fill,
-                          accentColor: stats.wrongCount > 0
-                              ? colors.error
-                              : colors.warning,
-                          primaryValue: T.tf(
-                            '{count} do powtórki',
-                            <String, Object?>{'count': stats.wrongCount},
-                          ),
-                          footer: Text(
-                            T.tf('Zapisane: {count}', <String, Object?>{
-                              'count': stats.favoriteCount,
-                            }),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelMedium.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          onTap: () => context.push('/learn/saved'),
-                        ),
-                        second: _BentoTile(
-                          title: T.t('Znaki Drogowe i Przepisy'),
-                          icon: CupertinoIcons.compass_fill,
-                          accentColor: colors.success,
-                          primaryValue: T.t('Katalog offline'),
-                          footer: Text(
-                            T.t('10 kategorii znaków'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelMedium.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          onTap: () => context.go('/knowledge'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _RandomWordExamCard(
-                        licenseCode: settings.licenseCategory.code,
-                        onTap: () =>
-                            _startRandomWordExam(settings.licenseCategory),
-                      ),
                       const SizedBox(height: 12),
                       _ExamTrapsEntryCard(
                         licenseCode: settings.licenseCategory.code,
@@ -1561,6 +1550,7 @@ class _ResponsiveBentoPair extends StatelessWidget {
 }
 
 class _BentoTile extends StatelessWidget {
+  final Key? tileKey;
   final String title;
   final IconData icon;
   final Color accentColor;
@@ -1569,6 +1559,7 @@ class _BentoTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _BentoTile({
+    this.tileKey,
     required this.title,
     required this.icon,
     required this.accentColor,
@@ -1582,7 +1573,9 @@ class _BentoTile extends StatelessWidget {
     final colors = context.appColors;
 
     return AppCard(
+      key: tileKey,
       onTap: onTap,
+      borderRadius: 18,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1664,83 +1657,6 @@ class _ExamLastScorePill extends StatelessWidget {
       style: AppTypography.labelMedium.copyWith(
         color: textColor,
         fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}
-
-class _RandomWordExamCard extends StatelessWidget {
-  final String licenseCode;
-  final VoidCallback onTap;
-
-  const _RandomWordExamCard({
-    required this.licenseCode,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return AppCard(
-      onTap: onTap,
-      borderColor: colors.primary.withValues(alpha: 0.35),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              CupertinoIcons.shuffle,
-              size: 22,
-              color: colors.primary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  T.t('Losowy Egzamin Państwowy WORD (32 pytania)'),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  T.tf(
-                    'Kat. {code} • 20 podstawowych + 12 specjalistycznych • Próg 68/74 pkt',
-                    <String, Object?>{'code': licenseCode},
-                  ),
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: colors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              CupertinoIcons.play_arrow_solid,
-              size: 18,
-              color: Colors.white,
-            ),
-          ),
-        ],
       ),
     );
   }
