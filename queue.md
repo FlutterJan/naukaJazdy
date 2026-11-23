@@ -21,7 +21,7 @@
 - [x] **PROMPT 06:** Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
 - [x] **PROMPT 07:** Konsolidacja 3 dublujących się kart gotowości (`_HeroReadinessCard`, `WordPassProbabilityGaugeCard`, `OskDailyStudyPlanCard`) w 1 krystalicznie czystą kartę `UnifiedHeroNextStepCard`
 - [x] **PROMPT 08:** Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
-- [ ] **PROMPT 09:** Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
+- [x] **PROMPT 09:** Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
 - [ ] **PROMPT 10:** Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
 
 ### BLOK U3: Przebudowa Zakładki „Nauka” (`/learn`) w Zintegrowane Centrum Teorii (3 Sub-Zakładki)
@@ -201,7 +201,7 @@
 ---
 
 ### PROMPT 09: Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zastąpić 4 duże, pełnoszerokościowe karty na dole `DashboardScreen` (`_RandomWordExamCard`, `_ExamTrapsEntryCard`, `_QuestionSearchEntryCard`, `_FlashcardsEntryCard`), które wydłużały ekran o kolejne 500 px, kompaktową siatką 2×2 lub poziomym paskiem mini-kart **„Szybkie Narzędzia”**.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/dashboard/dashboard_screen.dart`

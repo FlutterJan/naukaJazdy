@@ -795,25 +795,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       const SizedBox(height: 14),
                       dailyGoalCard,
-                      const SizedBox(height: 12),
-                      _ExamTrapsEntryCard(
+                      const SizedBox(height: 14),
+                      QuickToolsPillRow(
                         licenseCode: settings.licenseCategory.code,
-                        onTap: openTraps,
-                      ),
-                      const SizedBox(height: 12),
-                      _QuestionSearchEntryCard(
-                        onTap: () {
-                          HapticService.lightImpact();
-                          context.push('/learn/search');
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _FlashcardsEntryCard(
-                        licenseCode: settings.licenseCategory.code,
-                        onTap: () {
+                        onOpenTraps: openTraps,
+                        onOpenFlashcards: () {
                           HapticService.lightImpact();
                           context.push('/learn/flashcards');
                         },
+                        onOpenSearch: () {
+                          HapticService.lightImpact();
+                          context.push('/learn/search');
+                        },
+                        onStartRandomWordExam: () =>
+                            _startRandomWordExam(settings.licenseCategory),
                       ),
                       const SizedBox(height: 16),
                       const _GovernmentDisclaimerBanner(
@@ -1517,10 +1512,12 @@ class _HeroCompactPill extends StatelessWidget {
 class _ResponsiveBentoPair extends StatelessWidget {
   final Widget first;
   final Widget second;
+  final double spacing;
 
   const _ResponsiveBentoPair({
     required this.first,
     required this.second,
+    this.spacing = 12,
   });
 
   @override
@@ -1531,7 +1528,7 @@ class _ResponsiveBentoPair extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           first,
-          const SizedBox(height: 12),
+          SizedBox(height: spacing),
           second,
         ],
       );
@@ -1541,7 +1538,7 @@ class _ResponsiveBentoPair extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: first),
-          const SizedBox(width: 12),
+          SizedBox(width: spacing),
           Expanded(child: second),
         ],
       ),
@@ -1662,212 +1659,184 @@ class _ExamLastScorePill extends StatelessWidget {
   }
 }
 
-class _ExamTrapsEntryCard extends StatelessWidget {
+/// Kompaktowa siatka 2×2 czterech narzędzi szybkiego treningu na [DashboardScreen]
+/// („Szybki Trening i Narzędzia”), zastępująca pełnoszerokościowe banery pionowe.
+class QuickToolsPillRow extends StatelessWidget {
   final String licenseCode;
-  final VoidCallback onTap;
+  final VoidCallback onOpenTraps;
+  final VoidCallback onOpenFlashcards;
+  final VoidCallback onOpenSearch;
+  final VoidCallback onStartRandomWordExam;
 
-  const _ExamTrapsEntryCard({
+  const QuickToolsPillRow({
+    super.key = const Key('quick_tools_pill_row'),
     required this.licenseCode,
-    required this.onTap,
+    required this.onOpenTraps,
+    required this.onOpenFlashcards,
+    required this.onOpenSearch,
+    required this.onStartRandomWordExam,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    return AppCard(
-      key: const Key('dashboard_exam_traps_card'),
-      onTap: onTap,
-      padding: const EdgeInsets.all(18),
-      borderColor: colors.warning.withValues(alpha: 0.4),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: colors.warningSurface,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.warning_amber_rounded,
-              size: 24,
-              color: colors.warning,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  T.t('Top 100 Pułapek Egzaminacyjnych WORD'),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  T.tf(
-                    'Kat. {code} • Tylko pytania za 3 pkt • Tramwaje, policjant, przeczenia',
-                    <String, Object?>{'code': licenseCode},
-                  ),
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: colors.errorSurface,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              T.tf('{points} pkt', const <String, Object?>{'points': 3}),
-              style: AppTypography.labelMedium.copyWith(
-                color: colors.error,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuestionSearchEntryCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _QuestionSearchEntryCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return AppCard(
-      key: const Key('dashboard_search_questions_card'),
-      onTap: onTap,
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              CupertinoIcons.search,
-              size: 22,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.bolt_rounded,
+              size: 16,
               color: colors.primary,
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  T.t('Wyszukaj pytanie w całej bazie'),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                T.t('Szybki Trening i Narzędzia'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  T.t(
-                    'Wpisz numer #ID, treść pytania lub słowo z wyjaśnienia',
-                  ),
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _ResponsiveBentoPair(
+          spacing: 10,
+          first: _QuickToolCompactTile(
+            tileKey: const Key('dashboard_exam_traps_card'),
+            title: T.t('Top 100 Pułapek Egzaminacyjnych'),
+            subtitle: T.tf(
+              'Kat. {code} • 3 pkt',
+              <String, Object?>{'code': licenseCode},
+            ),
+            icon: Icons.warning_amber_rounded,
+            accentColor: colors.warning,
+            onTap: onOpenTraps,
           ),
-          const SizedBox(width: 12),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: colors.textSecondary,
+          second: _QuickToolCompactTile(
+            tileKey: const Key('dashboard_flashcards_card'),
+            title: T.t('Szybkie Fiszki Egzaminacyjne'),
+            subtitle: T.tf(
+              'Kat. {code} • Swipe',
+              <String, Object?>{'code': licenseCode},
+            ),
+            icon: Icons.style_rounded,
+            accentColor: colors.secondary,
+            onTap: onOpenFlashcards,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        _ResponsiveBentoPair(
+          spacing: 10,
+          first: _QuickToolCompactTile(
+            tileKey: const Key('dashboard_search_questions_card'),
+            title: T.t('Wyszukiwarka Pytań'),
+            subtitle: T.t('#ID, treść i znaki'),
+            icon: CupertinoIcons.search,
+            accentColor: colors.primary,
+            onTap: onOpenSearch,
+          ),
+          second: _QuickToolCompactTile(
+            tileKey: const Key('dashboard_random_word_exam_card'),
+            title: T.t('Losowy Egzamin WORD 1-Click'),
+            subtitle: T.t('Arkusz 32 pytań'),
+            icon: CupertinoIcons.play_circle_fill,
+            accentColor: colors.success,
+            onTap: onStartRandomWordExam,
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _FlashcardsEntryCard extends StatelessWidget {
-  final String licenseCode;
+class _QuickToolCompactTile extends StatelessWidget {
+  final Key tileKey;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accentColor;
   final VoidCallback onTap;
 
-  const _FlashcardsEntryCard({
-    required this.licenseCode,
+  const _QuickToolCompactTile({
+    required this.tileKey,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppCard(
-      key: const Key('dashboard_flashcards_card'),
+      key: tileKey,
       onTap: onTap,
-      padding: const EdgeInsets.all(18),
-      borderColor: colors.secondary.withValues(alpha: 0.35),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: colors.secondary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
+      borderRadius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      borderColor: accentColor.withValues(alpha: isDark ? 0.35 : 0.25),
+      semanticLabel: '$title, $subtitle',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: accentColor,
+              ),
             ),
-            child: Icon(
-              Icons.style_rounded,
-              size: 22,
-              color: colors.secondary,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelMedium.copyWith(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 10.5,
+                      height: 1.2,
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  T.t('Szybkie Fiszki (Swipe Mode)'),
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  T.tf(
-                    'Kat. {code} • Prędkości, odstępy, wymiary, alkohol, światła',
-                    <String, Object?>{'code': licenseCode},
-                  ),
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: colors.textSecondary,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
