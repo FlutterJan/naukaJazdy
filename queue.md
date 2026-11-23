@@ -33,7 +33,7 @@
 - [x] **PROMPT 18:** **Moduł 12 (2h):** Wyprzedzanie (`art. 24 PoRD`) — wszystkie warunki, wyprzedzanie z prawej strony (`2 vs 3 pasy`), zakazy wyprzedzania, obowiązki wyprzedzanego, wyprzedzanie pojazdów uprzywilejowanych
 - [x] **PROMPT 19:** **Moduł 13 (1h):** Omijanie, wymijanie, zmiana pasa ruchu, **jazda na suwak (`art. 22 ust. 4a`)**, zawracanie i cofanie (wszystkie ustawowe zakazy!)
 - [x] **PROMPT 20:** **Moduł 14 (1h):** Zatrzymanie i postój (`art. 46–50 PoRD`) — wszystkie zakazy z metrami (`10 m / 15 m / 1,5 m`), parkowanie na chodniku (`T-30`), lewa krawędź jezdni, odholowanie pojazdu
-- [ ] **PROMPT 21:** **Moduł 15 (1h):** Piesi (`D-6`), rowerzyści (`D-6a/b`, śluza rowerowa, odstęp 1 m), hulajnogi elektryczne, UTO i UWR (pełny stan prawny 2026)
+- [x] **PROMPT 21:** **Moduł 15 (1h):** Piesi (`D-6`), rowerzyści (`D-6a/b`, śluza rowerowa, odstęp 1 m), hulajnogi elektryczne, UTO i UWR (pełny stan prawny 2026)
 - [ ] **PROMPT 22:** **Moduł 16 (1h):** Przejazdy kolejowe (kat. A–F, słupki `G-1a/b/c`, utknięcie między rogatkami) oraz tramwaje, autobusy (`art. 18`), autobus szkolny i **pojazdy uprzywilejowane + korytarz życia**
 - [ ] **PROMPT 23:** **Moduł 17 (1h):** Autostrady (`D-9`), drogi ekspresowe (`D-7`), tunele (`D-37`, odstęp 5 m!) oraz postępowanie przy awarii (trójkąt `100m/30-50m/0m`, kamizelka, holowanie)
 - [ ] **PROMPT 24:** **Moduł 18 (1h):** Światła zewnętrzne pojazdu (9 rodzajów, `dzienne vs mijania`, `przeciwmgłowe tylne < 50 m`, `długie`, `awaryjne`) i jazda w trudnych warunkach atmosferycznych
@@ -496,7 +496,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (10 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 21: Moduł 15 (1h) — Piesi, rowerzyści, hulajnogi elektryczne, UTO i UWR (10 slajdów)
+### - [x] PROMPT 21: Moduł 15 (1h) — Piesi, rowerzyści, hulajnogi elektryczne, UTO i UWR (10 slajdów)
 
 ```text
 ZADANIE:
