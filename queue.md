@@ -15,7 +15,7 @@
 - [x] **PROMPT 02:** Komponent nawigacji segmentowej klasy Apple/Linear (`DaylightSegmentedTabs`) do porządkowania złożonych ekranów bez przewijania
 - [x] **PROMPT 03:** Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
 - [x] **PROMPT 04:** Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
-- [ ] **PROMPT 05:** Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
+- [x] **PROMPT 05:** Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
 
 ### BLOK U2: Radykalna Minimalizacja Ekranu Głównego (`DashboardScreen` & `DesktopBentoDashboard`)
 - [ ] **PROMPT 06:** Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
@@ -130,7 +130,7 @@
 ---
 
 ### PROMPT 05: Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Upewnić się, że wszystkie współdzielone komponenty w `lib/shared/widgets/` (`AppCard`, `ProgressBar`, `ExplanationCard`, `PrimaryButton`) prezentują się perfekcyjnie w domyślnym Jasnym Motywie.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/shared/widgets/explanation_card.dart`

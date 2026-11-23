@@ -5,11 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/question.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
+import 'package:nauka_jazdy/shared/widgets/primary_button.dart';
+import 'package:nauka_jazdy/shared/widgets/progress_bar.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:nauka_jazdy/zapisanePyt.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -294,6 +298,160 @@ void main() {
         find.textContaining('Osoba kierująca ruchem'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Daylight Precision Surface Hierarchy (PROMPT 05)', () {
+    testWidgets(
+        'ExamExplanationCard renders #FFFFFF background, accent bar, lightCardShadows and #EFF6FF/#1D4ED8 legal pill in Light Mode',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: Column(
+              children: [
+                ExamExplanationCard(
+                  isVisible: true,
+                  isCorrect: true,
+                  points: 3,
+                  correctAnswerLabel: 'Tak',
+                  explanationPl:
+                      'Art. 5 ust. 1 ustawy Prawo o ruchu drogowym nakazuje stosować się do poleceń osoby kierującej ruchem.',
+                  languageCode: 'pl',
+                  legalCitation: 'Art. 5 ust. 1 PoRD',
+                ),
+                ExamExplanationCard(
+                  isVisible: true,
+                  isCorrect: false,
+                  points: 2,
+                  correctAnswerLabel: 'Nie',
+                  explanationPl: 'Znak B-20 nakazuje bezwzględne zatrzymanie.',
+                  languageCode: 'pl',
+                  legalCitation: '§ 21 Rozp. ZSD',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cards = tester
+          .widgetList<AppCard>(find.byKey(const Key('exam_explanation_card')))
+          .toList();
+      expect(cards, hasLength(2));
+      expect(cards[0].backgroundColor, AppColors.lightCard);
+      expect(cards[0].showShadow, isTrue);
+      expect(cards[1].backgroundColor, AppColors.lightCard);
+      expect(cards[1].showShadow, isTrue);
+
+      final accentBars = tester
+          .widgetList<ColoredBox>(
+            find.byKey(const Key('exam_explanation_accent_bar')),
+          )
+          .toList();
+      expect(accentBars, hasLength(2));
+      expect(accentBars[0].color, AppColors.success);
+      expect(accentBars[1].color, AppColors.error);
+
+      final pillContainer = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byKey(const Key('exam_legal_basis_pill')).first,
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final pillDecoration = pillContainer.decoration! as BoxDecoration;
+      expect(pillDecoration.color, const Color(0xFFEFF6FF));
+
+      final pillText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('exam_legal_basis_pill')).first,
+          matching: find.byType(Text),
+        ),
+      );
+      expect(pillText.style?.color, const Color(0xFF1D4ED8));
+    });
+
+    testWidgets(
+        'ProgressBar uses #E2E8F0 (AppColors.lightBorder) unfilled track in Light Mode',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(16),
+              child: ProgressBar(progress: 0.42),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final track = tester.widget<Container>(
+        find.byKey(const Key('progress_bar_track')),
+      );
+      final trackDecoration = track.decoration! as BoxDecoration;
+      expect(trackDecoration.color, AppColors.lightBorder);
+      expect(trackDecoration.color, const Color(0xFFE2E8F0));
+      expect(find.text('42%'), findsOneWidget);
+    });
+
+    testWidgets(
+        'PrimaryButton renders Daylight variants, handles tap, disabled & loading states',
+        (tester) async {
+      int tapped = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Column(
+              children: [
+                PrimaryButton(
+                  key: const Key('primary_btn_main'),
+                  label: 'Rozpocznij test',
+                  icon: Icons.play_arrow_rounded,
+                  onPressed: () => tapped++,
+                ),
+                const PrimaryButton(
+                  key: Key('primary_btn_secondary'),
+                  label: 'Szczegóły',
+                  variant: PrimaryButtonVariant.secondary,
+                  onPressed: null,
+                ),
+                PrimaryButton(
+                  key: const Key('primary_btn_tonal'),
+                  label: 'Podstawa prawna',
+                  variant: PrimaryButtonVariant.tonal,
+                  onPressed: () {},
+                ),
+                PrimaryButton(
+                  key: const Key('primary_btn_loading'),
+                  label: 'Zapisywanie',
+                  isLoading: true,
+                  onPressed: () => tapped++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('primary_btn_main')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tapped, 1);
+
+      // Disabled secondary button & loading button do not fire onPressed.
+      await tester.tap(find.byKey(const Key('primary_btn_secondary')));
+      await tester.tap(find.byKey(const Key('primary_btn_loading')));
+      await tester.pump();
+      expect(tapped, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
   });
 }

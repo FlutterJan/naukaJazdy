@@ -26,9 +26,16 @@ class ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final Duration effectiveDuration =
+        reduceMotion ? Duration.zero : animationDuration;
     final clamped = progress.isNaN ? 0.0 : progress.clamp(0.0, 1.0);
     final activeColor = accentColor ?? colors.primary;
     final int percent = (clamped * 100).round();
+    final Color unfilledTrackColor =
+        isDark ? colors.border : AppColors.lightBorder;
 
     return Semantics(
       label: '$percent%',
@@ -62,9 +69,10 @@ class ProgressBar extends StatelessWidget {
                   left: railStart,
                   width: railSpan,
                   child: Container(
+                    key: const Key('progress_bar_track'),
                     height: _railHeight,
                     decoration: BoxDecoration(
-                      color: colors.border,
+                      color: unfilledTrackColor,
                       borderRadius: BorderRadius.circular(_railHeight),
                     ),
                   ),
@@ -73,7 +81,7 @@ class ProgressBar extends StatelessWidget {
                 Positioned(
                   left: railStart,
                   child: AnimatedContainer(
-                    duration: animationDuration,
+                    duration: effectiveDuration,
                     curve: Curves.easeOutCubic,
                     height: _railHeight,
                     width: railSpan * clamped,
@@ -94,6 +102,7 @@ class ProgressBar extends StatelessWidget {
                   children: [
                     _TrackBadge(
                       colors: colors,
+                      isDark: isDark,
                       child: Padding(
                         padding: const EdgeInsets.all(4),
                         child: FittedBox(
@@ -111,6 +120,7 @@ class ProgressBar extends StatelessWidget {
                     ),
                     _TrackBadge(
                       colors: colors,
+                      isDark: isDark,
                       child: Padding(
                         padding: const EdgeInsets.all(6),
                         child: Image.asset(
@@ -123,7 +133,7 @@ class ProgressBar extends StatelessWidget {
                 ),
                 // Płynnie przesuwające się autko
                 AnimatedPositioned(
-                  duration: animationDuration,
+                  duration: effectiveDuration,
                   curve: Curves.easeOutCubic,
                   left: carLeft,
                   top: 0,
@@ -150,10 +160,12 @@ class ProgressBar extends StatelessWidget {
 
 class _TrackBadge extends StatelessWidget {
   final AppColorExtension colors;
+  final bool isDark;
   final Widget child;
 
   const _TrackBadge({
     required this.colors,
+    required this.isDark,
     required this.child,
   });
 
@@ -163,9 +175,13 @@ class _TrackBadge extends StatelessWidget {
       width: ProgressBar._badgeSize,
       height: ProgressBar._badgeSize,
       decoration: BoxDecoration(
-        color: colors.card,
+        color: isDark ? colors.card : AppColors.lightCard,
         shape: BoxShape.circle,
-        border: Border.all(color: colors.border, width: 1),
+        border: Border.all(
+          color: isDark ? colors.border : AppColors.lightBorder,
+          width: 1,
+        ),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Center(child: child),
     );

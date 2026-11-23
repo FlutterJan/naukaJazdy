@@ -171,9 +171,21 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final Color statusColor = widget.isCorrect ? colors.success : colors.error;
-    final Color statusBg =
-        widget.isCorrect ? colors.successSurface : colors.errorSurface;
+    final Color statusTextColor = isDark
+        ? statusColor
+        : (widget.isCorrect
+            ? const Color(0xFF047857)
+            : const Color(0xFFB91C1C));
+    final Color cardBackground = isDark
+        ? (widget.isCorrect ? colors.successSurface : colors.errorSurface)
+        : AppColors.lightCard;
+    final Color cardBorderColor = isDark
+        ? statusColor.withValues(alpha: 0.45)
+        : statusColor.withValues(alpha: 0.35);
     final String? precomputed = widget.localizedExplanation?.trim();
     final String bodyText = (precomputed != null && precomputed.isNotEmpty)
         ? precomputed
@@ -182,11 +194,15 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
             : (_translatedText ?? widget.explanationPl));
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 280),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 220),
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
         curve: Curves.easeOut,
         opacity: widget.isVisible ? 1.0 : 0.0,
         child: widget.isVisible
@@ -195,106 +211,136 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
                 child: AppCard(
                   key: const Key('exam_explanation_card'),
                   borderRadius: 18,
-                  padding: const EdgeInsets.all(16),
-                  backgroundColor: statusBg,
-                  borderColor: statusColor.withValues(alpha: 0.45),
-                  borderWidth: 1.5,
-                  showShadow: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: EdgeInsets.zero,
+                  backgroundColor: cardBackground,
+                  borderColor: cardBorderColor,
+                  borderWidth: isDark ? 1.5 : 1.0,
+                  showShadow: !isDark,
+                  child: Stack(
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Icon(
-                            widget.isCorrect
-                                ? CupertinoIcons.checkmark_circle_fill
-                                : CupertinoIcons.xmark_circle_fill,
-                            size: 20,
-                            color: statusColor,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _headerText(),
-                              style: AppTypography.titleSmall.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${widget.points} pkt',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 4,
+                        child: ColoredBox(
+                          key: const Key('exam_explanation_accent_bar'),
+                          color: statusColor,
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Icon(
-                            CupertinoIcons.lightbulb_fill,
-                            size: 14,
-                            color: colors.warning,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            _sectionTitle(),
-                            style: AppTypography.labelMedium.copyWith(
-                              color: colors.textSecondary,
-                              fontWeight: FontWeight.w700,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  widget.isCorrect
+                                      ? CupertinoIcons.checkmark_circle_fill
+                                      : CupertinoIcons.xmark_circle_fill,
+                                  size: 20,
+                                  color: statusColor,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _headerText(),
+                                    style: AppTypography.titleSmall.copyWith(
+                                      color: statusTextColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: statusColor.withValues(
+                                      alpha: isDark ? 0.14 : 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: isDark
+                                        ? null
+                                        : Border.all(
+                                            color: statusColor.withValues(
+                                              alpha: 0.25,
+                                            ),
+                                          ),
+                                  ),
+                                  child: Text(
+                                    '${widget.points} pkt',
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: statusTextColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          if (_isTranslating) ...[
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 1.8,
-                                color: colors.textSecondary,
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Icon(
+                                  CupertinoIcons.lightbulb_fill,
+                                  size: 14,
+                                  color: colors.warning,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _sectionTitle(),
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: isDark
+                                        ? colors.textSecondary
+                                        : AppColors.lightTextCaption,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (_isTranslating) ...[
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 1.8,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              bodyText,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: colors.textPrimary,
+                                height: 1.5,
                               ),
                             ),
+                            if (_resolvedLegalCitationText.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              LegalBasisPill(
+                                key: const Key('exam_legal_basis_pill'),
+                                text: _resolvedLegalCitationText,
+                              ),
+                            ],
+                            if (widget.trapHighlightText != null &&
+                                widget.trapHighlightText!
+                                    .trim()
+                                    .isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              _TrapHighlightBox(
+                                key: const Key('exam_trap_highlight_box'),
+                                text: widget.trapHighlightText!,
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        bodyText,
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: colors.textPrimary,
-                          height: 1.5,
                         ),
                       ),
-                      if (_resolvedLegalCitationText.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        LegalBasisPill(
-                          key: const Key('exam_legal_basis_pill'),
-                          text: _resolvedLegalCitationText,
-                        ),
-                      ],
-                      if (widget.trapHighlightText != null &&
-                          widget.trapHighlightText!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        _TrapHighlightBox(
-                          key: const Key('exam_trap_highlight_box'),
-                          text: widget.trapHighlightText!,
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -513,13 +559,17 @@ class _TrapHighlightBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color accentColor =
+        isDark ? colors.warning : const Color(0xFFB45309);
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.warningSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: colors.warning.withValues(alpha: 0.5),
+          color: colors.warning.withValues(alpha: isDark ? 0.5 : 0.45),
           width: 1.2,
         ),
       ),
@@ -531,14 +581,14 @@ class _TrapHighlightBox extends StatelessWidget {
               Icon(
                 Icons.warning_amber_rounded,
                 size: 17,
-                color: colors.warning,
+                color: accentColor,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   T.t('Na czym polega podchwytliwość:'),
                   style: AppTypography.labelMedium.copyWith(
-                    color: colors.warning,
+                    color: accentColor,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -570,19 +620,27 @@ class LegalBasisPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color backgroundColor = isDark
+        ? colors.primary.withValues(alpha: 0.14)
+        : AppColors.lightSurfaceHover;
+    final Color borderColor = isDark
+        ? colors.primary.withValues(alpha: 0.32)
+        : AppColors.primaryContainerLight;
+    final Color textColor =
+        isDark ? AppColors.onPrimaryContainerDark : AppColors.primaryHover;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.10),
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.28),
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Text(
         text,
         style: AppTypography.labelSmall.copyWith(
-          color: colors.primary,
+          color: textColor,
           fontWeight: FontWeight.w700,
           height: 1.3,
         ),
