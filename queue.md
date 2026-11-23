@@ -22,7 +22,7 @@
 - [x] **PROMPT 07:** Konsolidacja 3 dublujących się kart gotowości (`_HeroReadinessCard`, `WordPassProbabilityGaugeCard`, `OskDailyStudyPlanCard`) w 1 krystalicznie czystą kartę `UnifiedHeroNextStepCard`
 - [x] **PROMPT 08:** Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
 - [x] **PROMPT 09:** Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
-- [ ] **PROMPT 10:** Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
+- [x] **PROMPT 10:** Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
 
 ### BLOK U3: Przebudowa Zakładki „Nauka” (`/learn`) w Zintegrowane Centrum Teorii (3 Sub-Zakładki)
 - [ ] **PROMPT 11:** Dodanie 3-segmentowego przełącznika na górze zakładki `/learn` (`lib/kategorie.dart`): **[ 1. Działy Pytań (22) | 2. Kurs OSK (22 Wykłady) | 3. Szybki Trening ]**
@@ -220,7 +220,7 @@
 ---
 
 ### PROMPT 10: Minimalizacja `DesktopBentoDashboard` (`>= 1024 px`) do czystego układu 16:9 mieszczącego się na jednym ekranie laptopa bez pionowego chaosu
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Dopracować wersję laptopową `DesktopBentoDashboard` (`lib/features/dashboard/widgets/desktop_bento_dashboard.dart`) w Jasnym Motywie tak, aby była wzorem ergonomii B2B/OSK (jak Linear i Stripe Dashboard).
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/dashboard/widgets/desktop_bento_dashboard.dart`

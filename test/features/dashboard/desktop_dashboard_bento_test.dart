@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<Widget> _buildTestApp({
@@ -132,7 +134,8 @@ void main() {
     );
     expect(find.text('Kontynuuj Moduł Wykładowy ➔'), findsOneWidget);
 
-    // Dolny rząd Bento: 3 równe kolumny w jednym rzędzie
+    // Dolny rząd Bento: 3 równe kolumny w jednym rzędzie + odznaka 418 znaków
+    expect(find.text('418 znaków'), findsOneWidget);
     final Finder trapsFinder = find.byKey(const Key('desktop_bento_traps_card'));
     final Finder signsFinder = find.byKey(const Key('desktop_bento_signs_card'));
     final Finder practicalFinder =
@@ -148,6 +151,31 @@ void main() {
     expect(signsRect.top, closeTo(practicalRect.top, 2.0));
     expect(trapsRect.width, closeTo(signsRect.width, 4.0));
     expect(signsRect.width, closeTo(practicalRect.width, 4.0));
+
+    // Zintegrowany 2-kolumnowy wiersz analityczny 50% / 50%
+    final Finder analyticsRowFinder =
+        find.byKey(const Key('desktop_bento_analytics_row'));
+    final Finder passGaugeFinder =
+        find.byKey(const Key('word_pass_probability_gauge_card'));
+    final Finder studyPlanFinder =
+        find.byKey(const Key('osk_daily_study_plan_card'));
+    expect(analyticsRowFinder, findsOneWidget);
+    expect(passGaugeFinder, findsOneWidget);
+    expect(studyPlanFinder, findsOneWidget);
+
+    final Rect passRect = tester.getRect(passGaugeFinder);
+    final Rect planRect = tester.getRect(studyPlanFinder);
+    expect(passRect.top, closeTo(planRect.top, 2.0));
+    expect(passRect.width, closeTo(planRect.width, 4.0));
+    expect(passRect.right, lessThan(planRect.left));
+
+    // Jasny Motyw: czyste białe karty #FFFFFF z cieniem AppColors.lightCardShadows
+    final AppCard heroAppCard = tester.widget<AppCard>(heroFinder);
+    expect(heroAppCard.backgroundColor, AppColors.lightCard);
+    expect(heroAppCard.boxShadow, AppColors.lightCardShadows);
+    final AppCard oskAppCard = tester.widget<AppCard>(oskFinder);
+    expect(oskAppCard.backgroundColor, AppColors.lightCard);
+    expect(oskAppCard.boxShadow, AppColors.lightCardShadows);
 
     // Baner prawny na dole z linkiem gov.pl
     expect(
@@ -196,4 +224,46 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final Size viewportSize in const <Size>[
+    Size(1366, 768),
+    Size(1920, 1080),
+  ]) {
+    testWidgets(
+      'Laptop ${viewportSize.width.toInt()}x${viewportSize.height.toInt()} renders 50/50 analytics row without overflow',
+      (tester) async {
+        final DateTime futureExam =
+            DateTime.now().add(const Duration(days: 7));
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'exam_date_iso': futureExam.toIso8601String(),
+        });
+        final prefs = await SharedPreferences.getInstance();
+
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = viewportSize;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(await _buildTestApp(prefs: prefs));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('desktop_bento_dashboard')), findsOneWidget);
+        expect(
+          find.byKey(const Key('desktop_bento_analytics_row')),
+          findsOneWidget,
+        );
+        expect(find.text('418 znaków'), findsOneWidget);
+
+        final Rect passRect = tester.getRect(
+          find.byKey(const Key('word_pass_probability_gauge_card')),
+        );
+        final Rect planRect = tester.getRect(
+          find.byKey(const Key('osk_daily_study_plan_card')),
+        );
+        expect(passRect.top, closeTo(planRect.top, 2.0));
+        expect(passRect.width, closeTo(planRect.width, 4.0));
+        expect(passRect.right, lessThan(planRect.left));
+      },
+    );
+  }
 }

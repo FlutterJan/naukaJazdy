@@ -354,6 +354,12 @@ const Map<String, List<String>> commonAndNavigationL10n = <String, List<String>>
     '10 Zeichenkategorien',
     '10 категорій знаків',
   ],
+  '418 znaków': [
+    '418 znaków',
+    '418 signs',
+    '418 Zeichen',
+    '418 знаків',
+  ],
   '418 znaków 1:1': [
     '418 znaków 1:1',
     '418 signs 1:1',

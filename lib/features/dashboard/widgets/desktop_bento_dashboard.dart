@@ -310,10 +310,12 @@ class DesktopBentoDashboard extends StatelessWidget {
         ? 0.0
         : (answeredQuestions / totalQuestions).clamp(0.0, 1.0);
     final colors = context.appColors;
+    final bool hasBothAnalyticsCards =
+        wordPassProbabilityCard != null && dailyStudyPlanCard != null;
 
     return SingleChildScrollView(
       key: const Key('desktop_bento_dashboard'),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1360),
@@ -321,7 +323,7 @@ class DesktopBentoDashboard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               topBar,
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               // Górny rząd Bento (2/3 Hero + 1/3 Przepustka do Auta)
               IntrinsicHeight(
                 child: Row(
@@ -358,14 +360,25 @@ class DesktopBentoDashboard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              if (wordPassProbabilityCard != null) ...[
+              const SizedBox(height: 14),
+              // Zintegrowany 2-kolumnowy wiersz analityczny (50% / 50%)
+              if (hasBothAnalyticsCards) ...[
+                Row(
+                  key: const Key('desktop_bento_analytics_row'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: wordPassProbabilityCard!),
+                    const SizedBox(width: 16),
+                    Expanded(child: dailyStudyPlanCard!),
+                  ],
+                ),
+                const SizedBox(height: 14),
+              ] else if (wordPassProbabilityCard != null) ...[
                 wordPassProbabilityCard!,
-                const SizedBox(height: 16),
-              ],
-              if (dailyStudyPlanCard != null) ...[
+                const SizedBox(height: 14),
+              ] else if (dailyStudyPlanCard != null) ...[
                 dailyStudyPlanCard!,
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
               ],
               // Środkowy rząd: Dzienny cel + szybkie skróty nauki i powtórek
               IntrinsicHeight(
@@ -418,7 +431,7 @@ class DesktopBentoDashboard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               // Dolny rząd Bento (3 równe kolumny)
               IntrinsicHeight(
                 child: Row(
@@ -448,7 +461,7 @@ class DesktopBentoDashboard extends StatelessWidget {
                         description: T.t(
                           'Oficjalne tarcze 1:1 wg Czerwonej Księgi oraz interaktywny symulator pierwszeństwa',
                         ),
-                        badgeText: T.t('359 znaków'),
+                        badgeText: T.t('418 znaków'),
                         accentColor: colors.success,
                         actionLabel: T.t('Katalog znaków'),
                         secondaryActionLabel: T.t('Symulator skrzyżowań'),
@@ -476,7 +489,7 @@ class DesktopBentoDashboard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               // Dodatkowy pasek narzędziowy (Egzaminy, Wyszukiwarka, Fiszki)
               Row(
                 children: [
@@ -520,7 +533,7 @@ class DesktopBentoDashboard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               disclaimerBanner,
             ],
           ),
@@ -589,6 +602,7 @@ class _DesktopHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color gaugeColor = passChancePercent >= 75
         ? colors.success
         : passChancePercent >= 40
@@ -597,8 +611,12 @@ class _DesktopHeroCard extends StatelessWidget {
 
     return AppCard(
       key: const Key('desktop_bento_hero_card'),
-      padding: const EdgeInsets.all(22),
-      borderColor: colors.primary.withValues(alpha: 0.28),
+      padding: const EdgeInsets.all(18),
+      backgroundColor: isDark ? colors.card : AppColors.lightCard,
+      boxShadow: isDark ? null : AppColors.lightCardShadows,
+      borderColor: isDark
+          ? colors.primary.withValues(alpha: 0.28)
+          : colors.primary.withValues(alpha: 0.22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -676,7 +694,7 @@ class _DesktopHeroCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -692,8 +710,8 @@ class _DesktopHeroCard extends StatelessWidget {
                       onTap: onOpenStats,
                       borderRadius: BorderRadius.circular(999),
                       child: CircularPercentIndicator(
-                        radius: 48,
-                        lineWidth: 9,
+                        radius: 44,
+                        lineWidth: 8,
                         percent: (passChancePercent / 100.0).clamp(0.0, 1.0),
                         animation: !reduceMotion,
                         animationDuration: reduceMotion ? 0 : 550,
@@ -719,7 +737,7 @@ class _DesktopHeroCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 18),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,7 +749,7 @@ class _DesktopHeroCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Wrap(
                           spacing: 16,
                           runSpacing: 6,
@@ -757,11 +775,11 @@ class _DesktopHeroCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               ProgressBar(progress: overallProgress),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Wrap(
             spacing: 12,
             runSpacing: 10,
@@ -839,14 +857,19 @@ class _DesktopOskPassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final String examStatusLabel = oskPass.internalExamPassed
         ? T.t('Zaliczony')
         : T.t('Oczekuje');
 
     return AppCard(
       key: const Key('desktop_bento_osk_pass_card'),
-      padding: const EdgeInsets.all(20),
-      borderColor: colors.primary.withValues(alpha: 0.35),
+      padding: const EdgeInsets.all(18),
+      backgroundColor: isDark ? colors.card : AppColors.lightCard,
+      boxShadow: isDark ? null : AppColors.lightCardShadows,
+      borderColor: isDark
+          ? colors.primary.withValues(alpha: 0.35)
+          : colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -881,7 +904,7 @@ class _DesktopOskPassCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
@@ -893,19 +916,19 @@ class _DesktopOskPassCard extends StatelessWidget {
                   backgroundColor: colors.border,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               _OskStageRow(
                 label:
                     '${T.t('Moduły E-Wykładów')}: ${oskPass.completedModules}/${oskPass.totalModules}',
                 isCompleted: oskPass.completedModules >= oskPass.totalModules,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               _OskStageRow(
                 label:
                     '${T.t('Top 100 Pułapek')}: ${oskPass.completedTraps}/${oskPass.totalTraps}',
                 isCompleted: oskPass.completedTraps >= oskPass.totalTraps,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               _OskStageRow(
                 label: T.tf('Centrum Powtórek: {count} błędów', <String, Object?>{
                   'count': oskPass.reviewCount,
@@ -913,19 +936,19 @@ class _DesktopOskPassCard extends StatelessWidget {
                 isCompleted: oskPass.reviewCount == 0 &&
                     oskPass.completedModules > 0,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               _OskStageRow(
                 label: T.t('Znaki 1:1 i Skrzyżowania'),
                 isCompleted: oskPass.completedModules >= 4,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               _OskStageRow(
                 label: '${T.t('Egzamin Wewnętrzny')}: $examStatusLabel',
                 isCompleted: oskPass.internalExamPassed,
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           FilledButton(
             key: const Key('desktop_osk_continue_lecture_button'),
             onPressed: onContinueLecture,
@@ -999,9 +1022,12 @@ class _DesktopCompactMetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
+      backgroundColor: isDark ? colors.card : AppColors.lightCard,
+      boxShadow: isDark ? null : AppColors.lightCardShadows,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1096,10 +1122,15 @@ class _DesktopBottomBentoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(18),
-      borderColor: accentColor.withValues(alpha: 0.35),
+      padding: const EdgeInsets.all(16),
+      backgroundColor: isDark ? colors.card : AppColors.lightCard,
+      boxShadow: isDark ? null : AppColors.lightCardShadows,
+      borderColor: isDark
+          ? accentColor.withValues(alpha: 0.35)
+          : colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1111,16 +1142,16 @@ class _DesktopBottomBentoCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 38,
+                    height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Text(
                       emoji,
-                      style: const TextStyle(fontSize: 20),
+                      style: const TextStyle(fontSize: 19),
                     ),
                   ),
                   Container(
@@ -1142,7 +1173,7 @@ class _DesktopBottomBentoCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Text(
                 title,
                 style: AppTypography.titleMedium.copyWith(
@@ -1150,7 +1181,7 @@ class _DesktopBottomBentoCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
                 description,
                 style: AppTypography.bodySmall.copyWith(
@@ -1159,7 +1190,7 @@ class _DesktopBottomBentoCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1223,9 +1254,12 @@ class _DesktopUtilityPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      backgroundColor: isDark ? colors.card : AppColors.lightCard,
+      boxShadow: isDark ? null : AppColors.lightCardShadows,
       child: Row(
         children: [
           Container(
