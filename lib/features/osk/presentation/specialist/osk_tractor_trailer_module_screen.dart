@@ -209,7 +209,182 @@ abstract final class TractorTrailerRulesCalculator {
       statusSummary: summary,
     );
   }
+
+  /// Ocenia dopuszczalność masową zestawu wg art. 62 PoRD oraz limitu 1,33:1
+  /// dla przyczepy z hamulcem najazdowym (kat. B+E / pojazdy terenowe).
+  static TrailerMassRatioEvaluation evaluateMassRatio({
+    required int towingActualMassKg,
+    required int trailerActualMassKg,
+    required bool hasOverrunBrake,
+    required bool isOffRoadOrBEHomologated,
+  }) {
+    final safeTowing = towingActualMassKg <= 0 ? 1 : towingActualMassKg;
+    final ratio = trailerActualMassKg / safeTowing;
+    final maxHomologationRatio =
+        hasOverrunBrake && isOffRoadOrBEHomologated ? 1.33 : 1.0;
+
+    // art. 62 ust. 1 pkt 1 PoRD: rzeczywista masa przyczepy <= RMC samochodu
+    // osobowego / ciężarowego do 3,5 t (1:1). Wyjątek homologacyjny 1,33:1
+    // dotyczy przyczep z hamulcem najazdowym przy odpowiedniej homologacji (np. B+E / terenowe).
+    final bool pordRmcOk = trailerActualMassKg <= towingActualMassKg;
+    final bool homologationOk = ratio <= maxHomologationRatio + 0.0001;
+
+    final String verdict;
+    if (pordRmcOk) {
+      verdict =
+          'ZGODNE Z ART. 62 PoRD (1:1): Rzeczywista masa przyczepy ($trailerActualMassKg kg) nie przekracza masy pojazdu ciągnącego ($towingActualMassKg kg).';
+    } else if (hasOverrunBrake && isOffRoadOrBEHomologated && homologationOk) {
+      verdict =
+          'WARUNKOWO W LIMICIE HOMOLOGACJI 1,33:1 (B+E / terenowy): Stosunek ${ratio.toStringAsFixed(2).replaceAll('.', ',')} <= 1,33, jednak dla zwykłego auta <= 3,5 t art. 62 PoRD wymaga RMC przyczepy <= RMC auta!';
+    } else {
+      verdict =
+          'PRZEKROCZONY STOSUNEK MASOWY (${ratio.toStringAsFixed(2).replaceAll('.', ',')}:1)! Zestaw niezgodny z art. 62 PoRD i warunkami hamulca najazdowego.';
+    }
+
+    return TrailerMassRatioEvaluation(
+      ratio: ratio,
+      maxAllowedRatio: maxHomologationRatio,
+      isPordRmcCompliant: pordRmcOk,
+      isHomologationCompliant: homologationOk,
+      verdict: verdict,
+    );
+  }
 }
+
+/// Wynik kalkulatora stosunku DMC/RMC przyczepy do pojazdu ciągnącego (art. 62 PoRD).
+@immutable
+class TrailerMassRatioEvaluation {
+  final double ratio;
+  final double maxAllowedRatio;
+  final bool isPordRmcCompliant;
+  final bool isHomologationCompliant;
+  final String verdict;
+
+  const TrailerMassRatioEvaluation({
+    required this.ratio,
+    required this.maxAllowedRatio,
+    required this.isPordRmcCompliant,
+    required this.isHomologationCompliant,
+    required this.verdict,
+  });
+}
+
+/// Klasyfikacja homologacyjna przyczep (O1–O4) wg Rozporządzenia w sprawie warunków technicznych.
+enum TrailerWeightClass {
+  o1(
+    id: 'o1',
+    code: 'O1',
+    title: 'O1 — Przyczepa lekka (DMC <= 0,75 t)',
+    dmcRange: 'do 750 kg (0,75 t)',
+    brakeSystem:
+        'Brak obowiązku hamulca roboczego (chyba że konstrukcja/producent wymaga). Wymagane dodatkowe połączenie zabezpieczające (łańcuch/linka) na wypadek wypięcia.',
+    licenseNote: 'Wystarczy Kat. B (zestaw do 4250 kg) lub Kat. T.',
+  ),
+  o2(
+    id: 'o2',
+    code: 'O2',
+    title: 'O2 — Przyczepa średnia (0,75 t < DMC <= 3,5 t)',
+    dmcRange: 'powyżej 750 kg do 3500 kg',
+    brakeSystem:
+        'Obowiązkowy hamulec roboczy (najczęściej najazdowy) + linka zrywna hamulca awaryjnego + hamulec postojowy.',
+    licenseNote: 'Kat. B+E (lub Kat. B / Kod 96 przy odpowiednim DMC zespołu <= 3,5 t / 4,25 t) albo Kat. T.',
+  ),
+  o3(
+    id: 'o3',
+    code: 'O3',
+    title: 'O3 — Przyczepa ciężka (3,5 t < DMC <= 10 t)',
+    dmcRange: 'powyżej 3,5 t do 10 t',
+    brakeSystem:
+        'Hamulec najazdowy niedopuszczalny! Obowiązkowy ciągły hamulec pneumatyczny lub hydrauliczny (jedno- lub dwuprzewodowy z ABS).',
+    licenseNote: 'Wymagana Kat. T (ciągnik rolniczy) lub Kat. C+E (samochód ciężarowy).',
+  ),
+  o4(
+    id: 'o4',
+    code: 'O4',
+    title: 'O4 — Przyczepa bardzo ciężka (DMC > 10 t)',
+    dmcRange: 'powyżej 10 t',
+    brakeSystem:
+        'Obowiązkowy dwuprzewodowy układ pneumatyczny (złącze żółte – sterujące, czerwone – zasilające) z systemem ABS/EBS oraz hamulec postojowy.',
+    licenseNote: 'Wymagana Kat. T (zestaw rolniczy) lub Kat. C+E (transport drogowy).',
+  );
+
+  final String id;
+  final String code;
+  final String title;
+  final String dmcRange;
+  final String brakeSystem;
+  final String licenseNote;
+
+  const TrailerWeightClass({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.dmcRange,
+    required this.brakeSystem,
+    required this.licenseNote,
+  });
+}
+
+/// Krok procedury bezpiecznego sprzęgania przyczepy z pojazdem.
+@immutable
+class CouplingChecklistStep {
+  final int stepNumber;
+  final String id;
+  final String title;
+  final String description;
+
+  const CouplingChecklistStep({
+    required this.stepNumber,
+    required this.id,
+    required this.title,
+    required this.description,
+  });
+}
+
+const List<CouplingChecklistStep> kTrailerCouplingSteps = [
+  CouplingChecklistStep(
+    stepNumber: 1,
+    id: 'chocks',
+    title: 'Kliny pod koła i hamulec postojowy przyczepy',
+    description:
+        'Podłóż kliny pod koła przyczepy i zaciągnij jej hamulec postojowy, aby nie stoczyła się podczas podjazdu pojazdu ciągnącego.',
+  ),
+  CouplingChecklistStep(
+    stepNumber: 2,
+    id: 'hitch',
+    title: 'Sprzęg (zaczep kulowy / oczkowy) i koło podporowe',
+    description:
+        'Połącz zaczep z kulą haka lub sworzniem, upewnij się że zamek całkowicie się zatrzasnął (zabezpiecz zawleczką) i unieś koło podporowe do pozycji transportowej.',
+  ),
+  CouplingChecklistStep(
+    stepNumber: 3,
+    id: 'breakaway_cable',
+    title: 'Linka zabezpieczająca hamulca najazdowego',
+    description:
+        'Przypnij linkę zrywną do stałego ucha przy haku lub ramie pojazdu (NIGDY nie owijaj jej luźno wokół samej kuli!). W przyczepie O1 bez hamulca zapnij łańcuch zabezpieczający.',
+  ),
+  CouplingChecklistStep(
+    stepNumber: 4,
+    id: 'electric_plug',
+    title: 'Złącze elektryczne świateł (7-pin / 13-pin)',
+    description:
+        'Wepnij wtyczkę elektryczną do oporu i upewnij się, że przewód ma odpowiedni luz na zakrętach, ale nie ociera o nawierzchnię.',
+  ),
+  CouplingChecklistStep(
+    stepNumber: 5,
+    id: 'pneumatic_lines',
+    title: 'Przewody pneumatyczne: żółty (sterujący) i czerwony (zasilający)',
+    description:
+        'W układzie dwuprzewodowym oczyść złącza i podłącz: przewód ŻÓŁTY (sterujący) oraz przewód CZERWONY (zasilający), a w układzie jednoprzewodowym przewód czarny. Sprawdź brak syczenia powietrza.',
+  ),
+  CouplingChecklistStep(
+    stepNumber: 6,
+    id: 'lights_test',
+    title: 'Sprawdzenie świateł, wyjęcie klinów i próba hamulca',
+    description:
+        'Zweryfikuj działanie wszystkich świateł (pozycyjne, stop, kierunkowskazy, przeciwmgłowe tylne), zwolnij hamulec postojowy przyczepy, wyjmij kliny spod kół i wykonaj próbę hamowania tuż po ruszeniu.',
+  ),
+];
 
 /// Element obowiązkowego wyposażenia ciągnika rolniczego i przyczepy.
 @immutable
@@ -298,6 +473,19 @@ class _OskTractorTrailerModuleScreenState
 
   // Stan konfiguratora długości zestawu (0, 1, 2 lub 3 przyczepy).
   int _trailerCount = 2;
+
+  // Stan klasyfikacji przyczep O1-O4 i kalkulatora art. 62 PoRD.
+  TrailerWeightClass _selectedTrailerClass = TrailerWeightClass.o2;
+  int _towingMassKg = 1800;
+  int _trailerMassKg = 1500;
+  bool _hasOverrunBrake = true;
+  bool _isOffRoadOrBEHomologated = true;
+
+  // Stan checklisty sprzęgania przyczepy (6 kroków).
+  final Set<String> _checkedCouplingSteps = <String>{};
+
+  // Stan szybkiego sprawdzianu wiedzy (indeks pytania -> wybrana odpowiedź).
+  final Map<int, int> _quickQuizAnswers = <int, int>{};
 
   String? _launchingCategory;
 
@@ -967,6 +1155,12 @@ class _OskTractorTrailerModuleScreenState
         const SizedBox(height: 16),
         _buildSlowVehiclePlateCard(c),
         const SizedBox(height: 16),
+        _buildTrailerClassesCard(c, animDur),
+        const SizedBox(height: 16),
+        _buildCouplingProcedureCard(c, animDur),
+        const SizedBox(height: 16),
+        _buildOversizedHarvestHeaderCard(c),
+        const SizedBox(height: 16),
         ..._mandatoryEquipmentItems.map(
           (item) => Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -1214,6 +1408,223 @@ class _OskTractorTrailerModuleScreenState
     );
   }
 
+  Widget _buildTrailerClassesCard(AppColorExtension c, Duration animDur) {
+    final selected = _selectedTrailerClass;
+    return AnimatedContainer(
+      duration: animDur,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.category_rounded, color: c.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Klasyfikacja przyczep (O1–O4) i obowiązkowe hamulce',
+                  style:
+                      AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: TrailerWeightClass.values.map((cls) {
+              final isSelected = cls == selected;
+              return ChoiceChip(
+                key: Key('tractor_trailer_class_${cls.id}'),
+                label: Text('${cls.code} (${cls.dmcRange})'),
+                selected: isSelected,
+                onSelected: (_) {
+                  HapticService.selectionClick();
+                  setState(() => _selectedTrailerClass = cls);
+                },
+                selectedColor: c.primary.withValues(alpha: 0.18),
+                labelStyle: AppTypography.labelMedium.copyWith(
+                  color: isSelected ? c.primary : c.textPrimary,
+                ),
+                side: BorderSide(
+                  color: isSelected ? c.primary : c.border,
+                ),
+              );
+            }).toList(growable: false),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  selected.title,
+                  style:
+                      AppTypography.titleSmall.copyWith(color: c.textPrimary),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Układ hamulcowy: ${selected.brakeSystem}',
+                  style:
+                      AppTypography.bodySmall.copyWith(color: c.textSecondary),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Uprawnienia: ${selected.licenseNote}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: c.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCouplingProcedureCard(AppColorExtension c, Duration animDur) {
+    final allChecked =
+        _checkedCouplingSteps.length == kTrailerCouplingSteps.length;
+
+    return AnimatedContainer(
+      duration: animDur,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: allChecked ? c.success.withValues(alpha: 0.6) : c.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.checklist_rounded, color: c.secondary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Zasady sprzęgania przyczepy z ciągnikiem / samochodem krok po kroku',
+                  style:
+                      AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: allChecked ? c.successSurface : c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${_checkedCouplingSteps.length}/${kTrailerCouplingSteps.length}',
+                  style: AppTypography.labelMedium.copyWith(
+                    color: allChecked ? c.success : c.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...kTrailerCouplingSteps.map((step) {
+            final checked = _checkedCouplingSteps.contains(step.id);
+            return Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                key: Key('tractor_coupling_step_${step.id}'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: checked,
+                onChanged: (val) {
+                  HapticService.selectionClick();
+                  setState(() {
+                    if (val ?? false) {
+                      _checkedCouplingSteps.add(step.id);
+                    } else {
+                      _checkedCouplingSteps.remove(step.id);
+                    }
+                  });
+                },
+                title: Text(
+                  'Krok ${step.stepNumber}: ${step.title}',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: c.textPrimary,
+                    decoration:
+                        checked ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                subtitle: Text(
+                  step.description,
+                  style:
+                      AppTypography.bodySmall.copyWith(color: c.textSecondary),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOversizedHarvestHeaderCard(AppColorExtension c) {
+    return Container(
+      key: const Key('tractor_oversized_header_card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.warning.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.straighten_rounded, color: c.warning),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pojazdy ponadgabarytowe i maszyny rolnicze z hederem',
+                  style:
+                      AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _BulletLine(
+            text:
+                'Obowiązkowy demontaż hedera (zespołu żniwnego): przed wjazdem kombajnem na drogę publiczną należy bezwzględnie zdemontować heder i przewozić go na specjalnym wózku transportowym, a ostre części robocze osłonić.',
+          ),
+          const _BulletLine(
+            text:
+                'Próg szerokości 2,55 m (standardowy limit pojazdu drogowego, chłodnia 2,60 m): przekroczenie 2,55 m wymaga dodatkowych świateł obrysowych i oznakowania wystających elementów.',
+          ),
+          const _BulletLine(
+            text:
+                'Próg szerokości 3,00 m i zezwolenia (art. 64 PoRD): dla maszyn rolniczych i pojazdów wolnobieżnych powyżej 3,00 m szerokości przejazd drogą publiczną wymaga zezwolenia na przejazd pojazdu nienormatywnego (kat. I–V) oraz ostrzegawczego światła błyskowego barwy żółtej.',
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTrailerAndCrewSection(AppColorExtension c, Duration animDur) {
     final bool legalTrailerCount = _trailerCount <= 2;
     final double allowedLength = _trailerCount == 0
@@ -1314,7 +1725,7 @@ class _OskTractorTrailerModuleScreenState
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Zakaz przewozu osób na przyczepie (wyjątek: drużyna robocza)',
+                      'Zakaz przewozu osób na przyczepie (wyjątek: drużyna robocza — art. 63 PoRD)',
                       style: AppTypography.titleMedium
                           .copyWith(color: c.textPrimary),
                     ),
@@ -1323,12 +1734,12 @@ class _OskTractorTrailerModuleScreenState
               ),
               const SizedBox(height: 10),
               Text(
-                'Co do zasady przewóz osób na przyczepie ciągniętej przez ciągnik rolniczy jest ZABRONIONY. Wyjątkiem jest przewóz drużyny roboczej (konwojentów / robotników rolnych) pod łącznym spełnieniem warunków:',
+                'Co do zasady przewóz osób na przyczepie ciągniętej przez ciągnik rolniczy jest ZABRONIONY. Wyjątkiem (art. 63 ust. 3 PoRD) jest przewóz drużyny roboczej (konwojentów / robotników rolnych) pod łącznym spełnieniem warunków:',
                 style: AppTypography.bodyMedium.copyWith(color: c.textSecondary),
               ),
               const SizedBox(height: 10),
               const _BulletLine(
-                text: 'Maksymalnie 5 osób na jednej przyczepie (wyłącznie na bezpiecznych miejscach siedzących).',
+                text: 'Maksymalnie 5 osób na jednej przyczepie w skrzyni ładunkowej (wyłącznie na bezpiecznych miejscach siedzących, oddalonych od ładunku).',
               ),
               const _BulletLine(
                 text: 'Wysokość burt przyczepy co najmniej 1,10 m (zabezpieczenie przed wypadnięciem).',
@@ -1337,11 +1748,13 @@ class _OskTractorTrailerModuleScreenState
                 text: 'Prędkość zespołu nie może przekraczać 20 km/h.',
               ),
               const _BulletLine(
-                text: 'Całkowity zakaz przewożenia osób na dyszlu, błotnikach lub na ładunku.',
+                text: 'Całkowity zakaz przewożenia osób na dyszlu, błotnikach, na ładunku lub w pozycji stojącej.',
               ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        _buildMassRatioCalculatorCard(c, animDur),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(20),
@@ -1383,6 +1796,143 @@ class _OskTractorTrailerModuleScreenState
     );
   }
 
+  Widget _buildMassRatioCalculatorCard(
+    AppColorExtension c,
+    Duration animDur,
+  ) {
+    final massEval = TractorTrailerRulesCalculator.evaluateMassRatio(
+      towingActualMassKg: _towingMassKg,
+      trailerActualMassKg: _trailerMassKg,
+      hasOverrunBrake: _hasOverrunBrake,
+      isOffRoadOrBEHomologated: _isOffRoadOrBEHomologated,
+    );
+
+    final Color accent = massEval.isPordRmcCompliant
+        ? c.success
+        : massEval.isHomologationCompliant
+            ? c.warning
+            : c.error;
+    final Color surface = massEval.isPordRmcCompliant
+        ? c.successSurface
+        : massEval.isHomologationCompliant
+            ? c.warningSurface
+            : c.errorSurface;
+
+    return AnimatedContainer(
+      key: const Key('tractor_mass_ratio_card'),
+      duration: animDur,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.balance_rounded, color: accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Stosunek mas przyczepy i pojazdu ciągnącego (art. 62 PoRD)',
+                  style:
+                      AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Rzeczywista masa całkowita (RMC) przyczepy ciągniętej przez samochód osobowy / ciężarowy do 3,5 t nie może przekraczać RMC pojazdu ciągnącego (1:1). Dla przyczepy z hamulcem najazdowym przy B+E / pojazdach terenowych homologacyjny próg wynosi max 1,33:1.',
+            style: AppTypography.bodySmall.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Rzeczywista masa pojazdu ciągnącego',
+                style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+              ),
+              Text(
+                '$_towingMassKg kg',
+                style: AppTypography.labelLarge.copyWith(color: c.primary),
+              ),
+            ],
+          ),
+          Slider(
+            key: const Key('tractor_towing_mass_slider'),
+            value: _towingMassKg.toDouble(),
+            min: 1000,
+            max: 3500,
+            divisions: 25,
+            label: '$_towingMassKg kg',
+            onChanged: (v) => setState(() => _towingMassKg = v.round()),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Rzeczywista masa przyczepy',
+                style: AppTypography.labelLarge.copyWith(color: c.textPrimary),
+              ),
+              Text(
+                '$_trailerMassKg kg',
+                style: AppTypography.labelLarge.copyWith(color: accent),
+              ),
+            ],
+          ),
+          Slider(
+            key: const Key('tractor_trailer_mass_slider'),
+            value: _trailerMassKg.toDouble(),
+            min: 500,
+            max: 3500,
+            divisions: 30,
+            label: '$_trailerMassKg kg',
+            onChanged: (v) => setState(() => _trailerMassKg = v.round()),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              key: const Key('tractor_overrun_brake_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Przyczepa z hamulcem najazdowym (homologacja B+E / terenowy 1,33:1)',
+                style: AppTypography.bodyMedium.copyWith(color: c.textPrimary),
+              ),
+              value: _hasOverrunBrake && _isOffRoadOrBEHomologated,
+              onChanged: (val) {
+                HapticService.selectionClick();
+                setState(() {
+                  _hasOverrunBrake = val;
+                  _isOffRoadOrBEHomologated = val;
+                });
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              massEval.verdict,
+              style: AppTypography.bodySmall.copyWith(
+                color: c.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTrainingSection(AppColorExtension c) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1406,7 +1956,7 @@ class _OskTractorTrailerModuleScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Ściąga liczbowych pewniaków WORD Kat. T',
+                'Ściąga liczbowych pewniaków WORD Kat. T / B+E',
                 style: AppTypography.titleMedium.copyWith(color: c.textPrimary),
               ),
               const SizedBox(height: 12),
@@ -1417,9 +1967,13 @@ class _OskTractorTrailerModuleScreenState
                   _FactBadge(label: 'Minimalny wiek', value: '16 lat'),
                   _FactBadge(label: 'Max ciągnik rolniczy', value: '30 km/h'),
                   _FactBadge(label: 'Max pojazd wolnobieżny', value: '25 km/h'),
-                  _FactBadge(label: 'Z drużyną roboczą', value: '20 km/h'),
+                  _FactBadge(label: 'Z drużyną roboczą', value: '20 km/h (5 os.)'),
                   _FactBadge(label: 'Ciągnik + 2 przyczepy', value: '22 m'),
                   _FactBadge(label: 'Pedały hamulca na drodze', value: 'Spięte'),
+                  _FactBadge(label: 'Klasy przyczep', value: 'O1 <= 0,75 t | O2 <= 3,5 t'),
+                  _FactBadge(label: 'Stosunek mas (art. 62)', value: '1:1 RMC (1,33:1 B+E)'),
+                  _FactBadge(label: 'Przewód pneumatyczny', value: 'Żółty ster. / Czerwony zas.'),
+                  _FactBadge(label: 'Szerokość z zezwoleniem', value: '> 2,55 m / > 3,00 m'),
                 ],
               ),
               const SizedBox(height: 20),
@@ -1456,10 +2010,230 @@ class _OskTractorTrailerModuleScreenState
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        _buildQuickWordQuizCard(c),
       ],
     );
   }
+
+  Widget _buildQuickWordQuizCard(AppColorExtension c) {
+    final int answeredCount = _quickQuizAnswers.length;
+    final int correctCount = _quickQuizAnswers.entries
+        .where((e) => _kTractorWordQuickQuiz[e.key].correctIndex == e.value)
+        .length;
+
+    return Container(
+      key: const Key('tractor_quick_quiz_card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Szybki sprawdzian wiedzy WORD (Kat. T / B+E)',
+                  style:
+                      AppTypography.titleMedium.copyWith(color: c.textPrimary),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Wynik: $correctCount / ${_kTractorWordQuickQuiz.length} (odp. $answeredCount)',
+                  style: AppTypography.labelMedium.copyWith(color: c.primary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...List.generate(_kTractorWordQuickQuiz.length, (qIdx) {
+            final q = _kTractorWordQuickQuiz[qIdx];
+            final selected = _quickQuizAnswers[qIdx];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${qIdx + 1}. ${q.question}',
+                      style: AppTypography.titleSmall
+                          .copyWith(color: c.textPrimary),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(q.options.length, (optIdx) {
+                        final isChosen = selected == optIdx;
+                        final isCorrect = optIdx == q.correctIndex;
+                        Color bg = c.card;
+                        Color border = c.border;
+                        if (selected != null) {
+                          if (isCorrect) {
+                            bg = c.successSurface;
+                            border = c.success;
+                          } else if (isChosen) {
+                            bg = c.errorSurface;
+                            border = c.error;
+                          }
+                        }
+                        return InkWell(
+                          key: Key('tractor_quiz_${qIdx}_opt_$optIdx'),
+                          onTap: () {
+                            HapticService.selectionClick();
+                            setState(() => _quickQuizAnswers[qIdx] = optIdx);
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: border),
+                            ),
+                            child: Text(
+                              q.options[optIdx],
+                              style: AppTypography.bodySmall.copyWith(
+                                color: c.textPrimary,
+                                fontWeight: isChosen
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    if (selected != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        q.explanation,
+                        style: AppTypography.bodySmall
+                            .copyWith(color: c.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }
+
+@immutable
+class _TractorWordQuizQuestion {
+  final String question;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  const _TractorWordQuizQuestion({
+    required this.question,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+}
+
+const List<_TractorWordQuizQuestion> _kTractorWordQuickQuiz = [
+  _TractorWordQuizQuestion(
+    question:
+        'Do jakiej kategorii homologacyjnej należy przyczepa o DMC 2500 kg i jaki hamulec musi posiadać?',
+    options: [
+      'O1 — nie wymaga hamulca roboczego',
+      'O2 (0,75–3,5 t) — obowiązkowy hamulec roboczy (np. najazdowy) i linka awaryjna',
+      'O3 — obowiązkowy hamulec pneumatyczny dwuprzewodowy',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Przyczepy o DMC powyżej 0,75 t do 3,5 t to kategoria O2; muszą mieć hamulec roboczy (najazdowy lub ciągły), postojowy oraz linkę zabezpieczającą.',
+  ),
+  _TractorWordQuizQuestion(
+    question:
+        'W dwuprzewodowym układzie pneumatycznym przyczepy rolniczej który przewód jest sterujący, a który zasilający?',
+    options: [
+      'Żółty — sterujący, Czerwony — zasilający',
+      'Czerwony — sterujący, Żółty — zasilający',
+      'Czarny — sterujący, Niebieski — zasilający',
+    ],
+    correctIndex: 0,
+    explanation:
+        'W układzie dwuprzewodowym przewód ŻÓŁTY pełni funkcję sterującą (przekazuje sygnał ciśnienia z pedału hamulca), a CZERWONY zasilającą.',
+  ),
+  _TractorWordQuizQuestion(
+    question:
+        'Jaki jest maksymalny stosunek rzeczywistej masy całkowitej przyczepy do RMC samochodu osobowego wg art. 62 PoRD?',
+    options: [
+      'RMC przyczepy nie może przekraczać RMC pojazdu ciągnącego (1:1)',
+      'RMC przyczepy może wynosić do 200% RMC samochodu',
+      'Nie ma żadnego ograniczenia masowego',
+    ],
+    correctIndex: 0,
+    explanation:
+        'Zgodnie z art. 62 ust. 1 pkt 1 PoRD rzeczywista masa całkowita przyczepy ciągniętej przez samochód osobowy/ciężarowy do 3,5 t nie może przekraczać RMC pojazdu ciągnącego (wyjątek homologacyjny 1,33:1 dotyczy konstrukcji przyczep z hamulcem najazdowym przy B+E/terenowych).',
+  ),
+  _TractorWordQuizQuestion(
+    question:
+        'Jaką maksymalną prędkość może rozwinąć ciągnik rolniczy przewożący drużynę roboczą na przyczepie (art. 63 PoRD)?',
+    options: [
+      '30 km/h dla max 8 osób',
+      '20 km/h dla max 5 osób na miejscach siedzących w skrzyni ładunkowej',
+      '25 km/h bez limitu osób',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Art. 63 PoRD zezwala na przewóz drużyny roboczej na przyczepie ciągnika do 5 osób w skrzyni na miejscach siedzących (burty min. 1,10 m) z prędkością max 20 km/h.',
+  ),
+  _TractorWordQuizQuestion(
+    question:
+        'Co należy zrobić z hederem (zespołem żniwnym) kombajnu przed wyjazdem na drogę publiczną?',
+    options: [
+      'Można jechać z zamontowanym hederem, jeśli włączone są światła awaryjne',
+      'Bezwzględnie zdemontować heder i przewozić go na wózku transportowym',
+      'Wystarczy podnieść heder na wysokość 1,5 m',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Zespół żniwny (heder) musi zostać zdemontowany przed wyjazdem na drogę publiczną i przewożony na wózku transportowym, a powyżej 3,00 m szerokości wymagane jest zezwolenie na pojazd nienormatywny.',
+  ),
+  _TractorWordQuizQuestion(
+    question:
+        'W jakiej kolejności prawidłowo wykonujesz sprzęganie przyczepy z pojazdem?',
+    options: [
+      'Najpierw zdejmij kliny, potem podepnij światła i na końcu zaczep dyszel',
+      'Kliny pod koła -> sprzęg/zaczep -> linka zabezpieczająca -> złącze elektryczne -> przewody pneumatyczne -> sprawdzenie świateł i wyjęcie klinów',
+      'Owiń linkę hamulca najazdowego wokół kuli haka i nie podkładaj klinów',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Bezpieczne sprzęganie zawsze zaczyna się od zabezpieczenia przyczepy klinami, a kończy kontrolą wszystkich świateł, wyjęciem klinów i próbą hamulca.',
+  ),
+];
 
 class _SectionHeaderCard extends StatelessWidget {
   final String title;

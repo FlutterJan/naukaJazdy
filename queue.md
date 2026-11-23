@@ -45,7 +45,7 @@
 ### BLOK M3: Pogłębienie Modułów Specjalistycznych, Praktyki, 4 Języków i Certyfikacja Merytoryczna
 - [x] **PROMPT 29:** Głęboka rozbudowa modułu motocyklowego `Kat. A/A1/A2/AM` (przeciwskręt, hamowanie w zakręcie, jazda z pasażerem i w grupie, szczegółowe kryteria i czasy zadań placowych WORD)
 - [x] **PROMPT 30:** Głęboka rozbudowa modułu zawodowego `Kat. C/C+E/D` (Tachograf G2V2, Pakiet Mobilności, prom/pociąg, załoga 2-osobowa, mocowanie ładunków EN 12195, retarder i przewóz osób `Kat. D`)
-- [ ] **PROMPT 31:** Głęboka rozbudowa modułu `Kat. T / B+E` (kategorie przyczep O1/O2, hamulec najazdowy vs pneumatyczny, nacisk na sprzęg, pojazdy wolnobieżne i ponadgabarytowe)
+- [x] **PROMPT 31:** Głęboka rozbudowa modułu `Kat. T / B+E` (kategorie przyczep O1/O2, hamulec najazdowy vs pneumatyczny, nacisk na sprzęg, pojazdy wolnobieżne i ponadgabarytowe)
 - [ ] **PROMPT 32:** Rozbudowa Trenera Pierwszej Pomocy (`OskFirstAidInteractiveTrainerScreen`) i Symulatora Placu WORD (`OskManeuveringYardSimulatorScreen`) o moduł AED, zadławienia, oparzenia oraz wszystkie 3 rodzaje parkowania
 - [ ] **PROMPT 33:** Aktualizacja trybu dwujęzycznego obcokrajowców (`OskForeignStudentBilingualHelper`) i słownika pojęć dla wszystkich 22 modułów (`PL + UA/EN/DE`)
 - [ ] **PROMPT 34:** Automatyczny Audytor Głębokości i Zgodności Prawnej Kursu OSK (`test/features/osk/osk_curriculum_depth_and_accuracy_test.dart`) — walidacja 22 modułów, min. 220 slajdów, mikro-pytań i zakaz przestarzałych przepisów
@@ -714,7 +714,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE:
 
 ---
 
-### - [ ] PROMPT 31: Głęboka rozbudowa merytoryczna modułu `Kat. T / B+E`
+### - [x] PROMPT 31: Głęboka rozbudowa merytoryczna modułu `Kat. T / B+E`
 
 ```text
 ZADANIE:

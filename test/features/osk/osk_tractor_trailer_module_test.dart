@@ -47,6 +47,39 @@ void main() {
       expect(eval.ageEligible, isFalse);
       expect(eval.statusSummary, contains('16 lat'));
     });
+
+    test(
+      'evaluateMassRatio weryfikuje art. 62 PoRD (1:1 RMC) oraz homologacyjny próg 1,33:1',
+      () {
+        final okPord = TractorTrailerRulesCalculator.evaluateMassRatio(
+          towingActualMassKg: 1800,
+          trailerActualMassKg: 1500,
+          hasOverrunBrake: true,
+          isOffRoadOrBEHomologated: true,
+        );
+        expect(okPord.isPordRmcCompliant, isTrue);
+        expect(okPord.isHomologationCompliant, isTrue);
+
+        final limit133 = TractorTrailerRulesCalculator.evaluateMassRatio(
+          towingActualMassKg: 1800,
+          trailerActualMassKg: 2300,
+          hasOverrunBrake: true,
+          isOffRoadOrBEHomologated: true,
+        );
+        expect(limit133.isPordRmcCompliant, isFalse);
+        expect(limit133.isHomologationCompliant, isTrue);
+        expect(limit133.verdict, contains('1,33:1'));
+
+        final exceeded = TractorTrailerRulesCalculator.evaluateMassRatio(
+          towingActualMassKg: 1500,
+          trailerActualMassKg: 2500,
+          hasOverrunBrake: true,
+          isOffRoadOrBEHomologated: true,
+        );
+        expect(exceeded.isPordRmcCompliant, isFalse);
+        expect(exceeded.isHomologationCompliant, isFalse);
+      },
+    );
   });
 
   Widget buildSubject({
@@ -163,6 +196,76 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(launchedCategory, 'T');
+      },
+    );
+
+    testWidgets(
+      'zakładka Wyposażenie zawiera klasy O1–O4, procedurę sprzęgania i przepisy o hederze (2,55 m / 3,00 m)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('tractor_tab_equipment')));
+        await tester.pumpAndSettle();
+
+        // Klasyfikacja przyczep O1-O4
+        final o4Chip = find.byKey(const Key('tractor_trailer_class_o4'));
+        await tester.ensureVisible(o4Chip);
+        await tester.tap(o4Chip);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('powyżej 10 t'), findsWidgets);
+
+        // Procedura sprzęgania krok po kroku
+        expect(
+          find.textContaining('ŻÓŁTY (sterujący)'),
+          findsOneWidget,
+        );
+        final step1 = find.byKey(const Key('tractor_coupling_step_chocks'));
+        await tester.ensureVisible(step1);
+        await tester.tap(step1);
+        await tester.pumpAndSettle();
+        expect(find.text('1/6'), findsOneWidget);
+
+        // Maszyny rolnicze z hederem i progi 2,55 m / 3,00 m
+        final oversizedCard =
+            find.byKey(const Key('tractor_oversized_header_card'));
+        await tester.ensureVisible(oversizedCard);
+        expect(find.textContaining('demontaż hedera'), findsOneWidget);
+        expect(find.textContaining('2,55 m'), findsWidgets);
+        expect(find.textContaining('3,00 m'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'zakładka Zestaw i B+E wyświetla kalkulator art. 62 PoRD, a Trening interaktywny quiz',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1440, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(buildSubject());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('tractor_tab_trailer_rules')));
+        await tester.pumpAndSettle();
+
+        final massCard = find.byKey(const Key('tractor_mass_ratio_card'));
+        await tester.ensureVisible(massCard);
+        expect(find.textContaining('ZGODNE Z ART. 62 PoRD'), findsOneWidget);
+
+        // Przejście do zakładki Trening i rozwiązanie 1 pytania z szybkiego sprawdzianu
+        final trainingTab = find.byKey(const Key('tractor_tab_training'));
+        await tester.ensureVisible(trainingTab);
+        await tester.tap(trainingTab);
+        await tester.pumpAndSettle();
+
+        final quizOpt = find.byKey(const Key('tractor_quiz_0_opt_1'));
+        await tester.ensureVisible(quizOpt);
+        await tester.tap(quizOpt);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Wynik: 1 / 6'), findsOneWidget);
       },
     );
   });
