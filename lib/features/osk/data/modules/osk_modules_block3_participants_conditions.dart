@@ -1969,31 +1969,482 @@ abstract final class OskModulesBlock3ParticipantsConditions {
     id: 'osk_module_19',
     titlePl: 'Przewóz osób, dzieci, ładunków oraz przyczepy (B / Kod 96 / B+E)',
     subtitlePl:
-        'Foteliki (< 150 cm / 135 cm), wyłączenie poduszki powietrznej, pasy, ładunki (0,5 m / 2,0 m) oraz przyczepy',
+        'Pasy bezpieczeństwa, foteliki (150/135 cm), pułapka Airbag, wymiary ładunków (0,5 m / 2,0 m / 2,55 m) oraz przyczepy (750 kg / 4,25 t / B+E)',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[17, 18],
     topicKeywordsPl: <String>[
+      'pasy bezpieczeństwa',
       'przewóz dzieci',
       'fotelik',
-      'pasy bezpieczeństwa',
+      'poduszka powietrzna',
+      'pasażerów',
       'ładunek',
+      'chorągiewka',
       'przyczepa',
+      'kod 96',
+      'wężykowanie',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m19_s01',
-        titlePl: 'Przewóz dzieci, ładunki wystające i limity DMC przyczep',
+        titlePl: 'Pasy bezpieczeństwa (art. 39 PoRD) i ustawowe zwolnienia',
         bodyParagraphsPl: <String>[
-          'Dziecko mające mniej niż 150 cm wzrostu przewozi się w foteliku bezpieczeństwa (z przodu tyłem do kierunku jazdy wyłącznie przy wyłączonej poduszce powietrznej).',
-          'Ładunek nie może wystawać z przodu pojazdu na więcej niż 0,5 m od przedniej płaszczyzny (i 1,5 m od siedzenia kierowcy) oraz z tyłu na więcej niż 2,0 m.',
+          'Kierujący pojazdem samochodowym oraz osoba przewożona takim pojazdem wyposażonym w pasy bezpieczeństwa są obowiązani korzystać z tych pasów podczas jazdy — zarówno w obszarze zabudowanym, jak i poza nim, z przodu i z tyłu.',
+          'Ustawa (art. 39 ust. 2 PoRD) przewiduje zamknięty katalog zwolnień z obowiązku zapinania pasów: 1) osoba mająca zaświadczenie lekarskie o przeciwwskazaniu do używania pasów, 2) kobieta o widocznej ciąży, 3) kierujący taksówką podczas przewożenia pasażera, 4) instruktor lub egzaminator podczas szkolenia albo egzaminowania, 5) policjant oraz funkcjonariusze uprawnionych służb (m.in. ABW, SG, SOP, SW, KAS) przy przewozie osób zatrzymanych.',
+          'Zwolnienie dotyczy także zespołu medycznego w czasie udzielania pomocy medycznej / akcji ratowniczej, konwojenta przy przewozie wartości pieniężnych oraz osoby chorej lub niepełnosprawnej przewożonej na noszach albo w wózku inwalidzkim.',
         ],
         keyRuleHighlightPl:
-            'Kategoria B uprawnia do kierowania pojazdem o DMC do 3,5 t wraz z przyczepą lekką (DMC do 750 kg — łącznie do 4,25 t) lub cięższą przyczepą, jeśli suma DMC zespołu nie przekracza 3,5 t.',
-        relatedSignCodes: <String>[],
+          'Pasy obowiązują wszystkich na każdym miejscu wyposażonym w pasy. Ustawowe zwolnienia (art. 39 ust. 2) to m.in.: zaświadczenie lekarskie, widoczna ciąża, taksówkarz Z PASAŻEREM, instruktor/egzaminator podczas zajęć/egzaminu, służby z zatrzymanym oraz akcja ratownicza.',
+        relatedSignCodes: <String>['D-42', 'D-40', 'B-33'],
         wordTrapWarningPl:
-            'Z kodem 96 w prawie jazdy kat. B suma DMC zespołu pojazdów (auto + przyczepa inna niż lekka) może wynosić do 4,25 t.',
-        legalBasisPl: 'Art. 39, art. 61 PoRD oraz art. 6 Ustawy o kierujących pojazdami',
+          'PUŁAPKA WORD: 1) Taksówkarz jest zwolniony z pasów WYŁĄCZNIE podczas przewożenia pasażera — gdy jedzie sam na pusto, musi mieć zapięte pasy! 2) Wbrew popularnemu mitowi cofanie NIE zwalnia kierowcy osobówki z obowiązku zapinania pasów w art. 39 ust. 2 PoRD.',
+        legalBasisPl: 'Art. 39 ust. 1–2 Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          '5 filarów zwolnień z pasów: Lekarz (zaświadczenie) + Ciąża (widoczna) + Taxi (z klientem) + Instruktor/Egzaminator (na lekcji/WORD) + Służby/Ratownicy (zatrzymany/chory).',
+        practicalExamplePl:
+          'Na początku egzaminu praktycznego w WORD po ustawieniu fotela, zagłówka i lusterek zawsze zapnij pas bezpieczeństwa przed ruszeniem — egzaminator może jechać bez pasa (art. 39 ust. 2 pkt 4), ale Ty musisz mieć pas zapięty!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Taksówkarz wiozący pasażera / Kobieta w widocznej ciąży',
+            rightLabelPl: 'Taksówkarz jadący sam / Kierowca podczas cofania',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Instruktor i egzaminator podczas szkolenia/egzaminu',
+            rightLabelPl: 'Jazda na krótkim odcinku w strefie zamieszkania bez pasów',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy kierujący taksówką jest zwolniony z obowiązku korzystania z pasów bezpieczeństwa?',
+          optionsPl: <String>[
+            'Wyłącznie podczas przewożenia pasażera',
+            'Zawsze podczas wykonywania pracy zarobkowej, nawet gdy jedzie sam',
+            'Tylko podczas cofania i parkowania w strefie zamieszkania',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 39 ust. 2 pkt 3 PoRD zwalnia kierującego taksówką z obowiązku zapinania pasów wyłącznie podczas przewożenia pasażera. Jadąc bez pasażera, musi mieć zapięty pas.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s02',
+        titlePl: 'Przewóz dzieci w fotelikach (art. 39 ust. 3 PoRD) — limit 150 cm',
+        bodyParagraphsPl: <String>[
+          'W pojeździe kategorii M1, N1, N2 i N3 (zwykłe auta osobowe i dostawcze) wyposażonym w pasy bezpieczeństwa dziecko mające mniej niż 150 cm wzrostu przewozi się w foteliku bezpieczeństwa dla dziecka lub innym urządzeniu przytrzymującym, dopasowanym do masy i wzrostu dziecka oraz właściwych warunków technicznych.',
+          'W polskich przepisach NIE MA limitu wieku (np. „do 12 lat”) — jedynym kryterium podstawowym jest wzrost 150 cm! Nawet 13-latek niższy niż 150 cm musi jechać w foteliku lub na podstawce podwyższającej z atestem.',
+          'Ustawa przewiduje dwa ważne wyjątki dla tylnego siedzenia: 1) dziecko o wzroście co najmniej 135 cm, którego masa ciała (np. powyżej 36 kg) uniemożliwia dobranie fotelika, może podróżować na tylnym siedzeniu zapięte samymi pasami; 2) trzecie dziecko w wieku co najmniej 3 lat może podróżować na tylnym siedzeniu w pasach, gdy z tyłu są już zamontowane dwa foteliki i nie ma możliwości zamontowania trzeciego.',
+        ],
+        keyRuleHighlightPl:
+          'Obowiązek fotelika lub urządzenia przytrzymującego trwa do osiągnięcia 150 cm wzrostu (bez limitu wieku!). Wyjątek: powyżej 135 cm na tylnej kanapie w pasach, gdy waga przekracza możliwości fotelika, oraz 3. dziecko (powyżej 3 lat) między dwoma fotelikami z tyłu.',
+        relatedSignCodes: <String>['D-40', 'D-42', 'B-1'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Na przednim siedzeniu NIE wolno przewozić dziecka < 150 cm bez fotelika — wyjątek 135 cm i wyjątek 3. dziecka dotyczą WYŁĄCZNIE tylnego siedzenia! 2) Zakaz przewozu dziecka w wieku poniżej 3 lat w pojeździe niewyposażonym w pasy bezpieczeństwa i fotelik (art. 39 ust. 3c).',
+        legalBasisPl: 'Art. 39 ust. 3–3c Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          '150 cm = pełny koniec fotelika. 135 cm = wyjątkowa furtka wagowa TYLKO z tyłu. 3 lata = minimum dla 3. dziecka w samych pasach między dwoma fotelikami.',
+        practicalExamplePl:
+          'Rodzina ma troje dzieci: 5-latka i 7-latka w fotelikach Isofix z tyłu oraz 4-latka. Ponieważ trzeci fotelik fizycznie nie mieści się pośrodku kanapy, 4-latek (ma >= 3 lata) może legalnie jechać pośrodku z tyłu w samym pasie bezpieczeństwa.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Dziecko 140 cm (40 kg) z tyłu w pasach (brak fotelika na wagę)',
+            rightLabelPl: 'Dziecko 140 cm z przodu bez fotelika',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: '3. dziecko (>= 3 lat) w pasach między 2 fotelikami z tyłu',
+            rightLabelPl: 'Dziecko < 3 lat w aucie zabytkowym bez pasów',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy dziecko mające mniej niż 150 cm wzrostu może być przewożone na tylnym siedzeniu w samych pasach bezpieczeństwa (bez fotelika)?',
+          optionsPl: <String>[
+            'Gdy ma co najmniej 135 cm wzrostu, a ze względu na masę i wzrost nie da się dopasować fotelika (lub jako 3. dziecko >= 3 lat między dwoma fotelikami)',
+            'Zawsze po ukończeniu 12. roku życia, niezależnie od wzrostu',
+            'Nigdy — do 150 cm wzrostu nie ma żadnych wyjątków',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 39 ust. 3a PoRD dopuszcza przewóz dziecka o wzroście >= 135 cm na tylnym siedzeniu w pasach, gdy masa przekracza możliwości fotelika, oraz przewóz 3. dziecka (>= 3 lat) na tylnym siedzeniu, gdy nie mieszczą się 3 foteliki.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s03',
+        titlePl: 'Dziecko na przednim fotelu pasażera — ZABÓJCZA PUŁAPKA AIRBAG!',
+        bodyParagraphsPl: <String>[
+          'Art. 39 ust. 3b PoRD wprowadza bezwzględny zakaz: zabrania się przewożenia w foteliku bezpieczeństwa lub innym urządzeniu przytrzymującym dziecka siedzącego tyłem do kierunku jazdy na przednim siedzeniu pojazdu samochodowego wyposażonego w poduszkę powietrzną dla pasażera, która jest AKTYWNA podczas przewożenia dziecka.',
+          'Dlaczego jest to śmiertelne zagrożenie? Przednia poduszka powietrzna pasażera otwiera się z prędkością ok. 300 km/h w ułamku sekundy. Jeśli fotelik jest ustawiony tyłem do kierunku jazdy, jego oparcie znajduje się tuż przy desce rozdzielczej — wybuchający Airbag uderza w tył fotelika z ogromną siłą, łamiąc kręgosłup szyjny dziecka lub dociskając je do oparcia fotela.',
+          'Jeśli chcesz przewieźć niemowlę w nosidełku tyłem do kierunku jazdy na przednim fotelu, MUSISZ najpierw wyłączyć (dezaktywować) poduszkę powietrzną pasażera (np. przełącznikiem kluczykowym w schowku lub na boku deski rozdzielczej) i upewnić się, że świeci kontrolka „PASSENGER AIRBAG OFF”.',
+        ],
+        keyRuleHighlightPl:
+          'ZAKAZ przewozu dziecka w foteliku TYŁEM do kierunku jazdy na przednim fotelu pasażera, jeśli przednia poduszka powietrzna pasażera jest AKTYWNA! Przed zamontowaniem fotelika tyłem z przodu bezwzględnie wyłącz Airbag pasażera.',
+        relatedSignCodes: <String>['D-42', 'B-1', 'A-30'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: Pytanie egzaminacyjne często brzmi: „Czy wolno przewozić dziecko na przednim siedzeniu tyłem do kierunku jazdy?” — odpowiedź brzmi TAK, ale WYŁĄCZNIE pod warunkiem dezaktywacji poduszki powietrznej pasażera!',
+        legalBasisPl: 'Art. 39 ust. 3b Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          'Tyłem na przednim fotelu = Airbag OFF! Aktywny Airbag + nosidełko tyłem = śmiertelne uderzenie 300 km/h.',
+        practicalExamplePl:
+          'Po zdemontowaniu nosidełka z przedniego fotela i powrocie dorosłego pasażera pamiętaj o ponownym włączeniu poduszki powietrznej pasażera — kontrolka „PASSENGER AIRBAG OFF” musi zgasnąć.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Fotelik tyłem z przodu + Airbag pasażera WYŁĄCZONY (OFF)',
+            rightLabelPl: 'Fotelik tyłem z przodu + Airbag pasażera AKTYWNY (ON)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Fotelik tyłem na tylnej kanapie (bez przedniego Airbagu)',
+            rightLabelPl: 'Dziecko na kolanach dorosłego pasażera z przodu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy wolno przewozić dziecko w foteliku tyłem do kierunku jazdy na przednim siedzeniu pasażera?',
+          optionsPl: <String>[
+            'Wyłącznie wtedy, gdy poduszka powietrzna pasażera została wyłączona (dezaktywowana)',
+            'Zawsze, o ile fotelik jest przypięty pasem bezpieczeństwa',
+            'Nigdy — z przodu wolno przewozić wyłącznie osoby powyżej 150 cm',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 39 ust. 3b PoRD zabrania przewożenia dziecka tyłem do kierunku jazdy na przednim siedzeniu wyłącznie wtedy, gdy poduszka powietrzna pasażera jest aktywna. Po jej wyłączeniu taki przewóz jest dozwolony.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s04',
+        titlePl: 'Przewóz pasażerów, limit S.1 oraz zakazy (nietrzeźwy, przestrzeń ładunkowa)',
+        bodyParagraphsPl: <String>[
+          'Przewóz osób może odbywać się tylko pojazdem do tego przeznaczonym lub przystosowanym. Liczba przewożonych osób nie może przekraczać liczby miejsc określonych w dowodzie rejestracyjnym w rubryce S.1 (art. 63 ust. 1 PoRD).',
+          'Uwaga na surową sankcję administracyjną: zgodnie z art. 135 ust. 1 pkt 2a PoRD policjant obligatoryjnie zatrzymuje prawo jazdy na 3 miesiące, jeżeli kierujący przewozi osoby w liczbie przekraczającej liczbę miejsc określoną w dowodzie rejestracyjnym o więcej niż 2 osoby (czyli np. 8 osób w 5-osobowym aucie = +3 ponad limit)!',
+          'Zabrania się również: 1) przewożenia w foteliku na motocyklu/motorowerze/rowerze osoby znajdującej się w stanie nietrzeźwości, w stanie po użyciu alkoholu lub środka podobnie działającego (wyjątek: w wózku bocznym motocykla — art. 45 ust. 2 pkt 2 PoRD), 2) przewożenia osób w przyczepie (poza wyjątkami rolniczymi/konwojowymi przy spełnieniu wymogów art. 63 ust. 3) oraz 3) przewożenia osób w przestrzeni ładunkowej samochodu ciężarowego bez odpowiedniego przystosowania i miejsc siedzących.',
+        ],
+        keyRuleHighlightPl:
+          'Liczba pasażerów <= rubryka S.1 w dowodzie rejestracyjnym! Przewożenie powyżej 2 osób ponad limit S.1 skutkuje zatrzymaniem prawa jazdy na 3 miesiące. Zakaz przewozu osoby po alkoholu na motocyklu/rowerze (poza wózkiem bocznym)!',
+        relatedSignCodes: <String>['B-1', 'B-3', 'B-4'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Czy wolno wieźć pijanego kolegę jako pasażera na tylnym siedzeniu motocykla? NIE — art. 45 ust. 2 pkt 2 PoRD zabrania przewożenia nietrzeźwego na motocyklu, motorowerze i rowerze (dozwolone jest to tylko w wózku bocznym!). 2) Przekroczenie limitu S.1 o 1–2 osoby = mandat i punkty; o 3 lub więcej osób (+ >2 ponad limit) = zatrzymanie prawa jazdy na 3 miesiące!',
+        legalBasisPl: 'Art. 45 ust. 2 pkt 2, art. 63 oraz art. 135 ust. 1 pkt 2a PoRD',
+        mnemonicTipPl:
+          'S.1 = Siedzenia w dowodzie. +3 osoby ponad S.1 (>2 ponad limit) = 3 miesiące bez prawka! Pijany na jednośladzie = tylko w koszu (wózku bocznym).',
+        practicalExamplePl:
+          'Gdy organizujesz powrót ze znajomymi po imprezie autem 5-osobowym (S.1 = 5), nie zgadzaj się na „ściśnięcie” 8 osób z tyłu — przy kontroli drogowej natychmiast stracisz prawo jazdy na 3 miesiące.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Liczba osób <= S.1 (każdy na osobnym miejscu z pasem)',
+            rightLabelPl: 'Przewóz > 2 osób ponad S.1 (utrata prawa jazdy na 3 mies.)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pasażer po alkoholu w aucie (na fotelu) lub w wózku bocznym',
+            rightLabelPl: 'Pasażer po alkoholu z tyłu na siodełku motocykla',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaka sankcja grozi kierującemu samochodem osobowym (S.1 = 5), który przewozi 8 osób (czyli o 3 osoby ponad limit z dowodu rejestracyjnego)?',
+          optionsPl: <String>[
+            'Zatrzymanie prawa jazdy na 3 miesiące (oprócz mandatu i punktów karnych)',
+            'Wyłącznie pouczenie, jeśli pasażerowie jadą na krótkim dystansie',
+            'Zatrzymanie wyłącznie dowodu rejestracyjnego bez konsekwencji dla prawa jazdy',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 135 ust. 1 pkt 2a PoRD przekroczenie liczby miejsc określonej w dowodzie rejestracyjnym (S.1) o więcej niż 2 osoby skutkuje zatrzymaniem prawa jazdy na 3 miesiące.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s05',
+        titlePl: 'Przewóz ładunków (art. 61 PoRD) — zasady ogólne i stateczność',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 61 PoRD ładunek nie może powodować przekroczenia dopuszczalnej masy całkowitej (DMC) lub dopuszczalnej ładowności pojazdu (sprawdzanej na podstawie pól F.1/F.2 oraz G w dowodzie rejestracyjnym).',
+          'Ładunek umieszczony na pojeździe musi być zabezpieczony przed zmianą położenia lub wywoływaniem nadmiernego hałasu. Nie może on naruszać stateczności pojazdu, utrudniać kierowania pojazdem ani ograniczać widoczności drogi.',
+          'Kluczowy wymóg techniczny: ładunek nie może zasłaniać żadnych świateł pojazdu (stop, kierunkowskazów, pozycyjnych), urządzeń sygnalizacyjnych, tablic rejestracyjnych ani innych tablic lub znaków, w które pojazd jest wyposażony.',
+        ],
+        keyRuleHighlightPl:
+          'Ładunek nie może: 1) przekraczać ładowności ani DMC pojazdu, 2) naruszać stateczności ani ograniczać widoczności, 3) przemieszczać się, hałasować ani rozsypywać, 4) zasłaniać świateł lub tablic rejestracyjnych!',
+        relatedSignCodes: <String>['B-18', 'B-19', 'B-15', 'B-16'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: Bagażnik rowerowy montowany na hak holowniczy bardzo często zasłania tylne światła i tablicę rejestracyjną! Wówczas bagażnik MUSI mieć własną listwę świetlną oraz legalną trzecią tablicę rejestracyjną (wtórnik z wydziału komunikacji — nie wolno przekładać tablicy z auta ani rysować jej na kartonie!).',
+        legalBasisPl: 'Art. 61 ust. 1–4 Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          '3x NIE dla ładunku: NIE przeciążaj (DMC), NIE zasłaniaj (świateł i tablic), NIE gub (pasy mocujące / plandeka).',
+        practicalExamplePl:
+          'Gdy przewozisz długie listwy lub rowery na dachu albo na haku, przed wyjazdem na drogę publiczną obejdź auto dookoła i sprawdź, czy z 20 metrów widać wyraźnie oba światła stopu, kierunkowskazy oraz całą tablicę rejestracyjną.',
+        visualDiagramId: 'loading_overhang_limits',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Bagażnik na hak z własnymi światłami i 3. tablicą z urzędu',
+            rightLabelPl: 'Rowery zasłaniające światła stopu lub tablicę rejestracyjną',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ładunek zabezpieczony pasami, masa w limicie ładowności',
+            rightLabelPl: 'Sypki ładunek bez plandeki lub przekroczona DMC pojazdu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Co musisz zrobić, jeśli bagażnik rowerowy zamontowany na haku holowniczym zasłania tylną tablicę rejestracyjną samochodu?',
+          optionsPl: <String>[
+            'Wyrobić trzecią tablicę rejestracyjną w urzędzie i zamontować ją na oświetlonym bagażniku z własnymi światłami',
+            'Przełożyć tylną tablicę z klapy bagażnika lub napisać numer rejestracyjny na tekturze',
+            'Nic nie robić, jeśli rowery są dobrze przypięte pasami',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 61 ust. 2 pkt 3 PoRD zabrania zasłaniania świateł i tablic rejestracyjnych. W przypadku bagażnika na hak należy używać platformy ze światłami i legalnej trzeciej tablicy rejestracyjnej.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s06',
+        titlePl: 'Wymiary wystającego ładunku: przód, tył i boki pojazdu',
+        bodyParagraphsPl: <String>[
+          'Art. 61 ust. 6 PoRD określa ścisłe maksymalne wymiary ładunku wystającego poza obrys pojazdu. Z PRZODU ładunek nie może wystawać na odległość większą niż 0,5 m od przedniej płaszczyzny obrysu pojazdu i jednocześnie nie dalej niż 1,5 m od siedzenia dla kierującego!',
+          'Z TYŁU ładunek nie może wystawać na odległość większą niż 2,0 m od tylnej płaszczyzny obrysu pojazdu (lub przyczepy — wyjątkiem jest tylko przewóz drewna długiego na specjalnych przyczepach kłonicowych do 5 m).',
+          'Z BOKU całkowita szerokość pojazdu wraz z ładunkiem nie może przekraczać 2,55 m (a przy szerokości samego pojazdu 2,55 m ładunek w ogóle nie może wystawać na boki!). Jeśli jednak węższe auto wiezie szerszy ładunek (do 2,55 m łącznie), to wystawanie z boku na odległość większą niż 23 cm wymaga już specjalnego oznakowania.',
+        ],
+        keyRuleHighlightPl:
+          'Twarde limity wystającego ładunku (art. 61 ust. 6 PoRD): PRZÓD max 0,5 m od obrysu (i max 1,5 m od siedzenia kierowcy); TYŁ max 2,0 m od obrysu; BOK szerokość całkowita z ładunkiem max 2,55 m (oznaczamy gdy wystaje > 23 cm)!',
+        relatedSignCodes: <String>['B-16', 'B-15', 'B-17'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Z przodu obowiązują DWA warunki naraz: max 0,5 m od zderzaka ORAZ max 1,5 m od fotela kierowcy (w busie z długim przodem 0,5 m przed zderzak może przekroczyć 1,5 m od fotela!). 2) Wysokość pojazdu z ładunkiem nie może przekroczyć 4,0 m.',
+        legalBasisPl: 'Art. 61 ust. 6–8 Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          '0,5 m (przód) — 1,5 m (od fotela) — 2,0 m (tył) — 2,55 m (szerokość max) — 23 cm (próg oznaczenia z boku)!',
+        practicalExamplePl:
+          'Wioząc drabinę lub belki na dachu samochodu osobowego, odmierz miarką, czy z przodu nie wystaje poza przedni zderzak o więcej niż 50 cm (i 150 cm od Twojego fotela) oraz z tyłu o więcej niż 200 cm.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przód <= 0,5 m od obrysu i <= 1,5 m od fotela kierowcy',
+            rightLabelPl: 'Przód 0,8 m od przedniego zderzaka (przekroczenie limitu!)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tył <= 2,0 m od tylnej płaszczyzny obrysu pojazdu',
+            rightLabelPl: 'Szerokość auta z ładunkiem > 2,55 m',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na jaką maksymalną odległość ładunek może wystawać poza tylną płaszczyznę obrysu samochodu osobowego?',
+          optionsPl: <String>[
+            '2,0 m',
+            '0,5 m',
+            '1,5 m',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 61 ust. 6 pkt 2 PoRD ładunek nie może wystawać z tyłu na odległość większą niż 2,0 m od tylnej płaszczyzny obrysu pojazdu (a powyżej 0,5 m wymaga oznakowania).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s07',
+        titlePl: 'Oznaczenie wystającego ładunku (chorągiewka, pasy, światła)',
+        bodyParagraphsPl: <String>[
+          'Z TYŁU: ładunek wystający poza tylną płaszczyznę obrysu na odległość większą niż 0,5 m (ale nie więcej niż 2,0 m) musi być oznaczony chorągiewką barwy czerwonej o wymiarach co najmniej 50 × 50 cm umieszczoną przy najbardziej wystającej krawędzi ładunku (w samochodach ciężarowych dopuszcza się tarczę o powierzchni >= 1000 cm² w pasy białe i czerwone).',
+          'Z PRZODU oraz Z BOKU (gdy wystaje z boku o więcej niż 23 cm przy łącznej szerokości <= 2,55 m): ładunek oznacza się chorągiewką barwy pomarańczowej o wymiarach co najmniej 50 × 50 cm albo dwoma białymi i dwoma czerwonymi pasami widocznymi z boku i z przodu pojazdu.',
+          'W warunkach niedostatecznej widoczności (noc, mgła, deszcz) oprócz oznaczenia dziennego obowiązkowe jest oświetlenie: z TYŁU — czerwone światło oraz czerwone światło odblaskowe umieszczone przy najbardziej wystającej krawędzi; z PRZODU i z BOKU — białe światło i biały odblask widoczne z przodu oraz czerwone światło i czerwony odblask widoczne z tyłu.',
+        ],
+        keyRuleHighlightPl:
+          'TYŁ (> 0,5 m): chorągiewka CZERWONA min. 50×50 cm (lub pasy biało-czerwone w ciężarówce), a w nocy/mgle CZERWONE światło + czerwony odblask. PRZÓD i BOK (> 23 cm): chorągiewka POMARAŃCZOWA 50×50 cm lub 2 białe i 2 czerwone pasy!',
+        relatedSignCodes: <String>['B-16', 'B-15', 'A-30'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Z tyłu granicą obowiązku oznaczenia jest 0,5 m (do 0,5 m z tyłu nie trzeba chorągiewki, powyżej 0,5 m — trzeba!). 2) Kolory chorągiewek: TYŁ = CZERWONA (50×50 cm), PRZÓD/BOK = POMARAŃCZOWA (50×50 cm)! 3) W nocy sama chorągiewka NIE wystarczy — musi być światło i odblask!',
+        legalBasisPl: 'Art. 61 ust. 8–9 Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          'Jak światła auta: z TYŁU wszystko CZERWONE (chorągiewka + światło + odblask), z PRZODU/BOKU POMARAŃCZOWA chorągiewka (a w nocy z przodu BIAŁE światło).',
+        practicalExamplePl:
+          'Jeśli wozisz w bagażniku deski wystające 90 cm poza tylny zderzak w pochmurny wieczór, musisz nie tylko zawiązać czerwoną chorągiewkę 50×50 cm, ale też zamocować na końcu desek czerwone światło i czerwony odblask.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tył > 0,5 m w dzień: czerwona chorągiewka >= 50×50 cm',
+            rightLabelPl: 'Tył 1,2 m oznaczony tylko białą reklamówką lub bez oznaczenia',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Noc/mgła: czerwone światło + odblask na końcu ładunku z tyłu',
+            rightLabelPl: 'Noc/mgła: sama czerwona chorągiewka bez światła i odblasku',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jak należy oznaczyć ładunek wystający z tyłu pojazdu na odległość 1,2 m w warunkach niedostatecznej widoczności?',
+          optionsPl: <String>[
+            'Czerwoną chorągiewką (min. 50×50 cm) oraz czerwonym światłem i czerwonym światłem odblaskowym',
+            'Wyłącznie pomarańczową chorągiewką 50×50 cm',
+            'Białym światłem i białym odblaskiem skierowanym do tyłu',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Ładunek wystający z tyłu > 0,5 m oznacza się czerwoną chorągiewką (50×50 cm), a w warunkach niedostatecznej widoczności dodatkowo czerwonym światłem i czerwonym odblaskiem.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s08',
+        titlePl: 'Przyczepy z Kategorią B — kluczowa matematyka DMC (B / Kod 96 / B+E)',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 6 ust. 1 pkt 6 oraz ust. 2 Ustawy o kierujących pojazdami zwykłe prawo jazdy kategorii B uprawnia do kierowania: 1) pojazdem samochodowym o DMC do 3,5 t WRAZ Z PRZYCZEPĄ LEKKĄ (czyli przyczepą o DMC do 750 kg) — wówczas łączna DMC zespołu może wynosić aż 4250 kg (4,25 t)!',
+          '2) Zespołem złożonym z pojazdu (do 3,5 t) oraz przyczepy INNEJ NIŻ LEKKA (DMC > 750 kg, np. przyczepa kempingowa lub laweta z hamulcem najazdowym) — pod warunkiem, że łączna DMC całego zespołu NIE PRZEKRACZA 3500 kg (3,5 t).',
+          '3) Jeżeli zespół z przyczepą inną niż lekka (> 750 kg) przekracza 3,5 t, ale mieści się w 4250 kg (4,25 t), potrzebujesz wpisu „Kod 96” do kat. B (zdaje się sam egzamin praktyczny w WORD!). Powyżej 4250 kg (do 3,5 t auto + przyczepa do 3,5 t = max 7,0 t) wymagana jest kategoria B+E! Pamiętaj też o art. 62 PoRD: rzeczywista masa całkowita przyczepy nie może przekraczać rzeczywistej masy pojazdu ciągnącego (oraz limitów O.1/O.2 w dowodzie).',
+        ],
+        keyRuleHighlightPl:
+          'MATEMATYKA DMC (art. 6 ustawy o kierujących): Kat. B + przyczepa lekka (<= 750 kg) = zespół do 4250 kg! Kat. B + cięższa przyczepa (> 750 kg) = suma DMC max 3500 kg! Zespół 3501–4250 kg (> 750 kg) = Kod 96; powyżej 4250 kg = B+E!',
+        relatedSignCodes: <String>['B-6', 'B-7', 'B-18'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Czy z kategorią B można prowadzić zestaw o łącznej DMC 4250 kg? TAK — jeśli przyczepa jest LEKKA (DMC <= 750 kg) lub jeśli masz KOD 96! 2) Zawsze sprawdzaj w dowodzie rejestracyjnym pola O.1 (przyczepa z hamulcem) i O.2 (bez hamulca) — limit techniczny auta jest ważniejszy niż limit z prawa jazdy!',
+        legalBasisPl: 'Art. 6 ust. 1 pkt 6 i ust. 2 Ustawy o kierujących pojazdami; art. 62 PoRD',
+        mnemonicTipPl:
+          'Przyczepa LEKKA (<= 750 kg) daje „bonus” +750 kg do 3,5 t -> razem 4,25 t na zwykłej B! Przyczepa > 750 kg zamyka zwykłą B w limicie 3,5 t (Kod 96 otwiera 4,25 t, B+E otwiera do 7 t).',
+        practicalExamplePl:
+          'Masz SUV-a o DMC 2300 kg i chcesz ciągnąć przyczepę kempingową o DMC 1400 kg (> 750 kg). Suma DMC to 3700 kg (> 3500 kg!). Zwykła kat. B NIE wystarczy — potrzebujesz Kodu 96 lub kategorii B+E.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kat. B: Bus DMC 3500 kg + przyczepa lekka 750 kg = 4250 kg',
+            rightLabelPl: 'Kat. B: Auto DMC 2300 kg + kemping 1400 kg = 3700 kg',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kod 96: Auto + przyczepa > 750 kg o sumie DMC <= 4250 kg',
+            rightLabelPl: 'Przyczepa cięższa (RMC) od samochodu ciągnącego (art. 62 PoRD)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jakie uprawnienie jest wymagane do prowadzenia samochodu osobowego o DMC 2400 kg z przyczepą kempingową o DMC 1300 kg (razem 3700 kg)?',
+          optionsPl: <String>[
+            'Kategoria B z kodem 96 lub kategoria B+E (zwykła kat. B nie wystarczy)',
+            'Wystarczy zwykła kategoria B, ponieważ limit dla kat. B wynosi zawsze 4250 kg',
+            'Wymagana jest kategoria C+E',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Przyczepa ma DMC > 750 kg (nie jest lekka), więc dla zwykłej kat. B suma DMC wynosi max 3500 kg. Ponieważ suma wynosi 3700 kg (mieści się w 4250 kg), potrzebny jest Kod 96 lub B+E.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s09',
+        titlePl: 'Technika jazdy z przyczepą (wężykowanie, hamulec najazdowy, 70/80 km/h)',
+        bodyParagraphsPl: <String>[
+          'Stabilność przyczepy zależy od rozłożenia ciężaru i nacisku na kulę haka (zwykle 50–75 kg, zgodnie z tabliczką haka). Ciężkie przedmioty układaj nisko i bezpośrednio nad osią przyczepy. Zbyt mały lub ujemny nacisk na hak (przeciążony tył przyczepy) powoduje gwałtowne „wężykowanie” — czyli groźne bujanie przyczepy na boki, które może wyrzucić auto z drogi!',
+          'Jak ratować się z wężykowania przyczepy? Nigdy nie przyspieszaj i nie wykonuj gwałtownych ruchów kierownicą! Natychmiast zdejmij nogę z pedału gazu i zdecydowanie, ale płynnie przyhamuj — w przyczepach > 750 kg hamulec najazdowy (aktywowany naporem dyszla na hak przy zwalnianiu) sam wyhamuje i wyprostuje przyczepę.',
+          'Pamiętaj o niższych limitach prędkości zespołu pojazdów z przyczepą (art. 20 ust. 3 PoRD): w obszarze zabudowanym 50 km/h, poza obszarem zabudowanym na drodze jednojezdniowej tylko 70 km/h, a na autostradzie, drodze ekspresowej oraz drodze dwujezdniowej o co najmniej 2 pasach w każdym kierunku maksymalnie 80 km/h!',
+        ],
+        keyRuleHighlightPl:
+          'Z przyczepą jedziesz max 70 km/h poza obszarem zabudowanym (jednojezdniowa) i max 80 km/h na drodze dwujezdniowej, ekspresowej i autostradzie! Przy wężykowaniu: ZDEJMIJ GAZ i PŁYNNIE PRZYHAMUJ (uruchamiając hamulec najazdowy), zero gwałtownej kontry!',
+        relatedSignCodes: <String>['D-9', 'D-7', 'B-33', 'A-19'],
+        wordTrapWarningPl:
+          'PUŁAPKA WORD: 1) Z przyczepą (nawet lekką do 750 kg!) na autostradzie NIE wolno jechać 140 ani 100 km/h — w Polsce limit to zawsze 80 km/h! 2) Przy zjeździe z długiej góry z przyczepą z hamulcem najazdowym hamuj silnikiem i przerywanie, by nie przegrzać hamulców przyczepy.',
+        legalBasisPl: 'Art. 20 ust. 3 pkt 2 i art. 62 Ustawy Prawo o ruchu drogowym (PoRD)',
+        mnemonicTipPl:
+          '70 / 80 km/h z przyczepą! Ciężar NAD OSIĄ + nacisk na hak ~50–75 kg = zero wężykowania.',
+        practicalExamplePl:
+          'Podpinając przyczepę, zawsze zapnij linkę zabezpieczającą (zrywną) lub łańcuch do ucha przy haku — w razie wypięcia przyczepy cięższej zaciągnie ona hamulec awaryjny przyczepy, a w lekkiej utrzyma dyszel nad asfaltem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ciężar nad osią przyczepy, nacisk na hak ~50–75 kg, max 70/80 km/h',
+            rightLabelPl: 'Ciężar na samym końcu przyczepy (odciążenie haka) i 120 km/h',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wężykowanie: zdjęcie nogi z gazu + płynne hamowanie',
+            rightLabelPl: 'Wężykowanie: przyspieszanie lub szarpanie kierownicą',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaka jest maksymalna dopuszczalna prędkość samochodu osobowego ciągnącego przyczepę lekką na autostradzie w Polsce?',
+          optionsPl: <String>[
+            '80 km/h',
+            '100 km/h',
+            '140 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 20 ust. 3 pkt 2 PoRD ogranicza prędkość zespołu pojazdów (auto z przyczepą, niezależnie od jej masy) do 80 km/h na autostradzie, drodze ekspresowej i dwujezdniowej o min. 2 pasach w jednym kierunku.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m19_s10',
+        titlePl: 'Podsumowanie wymiarów i mas przewozowych (150 cm | 0,5 m | 2,0 m | 2,55 m | 750 kg | 4,25 t)',
+        bodyParagraphsPl: <String>[
+          'Zestaw 6 kluczowych liczb Modułu 19 na egzamin WORD: 150 cm (wzrost graniczny dla fotelika dziecięcego; 135 cm wyjątek wagowy z tyłu), 0,5 m (max wystawanie ładunku z przodu oraz próg obowiązkowego oznaczenia z tyłu), 2,0 m (max wystawanie ładunku z tyłu), 2,55 m (max szerokość z ładunkiem; powyżej 23 cm z boku = oznaczenie).',
+          'W przyczepach zapamiętaj parę: 750 kg (granica przyczepy lekkiej) oraz 4,25 t / 4250 kg (max suma DMC dla kat. B z przyczepą lekką LUB dla kat. B z Kodem 96 przy przyczepie > 750 kg). Zwykła kat. B z przyczepą > 750 kg kończy się na 3,5 t!',
+          'Przed każdym ruszeniem z pasażerami, dziećmi, bagażem lub przyczepą wykonaj 10-sekundową kontrolę: pasy zapięte (wszyscy poza wyjątkami art. 39 ust. 2), Airbag pasażera OFF przy foteliku tyłem z przodu, światła i tablice niezasłonięte, a ładunek zabezpieczony i oznaczony.',
+        ],
+        keyRuleHighlightPl:
+          'KARTA LICZB WORD: 150 cm (fotelik) | 135 cm (wyjątek z tyłu) | 0,5 m (przód / próg z tyłu) | 1,5 m (od fotela) | 2,0 m (tył) | 2,55 m (szerokość) | 23 cm (bok) | 750 kg (lekka) | 4,25 t (B+lekka / Kod 96) | 70/80 km/h.',
+        relatedSignCodes: <String>['B-16', 'B-18', 'B-6', 'D-9', 'D-42'],
+        wordTrapWarningPl:
+          'OSTATNIE PRZYPOMNIENIE: Przekroczenie liczby miejsc z dowodu (S.1) o > 2 osoby = zatrzymanie prawa jazdy na 3 miesiące; aktywny Airbag + fotelik tyłem z przodu = śmiertelne zagrożenie; wężykowanie przyczepy = zero gazu + płynne hamowanie.',
+        legalBasisPl: 'Art. 20, art. 39, art. 45, art. 61–63, art. 135 PoRD; art. 6 ustawy o kierujących',
+        mnemonicTipPl:
+          '150 — 0,5 — 2,0 — 2,55 — 750 — 4,25! Sześć liczb, które gwarantują komplet punktów z przewozu osób, ładunków i przyczep.',
+        practicalExamplePl:
+          'W teście modułowym poniżej oraz na egzaminie państwowym WORD najpierw zidentyfikuj, czy pytanie dotyczy przyczepy lekkiej (<= 750 kg), czy innej (> 750 kg), oraz czy chodzi o wymiar maksymalny (2,0 m), czy próg oznaczenia (0,5 m).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '150 cm fotelik | 0,5 m przód | 2,0 m tył | 2,55 m szer.',
+            rightLabelPl: 'Mylenie progu oznaczenia (0,5 m) z limitem tyłu (2,0 m)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: '750 kg lekka (do 4,25 t na B) | > 750 kg (3,5 t B / 4,25 t Kod 96)',
+            rightLabelPl: 'Jazda z przyczepą > 80 km/h na autostradzie lub S',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Które zestawienie limitów jest w 100% zgodne z przepisami PoRD 2026?',
+          optionsPl: <String>[
+            'Fotelik < 150 cm, ładunek z przodu <= 0,5 m, z tyłu <= 2,0 m, szerokość <= 2,55 m, kat. B + przyczepa lekka (<= 750 kg) <= 4,25 t',
+            'Fotelik < 12 lat, ładunek z przodu <= 1,0 m, z tyłu <= 2,5 m, kat. B + każda przyczepa <= 4,25 t',
+            'Fotelik < 135 cm, ładunek z tyłu <= 1,5 m, szerokość <= 2,30 m, z przyczepą 100 km/h na autostradzie',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Wszystkie wartości w pierwszej odpowiedzi (150 cm, 0,5 m przód, 2,0 m tył, 2,55 m szerokość, 750 kg lekka, 4,25 t zespół na kat. B) odpowiadają dokładnie aktualnemu stanowi prawnemu.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
