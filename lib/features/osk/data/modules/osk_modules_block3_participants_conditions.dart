@@ -504,32 +504,489 @@ abstract final class OskModulesBlock3ParticipantsConditions {
     id: 'osk_module_16',
     titlePl: 'Przejazdy kolejowe, tramwaje, autobusy i pojazdy uprzywilejowane',
     subtitlePl:
-        'Kategorie przejazdów, słupki G-1a/b/c, utknięcie między rogatkami, art. 18 (autobus) oraz korytarz życia',
+        'Przejazdy A-9/A-10 i słupki G-1a/b/c, zakazy art. 28 ust. 3, wyłamanie rogatki (112), autobus art. 18/18a, pojazdy uprzywilejowane (art. 53), żółte błyski (art. 54), korytarz życia i kolumny',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[14],
     topicKeywordsPl: <String>[
       'przejazd kolejowy',
       'G-1a',
+      'G-3',
+      'G-4',
+      'A-9',
+      'A-10',
+      'rogatka',
       'tramwaj',
       'autobus',
+      'autobus szkolny',
       'uprzywilejowany',
+      'żółte',
       'korytarz życia',
+      'kolumna',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m16_s01',
-        titlePl: 'Przejazdy kolejowe, autobus z przystanku i korytarz życia',
+        titlePl: 'Przejazdy kolejowe (A-9, A-10, G-3, G-4) i słupki G-1a/b/c',
         bodyParagraphsPl: <String>[
-          'Słupki wskaźnikowe G-1a, G-1b i G-1c informują o zbliżaniu się do przejazdu kolejowego odpowiednio w odległości około 300 m, 200 m i 100 m.',
-          'W obszarze zabudowanym kierujący musi ułatwić włączenie się do ruchu autobusowi sygnalizującemu zamiar wyjazdu z zatoki lub przystanku.',
+          'Przejazd kolejowo-drogowy z zaporami lub półzaporami poprzedza znak ostrzegawczy A-9, natomiast przejazd niestrzeżony (bez zapór i półzapór) poprzedza znak A-10. Bezpośrednio przed torem na przejazdach niestrzeżonych ustawia się krzyż św. Andrzeja: G-3 przed przejazdem jednotorowym oraz G-4 przed przejazdem wielotorowym (z dodatkowym ramieniem u dołu) — często w parze ze znakiem B-20 STOP.',
+          'Zbliżanie się do przejazdu poza obszarem zabudowanym sygnalizują słupki wskaźnikowe G-1a, G-1b i G-1c po prawej stronie jezdni (paski opadają w lewo ku osi drogi) oraz G-1d, G-1e i G-1f po lewej stronie. Liczba czerwonych skośnych pasów wskazuje przybliżoną odległość: G-1a (3 pasy) = ok. 300 m, G-1b (2 pasy) = ok. 200 m, G-1c (1 pas) = ok. 100 m przed przejazdem.',
+          'W Polsce przejazdy dzielimy m.in. na kategorie A (strzeżone z zaporami zamykającymi całą szerokość jezdni), B (samoczynne z półzaporami i sygnalizacją), C (tylko sygnalizacja świetlna i dźwiękowa bez rogatek) oraz D (niestrzeżone wyłącznie ze znakami A-10 i G-3/G-4). Przed wjazdem na przejazd kat. D bezwzględnie upewnij się z obu stron, czy nie nadjeżdża pociąg.',
         ],
         keyRuleHighlightPl:
-            'W warunkach zatoru na drodze wielopasmowej pojazdy na lewym pasie zjeżdżają maksymalnie do lewej krawędzi, a na pozostałych pasach do prawej — tworząc korytarz życia.',
-        relatedSignCodes: <String>['G-1a', 'G-3', 'G-4'],
+            'Słupki G-1a / G-1b / G-1c oznaczają 300 / 200 / 100 m przed przejazdem. A-9 = przejazd z zaporami, A-10 = bez zapór, G-3 = 1 tor, G-4 = 2 lub więcej torów.',
+        relatedSignCodes: <String>['A-9', 'A-10', 'G-1a', 'G-1b', 'G-1c', 'G-3', 'G-4', 'B-20'],
         wordTrapWarningPl:
-            'Jeśli pojazd utknie między opuszczonymi rogatkami na przejeździe kolejowym, należy wyłamać rogatkę pojazdem i jak najszybciej opuścić torowisko.',
-        legalBasisPl: 'Art. 9, art. 18 i art. 28 Ustawy Prawo o ruchu drogowym',
+            'Pułapka WORD: na przejeździe kat. C nie ma rogatek — jest tylko sygnalizator z czerwonymi światłami migającymi, mimo znaku A-10! Brak szlabanu nie oznacza braku sygnalizacji ani braku pociągu.',
+        legalBasisPl:
+            'Art. 28 ust. 1–2 PoRD oraz § 75–78 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+            '3-2-1 START pociąg! 3 paski (G-1a) = 300 m, 2 paski (G-1b) = 200 m, 1 pasek (G-1c) = 100 m. Krzyż G-4 ma „podwójne nogi” = wiele torów.',
+        practicalExamplePl:
+            'Widzisz słupek G-1a ze znakiem A-10 na drodze zamiejskiej — redukujesz prędkość, wyłączasz głośną muzykę przed przejazdem kat. D i dokładnie sprawdzasz tory w lewo i w prawo przed znakiem G-3/G-4.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'G-1a (3 pasy) = 300 m, G-1b = 200 m, G-1c = 100 m',
+            rightLabelPl: 'Mylenie G-1c (100 m) z 300 m przed przejazdem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'G-3 = przejazd jednotorowy, G-4 = wielotorowy',
+            rightLabelPl: 'Wjazd na torowisko przy B-20 bez pełnego zatrzymania',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej przybliżonej odległości przed przejazdem kolejowym poza obszarem zabudowanym ustawia się słupek wskaźnikowy G-1b z dwoma ukośnymi pasami?',
+          optionsPl: <String>[
+            'W odległości około 200 m (2/3 odległości od znaku A-9/A-10)',
+            'W odległości około 300 m bezpośrednio pod znakiem A-9',
+            'W odległości około 100 m przed samym krzyżem św. Andrzeja',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Słupek G-1a (3 pasy) stoi w odległości ok. 300 m, G-1b (2 pasy) w odległości ok. 200 m, a G-1c (1 pas) w odległości ok. 100 m przed przejazdem kolejowym.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s02',
+        titlePl: '4 Bezwarunkowe Zakazy na Przejeździe Kolejowym (art. 28 ust. 3 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Art. 28 ust. 3 Prawa o ruchu drogowym wymienia 4 absolutne zakazy obowiązujące każdego kierującego na przejeździe kolejowym i bezpośrednio przed nim. Pierwszy zakaz: zabrania się objeżdżania opuszczonych zapór lub półzapór oraz wjeżdżania na przejazd, jeżeli opuszczanie ich zostało rozpoczęte lub podnoszenie nie zostało zakończone.',
+          'Drugi zakaz: zabrania się wjeżdżania na przejazd, jeżeli po drugiej stronie przejazdu nie ma miejsca do kontynuowania jazdy (np. korek za torami) — nie wolno zatrzymać się na torowisku. Trzeci zakaz: zabrania się wyprzedzania pojazdu na przejeździe kolejowym i bezpośrednio przed nim (wyjątek z art. 24 ust. 7 pkt 3 dotyczy wyłącznie przejazdów, na których ruch jest kierowany!).',
+          'Czwarty zakaz: zabrania się omijania pojazdu oczekującego na otwarcie ruchu przez przejazd, jeżeli wymagałoby to wjechania na część jezdni przeznaczoną dla przeciwnego kierunku ruchu. Pamiętaj też: nadawanie przez sygnalizator czerwonego światła migającego bezwzględnie zabrania wjazdu nawet wtedy, gdy rogatki jeszcze się nie opuszczają lub już się podnoszą!',
+        ],
+        keyRuleHighlightPl:
+            '4 zakazy art. 28 ust. 3 PoRD: (1) objeżdżanie zapór i wjazd w trakcie ich opuszczania/podnoszenia, (2) wjazd bez miejsca za przejazdem, (3) wyprzedzanie na i przed przejazdem, (4) omijanie oczekujących aut pasem przeciwnym.',
+        relatedSignCodes: <String>['A-9', 'A-10', 'B-25', 'B-20'],
+        wordTrapWarningPl:
+            'Najczęstszy błąd kursantów na WORD: rogatki już idą do góry, ale sygnalizator jeszcze miga na czerwono lub zapory nie osiągnęły pełnego pionu — wjazd jest wtedy surowym wykroczeniem (mandat 2000 zł i 15 pkt karnych)!',
+        legalBasisPl: 'Art. 28 ust. 3 pkt 1–4 oraz art. 24 ust. 7 pkt 3 PoRD',
+        mnemonicTipPl:
+            'Na przejeździe czekasz aż: (1) czerwone światło ZGAŚNIE i (2) rogatka STANIE pionowo w bezruchu i (3) za torami będzie WOLNE miejsce!',
+        practicalExamplePl:
+            'Przed przejazdem kolejowym stoi sznur samochodów aż za tory. Zatrzymujesz się PRZED torowiskiem (przed znakiem G-3/G-4 lub linią P-14), nawet jeśli zapory są podniesione, i czekasz, aż za przejazdem zwolni się miejsce na całe Twoje auto.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wjazd po całkowitym podniesieniu zapór i zgaśnięciu czerwonego światła',
+            rightLabelPl: 'Wjazd w trakcie podnoszenia rogatek lub na migającym czerwonym',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zatrzymanie przed torami, gdy za przejazdem stoi korek',
+            rightLabelPl: 'Omijanie aut przed przejazdem pasem dla przeciwnego kierunku',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zapory na przejeździe kolejowym zaczęły się już podnosić, ale nie osiągnęły jeszcze pełnego pionowego położenia. Czy możesz wjechać na przejazd?',
+          optionsPl: <String>[
+            'Nie — art. 28 ust. 3 pkt 1 zabrania wjazdu, dopóki podnoszenie zapór nie zostanie zakończone',
+            'Tak, jeżeli z obu stron nie widać nadjeżdżającego pociągu',
+            'Tak, pod warunkiem że na sygnalizatorze zgasło jedno z dwóch czerwonych świateł',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 28 ust. 3 pkt 1 PoRD bezwzględnie zabrania wjeżdżania na przejazd kolejowy, jeżeli opuszczanie zapór lub półzapór zostało rozpoczęte albo ich podnoszenie nie zostało zakończone.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s03',
+        titlePl: 'Auto zgasło lub rogatki zamknęły się na przejeździe — co robić?',
+        bodyParagraphsPl: <String>[
+          'Jeśli znalazłeś się na przejeździe kolejowym, a rogatki zamknęły się przed Tobą i za Tobą — NIGDY nie zatrzymuj się przed szlabanem! Natychmiast jedź dalej i wyłam rogatkę samochodem. Drągi rogatek są konstruowane ze specjalnych, celowo osłabionych materiałów (z bezpiecznikiem/łamliwym mocowaniem), aby pojazd mógł je bez problemu wyłamać i uciec z torów.',
+          'Jeśli natomiast silnik zgasł na torowisku i nie daje się uruchomić: natychmiast każ wszystkim pasażerom wysiąść z pojazdu i oddalić się w bezpieczne miejsce (z dala od torów, najlepiej pod skosem w stronę, z której mógłby nadjechać pociąg, by nie uderzyły ich odłamki auta). Jeśli możesz bezpiecznie zepchnąć auto poza tory — zrób to, a w starszych autach bez blokady sprzęgła można zjechać samym rozrusznikiem na 1. biegu.',
+          'Kluczowa procedura ratunkowa w Polsce: na obudowie napędu rogatki lub na słupku krzyża św. Andrzeja (od strony torów i drogi) znajduje się ŻÓŁTA NAKLEJKA PLK. Widnieje na niej numer alarmowy 112 oraz indywidualny, 9-cyfrowy numer identyfikacyjny (ID) przejazdu kolejowego. Połączenie z 112 i podanie ID z żółtej naklejki pozwala dyżurnemu PKP natychmiast wstrzymać ruch pociągów na tym odcinku!',
+        ],
+        keyRuleHighlightPl:
+            'Uwięziony między rogatkami: NIE STÓJ — WYŁAM ROGATKĘ! Gdy auto jest unieruchomione: ewakuuj ludzi i dzwoń pod 112, podając ID przejazdu z żółtej naklejki na słupku rogatki lub krzyża G-3/G-4.',
+        relatedSignCodes: <String>['A-9', 'G-3', 'G-4'],
+        wordTrapWarningPl:
+            'Śmiertelny błąd z paniki: kierowcy boją się porysować maskę albo dostać mandat za zniszczenie rogatki i stają między szlabanami przed nadjeżdżającym pociągiem. Wyłamanie rogatki ratuje życie — nie wahaj się ani sekundy!',
+        legalBasisPl:
+            'Art. 28 ust. 1 i art. 44 PoRD; procedura bezpieczeństwa PKP PLK (Żółta Naklejka 112)',
+        mnemonicTipPl:
+            'Auto jedzie = WYŁAM szlaban! Auto stoi = LUDZIE NA ZEWNĄTRZ + telefon 112 + ID z ŻÓŁTEJ NAKLEJKI!',
+        practicalExamplePl:
+            'W pytaniu WORD na filmie rogatka opada za autem, które utknęło przed drugim szlabanem. Prawidłowa reakcja to natychmiastowe ruszenie do przodu i wyłamanie opuszczonej rogatki, zamiast czekania na pomoc lub próby zawracania na torach.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Sprawne auto między rogatkami: wyłamanie zapory i zjazd',
+            rightLabelPl: 'Zatrzymanie się przed zamkniętą zaporą na torowisku',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Unieruchomione auto: ewakuacja + 112 + ID z żółtej naklejki',
+            rightLabelPl: 'Pozostanie w aucie i próba kręcenia rozrusznikiem przy nadjeżdżającym pociągu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Twój samochód został unieruchomiony na przejeździe kolejowym i nie możesz go zepchnąć. Co w pierwszej kolejności robisz po ewakuacji pasażerów?',
+          optionsPl: <String>[
+            'Dzwonisz na numer alarmowy 112 i podajesz indywidualny numer ID przejazdu z żółtej naklejki na słupku rogatki lub krzyżu św. Andrzeja',
+            'Biegniesz 100 m wzdłuż torów, aby machać rękami maszyniście',
+            'Czekasz w pojeździe na przyjazd patrolu policji lub pomocy drogowej',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Żółta naklejka na napędzie rogatki lub krzyżu G-3/G-4 zawiera numer 112 i unikalne ID przejazdu. Podanie tego numeru operatorowi 112 umożliwia natychmiastowe wstrzymanie ruchu pociągów przez PKP PLK.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s04',
+        titlePl: 'Autobus komunikacji publicznej włączający się z przystanku (art. 18)',
+        bodyParagraphsPl: <String>[
+          'Zgodnie z art. 18 ust. 1 PoRD kierujący pojazdem, zbliżając się do oznaczonego przystanku autobusowego (lub trolejbusowego) na OBSZARZE ZABUDOWANYM, jest obowiązany zmniejszyć prędkość, a w razie potrzeby zatrzymać się, aby umożliwić kierującemu autobusem (trolejbusem) włączenie się do ruchu, jeżeli ten sygnalizuje kierunkowskazem zamiar zmiany pasa ruchu lub wjechania z zatoki na jezdnię.',
+          'Zasada ta działa dwustronnie: art. 18 ust. 2 stanowi, że kierujący autobusem (trolejbusem) może wjechać na sąsiedni pas ruchu lub na jezdnię dopiero po upewnieniu się, że nie spowoduje to zagrożenia bezpieczeństwa ruchu drogowego. Kierowca autobusu nie może więc „wyrzucić” się pod koła jadącego już obok niego auta.',
+          'Kluczowe ograniczenie egzaminacyjne: obowiązek z art. 18 dotyczy WYŁĄCZNIE obszaru zabudowanego (znak D-42 do D-43) oraz autobusów/trolejbusów komunikacji publicznej (oznakowany przystanek D-15). Poza obszarem zabudowanym zwykły autobus wyjeżdżający z zatoki włącza się do ruchu na zasadach ogólnych (art. 17) — tam nie masz ustawowego obowiązku mu ustępować (z wyjątkiem autobusu szkolnego z art. 18a!).',
+        ],
+        keyRuleHighlightPl:
+            'W obszarze zabudowanym (D-42) MUSISZ ułatwić wjazd autobusowi z przystanku (D-15), gdy włączy kierunkowskaz — aż do zatrzymania. Poza obszarem zabudowanym ten obowiązek nie dotyczy zwykłych autobusów!',
+        relatedSignCodes: <String>['D-15', 'D-42', 'D-43'],
+        wordTrapWarningPl:
+            'Klasyczna pułapka WORD: na zdjęciu autobus stoi w zatoce przystankowej przy drodze poza obszarem zabudowanym (D-43) i ma włączony lewy kierunkowskaz. Czy masz obowiązek zatrzymać się, aby umożliwić mu wjazd? NIE (art. 18 obowiązuje tylko w obszarze zabudowanym)!',
+        legalBasisPl: 'Art. 18 ust. 1–2 oraz art. 17 PoRD',
+        mnemonicTipPl:
+            'Autobus miejski z zatoki = Art. 18 = tylko 18+ w MIEŚCIE (obszar zabudowany D-42)! Poza miastem włącza się jak zwykłe auto.',
+        practicalExamplePl:
+            'Podczas egzaminu w mieście widzisz autobus na przystanku D-15 z migającym lewym kierunkowskazem: płynnie zdejmujesz nogę z gazu i zatrzymujesz się przed tylną częścią autobusu, jeśli jesteś w stanie bezpiecznie go wpuścić bez gwałtownego hamowania.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Obszar zabudowany + D-15 + kierunkowskaz: zmniejsz prędkość / zatrzymaj się',
+            rightLabelPl: 'Przyspieszanie i zajeżdżanie drogi autobusowi w mieście',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Poza obszarem zabudowanym: zwykły autobus włącza się wg art. 17',
+            rightLabelPl: 'Wjazd autobusu pod koła bez upewnienia się (art. 18 ust. 2)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy kierujący samochodem osobowym ma ustawowy obowiązek zmniejszyć prędkość lub zatrzymać się, aby umożliwić włączenie się do ruchu autobusowi komunikacji miejskiej z zatoki?',
+          optionsPl: <String>[
+            'Wyłącznie w obszarze zabudowanym, gdy autobus sygnalizuje taki zamiar kierunkowskazem',
+            'Zawsze i na każdej drodze, również na drodze krajowej poza obszarem zabudowanym',
+            'Tylko wtedy, gdy autobus ma włączone światła awaryjne',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 18 ust. 1 PoRD nakłada obowiązek ułatwienia wjazdu autobusowi/trolejbusowi z oznaczonego przystanku wyłącznie w obszarze zabudowanym i pod warunkiem sygnalizowania manewru kierunkowskazem.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s05',
+        titlePl: 'Autobus szkolny (pomarańczowa tablica) i przewóz dzieci (art. 18a i 57a)',
+        bodyParagraphsPl: <String>[
+          'Autobus szkolny to pojazd oznaczony z przodu i z tyłu prostokątną POMARAŃCZOWĄ TABLICĄ z czarnym symbolem dzieci, wyposażony m.in. w sygnał zakazu wjazdu (wysuwany/wyświetlany znak STOP) oraz dodatkowe światła ostrzegawcze. Podlega on znacznie surowszej ochronie prawnej niż zwykły autobus miejski.',
+          'Zgodnie z art. 18a ust. 1 PoRD kierujący pojazdem zbliżający się do miejsca postoju autobusu szkolnego jest obowiązany: (1) ZATRZYMAĆ SIĘ, o ile kierujący tym autobusem podał sygnał zakazu wjazdu (wyświetlany znak STOP) lub dzieci wsiadają/wysiadają w sytuacji wymagającej zatrzymania, oraz (2) zmniejszyć prędkość, a w razie potrzeby zatrzymać się, aby umożliwić temu autobusowi wjazd na jezdnię lub sąsiedni pas ruchu.',
+          'UWAGA NA RÓŻNICĘ WOBEC ART. 18: przepisy art. 18a dotyczące autobusu szkolnego obowiązują ZARÓWNO w obszarze zabudowanym, JAK I POZA obszarem zabudowanym! Ponadto przy omijaniu zwykłego pojazdu oznaczonego kwadratową żółtą tablicą przewozu zorganizowanej grupy dzieci/młodzieży do lat 18 (art. 57a PoRD) w czasie wsiadania lub wysiadania dzieci należy zachować szczególną ostrożność, a w razie potrzeby zatrzymać się.',
+        ],
+        keyRuleHighlightPl:
+            'Autobus szkolny (pomarańczowa tablica + znak STOP) chroniony jest W MIEŚCIE I POZA NIM (art. 18a)! Gdy wyświetla znak STOP lub wsiadają/wysiadają dzieci — masz obowiązek bezwzględnego zatrzymania się.',
+        relatedSignCodes: <String>['B-20', 'D-15', 'A-30'],
+        wordTrapWarningPl:
+            'Pułapka egzaminacyjna: kursanci mylą art. 18 (autobus miejski — tylko obszar zabudowany) z art. 18a (autobus szkolny — cały kraj, miasto i poza miastem)! Gdy autobus szkolny poza miastem wyświetla STOP — stoisz bezwzględnie!',
+        legalBasisPl: 'Art. 18a ust. 1–2 oraz art. 57a ust. 1–2 PoRD',
+        mnemonicTipPl:
+            'Pomarańczowy szkolny = STOP wszędzie (w mieście i na wsi)! Żółta kwadratowa tablica dzieci (art. 57a) = szczególna ostrożność i w razie potrzeby STOP.',
+        practicalExamplePl:
+            'Jedziesz drogą poza miastem i widzisz stojący na poboczu autobus z pomarańczową tablicą „dzieci” oraz wysuniętym znakiem STOP. Zatrzymujesz samochód i czekasz, aż znak STOP zostanie schowany i autobus bezpiecznie ruszy lub dzieci opuszczą jezdnię.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Autobus szkolny (art. 18a): ochrona w mieście i poza miastem',
+            rightLabelPl: 'Wyprzedzanie lub omijanie autobusu szkolnego z wysuniętym znakiem STOP',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Przewóz dzieci art. 57a: szczególna ostrożność przy wsiadaniu/wysiadaniu',
+            rightLabelPl: 'Traktowanie autobusu szkolnego jak zwykłego autobusu poza miastem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Poza obszarem zabudowanym zbliżasz się do stojącego autobusu szkolnego z pomarańczową tablicą, który wyświetla sygnał STOP. Jak masz obowiązek postąpić?',
+          optionsPl: <String>[
+            'Bezwzględnie zatrzymać się — obowiązek z art. 18a dotyczy zarówno obszaru zabudowanego, jak i poza nim',
+            'Zmniejszyć prędkość i ominąć autobus z zachowaniem 1 m odstępu, bo poza miastem art. 18 nie obowiązuje',
+            'Zatrzymać się tylko wtedy, gdy na drodze jest linia podwójna ciągła',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 18a PoRD nie ogranicza ochrony autobusu szkolnego do obszaru zabudowanego — przy podaniu sygnału zakazu wjazdu (STOP) kierujący ma obowiązek zatrzymać się na każdej drodze.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s06',
+        titlePl: 'Pojazd uprzywilejowany (art. 53 PoRD) — KIEDY dokładnie nim jest?',
+        bodyParagraphsPl: <String>[
+          'Aby pojazd (karetka pogotowia, policja, straż pożarna, Służba Ochrony Państwa itp.) był w ruchu drogowym POJAZDEM UPRZYWILEJOWANYM w rozumieniu art. 53 PoRD, musi spełniać TRZY warunki jednocześnie: (1) wysyłać sygnały świetlne w postaci NIEBIESKICH świateł błyskowych (w kolumnie na początku/końcu także niebieskie i czerwone), (2) wysyłać sygnały dźwiękowe o ZMIENNYM TONIE oraz (3) mieć włączone światła mijania lub drogowe.',
+          'UWAGA NA PUŁAPKĘ EGZAMINACYJNĄ: jeżeli karetka lub radiowóz jedzie wyłącznie z włączonymi NIEBIESKIMI światłami błyskowymi, ale BEZ sygnałów dźwiękowych o zmiennym tonie — NIE jest w tej chwili pojazdem uprzywilejowanym! (Wyjątek ustawowy dotyczy wyłącznie środkowych pojazdów w kolumnie pojazdów uprzywilejowanych, gdzie syrenę ma pojazd otwierający i zamykający kolumnę).',
+          'Każdy uczestnik ruchu (art. 9 ust. 1) jest obowiązany ułatwić przejazd pojazdu uprzywilejowanego, w szczególności przez niezwłoczne usunięcie się z jego drogi, a w razie potrzeby zatrzymanie się. Kierujący pojazdem uprzywilejowanym może nie stosować się do przepisów o ruchu pojazdów, zatrzymaniu, postoju oraz znaków i sygnałów — pod warunkiem zachowania szczególnej ostrożności (nie zwalnia go to jednak z odpowiedzialności za bezpieczeństwo!).',
+        ],
+        keyRuleHighlightPl:
+            'Pojazd uprzywilejowany = NIEBIESKIE światła błyskowe + SYGNAŁ DŹWIĘKOWY o zmiennym tonie + światła mijania/drogowe JEDNOCZEŚNIE! Sama niebieska lampa bez syreny (poza kolumną) NIE daje statusu uprzywilejowanego.',
+        relatedSignCodes: <String>['A-30', 'D-3', 'B-25'],
+        wordTrapWarningPl:
+            'Klasyk WORD za 3 pkt: na filmie jedzie radiowóz na samych niebieskich „kogutach”, ale bez dźwięku syreny — czy jest pojazdem uprzywilejowanym? NIE! Oba sygnały (niebieski błysk + zmienny dźwięk) muszą działać jednocześnie!',
+        legalBasisPl: 'Art. 2 pkt 38, art. 9 ust. 1 oraz art. 53 ust. 1–2 PoRD',
+        mnemonicTipPl:
+            'Uprzywilejowany = 3 w 1: NIEBIESKIE światło + DŹWIĘK zmienny + MIJANIA/DROGOWE. Brak dźwięku = brak przywileju!',
+        practicalExamplePl:
+            'Na egzaminie widzisz w lusterku karetkę z niebieskim błyskiem i syreną zbliżającą się do skrzyżowania: nie hamuj gwałtownie na środku pasa blokując przejazd, lecz zjedź maksymalnie do prawej krawędzi (lub zgodnie z korytarzem życia) i zatrzymaj się, przepuszczając ją.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niebieskie błyski + syrena o zmiennym tonie + mijania/drogowe = UPRZYWILEJOWANY',
+            rightLabelPl: 'Same niebieskie błyski bez sygnału dźwiękowego (pojedyncze auto)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niezwłoczne usunięcie się z drogi i ewentualne zatrzymanie',
+            rightLabelPl: 'Wyprzedzanie pojazdu uprzywilejowanego na obszarze zabudowanym (zakaz art. 24 ust. 11)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy pojedynczy radiowóz policji jest pojazdem uprzywilejowanym w rozumieniu ustawy Prawo o ruchu drogowym?',
+          optionsPl: <String>[
+            'Gdy wysyła jednocześnie niebieskie światła błyskowe i sygnały dźwiękowe o zmiennym tonie oraz ma włączone światła mijania lub drogowe',
+            'Zawsze, gdy ma włączone same niebieskie światła błyskowe na dachu',
+            'Wystarczy, że używa sygnałów dźwiękowych oraz świateł awaryjnych',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 53 ust. 1 PoRD wymaga jednoczesnego spełnienia trzech warunków: niebieskich świateł błyskowych, sygnałów dźwiękowych o zmiennym tonie oraz włączonych świateł mijania lub drogowych.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s07',
+        titlePl: 'Pojazd z żółtymi sygnałami błyskowymi (art. 54 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Pojazd wykonujący na drodze prace porządkowe, remontowe lub modernizacyjne (np. pługopiaskarka, zamiatarka, śmieciarka, pojazd służby drogowej), pojazd pomocy drogowej (holownik) oraz pojazd pilotujący przejazd nienormatywny wysyła ŻÓŁTE SYGNAŁY BŁYSKOWE.',
+          'Zapamiętaj raz na zawsze: pojazd wysyłający żółte sygnały błyskowe NIE JEST POJAZDEM UPRZYWILEJOWANYM! Nie daje mu to prawa przejazdu na czerwonym świetle ani pierwszeństwa na skrzyżowaniu przed innymi pojazdami.',
+          'Inni uczestnicy ruchu NIE mają ustawowego obowiązku ustępowania mu pierwszeństwa (poza ogólnymi zasadami znaków), ale mają obowiązek zachować SZCZEGÓLNĄ OSTROŻNOŚĆ podczas jego wymijania i omijania. Z kolei pojazd wykonujący prace na drodze (np. pług lub kosiarka) może wyjątkowo nie stosować się do zakazów poruszania się po pasie rozdzielającym, chodniku czy wjazdu pod zakaz — o ile wykonuje tam prace i zachowuje szczególną ostrożność.',
+        ],
+        keyRuleHighlightPl:
+            'Żółte światła błyskowe (pomoc drogowa, śmieciarka, pług, pilot) = NIE JEST pojazdem uprzywilejowanym! Nie musisz mu ustępować pierwszeństwa, ale zachowujesz szczególną ostrożność.',
+        relatedSignCodes: <String>['A-30', 'A-14', 'B-25'],
+        wordTrapWarningPl:
+            'Pułapka WORD za 3 pkt: na skrzyżowaniu równorzędnym z lewej strony nadjeżdża pługopiaskarka lub pomoc drogowa z włączonym żółtym „kogutem”. Czy musisz jej ustąpić? NIE — obowiązuje zasada prawej ręki, bo żółty błysk nie czyni pojazdu uprzywilejowanym!',
+        legalBasisPl: 'Art. 54 ust. 1–4 PoRD',
+        mnemonicTipPl:
+            'NIEBIESKI (+ syrena) = UPRZYWILEJOWANY (ustępujesz!). ŻÓŁTY = ROBOCZY / POMOC (NIE jest uprzywilejowany, tylko szczególna ostrożność!).',
+        practicalExamplePl:
+            'Podczas jazdy w zimie omijasz pługopiaskarkę z żółtym kogutem, zachowując szczególną ostrożność i większy odstęp boczny ze względu na szeroki lemiesz oraz rozrzucaną sól.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Żółty błysk (art. 54): szczególna ostrożność przy omijaniu/wymijaniu',
+            rightLabelPl: 'Traktowanie pomocy drogowej lub śmieciarki jako pojazdu uprzywilejowanego',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niebieski błysk + syrena (art. 53): obowiązek ustąpienia drogi',
+            rightLabelPl: 'Wymuszanie pierwszeństwa przez pojazd z żółtym światłem na skrzyżowaniu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy pojazd pomocy drogowej z włączonymi żółtymi sygnałami błyskowymi jest pojazdem uprzywilejowanym?',
+          optionsPl: <String>[
+            'Nie — żółte sygnały błyskowe ostrzegają o utrudnieniu i nakazują szczególną ostrożność, ale nie dają statusu uprzywilejowanego',
+            'Tak, pod warunkiem że holuje inny pojazd',
+            'Tak, ale tylko na autostradach i drogach ekspresowych',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 54 PoRD żółte sygnały błyskowe nie nadają statusu pojazdu uprzywilejowanego (ten wymaga niebieskich świateł i syreny z art. 53).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s08',
+        titlePl: 'Korytarz życia (art. 9 ust. 2 PoRD) — zasada 2 vs 3 i więcej pasów',
+        bodyParagraphsPl: <String>[
+          'W warunkach zwiększonego natężenia ruchu utrudniającego swobodny przejazd pojazdu uprzywilejowanego (korek/zator) każdy kierujący ma obowiązek utworzyć KORYTARZ ŻYCIA (art. 9 ust. 2 PoRD). Kierunek zjazdu zależy od liczby pasów ruchu w tym samym kierunku:',
+          '1) Na jezdni o DWÓCH pasach ruchu w tym samym kierunku: kierujący na lewym pasie zjeżdża maksymalnie do LEWEJ krawędzi jezdni, a kierujący na prawym pasie zjeżdża maksymalnie do PRAWEJ krawędzi jezdni. 2) Na jezdni o TRZECH lub WIĘCEJ pasach ruchu w tym samym kierunku: TYLKO kierujący ze skrajnego lewego pasa zjeżdżają w LEWO, a kierujący ze WSZYSTKICH pozostałych pasów (środkowego i prawego) zjeżdżają maksymalnie w PRAWO!',
+          'Art. 9 ust. 3 PoRD wprowadza ponadto BEZWZGLĘDNY ZAKAZ jazdy za pojazdem uprzywilejowanym w utworzonym korytarzu życia (chyba że kierujący pojazdem ratowniczym lub zarządca drogi wyda wyraźne polecenie inaczej). Za jazdę korytarzem życia lub blokowanie przejazdu grozi wysoki mandat i punkty karne!',
+        ],
+        keyRuleHighlightPl:
+            'Korytarz życia: na 2 pasach lewy w lewo, prawy w prawo. Na 3+ pasach TYLKO skrajny lewy w lewo, WSZYSTKIE pozostałe w prawo! Bezwzględny zakaz jazdy za karetką w korytarzu życia!',
+        relatedSignCodes: <String>['D-3', 'A-30'],
+        wordTrapWarningPl:
+            'Pułapka WORD na 3 pasach: środkowy pas ZAWSZE zjeżdża w PRAWO (nigdy w lewo!), aby korytarz powstał zawsze między skrajnym lewym a środkowym pasem. Zobacz na schemacie poniżej!',
+        legalBasisPl: 'Art. 9 ust. 2–3 PoRD',
+        mnemonicTipPl:
+            'Zasada prawej ręki na dłoni: KCIUK (lewy pas) odchylasz w LEWO, a wszystkie 4 pozostałe PALCE (inne pasy) w PRAWO — przerwa między kciukiem a palcami to KORYTARZ ŻYCIA!',
+        practicalExamplePl:
+            'Stojąc w korku na autostradzie lub 3-pasmowej arterii w mieście, już w momencie zatrzymywania zostaw lekko skręcone koła ku odpowiedniej krawędzi (lewy pas w lewo, reszta w prawo), aby nie blokować przejazdu karetce nawet zanim usłyszysz syrenę.',
+        visualDiagramId: 'emergency_corridor',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '3+ pasy: skrajny lewy -> LEWO; środkowy i prawy -> PRAWO',
+            rightLabelPl: 'Zjeżdżanie środkowym pasem w lewo lub blokowanie przerwy',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zjechanie na krawędź / pas awaryjny, by przepuścić karetkę',
+            rightLabelPl: 'Wjazd w korytarz życia tuż za jadącą karetką (art. 9 ust. 3)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Stoisz w korku na środkowym pasie jezdni trzypasmowej (trzy pasy w jednym kierunku). W którą stronę zjeżdżasz, tworząc korytarz życia?',
+          optionsPl: <String>[
+            'W prawo — bo przy 3 i więcej pasach tylko skrajny lewy pas zjeżdża w lewo, a wszystkie pozostałe w prawo',
+            'W lewo, razem z pasem skrajnym lewym',
+            'Zostajesz na środku swojego pasa, a rozsuwają się tylko pasy zewnętrzne',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 9 ust. 2 pkt 2 PoRD na jezdni mającej więcej niż dwa pasy ruchu w jednym kierunku kierujący na lewym pasie usuwają się w lewo, a kierujący na pozostałych pasach (w tym środkowym) usuwają się w prawo.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s09',
+        titlePl: 'Kolumna pieszych, wojskowa i rowerzystów (art. 12 i 32 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Kierującemu pojazdem bezwzględnie ZABRANIA SIĘ wjeżdżania między jadące w kolumnie rowery lub wózki rowerowe, a także między pojazdy kolumny wojskowej czy kolumny pojazdów uprzywilejowanych (art. 32 ust. 6 PoRD). Liczba rowerów jadących w zorganizowanej kolumnie nie może przekraczać 15, a odległość między jadącymi kolumnami rowerzystów musi wynosić co najmniej 200 m (aby samochody mogły je bezpiecznie wyprzedzać).',
+          'Kolumna pieszych (art. 12 PoRD) idąca po jezdni porusza się PRAWĄ STRONĄ JEZDNI (odwrotnie niż pojedynczy pieszy poza chodnikiem, który idzie lewą stroną!). Liczba pieszych idących obok siebie w kolumnie nie może przekraczać 4 (w kolumnie wojskowej — 6, o ile nie zajmują więcej niż połowy szerokości jezdni).',
+          'Dzieci w wieku do 10 lat mogą iść w kolumnie wyłącznie dwójkami pod nadzorem co najmniej jednej osoby pełnoletniej (nie dotyczy jazdy na rowerze po zmierzchu itp. bez opieki). W warunkach niedostatecznej widoczności kolumna pieszych idąca jezdnią musi być oznaczona z przodu po lewej stronie białą latarką, a z tyłu po lewej stronie czerwoną latarką (przy długości powyżej 20 m — dodatkowe białe światła z boku co max 10 m).',
+        ],
+        keyRuleHighlightPl:
+            'ZAKAZ wjeżdżania między pojazdy kolumny (rowerowej, wojskowej, uprzywilejowanej)! Max 15 rowerów w kolumnie (odstęp 200 m). Kolumna pieszych idzie PRAWĄ stroną jezdni (max 4 obok siebie; wojskowa 6).',
+        relatedSignCodes: <String>['A-30', 'B-25', 'A-24'],
+        wordTrapWarningPl:
+            'Pułapka WORD: pojedynczy pieszy idzie poboczem/jezdnią LEWĄ stroną, ale zorganizowana KOLUMNA PIESZYCH idzie PRAWĄ stroną jezdni (tak jak pojazdy)! Pamiętaj też, że nie wolno przecinać jadącej kolumny wojskowej ani rowerowej!',
+        legalBasisPl: 'Art. 12 ust. 1–7 oraz art. 32 ust. 1–6 PoRD',
+        mnemonicTipPl:
+            'Kolumna rowerów = max 15 sztuk, odstęp 200 m. Kolumna pieszych = PRAWA strona jezdni, max 4 w rzędzie (dzieci do 10 lat = dwójkami).',
+        practicalExamplePl:
+            'Wyprzedzasz na drodze krajowej kolumnę 10 kolarzy jadących jeden za drugim — wyprzedzasz całą kolumnę jednym płynnym manewrem z zachowaniem minimum 1 m odstępu, nie wciskając się między kolarzy z naprzeciwka.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kolumna pieszych: prawa strona jezdni (max 4 obok siebie)',
+            rightLabelPl: 'Wjeżdżanie między pojazdy kolumny wojskowej lub rowerzystów',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Kolumna rowerzystów: max 15 rowerów, odstęp 200 m między kolumnami',
+            rightLabelPl: 'Prowadzenie kolumny dzieci do 10 lat czwórkami po jezdni',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Którą stroną jezdni porusza się zorganizowana kolumna pieszych (powyżej 10 lat)?',
+          optionsPl: <String>[
+            'Prawą stroną jezdni (zgodnie z kierunkiem ruchu pojazdów)',
+            'Lewą stroną jezdni, tak samo jak pojedynczy pieszy',
+            'Dowolną stroną jezdni w zależności od natężenia ruchu',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 12 ust. 1 PoRD stanowi, że kolumna pieszych (z wyjątkiem pieszych w wieku do 10 lat idących po chodniku/drodze dla pieszych) porusza się po jezdni wyłącznie prawą stroną.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m16_s10',
+        titlePl: 'Podsumowanie Modułu 16 i mikro-test mistrzowski WORD',
+        bodyParagraphsPl: <String>[
+          'Podsumowanie czterech filarów Modułu 16 przed egzaminem państwowym WORD: (1) PRZEJAZDY KOLEJOWE: słupki G-1a/b/c = 300/200/100 m, A-9 z zaporami, A-10 bez zapór, G-3/G-4 (1 lub więcej torów). 4 zakazy art. 28 ust. 3 (w tym zakaz wjazdu podczas opuszczania i podnoszenia zapór!). Gdy utkniesz między rogatkami: wyłam szlaban! Gdy auto zgaśnie: ewakuacja + 112 + ID z żółtej naklejki.',
+          '(2) AUTOBUSY I TRAMWAJE: zwykły autobus miejski (art. 18) — ułatwiasz wyjazd z zatoki D-15 TYLKO w obszarze zabudowanym! Autobus szkolny z pomarańczową tablicą (art. 18a) — obowiązek zatrzymania przed znakiem STOP W MIEŚCIE I POZA NIM! (3) POJAZDY UPRZYWILEJOWANE vs ŻÓŁTE: uprzywilejowany (art. 53) = niebieskie błyski + syrena o zmiennym tonie + światła mijania/drogowe jednocześnie. Żółte błyski (art. 54) = NIE jest uprzywilejowany.',
+          '(4) KORYTARZ ŻYCIA I KOLUMNY: na 2 pasach lewy w lewo, prawy w prawo; na 3+ pasach TYLKO lewy w lewo, WSZYSTKIE pozostałe w prawo. Zakaz jazdy za karetką w korytarzu życia (art. 9 ust. 3). Zakaz wjeżdżania pomiędzy rowery lub pojazdy kolumny wojskowej (max 15 rowerów, odstęp 200 m).',
+        ],
+        keyRuleHighlightPl:
+            'Kluczowe liczby Modułu 16: 300/200/100 m (G-1a/b/c), 112 + ID (żółta naklejka), art. 18 (tylko D-42), art. 18a (wszędzie), art. 53 (niebieski+syrena), 3+ pasy (tylko lewy w lewo), 15 rowerów / 200 m.',
+        relatedSignCodes: <String>['A-9', 'A-10', 'G-1a', 'G-3', 'D-15', 'D-42'],
+        wordTrapWarningPl:
+            'Zestaw 3 pewniaków WORD za 3 pkt każdy: (1) Brak syreny w pojedynczym radiowozie = nie jest uprzywilejowany, (2) Autobus miejski poza D-42 = brak obowiązku wpuszczania, (3) Środkowy pas w korytarzu życia = ZAWSZE w prawo!',
+        legalBasisPl:
+            'Art. 9, art. 12, art. 18, art. 18a, art. 28, art. 32, art. 53, art. 54 i art. 57a PoRD',
+        mnemonicTipPl:
+            'Szybka mantra przed testem: Kolej = wyłam szlaban + 112; Miejski = w mieście; Szkolny = wszędzie; Żółty = nieuprzywilejowany; Korytarz = kciuk w lewo, reszta w prawo!',
+        practicalExamplePl:
+            'Po przerobieniu Modułu 16 rozwiąż test modułowy (12 pytań z bazy Ministerstwa) — zwracaj szczególną uwagę na to, czy na zdjęciu widać znak D-42/D-43 przy autobusie oraz czy radiowóz ma włączony sygnał dźwiękowy.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niebieski błysk + syrena (art. 53) = uprzywilejowany',
+            rightLabelPl: 'Żółty błysk (art. 54) lub sam niebieski bez syreny',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Autobus szkolny STOP (art. 18a): zatrzymanie w mieście i poza nim',
+            rightLabelPl: 'Jazda za karetką w korytarzu życia lub wjazd w kolumnę',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Które z poniższych stwierdzeń dotyczących przejazdów kolejowych, autobusów i korytarza życia jest w 100% prawdziwe?',
+          optionsPl: <String>[
+            'W korytarzu życia na jezdni 3-pasmowej tylko skrajny lewy pas zjeżdża w lewo, autobus miejski ma pierwszeństwo wyjazdu z przystanku tylko w obszarze zabudowanym, a uwięziony na przejeździe wyłamuje rogatkę',
+            'W korytarzu życia na jezdni 3-pasmowej pas środkowy zjeżdża w lewo, a autobus miejski ma pierwszeństwo wyjazdu na każdej drodze',
+            'Pojazd z żółtymi światłami błyskowymi jest uprzywilejowany i wolno mu jechać za karetką w korytarzu życia',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Wszystkie trzy reguły (korytarz życia: tylko skrajny lewy w lewo; art. 18: autobus miejski tylko w obszarze zabudowanym; art. 28/PKP: wyłamanie rogatki przy utknięciu) są zgodne z PoRD 2026.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
