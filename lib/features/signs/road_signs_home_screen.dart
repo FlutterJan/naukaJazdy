@@ -11,9 +11,13 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
+import 'package:nauka_jazdy/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/dashboard_lights_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/highway_code_cheatsheet_screen.dart';
 import 'package:nauka_jazdy/features/knowledge/intersections_guide_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_braking_distance_physics_lab_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_first_aid_interactive_trainer_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_interactive_intersection_lab_screen.dart';
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
@@ -24,6 +28,7 @@ import 'package:nauka_jazdy/features/signs/road_sign_quiz_screen.dart';
 import 'package:nauka_jazdy/features/signs/services/road_sign_insights_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/broken_priority_simulator.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/daylight_segmented_tabs.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,12 +202,52 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     } catch (_) {}
   }
 
+  void _pushRouteOrScreen(String route, WidgetBuilder fallbackBuilder) {
+    HapticService.mediumImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push(route);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: fallbackBuilder),
+      );
+    }
+  }
+
+  void _openIntersectionLab30() {
+    _pushRouteOrScreen(
+      '/osk/intersection-lab',
+      (_) => const OskInteractiveIntersectionLabScreen(),
+    );
+  }
+
   void _openBrokenPrioritySimulator() {
     HapticService.mediumImpact();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const BrokenPrioritySimulatorScreen(),
       ),
+    );
+  }
+
+  void _openBrakingLab() {
+    _pushRouteOrScreen(
+      '/osk/braking-lab',
+      (_) => const OskBrakingDistancePhysicsLabScreen(),
+    );
+  }
+
+  void _openPenaltySimulator() {
+    _pushRouteOrScreen(
+      '/compendium/penalty-simulator',
+      (_) => const OskPenaltyRecidivismSimulatorScreen(),
+    );
+  }
+
+  void _openFirstAidTrainer() {
+    _pushRouteOrScreen(
+      '/osk/first-aid',
+      (_) => const OskFirstAidInteractiveTrainerScreen(),
     );
   }
 
@@ -520,7 +565,8 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                     : switch (_selectedTabIndex) {
                         1 => _buildSimulatorsTabBody(
                             colors: colors,
-                            uiWidth: math.min(uiWidth, 760.0),
+                            rawWidth: rawWidth,
+                            horizontalPadding: hPad,
                           ),
                         2 => _buildPracticalTabBody(
                             colors: colors,
@@ -936,76 +982,230 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
   Widget _buildSimulatorsTabBody({
     required AppColorExtension colors,
-    required double uiWidth,
+    required double rawWidth,
+    required double horizontalPadding,
   }) {
-    final double hPad = uiWidth * 0.045;
+    final bool isTwoColumns = rawWidth >= 720;
+
+    final List<_SimulatorToolItem> intersectionTools = <_SimulatorToolItem>[
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_intersection_lab_30_button'),
+        icon: Icons.directions_rounded,
+        accentColor: colors.primary,
+        title: T.pick(
+          pl: 'Laboratorium 30 Skrzyżowań WORD 2D',
+          en: '30 WORD Intersections 2D Lab',
+          de: '30 Kreuzungen 2D-Labor',
+          uk: 'Лабораторія 30 перехресть WORD 2D',
+        ),
+        subtitle: T.pick(
+          pl: '5 poziomów PoRD 2026: klikalna kolejność przejazdu, animacje kolizji i AI Instruktor',
+          en: '5 traffic law levels: clickable crossing order, collision 2D and AI Instructor',
+          de: '5 StVO-Stufen: klickbare Vorfahrt, Kollisions-2D und KI-Fahrlehrer',
+          uk: '5 рівнів ПДР: клікабельна черговість, колізії 2D та AI-інструктор',
+        ),
+        badgeLabel: T.pick(
+          pl: '30 scen 2D',
+          en: '30 2D scenes',
+          de: '30 2D-Szenen',
+          uk: '30 сцен 2D',
+        ),
+        onTap: _openIntersectionLab30,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_broken_priority_simulator_button'),
+        icon: Icons.compare_arrows_rounded,
+        accentColor: colors.proPurple,
+        title: T.pick(
+          pl: 'Symulator Łamanego Pierwszeństwa 2D',
+          en: 'Broken Priority 2D Simulator',
+          de: 'Abknickende Vorfahrt 2D-Simulator',
+          uk: 'Симулятор ламаної головної дороги 2D',
+        ),
+        subtitle: T.pick(
+          pl: 'Animacja 2D: D-1 + T-6a, A-7 + T-6c, A-5 i rondo z tramwajem',
+          en: '2D animation: D-1 + T-6a, A-7 + T-6c, A-5 and tram roundabout',
+          de: '2D-Animation: D-1 + T-6a, A-7 + T-6c, A-5 und Kreisverkehr mit Tram',
+          uk: '2D-анімація: D-1 + T-6a, A-7 + T-6c, A-5 і коло з трамваєм',
+        ),
+        badgeLabel: '2D',
+        onTap: _openBrokenPrioritySimulator,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_intersections_button'),
+        icon: Icons.alt_route_rounded,
+        accentColor: colors.warning,
+        title: T.pick(
+          pl: 'Wykłady o Skrzyżowaniach i Pierwszeństwie (8 schematów)',
+          en: 'Intersections & Priority Lectures (8 diagrams)',
+          de: 'Kreuzungen & Vorfahrt (8 Schemata)',
+          uk: 'Лекції про перехрестя та пріоритет (8 схем)',
+        ),
+        subtitle: T.pick(
+          pl: '8 interaktywnych schematów • Hierarchia dyrektyw, tramwaj, rower i ronda',
+          en: '8 interactive diagrams • Hierarchy, trams, cyclists and roundabouts',
+          de: '8 interaktive Schemata • Hierarchie, Straßenbahn, Radfahrer und Kreisel',
+          uk: '8 інтерактивних схем • Ієрархія, трамвай, велосипедист і кола',
+        ),
+        badgeLabel: _completedIntersectionsCount > 0
+            ? '$_completedIntersectionsCount/8'
+            : T.pick(
+                pl: '8 schematów',
+                en: '8 diagrams',
+                de: '8 Schemata',
+                uk: '8 схем',
+              ),
+        onTap: _openIntersectionsGuide,
+      ),
+    ];
+
+    final List<_SimulatorToolItem> rulesPhysicsFirstAidTools = <_SimulatorToolItem>[
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_cheatsheet_button'),
+        icon: Icons.calculate_outlined,
+        accentColor: colors.secondary,
+        title: T.pick(
+          pl: 'Ściąga WORD: Liczby, Limity Prędkości i Przepisy 2026',
+          en: 'WORD Cheat Sheet: Speed Limits & 2026 Rules',
+          de: 'Spickzettel: Tempolimits & Regeln 2026',
+          uk: 'Шпаргалка WORD: Ліміти швидкості та правила 2026',
+        ),
+        subtitle: T.pick(
+          pl: '8 profili prędkości, trójkąt Art. 50, zakazy Art. 49, alkohol i badania 3-2-1',
+          en: '8 speed profiles, warning triangle, parking bans, alcohol & 3-2-1 rules',
+          de: '8 Tempolimits, Warndreieck, Parkverbote, Alkohol & 3-2-1-Regeln',
+          uk: '8 профілів швидкості, трикутник, заборони, алкоголь і правила 3-2-1',
+        ),
+        badgeLabel: 'PoRD 2026',
+        onTap: _openCheatsheet,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_braking_lab_button'),
+        icon: Icons.speed_rounded,
+        accentColor: colors.primary,
+        title: T.pick(
+          pl: 'Symulator Fizyki Drogi Hamowania i Zatrzymania',
+          en: 'Braking & Stopping Distance Physics Lab',
+          de: 'Bremsweg- & Anhalteweg-Physiklabor',
+          uk: 'Симулятор фізики гальмівного шляху та зупинки',
+        ),
+        subtitle: T.pick(
+          pl: 'Suwak prędkości, czas reakcji, 4 nawierzchnie i przejścia 30/50/100 m',
+          en: 'Speed slider, reaction time, 4 road surfaces & 30/50/100 m targets',
+          de: 'Temposchieber, Reaktionszeit, 4 Beläge & 30/50/100 m-Vergleich',
+          uk: 'Повзунок швидкості, час реакції, 4 покриття і відстані 30/50/100 м',
+        ),
+        badgeLabel: T.pick(
+          pl: 'Fizyka 2D',
+          en: '2D Physics',
+          de: '2D-Physik',
+          uk: 'Фізика 2D',
+        ),
+        onTap: _openBrakingLab,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_penalty_simulator_button'),
+        icon: Icons.gavel_rounded,
+        accentColor: colors.error,
+        title: T.pick(
+          pl: 'Kalkulator Punktów Karnych, Mandatów i Recydywy 2026',
+          en: '2026 Penalty Points, Fines & Recidivism Calculator',
+          de: '2026 Bußgeld-, Punkte- & Wiederholungsrechner',
+          uk: 'Калькулятор штрафних балів, штрафів і рецидиву 2026',
+        ),
+        subtitle: T.pick(
+          pl: 'Taryfikator 2x recydywa, zatrzymanie prawa jazdy >50 km/h i limit 20 pkt',
+          en: '2x recidivism fines, >50 km/h license suspension & 20-pt rookie cap',
+          de: '2x Wiederholungsstrafe, >50 km/h Fahrverbot & 20-Pkt-Limit',
+          uk: '2x рецидив, вилучення прав >50 км/год і ліміт 20 балів',
+        ),
+        badgeLabel: T.pick(
+          pl: '2x Recydywa',
+          en: '2x Recidivism',
+          de: '2x Rückfall',
+          uk: '2x Рецидив',
+        ),
+        onTap: _openPenaltySimulator,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_first_aid_trainer_button'),
+        icon: Icons.medical_services_rounded,
+        accentColor: colors.success,
+        title: T.pick(
+          pl: 'Interaktywny Trener Pierwszej Pomocy (Metronom RKO 30:2 & AED)',
+          en: 'Interactive First Aid Trainer (CPR 30:2 Metronome & AED)',
+          de: 'Interaktiver Erste-Hilfe-Trainer (HLW 30:2 & AED)',
+          uk: 'Інтерактивний тренажер першої допомоги (СЛР 30:2 і АЗД)',
+        ),
+        subtitle: T.pick(
+          pl: 'Metronom RKO 110 BPM, elektrody AED na tułowiu i 7 scenariuszy wypadków',
+          en: '110 BPM CPR metronome, AED pad placement & 7 crash scenarios',
+          de: '110 BPM HLW-Metronom, AED-Elektroden & 7 Unfallszenarien',
+          uk: 'Метроном СЛР 110 BPM, електроди АЗД і 7 сценаріїв ДТП',
+        ),
+        badgeLabel: 'RKO 30:2',
+        onTap: _openFirstAidTrainer,
+      ),
+    ];
+
     return SingleChildScrollView(
       key: const Key('knowledge_simulators_tab_scroll'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        4,
+        horizontalPadding,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _KnowledgeTabSectionHeader(
-            horizontalPadding: hPad,
+          _SimulatorSectionHeader(
+            key: const Key('knowledge_simulators_intersections_section'),
+            icon: Icons.alt_route_rounded,
+            accentColor: colors.primary,
             title: T.pick(
-              pl: 'Symulatory skrzyżowań i ściąga PoRD 2026',
-              en: 'Intersection simulators & Road Code',
-              de: 'Kreuzungssimulatoren & StVO',
-              uk: 'Симулятори перехресть і ПДР',
+              pl: 'Skrzyżowania i Pierwszeństwo',
+              en: 'Intersections & Priority',
+              de: 'Kreuzungen & Vorfahrt',
+              uk: 'Перехрестя та пріоритет',
             ),
             subtitle: T.pick(
-              pl: 'Interaktywne narzędzia teoretyczne i taryfikator',
-              en: 'Interactive theory tools and rules reference',
-              de: 'Interaktive Theoriewerkzeuge und Regeln',
-              uk: 'Інтерактивні теоретичні тренажери та правила',
+              pl: 'Interaktywne symulacje 2D kolejności przejazdu oraz schematy WORD',
+              en: 'Interactive 2D right-of-way simulations and WORD diagrams',
+              de: 'Interaktive 2D-Vorfahrtssimulationen und Prüfungsschemata',
+              uk: 'Інтерактивні 2D-симуляції черговості проїзду та схеми WORD',
             ),
+            countLabel: '${intersectionTools.length}',
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_broken_priority_simulator_button'),
-              icon: Icons.compare_arrows_rounded,
-              iconColor: colors.primary,
-              iconBg: colors.primary.withValues(alpha: 0.14),
-              title: T.t('Symulator Łamanego Pierwszeństwa'),
-              subtitle: T.t(
-                'Animacja 2D: D-1 + T-6a, A-7 + T-6c, A-5 i rondo z tramwajem',
-              ),
-              badgeLabel: T.t('2D'),
-              onTap: _openBrokenPrioritySimulator,
-            ),
+          const SizedBox(height: 10),
+          _SimulatorCardsGrid(
+            items: intersectionTools,
+            isTwoColumns: isTwoColumns,
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_intersections_button'),
-              icon: Icons.alt_route_rounded,
-              iconColor: colors.warning,
-              iconBg: colors.warningSurface,
-              title: T.t('Wykłady o Skrzyżowaniach i Pierwszeństwie'),
-              subtitle: T.t(
-                '8 interaktywnych schematów • Hierarchia, tramwaj i ronda',
-              ),
-              badgeLabel: _completedIntersectionsCount > 0
-                  ? '$_completedIntersectionsCount/8'
-                  : null,
-              onTap: _openIntersectionsGuide,
+          const SizedBox(height: 20),
+          _SimulatorSectionHeader(
+            key: const Key('knowledge_simulators_rules_section'),
+            icon: Icons.tune_rounded,
+            accentColor: colors.secondary,
+            title: T.pick(
+              pl: 'Przepisy, Fizyka i Ratownictwo',
+              en: 'Traffic Law, Physics & First Aid',
+              de: 'Verkehrsrecht, Physik & Erste Hilfe',
+              uk: 'ПДР, фізика та перша допомога',
             ),
+            subtitle: T.pick(
+              pl: 'Ściąga PoRD 2026, symulator drogi hamowania, taryfikator i RKO/AED',
+              en: '2026 highway code, braking physics, fine calculator and CPR/AED',
+              de: 'StVO 2026, Bremsphysik, Bußgeldrechner und Erste Hilfe',
+              uk: 'Шпаргалка ПДР 2026, фізика гальмування, штрафи та СЛР/АЗД',
+            ),
+            countLabel: '${rulesPhysicsFirstAidTools.length}',
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_cheatsheet_button'),
-              icon: Icons.calculate_outlined,
-              iconColor: colors.secondary,
-              iconBg: colors.secondary.withValues(alpha: 0.14),
-              title: T.t('Ściąga WORD: Liczby i Przepisy'),
-              subtitle: T.t(
-                'Limity prędkości, kalkulator odstępu, 3-2-1 i Taryfikator 2026',
-              ),
-              onTap: _openCheatsheet,
-            ),
+          const SizedBox(height: 10),
+          _SimulatorCardsGrid(
+            items: rulesPhysicsFirstAidTools,
+            isTwoColumns: isTwoColumns,
           ),
         ],
       ),
@@ -1660,6 +1860,278 @@ class _KnowledgeModuleCard extends StatelessWidget {
             ],
           ),
         ),
+        ),
+      ),
+    );
+  }
+}
+
+@immutable
+class _SimulatorToolItem {
+  final Key buttonKey;
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final String badgeLabel;
+  final VoidCallback onTap;
+
+  const _SimulatorToolItem({
+    required this.buttonKey,
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    required this.badgeLabel,
+    required this.onTap,
+  });
+}
+
+class _SimulatorSectionHeader extends StatelessWidget {
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final String countLabel;
+
+  const _SimulatorSectionHeader({
+    super.key,
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    required this.countLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: accentColor.withValues(alpha: isDark ? 0.34 : 0.22),
+            ),
+          ),
+          child: Icon(icon, size: 18, color: accentColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                  fontSize: 12.0,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: isDark ? colors.surfaceElevated : colors.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: colors.border),
+          ),
+          child: Text(
+            countLabel,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SimulatorCardsGrid extends StatelessWidget {
+  final List<_SimulatorToolItem> items;
+  final bool isTwoColumns;
+
+  const _SimulatorCardsGrid({
+    required this.items,
+    required this.isTwoColumns,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isTwoColumns) {
+      return Column(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _SimulatorToolCard(item: items[i]),
+          ],
+        ],
+      );
+    }
+
+    final int rowCount = (items.length / 2).ceil();
+    return Column(
+      children: [
+        for (int row = 0; row < rowCount; row++) ...[
+          if (row > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _SimulatorToolCard(item: items[row * 2]),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: (row * 2 + 1) < items.length
+                      ? _SimulatorToolCard(item: items[row * 2 + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SimulatorToolCard extends StatelessWidget {
+  final _SimulatorToolItem item;
+
+  const _SimulatorToolCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    final Color iconBgColor = item.accentColor.withValues(
+      alpha: isDark ? 0.18 : 0.11,
+    );
+    final Color iconBorderColor = item.accentColor.withValues(
+      alpha: isDark ? 0.34 : 0.22,
+    );
+    final Color badgeBgColor = item.accentColor.withValues(
+      alpha: isDark ? 0.20 : 0.10,
+    );
+    final Color badgeTextColor = isDark
+        ? (Color.lerp(item.accentColor, Colors.white, 0.30) ?? item.accentColor)
+        : item.accentColor;
+
+    return AppCard(
+      key: item.buttonKey,
+      onTap: item.onTap,
+      borderRadius: 18,
+      pressedScale: reduceMotion ? 1.0 : 0.985,
+      borderColor: colors.border,
+      padding: const EdgeInsets.all(15),
+      semanticButton: true,
+      semanticLabel: '${item.title}, ${item.badgeLabel}',
+      semanticHint: item.subtitle,
+      excludeChildSemantics: false,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: iconBgColor,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: iconBorderColor),
+              ),
+              child: Icon(
+                item.icon,
+                size: 22,
+                color: item.accentColor,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: AppTypography.titleSmall.copyWith(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBgColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          item.badgeLabel,
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w800,
+                            color: badgeTextColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item.subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                      fontSize: 12.2,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 15,
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
     );
