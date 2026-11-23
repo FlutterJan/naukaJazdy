@@ -1003,7 +1003,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
     id: 'osk_module_11',
     titlePl: 'Prędkość dopuszczalna, bezpieczna i odstęp (v/2)',
     subtitlePl:
-        'Limity prędkości w Polsce, odstęp równy połowie prędkości na autostradach i ekspresowych oraz droga zatrzymania',
+        'Limity prędkości w Polsce 2026, prędkość bezpieczna, odstęp v/2 na A i S oraz fizyka drogi zatrzymania',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
     relatedThematicCategoryIndices: <int>[9],
@@ -1012,22 +1012,430 @@ abstract final class OskModulesBlock2PriorityManeuvers {
       'bezpieczny odstęp',
       'droga hamowania',
       'autostrada',
+      'strefa zamieszkania',
+      'przyczepa',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m11_s01',
-        titlePl: 'Limity prędkości 2026 i ustawowy odstęp na A i S',
+        titlePl: 'Prędkość bezpieczna vs prędkość dopuszczalna (art. 19 PoRD)',
         bodyParagraphsPl: <String>[
-          'Limity dla samochodu osobowego: 20 km/h strefa zamieszkania, 50 km/h obszar zabudowany, 90 km/h droga jednojezdniowa poza miastem, 100 km/h dwujezdniowa / S jednojezdniowa, 120 km/h S dwujezdniowa, 140 km/h autostrada.',
-          'Na autostradzie i drodze ekspresowej minimalny bezpieczny odstęp od poprzedzającego pojazdu wynosi połowę aktualnej prędkości wyrażoną w metrach (np. 120 km/h -> 60 m).',
+          'Prędkość dopuszczalna to wyłącznie górna granica ustalona przepisami lub znakami (np. B-33) dla idealnych warunków drogowych. Prędkość bezpieczna (art. 19 ust. 1 PoRD) to prędkość zapewniająca pełne panowanie nad pojazdem z uwzględnieniem rzeźby terenu, stanu i widoczności drogi, stanu i ładunku pojazdu, warunków atmosferycznych oraz natężenia ruchu.',
+          'Możesz dostać mandat nawet wtedy, gdy nie przekraczasz limitu na znaku! Jeśli w gęstej mgle, na gołoledzi, podczas ulewy lub mijając dzieci przy drodze jedziesz 50 km/h na limicie 50 km/h i nie jesteś w stanie bezpiecznie wyhamować — naruszasz art. 19 ust. 1 PoRD (niedostosowanie prędkości do warunków ruchu).',
+          'Druga strona medalu (art. 19 ust. 2 pkt 1 PoRD): kierujący ma obowiązek jechać z prędkością NIEUTRUDAJĄCĄ jazdy innym kierującym. Bezzasadnie wolna jazda (np. 30 km/h na suchej, pustej drodze przy limicie 70 km/h) tamuje ruch i na egzaminie WORD kończy się wynikiem negatywnym.',
         ],
         keyRuleHighlightPl:
-            'Przekroczenie prędkości o ponad 50 km/h w obszarze zabudowanym skutkuje zatrzymaniem prawa jazdy na 3 miesiące.',
-        relatedSignCodes: <String>['B-33', 'D-42', 'D-7', 'D-9'],
+            'Prędkość bezpieczna ≤ prędkość dopuszczalna. Zawsze dostosuj tempo do pogody i widoczności, ale na czystej drodze jedź płynnie i nie tamuj ruchu!',
+        relatedSignCodes: <String>['B-33', 'D-42', 'A-17', 'A-32'],
         wordTrapWarningPl:
-            'Podwojenie prędkości wydłuża drogę hamowania aż czterokrotnie (kwadrat prędkości).',
-        legalBasisPl: 'Art. 19 i art. 20 Ustawy Prawo o ruchu drogowym',
-        minimumReadSeconds: 30,
+            'Pułapka WORD: w pytaniu „Czy na drodze o limicie 90 km/h zawsze możesz jechać 90 km/h?” poprawna odpowiedź to NIE — w mgle, deszczu, nocy lub na śliskiej nawierzchni musisz jechać wolniej (prędkością bezpieczną).',
+        legalBasisPl: 'Art. 19 ust. 1–2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„Limit to sufit, pogoda to podłoga” — nie wolno przebić sufitu, ale nie wolno też wlec się bez powodu i tworzyć korka.',
+        practicalExamplePl:
+            'Podczas egzaminu na suchej drodze dwupasmowej o limicie 70 km/h kursant jedzie 35 km/h ze strachu — egzaminator przerywa/ocenia negatywnie za brak dynamiki i utrudnianie ruchu. Gdy jednak zaczyna padać gęsty śnieg, zwolnienie do 40 km/h jest wzorową decyzją.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zwolnienie do 30 km/h w gęstej mgle lub na lodzie przy limicie 50 km/h',
+            rightLabelPl: 'Jazda 50 km/h po oblodzonej jezdni „bo tyle wolno ze znaku”',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Płynna jazda blisko limitu na suchej, pustej drodze z dobrą widocznością',
+            rightLabelPl: 'Jazda 25 km/h bez powodu na pustej drodze poza zabudowanym',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz w obszarze zabudowanym (limit 50 km/h) podczas bardzo gęstej mgły ograniczającej widoczność do 20 m. Czy jadąc 50 km/h możesz zostać ukarany mandatem?',
+          optionsPl: <String>[
+            'Tak — za niedostosowanie prędkości do warunków ruchu (art. 19 ust. 1 PoRD)',
+            'Nie — skoro nie przekraczasz 50 km/h, jedziesz w pełni przepisowo',
+            'Nie — o ile włączysz światła przeciwmgłowe przednie i tylne',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Prędkość dopuszczalna nie zwalnia z obowiązku jazdy z prędkością bezpieczną zapewniającą panowanie nad pojazdem w panujących warunkach atmosferycznych i widoczności.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s02',
+        titlePl: 'Limity dla aut osobowych, motocykli i ciężarowych do 3,5 t (art. 20 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Dla samochodu osobowego, motocykla oraz samochodu ciężarowego o dopuszczalnej masie całkowitej (DMC) nieprzekraczającej 3,5 t obowiązują w Polsce (stan prawny 2026) następujące ustawowe limity:',
+          '• 20 km/h — w strefie zamieszkania (znak D-40) przez całą dobę;\n• 50 km/h — w obszarze zabudowanym (znak D-42) przez całą dobę (24h — brak podwyższenia w nocy!);\n• 90 km/h — poza obszarem zabudowanym na drodze jednojezdniowej dwukierunkowej (oraz pozostałych drogach).',
+          '• 100 km/h — poza obszarem zabudowanym na drodze dwujezdniowej co najmniej o 2 pasach w każdym kierunku ORAZ na drodze ekspresowej jednojezdniowej (D-7);\n• 120 km/h — na drodze ekspresowej dwujezdniowej (D-7);\n• 140 km/h — na autostradzie (D-9).',
+        ],
+        keyRuleHighlightPl:
+            'Osobówka / motocykl / ciężarówka ≤ 3,5 t: 20 (strefa) → 50 (zabudowany 24h) → 90 (1-jezdniowa) → 100 (2-jezdniowa / S 1-jezdniowa) → 120 (S 2-jezdniowa) → 140 (A).',
+        relatedSignCodes: <String>['D-40', 'D-42', 'D-43', 'D-7', 'D-9'],
+        wordTrapWarningPl:
+            'Podwójna pułapka WORD: 1) W obszarze zabudowanym 50 km/h obowiązuje 24 godziny na dobę (nie 60 km/h w nocy!). 2) Droga ekspresowa JEDNOJEZDNIOWA ma limit 100 km/h (nie 120 km/h!).',
+        legalBasisPl: 'Art. 20 ust. 1 i 1a Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„20 – 50 – 90 – 100 – 120 – 140”: zapamiętaj, że dwujezdniowa zwykła i ekspresowa jednojezdniowa dzielą ten sam limit 100 km/h.',
+        practicalExamplePl:
+            'Wyjeżdżasz z miasta za znak D-43 na drogę dwujezdniową z 2 pasami w każdym kierunku i fizycznym pasem rozdziału (zielenią/barierą): bez dodatkowych znaków B-33 wolno Ci jechać 100 km/h, a nie 90 km/h.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Obszar zabudowany (D-42): 50 km/h przez całą dobę (dzień i noc)',
+            rightLabelPl: 'Jazda 60 km/h w nocy po obszarze zabudowanym bez znaku B-33',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Ekspresowa 1-jezdniowa: 100 km/h | Ekspresowa 2-jezdniowa: 120 km/h',
+            rightLabelPl: 'Jazda 120 km/h na jednojezdniowej drodze ekspresowej',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kierujesz samochodem osobowym na drodze ekspresowej jednojezdniowej poza obszarem zabudowanym (brak znaków B-33). Jaka jest dopuszczalna prędkość?',
+          optionsPl: <String>[
+            '100 km/h',
+            '120 km/h',
+            '90 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Na drodze ekspresowej jednojezdniowej limit dla aut osobowych wynosi 100 km/h; 120 km/h obowiązuje wyłącznie na drodze ekspresowej dwujezdniowej.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s03',
+        titlePl: 'Samochód z przyczepą, ciężarowe >3,5 t i autobusy (50 / 70 / 80 km/h)',
+        bodyParagraphsPl: <String>[
+          'Zupełnie inne, znacznie niższe limity (art. 20 ust. 3 PoRD) obowiązują dla: zespołu pojazdów (samochód z przyczepą — KAŻDĄ, nawet lekką do 750 kg!), samochodu ciężarowego o DMC powyżej 3,5 t, autobusu oraz pojazdu przewożącego towary niebezpieczne.',
+          'Limity dla tej grupy pojazdów:\n• 20 km/h — strefa zamieszkania (D-40);\n• 50 km/h — obszar zabudowany (D-42);\n• 70 km/h — poza obszarem zabudowanym na drodze jednojezdniowej (pozostałe drogi);\n• 80 km/h — na drodze dwujezdniowej o min. 2 pasach w każdym kierunku, na drodze ekspresowej oraz na autostradzie!',
+          'JEDYNY WYJĄTEK (art. 20 ust. 4 PoRD): autobus spełniający dodatkowe warunki techniczne (tzw. autobus „Tempo 100”) może poruszać się po autostradzie i drodze ekspresowej z prędkością do 100 km/h.',
+        ],
+        keyRuleHighlightPl:
+            'Z przyczepą (nawet lekką 750 kg!), ciężarówką >3,5 t lub zwykłym autobusem: 50 (zabudowany) → 70 (poza zabudowanym 1-jezdniowa) → MAX 80 km/h (nawet na autostradzie!).',
+        relatedSignCodes: <String>['D-42', 'D-7', 'D-9', 'B-33', 'T-23b'],
+        wordTrapWarningPl:
+            'Najczęstszy błąd kursantów kat. B na egzaminie: „Ciągnę tylko małą przyczepkę bagażową z marketu (do 750 kg), więc na autostradzie mogę jechać 140 km/h”. FAŁSZ! Każda przyczepa tworzy zespół pojazdów i tnie limit na autostradzie do 80 km/h!',
+        legalBasisPl: 'Art. 20 ust. 3 i ust. 4 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„Przyczepa = 50 / 70 / 80, choćby była pusta i lekka! Wyjątek to autobus Tempo 100 na S i A”.',
+        practicalExamplePl:
+            'Jedziesz osobówką z przyczepką lekką (DMC 500 kg) trasą S7 (ekspresowa dwujezdniowa) z Warszawy do Gdańska — Twój maksymalny dozwolony limit to 80 km/h, a nie 120 km/h.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Samochód osobowy z lekką przyczepą na autostradzie: max 80 km/h',
+            rightLabelPl: 'Jazda 100–140 km/h na autostradzie z lekką przyczepą 750 kg',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Autobus z homologacją Tempo 100 na autostradzie i S: 100 km/h',
+            rightLabelPl: 'Zwykły autobus jadący 100 km/h po drodze jednojezdniowej poza miastem',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz samochodem osobowym ciągnącym lekką przyczepę o DMC 600 kg po autostradzie. Z jaką maksymalną prędkością wolno Ci się poruszać?',
+          optionsPl: <String>[
+            '80 km/h',
+            '100 km/h',
+            '140 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zespół pojazdów (samochód + jakakolwiek przyczepa, nawet lekka do 750 kg) ma maksymalny limit 80 km/h na drodze ekspresowej i autostradzie (art. 20 ust. 3 PoRD).',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s04',
+        titlePl: 'Limity szczególne: ciągnik, wolnobieżny, holowanie, hulajnoga, microcar',
+        bodyParagraphsPl: <String>[
+          'Poza głównymi kategoriami PoRD wprowadza ścisłe limity szczególne dla wybranych pojazdów i sytuacji:\n• Ciągnik rolniczy (również z przyczepą): max 30 km/h;\n• Pojazd wolnobieżny (np. walec, koparka, kombajn): konstrukcyjnie max 25 km/h;\n• Motocykl lub motorower przewożący dziecko w wieku do 7 lat: max 40 km/h!',
+          '• Holowanie pojazdu silnikowego (art. 31 ust. 1 PoRD): max 30 km/h w obszarze zabudowanym i max 60 km/h poza obszarem zabudowanym (pamiętaj o zakazie holowania na autostradzie przez inny pojazd niż pomoc drogowa!);\n• Pojazd z urządzeniem wystającym do przodu >1,5 m od siedzenia kierowcy: 30 km/h w zabudowanym / 60 km/h poza nim.',
+          '• Hulajnoga elektryczna i urządzenie transportu osobistego (UTO): max 20 km/h (a na drodze dla pieszych — prędkość zbliżona do pieszego);\n• Motorower i czterokołowiec lekki (kat. AM): max 45 km/h;\n• W strefie zamieszkania (D-40): zawsze max 20 km/h, pieszy ma pierwszeństwo przed każdym pojazdem, a osoba z niepełnosprawnością i dziecko korzystają z pełnej ochrony.',
+        ],
+        keyRuleHighlightPl:
+            'Hulajnoga/UTO = 20 | Wolnobieżny = 25 | Ciągnik = 30 | Holowanie = 30 / 60 | Motocykl z dzieckiem <7 lat = 40 | Motorower / czterokołowiec lekki = 45 km/h.',
+        relatedSignCodes: <String>['D-40', 'D-42', 'B-6', 'C-13', 'D-9'],
+        wordTrapWarningPl:
+            'Pułapka na egzaminie: ciągnik rolniczy ma limit 30 km/h (a nie 25 km/h jak pojazd wolnobieżny!), natomiast motocykl wiozący 6-letnie dziecko nie może przekroczyć 40 km/h nawet na autostradzie.',
+        legalBasisPl: 'Art. 2 pkt 34, 42c, 46; art. 20 ust. 6; art. 31 ust. 1 PoRD',
+        mnemonicTipPl:
+            '„20 hulajnoga – 25 walec – 30 traktor (i holowanie w mieście) – 40 dziecko na motorze – 45 motorower”.',
+        practicalExamplePl:
+            'Gdy holujesz zepsute auto kolegi na lince w mieście (obszar zabudowany), nie możesz jechać 50 km/h jak reszta ruchu — Twój ustawowy limit to 30 km/h, nawet jeśli ulica jest dwupasmowa.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Holowanie na lince: 30 km/h w zabudowanym / 60 km/h poza zabudowanym',
+            rightLabelPl: 'Holowanie innego auta osobowego po autostradzie na zwykłej lince',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Hulajnoga elektryczna: max 20 km/h (na chodniku tempo pieszego)',
+            rightLabelPl: 'Jazda ciągnikiem rolniczym 45 km/h poza obszarem zabudowanym',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaka jest maksymalna dopuszczalna prędkość dla pojazdu holowanego i holującego podczas holowania na drodze poza obszarem zabudowanym (np. na drodze krajowej)?',
+          optionsPl: <String>[
+            '60 km/h',
+            '30 km/h',
+            '70 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 31 ust. 1 pkt 1 PoRD prędkość zespołu pojazdów podczas holowania nie może przekraczać 30 km/h na obszarze zabudowanym i 60 km/h poza tym obszarem.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s05',
+        titlePl: 'Znak B-33 w mieście i poza nim oraz utrata prawa jazdy (+50 km/h)',
+        bodyParagraphsPl: <String>[
+          'Znak B-33 („ograniczenie prędkości”) może nie tylko obniżać, lecz także PODNOSIĆ dopuszczalną prędkość (art. 21 PoRD). Jeśli w obszarze zabudowanym stoi znak B-33 z liczbą 70, samochody osobowe, motocykle i ciężarowe do 3,5 t mogą jechać 70 km/h (chyba że na skrzyżowaniu znak zostanie odwołany!).',
+          'UWAGA (art. 21 ust. 2 PoRD): podwyższenie prędkości znakiem B-33 powyżej 50 km/h w obszarze zabudowanym NIE dotyczy pojazdów z przyczepą, ciężarowych >3,5 t, autobusów ani pojazdów z limitami szczególnymi — dla nich w mieście maksimum to nadal 50 km/h (a niższy B-33, np. 30, obowiązuje wszystkich!).',
+          'SUROWA SANKCJA: Przekroczenie dopuszczalnej prędkości o WIĘCEJ NIŻ 50 km/h w obszarze zabudowanym (np. 101 km/h przy limicie 50, albo 121 km/h przy B-33 „70”) skutkuje natychmiastowym ZATRZYMANIEM PRAWA JAZDY NA 3 MIESIĄCE (oraz wysokim mandatem i 13–15 pkt karnymi; przy recydywie mandat podwaja się!).',
+        ],
+        keyRuleHighlightPl:
+            'B-33 „70” w mieście podnosi limit osobówkom (nie z przyczepą!). Przekroczenie > +50 km/h w obszarze zabudowanym = utrata prawa jazdy na 3 miesiące!',
+        relatedSignCodes: <String>['B-33', 'B-34', 'B-43', 'D-42'],
+        wordTrapWarningPl:
+            'Podchwytliwe na WORD: 1) Znak B-33 jest odwoływany przez najbliższe skrzyżowanie (chyba że jest to strefa B-43!). 2) Jeśli podczas 3-miesięcznego zatrzymania prawa jazdy wsiądziesz za kółko, okres zatrzymania wydłuża się do 6 miesięcy, a za drugim razem tracisz uprawnienia całkowicie!',
+        legalBasisPl: 'Art. 21 ust. 1–2, art. 135 ust. 1 pkt 2 PoRD oraz art. 102 ust. 1 pkt 4 UoKP',
+        mnemonicTipPl:
+            '„+51 w zabudowanym = 3 miesiące na rowerze” — liczy się przekroczenie ponad aktualnie obowiązujący limit w obszarze zabudowanym (50 lub podniesiony przez B-33).',
+        practicalExamplePl:
+            'Na trzypasmowej arterii miejskiej w obszarze zabudowanym stoi B-33 (70). Jedziesz osobówką 70 km/h, mijasz skrzyżowanie, za którym nie powtórzono B-33 (70) — od tego miejsca limit automatycznie spada z powrotem do 50 km/h!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Osobówka w mieście za B-33 (70): wolno 70 km/h do najbliższego skrzyżowania',
+            rightLabelPl: 'Auto z przyczepą w mieście za B-33 (70) jadące 70 km/h (nadal max 50!)',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Znak B-43 (strefa ograniczonej prędkości): nie odwołuje go skrzyżowanie',
+            rightLabelPl: 'Kontynuowanie 70 km/h za skrzyżowaniem bez powtórzonego znaku B-33',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W obszarze zabudowanym ustawiono znak B-33 z liczbą „70”. Jedziesz samochodem osobowym z lekką przyczepą (DMC 750 kg). Z jaką maksymalną prędkością możesz jechać za tym znakiem?',
+          optionsPl: <String>[
+            '50 km/h',
+            '70 km/h',
+            '60 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Zgodnie z art. 21 ust. 2 PoRD podwyższenie prędkości znakiem B-33 powyżej 50 km/h w obszarze zabudowanym nie dotyczy zespołu pojazdów (samochodu z przyczepą) — jego limit nadal wynosi 50 km/h.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s06',
+        titlePl: 'Obowiązkowy odstęp v/2 na autostradzie i ekspresowej (art. 19 ust. 3a)',
+        bodyParagraphsPl: <String>[
+          'Na autostradzie (D-9) i drodze ekspresowej (D-7) obowiązuje sztywny, mierzalny wzór minimalnego odstępu od pojazdu jadącego przed Tobą na tym samym pasie ruchu (art. 19 ust. 3a PoRD).',
+          'Minimalny odstęp w metrach musi wynosić co najmniej POŁOWĘ Twojej aktualnej prędkości wyrażonej w km/h (reguła v/2):\n• przy 140 km/h → minimum 70 metrów,\n• przy 120 km/h → minimum 60 metrów,\n• przy 100 km/h → minimum 50 metrów,\n• przy 80 km/h → minimum 40 metrów.',
+          'JEDYNY USTAWOWY WYJĄTEK: przepisu tego nie stosuje się podczas manewru wyprzedzania! W praktyce na drodze odstęp ocenisz dzięki słupkom pikietażowym (stojącym dokładnie co 100 m przy krawędzi jezdni) lub metodą 2 sekund.',
+        ],
+        keyRuleHighlightPl:
+            'Autostrada (D-9) i Ekspresowa (D-7): min. odstęp [m] = połowa prędkości [km/h] (140→70 m, 120→60 m, 100→50 m). Wyjątek: manewr wyprzedzania!',
+        relatedSignCodes: <String>['D-9', 'D-7'],
+        wordTrapWarningPl:
+            'Pułapka WORD: jazda „na zderzaku” na autostradzie lub drodze ekspresowej (odstęp mniejszy niż v/2) to osobne wykroczenie karane mandatem i punktami karnymi! Zasada v/2 dotyczy wszystkich pojazdów, nie tylko ciężarówek.',
+        legalBasisPl: 'Art. 19 ust. 3a Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„Prędkość na pół = metry przed maską” — jedziesz 120? Zostaw 60 m. Pomagają białe słupki pikietażowe co 100 m!',
+        practicalExamplePl:
+            'Jedziesz trasą S8 z prędkością 120 km/h za innym autem. Między wami mieści się tylko ok. 25 m (długość 5 aut) — łamiesz art. 19 ust. 3a PoRD. Zwiększ dystans do min. 60 m (ponad połowę odległości między dwoma słupkami kilometrażowymi) albo wykonaj bezpieczne wyprzedzanie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: '140 km/h → min. 70 m | 120 km/h → min. 60 m | 100 km/h → min. 50 m',
+            rightLabelPl: 'Jazda 120 km/h w odległości 15–20 m za poprzedzającym autem bez wyprzedzania',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zbliżenie się podczas legalnego manewru wyprzedzania na A lub S',
+            rightLabelPl: '„Poganianie” długimi światłami na zderzaku jadąc za kimś tym samym pasem',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz drogą ekspresową z prędkością 120 km/h za pojazdem poruszającym się tym samym pasem i nie wyprzedzasz go. Jaki minimalny odstęp w metrach nakazuje art. 19 ust. 3a PoRD?',
+          optionsPl: <String>[
+            '60 metrów',
+            '40 metrów',
+            '120 metrów',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Minimalny odstęp w metrach na drodze ekspresowej i autostradzie wynosi połowę aktualnej prędkości w km/h: 120 / 2 = 60 m.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s07',
+        titlePl: 'Droga zatrzymania = Droga Reakcji + Droga Hamowania (v²)',
+        bodyParagraphsPl: <String>[
+          'Całkowita DROGA ZATRZYMANIA pojazdu składa się z dwóch zupełnie różnych etapów:\n1) Droga reakcji — dystans, jaki auto pokonuje od chwili zauważenia zagrożenia do momentu naciśnięcia hamulca (zależy liniowo od prędkości v oraz czasu reakcji kierowcy t_r).\n2) Droga hamowania — dystans od naciśnięcia hamulca do zatrzymania pojazdu (0 km/h).',
+          'Najważniejsze prawo fizyki w ruchu drogowym: droga hamowania rośnie z KWADRATEM PRĘDKOŚCI (v²)! Oznacza to, że dwukrotny wzrost prędkości (np. z 50 km/h do 100 km/h) wydłuża drogę reakcji 2 razy, ale samą drogę hamowania wydłuża aż CZTEROKROTNIE (2² = 4)!',
+          'Przykład na suchej nawierzchni (t_r = 1 s): przy 50 km/h droga reakcji to ~14 m + hamowanie ~13 m = 27 m zatrzymania. Przy 100 km/h reakcja to ~28 m + hamowanie ~52 m = aż ~80 m zatrzymania! Na mokrym asfalcie lub lodzie wartości te rosną jeszcze drastyczniej.',
+        ],
+        keyRuleHighlightPl:
+            'Droga zatrzymania = Droga reakcji (v · t) + Droga hamowania (v²). 2× większa prędkość = 4× dłuższa droga hamowania! 3× większa prędkość = 9× dłuższa droga hamowania!',
+        relatedSignCodes: <String>['B-33', 'A-32', 'D-6'],
+        wordTrapWarningPl:
+            'Klasyczna pułapka testowa WORD: pytanie brzmi „Ile razy wydłuży się droga HAMOWANIA, jeśli zwiększysz prędkość dwukrotnie (np. z 40 do 80 km/h)?”. Odpowiedź to zawsze CZTEROKROTNIE (nie dwukrotnie!).',
+        legalBasisPl: 'Zasady fizyki ruchu pojazdów (podstawa szkolenia WORD i art. 19 PoRD)',
+        mnemonicTipPl:
+            '„Prędkość × 2 → Hamowanie × 4 (kwadrat!)”. Gdy w połowie drogi zatrzymania przy 100 km/h zdążyłbyś już stanąć jadąc 50 km/h, przy 100 km/h uderzasz jeszcze z prędkością ok. 70 km/h!',
+        practicalExamplePl:
+            'Przed przejściem dla pieszych D-6 w mieście jedziesz 50 km/h i zatrzymujesz się idealnie przed pasami (27 m). Ktoś jadący tą samą ulicą 70 km/h w tym samym punkcie wjeżdża na pasy jeszcze z prędkością ponad 50 km/h!',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Prędkość × 2 (50 → 100 km/h) = droga hamowania × 4 (kwadrat prędkości)',
+            rightLabelPl: 'Przekonanie, że 2× wyższa prędkość daje tylko 2× dłuższą drogę hamowania',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Droga zatrzymania = droga reakcji + droga hamowania',
+            rightLabelPl: 'Utożsamianie drogi hamowania z całkowitą drogą zatrzymania',
+          ),
+        ],
+        visualDiagramId: 'braking_reaction_components',
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jeśli zwiększysz prędkość jazdy dwukrotnie (z 50 km/h do 100 km/h) na tej samej nawierzchni, to jak zmieni się droga samego hamowania?',
+          optionsPl: <String>[
+            'Wydłuży się czterokrotnie (4×)',
+            'Wydłuży się dwukrotnie (2×)',
+            'Wydłuży się ośmiokrotnie (8×)',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Energia kinetyczna i droga hamowania są wprost proporcjonalne do kwadratu prędkości (v²): dwukrotny wzrost prędkości wydłuża drogę hamowania 2² = 4 razy.',
+        ),
+        minimumReadSeconds: 40,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s08',
+        titlePl: 'Czas reakcji kierowcy (0,8–1,0 s) a telefon w dłoni (>2,0 s = 55 m na ślepo!)',
+        bodyParagraphsPl: <String>[
+          'Czas reakcji psychofizycznej wypoczętego, skupionego i trzeźwego kierowcy wynosi od 0,8 do 1,0 sekundy. W tym ułamku sekundy oko widzi zagrożenie, mózg podejmuje decyzję, a noga przenosi się z gazu na hamulec — samochód jedzie w tym czasie bez żadnego spowolnienia!',
+          'Gdy patrzysz w ekran telefonu trzymanego w dłoni, piszesz wiadomość lub zmieniasz ustawienia nawigacji, czas reakcji wydłuża się powyżej 2,0 sekund (często 2–4 s). Przy prędkości 100 km/h (27,78 m/s) w ciągu 2 sekund pokonujesz ponad 55 metrów całkowicie NA ŚLEPO!',
+          'Nawet w mieście przy 50 km/h (13,9 m/s) dwusekundowe zerknięcie na telefon oznacza niemal 28 metrów jazdy bez kontroli wzrokowej — to równowartość 6 zaparkowanych aut albo całego przejścia dla pieszych z dojazdem. Ponadto art. 45 ust. 2 pkt 1 PoRD wprost zabrania korzystania podczas jazdy z telefonu wymagającego trzymania w ręku.',
+        ],
+        keyRuleHighlightPl:
+            'Czas reakcji = 0,8–1,0 s. Z telefonem w dłoni > 2,0 s: przy 100 km/h przejeżdżasz ponad 55 m na ślepo, zanim w ogóle dotkniesz hamulca!',
+        relatedSignCodes: <String>['D-6', 'A-17', 'D-7'],
+        wordTrapWarningPl:
+            'Pułapka WORD: zakaz z art. 45 ust. 2 pkt 1 PoRD dotyczy trzymania telefonu w ręku podczas jazdy — również w korku lub przed czerwonym światłem (bo nadal uczestniczysz w ruchu)!',
+        legalBasisPl: 'Art. 45 ust. 2 pkt 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '„100 km/h ≈ 28 m/s; 2 sekundy w telefonie = 55 m w ciemno” (długość ponad pół boiska piłkarskiego!).',
+        practicalExamplePl:
+            'Jadąc trasą ekspresową 100 km/h, spuszczasz wzrok na 2 sekundy, by przeczytać SMS-a. W tym czasie pokonujesz 55,5 m. Gdy podnosisz wzrok i widzisz korek, dopiero zaczynasz reagować.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pełne skupienie (t_r = 0,8–1,0 s): najkrótsza możliwa droga reakcji',
+            rightLabelPl: 'Zerknięcie w telefon (>2,0 s): ponad 55 m na ślepo przy 100 km/h',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zestaw głośnomówiący lub uchwyt na kokpicie bez trzymania w dłoni',
+            rightLabelPl: 'Trzymanie telefonu przy uchu lub w dłoni podczas stania w korku',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jedziesz z prędkością 100 km/h (ok. 27,8 m/s) i Twój czas reakcji z powodu korzystania z telefonu wydłuża się do 2,0 sekund. Ile metrów przejedzie samochód, zanim naciśniesz hamulec?',
+          optionsPl: <String>[
+            'Około 55 metrów',
+            'Około 20 metrów',
+            'Około 12 metrów',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Przy 100 km/h pojazd pokonuje ok. 27,8 m w każdą sekundę. Przez 2,0 sekundy czasu reakcji daje to ok. 55,5 m przejechanych jeszcze przed rozpoczęciem hamowania.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s09',
+        titlePl: 'Jazda po łuku (siła odśrodkowa) — kiedy hamować, a kiedy przyspieszać',
+        bodyParagraphsPl: <String>[
+          'Podczas jazdy po łuku działa siła odśrodkowa, która rośnie proporcjonalnie do KWADRATU prędkości (v²) i odwrotnie proporcjonalnie do promienia zakrętu. Im ostrzejszy zakręt i im wyższa prędkość, tym silniej auto wypychane jest na zewnętrzną stronę łuku!',
+          'ZŁOTA ZASADA TECHNIKI JAZDY: Hamuj i zredukuj bieg PRZED wejściem w zakręt, gdy koła są jeszcze ustawione na wprost! Wtedy 100% przyczepności opon pracuje wyłącznie na wytracenie prędkości.',
+          'W samym łuku jedziesz ze stałą, płynną prędkością (lub lekko operujesz gazem na wyjściu z zakrętu, gdy już prostujesz kierownicę — w aucie przednionapędowym delikatne przyspieszenie stabilizuje tor jazdy). Gwałtowne hamowanie w środku zakrętu odbiera przyczepność boczną i grozi poślizgiem (podsterownością lub zarzuceniem tyłu)!',
+        ],
+        keyRuleHighlightPl:
+            'Hamowanie i redukcja biegu PRZED zakrętem na prostych kołach. W zakręcie utrzymuj stałą prędkość, a lekko przyspieszaj dopiero przy wyjściu z łuku!',
+        relatedSignCodes: <String>['A-1', 'A-2', 'A-3', 'A-4', 'A-32'],
+        wordTrapWarningPl:
+            'Częsty błąd na egzaminie praktycznym: wjazd w ostry zakręt na zbyt wysokim biegu i z nadmierną prędkością, a potem nerwowe hamowanie na samym łuku — grozi wynikiem negatywnym za brak panowania nad pojazdem.',
+        legalBasisPl: 'Art. 19 ust. 1 PoRD oraz zasady techniki kierowania pojazdem WORD',
+        mnemonicTipPl:
+            '„Przed łukiem hamuj, w łuku trzymaj, na wyjściu prostuj i dodaj” — nigdy odwrotnie!',
+        practicalExamplePl:
+            'Przed ostrym zakrętem oznaczonym znakiem A-1 lub A-2 zdejmujesz nogę z gazu i hamujesz jeszcze na prostej, wrzucasz 2. lub 3. bieg, płynnie pokonujesz łuk i dopiero po minięciu jego szczytu lekko przyspieszasz.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zwolnienie i redukcja biegu na prostej PRZED wejściem w łuk',
+            rightLabelPl: 'Gwałtowne hamowanie w połowie ostrego zakrętu przy skręconych kołach',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Płynne przejechanie łuku stałą prędkością i przyspieszenie na wyjściu',
+            rightLabelPl: 'Wciśnięcie sprzęgła i jazda „na luzie” przez środek łuku',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kiedy należy wykonać zasadnicze hamowanie oraz redukcję biegu podczas pokonywania ostrego zakrętu oznaczonego znakiem A-1?',
+          optionsPl: <String>[
+            'Przed wejściem w zakręt, gdy koła są jeszcze ustawione na wprost',
+            'W połowie zakrętu, przy maksymalnym skręcie kierownicy',
+            'Dopiero po przejechaniu połowy zakrętu na wciśniętym sprzęgle',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Hamowanie przed zakrętem pozwala wykorzystać pełną przyczepność opon na wytracenie prędkości i uniknąć utraty przyczepności bocznej wywołanej siłą odśrodkową na łuku.',
+        ),
+        minimumReadSeconds: 35,
+      ),
+      OskLessonSlide(
+        id: 'osk_m11_s10',
+        titlePl: 'Wielka Tabela Limitów Prędkości 2026 do szybkiej powtórki',
+        bodyParagraphsPl: <String>[
+          'Zestawienie 100% najważniejszych limitów prędkości w Polsce (stan prawny 2026) na jednej planszy powtórkowej przed testem WORD:\n• 20 km/h — Strefa zamieszkania (D-40, wszystkie pojazdy) oraz hulajnoga elektryczna / UTO;\n• 25 km/h — Pojazd wolnobieżny;\n• 30 km/h — Ciągnik rolniczy (z przyczepą lub bez) oraz holowanie w obszarze zabudowanym;',
+          '• 40 km/h — Motocykl / motorower z dzieckiem do 7 lat;\n• 45 km/h — Motorower i czterokołowiec lekki (kat. AM);\n• 50 km/h — Obszar zabudowany 24h (wszystkie samochody i motocykle);\n• 60 km/h — Holowanie poza obszarem zabudowanym;\n• 70 km/h — Zespół pojazdów (każda przyczepa!), ciężarówka >3,5 t, zwykły autobus na 1-jezdniowej drodze poza zabudowanym;',
+          '• 80 km/h — Zespół pojazdów (każda przyczepa!), ciężarówka >3,5 t, zwykły autobus na 2-jezdniowej, ekspresowej (S) i autostradzie (A);\n• 90 km/h — Osobówka / motocykl / ciężarówka ≤3,5 t na 1-jezdniowej poza zabudowanym;\n• 100 km/h — Osobówka/≤3,5 t na 2-jezdniowej (min. 2 pasy) i ekspresowej 1-jezdniowej ORAZ autobus Tempo 100 na S i A;\n• 120 km/h — Ekspresowa 2-jezdniowa (osobówka/motocykl/≤3,5 t);\n• 140 km/h — Autostrada (osobówka/motocykl/≤3,5 t).',
+        ],
+        keyRuleHighlightPl:
+            'Pamiętaj o 4 pewniakach WORD: 50 km/h w zabudowanym 24h | Z przyczepą max 80 km/h na A i S | Odstęp v/2 na A i S | +51 km/h w zabudowanym = prawko na 3 mies.!',
+        relatedSignCodes: <String>['D-40', 'D-42', 'D-7', 'D-9', 'B-33'],
+        wordTrapWarningPl:
+            'Przed zaznaczeniem odpowiedzi na egzaminie zawsze sprawdź w treści pytania: 1) CZYM jedziesz (osobówka vs z przyczepą/ciężarówka >3,5 t), 2) GDZIE jedziesz (zabudowany, 1-jezdniowa, 2-jezdniowa, S 1-jezdniowa, S 2-jezdniowa, autostrada)!',
+        legalBasisPl: 'Art. 19, art. 20, art. 21, art. 31 oraz art. 135 PoRD (2026)',
+        mnemonicTipPl:
+            '„Czym + Gdzie = Limit”: najpierw zidentyfikuj pojazd (czy ma przyczepę lub >3,5 t?), potem rodzaj jezdni (1 czy 2 jezdnie?), a na końcu sprawdź znaki B-33.',
+        practicalExamplePl:
+            'Pytanie z bazy WORD: „Z jaką maksymalną prędkością możesz jechać samochodem osobowym z przyczepą lekką po drodze ekspresowej dwujezdniowej?”. Krok 1: jest przyczepa! Krok 2: ekspresowa! Wynik: 80 km/h.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Osobówka/motocykl/≤3,5 t: 20 | 50 | 90 | 100 | 120 | 140 km/h',
+            rightLabelPl: 'Z przyczepą (każdą!) / >3,5 t / zwykły autobus: 20 | 50 | 70 | 80 | 80 | 80 km/h',
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Odstęp na A i S = połowa prędkości w metrach (wyjątek: wyprzedzanie)',
+            rightLabelPl: 'Zapominanie, że 2× prędkość = 4× dłuższa droga hamowania',
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który zestaw limitów dla samochodu osobowego (bez przyczepy) jest w 100% poprawny: [strefa zamieszkania / zabudowany / S 1-jezdniowa / S 2-jezdniowa / autostrada]?',
+          optionsPl: <String>[
+            '20 / 50 / 100 / 120 / 140 km/h',
+            '20 / 50 / 120 / 120 / 140 km/h',
+            '20 / 60 w nocy / 100 / 120 / 140 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Poprawne limity dla osobówki w 2026 r. to: 20 km/h w strefie zamieszkania, 50 km/h w obszarze zabudowanym (24h), 100 km/h na S jednojezdniowej, 120 km/h na S dwujezdniowej i 140 km/h na autostradzie.',
+        ),
+        minimumReadSeconds: 45,
       ),
     ],
   );
