@@ -30,7 +30,7 @@
 ### `lib/` (Rdzeń i Punkt Wejścia)
 * `lib/main.dart` — inicjalizacja usług (`SharedPreferences`, `DataMigrationService`, `SubscriptionService`, `OfflineMediaManager`, `ConnectivityService`, `NotificationService`, `QuickActionsService`), `MyApp` z `WidgetsBindingObserver`.
 * `lib/tlumaczenia.dart` — fasada tłumaczeń `T.t(...)` kompatybilna z całym UI.
-* `lib/kategorie.dart`, `lib/features/osk/presentation/osk_course_roadmap_screen.dart` (`embedded`) & `test/features/learning/learn_hub_segmented_tabs_test.dart` — zintegrowane centrum `/learn` (`Kategorie`, `DaylightSegmentedTabs` `learn_hub_segmented_tabs`: 1. 22 Działy Pytań z bramkami PRO, 2. osadzony `OskCourseRoadmapScreen` 30h/22 moduły, 3. `_QuickTrainingTabView` z fiszkami, pułapkami, kliniką błędów, wyszukiwarką i modułami A/C/D/T).
+* `lib/kategorie.dart`, `lib/features/osk/presentation/osk_course_roadmap_screen.dart` (`embedded`), `test/features/learning/learn_hub_segmented_tabs_test.dart` & `test/features/learning/thematic_categories_grouping_test.dart` — zintegrowane centrum `/learn` (`Kategorie`, `DaylightSegmentedTabs` `learn_hub_segmented_tabs`: 1. 22 Działy Pytań z paskiem 4 grup `_ThematicGroupFilterBar`, nagłówkami sekcji `_ThematicSectionHeader`, numerami `01..22`, licznikiem `opracowano X / Y pytań`, `% poprawnych` i bramkami PRO, 2. osadzony `OskCourseRoadmapScreen` 30h/22 moduły, 3. `_QuickTrainingTabView`).
 * Legacy/Wrappery kompatybilności: `lib/mainPage.dart`, `lib/testy.dart`, `lib/listyTestow.dart`, `lib/question.dart`, `lib/testQuestion.dart`, `lib/gratulacje.dart`, `lib/zapisanePyt.dart`, `lib/znakiDrogowe.dart`, `lib/lista_znakow.dart`, `lib/progresBar.dart`.
 
 ### `lib/core/` (Infrastruktura, Motyw, Lokalizacja, Usługi)

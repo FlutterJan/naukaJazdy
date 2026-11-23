@@ -30,6 +30,157 @@ enum _CategoryFilter {
   mastered,
 }
 
+enum _ThematicCategoryGroup {
+  all,
+  signs,
+  traffic,
+  vehicleLaw,
+}
+
+extension _ThematicCategoryGroupX on _ThematicCategoryGroup {
+  String get id => switch (this) {
+        _ThematicCategoryGroup.all => 'all',
+        _ThematicCategoryGroup.signs => 'signs',
+        _ThematicCategoryGroup.traffic => 'traffic',
+        _ThematicCategoryGroup.vehicleLaw => 'vehicle_law',
+      };
+
+  Key get filterKey => switch (this) {
+        _ThematicCategoryGroup.all =>
+          const Key('learn_category_group_filter_all'),
+        _ThematicCategoryGroup.signs =>
+          const Key('learn_category_group_filter_signs'),
+        _ThematicCategoryGroup.traffic =>
+          const Key('learn_category_group_filter_traffic'),
+        _ThematicCategoryGroup.vehicleLaw =>
+          const Key('learn_category_group_filter_vehicle_law'),
+      };
+
+  bool containsCategoryIndex(int index) => switch (this) {
+        _ThematicCategoryGroup.all => true,
+        _ThematicCategoryGroup.signs => index >= 0 && index <= 6,
+        _ThematicCategoryGroup.traffic => index >= 7 && index <= 14,
+        _ThematicCategoryGroup.vehicleLaw => index >= 15 && index <= 21,
+      };
+
+  String get sectionTitle => switch (this) {
+        _ThematicCategoryGroup.all => T.t('Wszystkie'),
+        _ThematicCategoryGroup.signs => T.pick(
+            pl: 'Znaki i Sygnały',
+            en: 'Signs & Signals',
+            de: 'Zeichen & Signale',
+            uk: 'Знаки та сигнали',
+          ),
+        _ThematicCategoryGroup.traffic => T.pick(
+            pl: 'Pierwszeństwo i Manewry',
+            en: 'Priority & Maneuvers',
+            de: 'Vorfahrt & Manöver',
+            uk: 'Пріоритет і маневри',
+          ),
+        _ThematicCategoryGroup.vehicleLaw => T.pick(
+            pl: 'Pojazd, Ratownictwo i Prawo',
+            en: 'Vehicle, First Aid & Law',
+            de: 'Fahrzeug, Erste Hilfe & Recht',
+            uk: 'Авто, допомога і право',
+          ),
+      };
+
+  String get rangeLabel => switch (this) {
+        _ThematicCategoryGroup.all => T.pick(
+            pl: 'Działy 01–22',
+            en: 'Topics 01–22',
+            de: 'Themen 01–22',
+            uk: 'Теми 01–22',
+          ),
+        _ThematicCategoryGroup.signs => T.pick(
+            pl: 'Działy 01–07',
+            en: 'Topics 01–07',
+            de: 'Themen 01–07',
+            uk: 'Теми 01–07',
+          ),
+        _ThematicCategoryGroup.traffic => T.pick(
+            pl: 'Działy 08–15',
+            en: 'Topics 08–15',
+            de: 'Themen 08–15',
+            uk: 'Теми 08–15',
+          ),
+        _ThematicCategoryGroup.vehicleLaw => T.pick(
+            pl: 'Działy 16–22',
+            en: 'Topics 16–22',
+            de: 'Themen 16–22',
+            uk: 'Теми 16–22',
+          ),
+      };
+
+  String get pillLabel => switch (this) {
+        _ThematicCategoryGroup.all => T.t('Wszystkie'),
+        _ThematicCategoryGroup.signs => T.pick(
+            pl: 'Znaki i Sygnały (Działy 1–7)',
+            en: 'Signs & Signals (1–7)',
+            de: 'Zeichen & Signale (1–7)',
+            uk: 'Знаки та сигнали (1–7)',
+          ),
+        _ThematicCategoryGroup.traffic => T.pick(
+            pl: 'Pierwszeństwo i Manewry (Działy 8–15)',
+            en: 'Priority & Maneuvers (8–15)',
+            de: 'Vorfahrt & Manöver (8–15)',
+            uk: 'Пріоритет і маневри (8–15)',
+          ),
+        _ThematicCategoryGroup.vehicleLaw => T.pick(
+            pl: 'Pojazd, Ratownictwo i Prawo (Działy 16–22)',
+            en: 'Vehicle, First Aid & Law (16–22)',
+            de: 'Fahrzeug, Erste Hilfe & Recht (16–22)',
+            uk: 'Авто, допомога і право (16–22)',
+          ),
+      };
+
+  IconData get icon => switch (this) {
+        _ThematicCategoryGroup.all => Icons.grid_view_rounded,
+        _ThematicCategoryGroup.signs => Icons.traffic_rounded,
+        _ThematicCategoryGroup.traffic => Icons.fork_right_rounded,
+        _ThematicCategoryGroup.vehicleLaw => Icons.medical_services_rounded,
+      };
+
+  Color get accentColor => switch (this) {
+        _ThematicCategoryGroup.all => AppColors.primary,
+        _ThematicCategoryGroup.signs => AppColors.primary,
+        _ThematicCategoryGroup.traffic => AppColors.secondary,
+        _ThematicCategoryGroup.vehicleLaw => AppColors.success,
+      };
+}
+
+sealed class _CategoryListEntry {
+  const _CategoryListEntry();
+}
+
+class _TrapsBannerEntry extends _CategoryListEntry {
+  const _TrapsBannerEntry();
+}
+
+class _SectionHeaderEntry extends _CategoryListEntry {
+  final _ThematicCategoryGroup group;
+  final int categoriesCount;
+  final int answeredCount;
+  final int totalCount;
+
+  const _SectionHeaderEntry({
+    required this.group,
+    required this.categoriesCount,
+    required this.answeredCount,
+    required this.totalCount,
+  });
+}
+
+class _CategoryRowEntry extends _CategoryListEntry {
+  final _CategoryProgressItem left;
+  final _CategoryProgressItem? right;
+
+  const _CategoryRowEntry({
+    required this.left,
+    this.right,
+  });
+}
+
 @immutable
 class _ThematicCategorySpec {
   final String titleKey;
@@ -202,9 +353,11 @@ class Kategorie extends ConsumerStatefulWidget {
 
 class _KategorieState extends ConsumerState<Kategorie> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _listScrollController = ScrollController();
   late int _selectedTabIndex;
   String _searchQuery = '';
   _CategoryFilter _selectedFilter = _CategoryFilter.all;
+  _ThematicCategoryGroup _selectedGroup = _ThematicCategoryGroup.all;
   bool _isLoading = true;
   List<_CategoryProgressItem> _items = const <_CategoryProgressItem>[];
 
@@ -218,7 +371,14 @@ class _KategorieState extends ConsumerState<Kategorie> {
   @override
   void dispose() {
     _searchController.dispose();
+    _listScrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollListToTop() {
+    if (_listScrollController.hasClients) {
+      _listScrollController.jumpTo(0);
+    }
   }
 
   void _syncOrLoadData() {
@@ -294,6 +454,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
   ) {
     final query = _searchQuery.trim().toLowerCase();
     return source.where((item) {
+      if (!_selectedGroup.containsCategoryIndex(item.index)) return false;
       final matchesFilter = switch (_selectedFilter) {
         _CategoryFilter.all => true,
         _CategoryFilter.inProgress => item.isInProgress,
@@ -302,9 +463,69 @@ class _KategorieState extends ConsumerState<Kategorie> {
       };
       if (!matchesFilter) return false;
       if (query.isEmpty) return true;
+      final String chapterNumber = (item.index + 1).toString().padLeft(2, '0');
       return item.title.toLowerCase().contains(query) ||
-          item.spec.titleKey.toLowerCase().contains(query);
+          item.spec.titleKey.toLowerCase().contains(query) ||
+          chapterNumber.contains(query) ||
+          '${item.index + 1}'.contains(query);
     }).toList(growable: false);
+  }
+
+  List<_CategoryListEntry> _buildListEntries(
+    List<_CategoryProgressItem> filtered, {
+    required bool isTablet,
+    required bool showTrapsBanner,
+  }) {
+    final List<_CategoryListEntry> entries = <_CategoryListEntry>[];
+    if (showTrapsBanner) {
+      entries.add(const _TrapsBannerEntry());
+    }
+
+    const List<_ThematicCategoryGroup> sections = <_ThematicCategoryGroup>[
+      _ThematicCategoryGroup.signs,
+      _ThematicCategoryGroup.traffic,
+      _ThematicCategoryGroup.vehicleLaw,
+    ];
+
+    for (final section in sections) {
+      final List<_CategoryProgressItem> sectionItems = filtered
+          .where((item) => section.containsCategoryIndex(item.index))
+          .toList(growable: false);
+      if (sectionItems.isEmpty) continue;
+
+      int sectionAnswered = 0;
+      int sectionTotal = 0;
+      for (final item in sectionItems) {
+        sectionAnswered += item.answeredCount;
+        sectionTotal += item.totalCount;
+      }
+
+      entries.add(
+        _SectionHeaderEntry(
+          group: section,
+          categoriesCount: sectionItems.length,
+          answeredCount: sectionAnswered,
+          totalCount: sectionTotal,
+        ),
+      );
+
+      if (!isTablet) {
+        for (final item in sectionItems) {
+          entries.add(_CategoryRowEntry(left: item));
+        }
+      } else {
+        for (int i = 0; i < sectionItems.length; i += 2) {
+          entries.add(
+            _CategoryRowEntry(
+              left: sectionItems[i],
+              right: i + 1 < sectionItems.length ? sectionItems[i + 1] : null,
+            ),
+          );
+        }
+      }
+    }
+
+    return entries;
   }
 
   Future<void> _pushRouteOrScreen(
@@ -476,10 +697,14 @@ class _KategorieState extends ConsumerState<Kategorie> {
         ? _buildItems(settings.licenseCategory)
         : _items;
     final filtered = _filteredItems(items);
-    final bool showTrapsBanner =
-        _searchQuery.trim().isEmpty && _selectedFilter == _CategoryFilter.all;
-    final int categoryRowCount =
-        isTablet ? (filtered.length / 2).ceil() : filtered.length;
+    final bool showTrapsBanner = _searchQuery.trim().isEmpty &&
+        _selectedFilter == _CategoryFilter.all &&
+        _selectedGroup == _ThematicCategoryGroup.all;
+    final List<_CategoryListEntry> listEntries = _buildListEntries(
+      filtered,
+      isTablet: isTablet,
+      showTrapsBanner: showTrapsBanner,
+    );
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -658,13 +883,24 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                           : null,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10),
+                                  _ThematicGroupFilterBar(
+                                    selected: _selectedGroup,
+                                    totalCategoriesCount: items.length,
+                                    onSelected: (group) {
+                                      HapticService.selectionClick();
+                                      setState(() => _selectedGroup = group);
+                                      _scrollListToTop();
+                                    },
+                                  ),
+                                  const SizedBox(height: 10),
                                   _FilterBar(
                                     selected: _selectedFilter,
                                     totalCategoriesCount: items.length,
                                     onSelected: (filter) {
                                       HapticService.selectionClick();
                                       setState(() => _selectedFilter = filter);
+                                      _scrollListToTop();
                                     },
                                   ),
                                 ],
@@ -679,143 +915,167 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                           _searchQuery = '';
                                           _selectedFilter =
                                               _CategoryFilter.all;
+                                          _selectedGroup =
+                                              _ThematicCategoryGroup.all;
                                         });
+                                        _scrollListToTop();
                                       },
                                     )
                                   : ListView.builder(
+                                      key: ValueKey(
+                                        'categories_list_${_selectedGroup.id}_${_selectedFilter.index}',
+                                      ),
+                                      controller: _listScrollController,
                                       padding: const EdgeInsets.fromLTRB(
                                         16,
                                         6,
                                         16,
                                         28,
                                       ),
-                                      itemCount: categoryRowCount +
-                                          (showTrapsBanner ? 1 : 0),
-                                      itemBuilder: (context, rawIndex) {
-                                        if (showTrapsBanner && rawIndex == 0) {
-                                          return Padding(
-                                            padding: const EdgeInsets.only(
-                                              bottom: 14,
-                                            ),
-                                            child: _KategorieExamTrapsBanner(
-                                              licenseCode:
-                                                  settings.licenseCategory.code,
-                                              onTap: _openTraps,
-                                            ),
-                                          );
-                                        }
-                                        final int index = showTrapsBanner
-                                            ? rawIndex - 1
-                                            : rawIndex;
-                                        if (!isTablet) {
-                                          final item = filtered[index];
-                                          return Padding(
-                                            key: ValueKey(
-                                              'category_item_${item.index}',
-                                            ),
-                                            padding: const EdgeInsets.only(
-                                              bottom: 12,
-                                            ),
-                                            child: _ThematicCategoryCard(
-                                              item: item,
-                                              questionCountLabel:
-                                                  _formatQuestionCount(
-                                                item.totalCount,
+                                      itemCount: listEntries.length,
+                                      itemBuilder: (context, index) {
+                                        final _CategoryListEntry entry =
+                                            listEntries[index];
+                                        switch (entry) {
+                                          case _TrapsBannerEntry():
+                                            return Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 14,
                                               ),
-                                              isLockedPro: subscription
-                                                  .isCategoryLocked(item.index),
-                                              remainingPreviewQuestions:
-                                                  subscription
-                                                      .remainingPreviewQuestionsForCategory(
-                                                item.index,
+                                              child: _KategorieExamTrapsBanner(
+                                                licenseCode: settings
+                                                    .licenseCategory.code,
+                                                onTap: _openTraps,
                                               ),
-                                              onTap: () => _openCategory(item),
-                                              onLongPress: () =>
-                                                  _confirmAndResetCategory(
-                                                item,
+                                            );
+                                          case _SectionHeaderEntry():
+                                            return Padding(
+                                              padding: EdgeInsets.only(
+                                                top: index == 0 ? 2 : 10,
+                                                bottom: 10,
                                               ),
-                                            ),
-                                          );
-                                        }
-
-                                        final leftIndex = index * 2;
-                                        final rightIndex = leftIndex + 1;
-                                        final leftItem = filtered[leftIndex];
-                                        final rightItem =
-                                            rightIndex < filtered.length
-                                                ? filtered[rightIndex]
-                                                : null;
-
-                                        return Padding(
-                                          key: ValueKey(
-                                            'category_tablet_row_${leftItem.index}',
-                                          ),
-                                          padding:
-                                              const EdgeInsets.only(bottom: 12),
-                                          child: IntrinsicHeight(
-                                            child: Row(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                Expanded(
-                                                  child: _ThematicCategoryCard(
-                                                    item: leftItem,
-                                                    questionCountLabel:
-                                                        _formatQuestionCount(
-                                                      leftItem.totalCount,
-                                                    ),
-                                                    isLockedPro: subscription
-                                                        .isCategoryLocked(
-                                                      leftItem.index,
-                                                    ),
-                                                    remainingPreviewQuestions:
-                                                        subscription
-                                                            .remainingPreviewQuestionsForCategory(
-                                                      leftItem.index,
-                                                    ),
-                                                    onTap: () =>
-                                                        _openCategory(leftItem),
-                                                    onLongPress: () =>
-                                                        _confirmAndResetCategory(
-                                                      leftItem,
-                                                    ),
+                                              child: _ThematicSectionHeader(
+                                                group: entry.group,
+                                                categoriesCount:
+                                                    entry.categoriesCount,
+                                                answeredCount:
+                                                    entry.answeredCount,
+                                                totalCount: entry.totalCount,
+                                              ),
+                                            );
+                                          case _CategoryRowEntry():
+                                            final leftItem = entry.left;
+                                            final rightItem = entry.right;
+                                            if (!isTablet) {
+                                              return Padding(
+                                                key: ValueKey(
+                                                  'category_item_${leftItem.index}',
+                                                ),
+                                                padding: const EdgeInsets.only(
+                                                  bottom: 12,
+                                                ),
+                                                child: _ThematicCategoryCard(
+                                                  item: leftItem,
+                                                  questionCountLabel:
+                                                      _formatQuestionCount(
+                                                    leftItem.totalCount,
+                                                  ),
+                                                  isLockedPro: subscription
+                                                      .isCategoryLocked(
+                                                    leftItem.index,
+                                                  ),
+                                                  remainingPreviewQuestions:
+                                                      subscription
+                                                          .remainingPreviewQuestionsForCategory(
+                                                    leftItem.index,
+                                                  ),
+                                                  onTap: () =>
+                                                      _openCategory(leftItem),
+                                                  onLongPress: () =>
+                                                      _confirmAndResetCategory(
+                                                    leftItem,
                                                   ),
                                                 ),
-                                                const SizedBox(width: 12),
-                                                Expanded(
-                                                  child: rightItem != null
-                                                      ? _ThematicCategoryCard(
-                                                          item: rightItem,
-                                                          questionCountLabel:
-                                                              _formatQuestionCount(
-                                                            rightItem
-                                                                .totalCount,
-                                                          ),
-                                                          isLockedPro:
-                                                              subscription
-                                                                  .isCategoryLocked(
-                                                            rightItem.index,
-                                                          ),
-                                                          remainingPreviewQuestions:
-                                                              subscription
-                                                                  .remainingPreviewQuestionsForCategory(
-                                                            rightItem.index,
-                                                          ),
-                                                          onTap: () =>
-                                                              _openCategory(
-                                                            rightItem,
-                                                          ),
-                                                          onLongPress: () =>
-                                                              _confirmAndResetCategory(
-                                                            rightItem,
-                                                          ),
-                                                        )
-                                                      : const SizedBox.shrink(),
+                                              );
+                                            }
+
+                                            return Padding(
+                                              key: ValueKey(
+                                                'category_tablet_row_${leftItem.index}',
+                                              ),
+                                              padding: const EdgeInsets.only(
+                                                bottom: 12,
+                                              ),
+                                              child: IntrinsicHeight(
+                                                child: Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    Expanded(
+                                                      child:
+                                                          _ThematicCategoryCard(
+                                                        item: leftItem,
+                                                        questionCountLabel:
+                                                            _formatQuestionCount(
+                                                          leftItem.totalCount,
+                                                        ),
+                                                        isLockedPro: subscription
+                                                            .isCategoryLocked(
+                                                          leftItem.index,
+                                                        ),
+                                                        remainingPreviewQuestions:
+                                                            subscription
+                                                                .remainingPreviewQuestionsForCategory(
+                                                          leftItem.index,
+                                                        ),
+                                                        onTap: () =>
+                                                            _openCategory(
+                                                          leftItem,
+                                                        ),
+                                                        onLongPress: () =>
+                                                            _confirmAndResetCategory(
+                                                          leftItem,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: rightItem != null
+                                                          ? _ThematicCategoryCard(
+                                                              item: rightItem,
+                                                              questionCountLabel:
+                                                                  _formatQuestionCount(
+                                                                rightItem
+                                                                    .totalCount,
+                                                              ),
+                                                              isLockedPro:
+                                                                  subscription
+                                                                      .isCategoryLocked(
+                                                                rightItem.index,
+                                                              ),
+                                                              remainingPreviewQuestions:
+                                                                  subscription
+                                                                      .remainingPreviewQuestionsForCategory(
+                                                                rightItem.index,
+                                                              ),
+                                                              onTap: () =>
+                                                                  _openCategory(
+                                                                rightItem,
+                                                              ),
+                                                              onLongPress: () =>
+                                                                  _confirmAndResetCategory(
+                                                                rightItem,
+                                                              ),
+                                                            )
+                                                          : const SizedBox
+                                                              .shrink(),
+                                                    ),
+                                                  ],
                                                 ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
+                                              ),
+                                            );
+                                        }
                                       },
                                     ),
                             ),
@@ -824,6 +1084,273 @@ class _KategorieState extends ConsumerState<Kategorie> {
                       ),
                     ),
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThematicGroupFilterBar extends StatelessWidget {
+  final _ThematicCategoryGroup selected;
+  final int totalCategoriesCount;
+  final ValueChanged<_ThematicCategoryGroup> onSelected;
+
+  const _ThematicGroupFilterBar({
+    required this.selected,
+    required this.totalCategoriesCount,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const List<_ThematicCategoryGroup> groups = <_ThematicCategoryGroup>[
+      _ThematicCategoryGroup.all,
+      _ThematicCategoryGroup.signs,
+      _ThematicCategoryGroup.traffic,
+      _ThematicCategoryGroup.vehicleLaw,
+    ];
+
+    return SingleChildScrollView(
+      key: const Key('learn_category_group_filter_bar'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (int i = 0; i < groups.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _ThematicGroupFilterPill(
+              group: groups[i],
+              isSelected: selected == groups[i],
+              totalCategoriesCount: totalCategoriesCount,
+              onTap: () => onSelected(groups[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ThematicGroupFilterPill extends StatefulWidget {
+  final _ThematicCategoryGroup group;
+  final bool isSelected;
+  final int totalCategoriesCount;
+  final VoidCallback onTap;
+
+  const _ThematicGroupFilterPill({
+    required this.group,
+    required this.isSelected,
+    required this.totalCategoriesCount,
+    required this.onTap,
+  });
+
+  @override
+  State<_ThematicGroupFilterPill> createState() =>
+      _ThematicGroupFilterPillState();
+}
+
+class _ThematicGroupFilterPillState extends State<_ThematicGroupFilterPill> {
+  bool _isHovered = false;
+  bool _isFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final Color accent = widget.group.accentColor;
+
+    final Color bgColor = widget.isSelected
+        ? accent
+        : (_isHovered || _isFocused)
+            ? (isDark
+                ? colors.surfaceElevated
+                : accent.withValues(alpha: 0.08))
+            : colors.card;
+    final Color borderColor = widget.isSelected
+        ? accent
+        : (_isFocused
+            ? colors.primary
+            : (_isHovered
+                ? accent.withValues(alpha: 0.45)
+                : colors.border));
+    final Color textColor =
+        widget.isSelected ? Colors.white : colors.textPrimary;
+
+    return Semantics(
+      button: true,
+      selected: widget.isSelected,
+      label: widget.group == _ThematicCategoryGroup.all
+          ? '${widget.group.pillLabel} (${widget.totalCategoriesCount})'
+          : widget.group.pillLabel,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (hovered) {
+          if (_isHovered == hovered) return;
+          setState(() => _isHovered = hovered);
+        },
+        onShowFocusHighlight: (focused) {
+          if (_isFocused == focused) return;
+          setState(() => _isFocused = focused);
+        },
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: widget.group.filterKey,
+            borderRadius: BorderRadius.circular(999),
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: borderColor,
+                  width: _isFocused && !widget.isSelected ? 1.5 : 1.0,
+                ),
+                boxShadow: !isDark && widget.isSelected
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    widget.group.icon,
+                    size: 16,
+                    color: widget.isSelected ? Colors.white : accent,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    widget.group.pillLabel,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: textColor,
+                      fontWeight:
+                          widget.isSelected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                  ),
+                  if (widget.group == _ThematicCategoryGroup.all) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: widget.isSelected
+                            ? Colors.white.withValues(alpha: 0.22)
+                            : colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${widget.totalCategoriesCount}',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: widget.isSelected
+                              ? Colors.white
+                              : colors.textSecondary,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThematicSectionHeader extends StatelessWidget {
+  final _ThematicCategoryGroup group;
+  final int categoriesCount;
+  final int answeredCount;
+  final int totalCount;
+
+  const _ThematicSectionHeader({
+    required this.group,
+    required this.categoriesCount,
+    required this.answeredCount,
+    required this.totalCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final Color accent = group.accentColor;
+    final int percent = totalCount <= 0
+        ? 0
+        : ((answeredCount / totalCount) * 100).round().clamp(0, 100);
+
+    return Container(
+      key: Key('learn_category_section_header_${group.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(group.icon, size: 17, color: accent),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  group.sectionTitle,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${group.rangeLabel} • $categoriesCount',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.border),
+            ),
+            child: Text(
+              '$percent%',
+              style: AppTypography.labelSmall.copyWith(
+                color: percent >= 100 ? colors.success : colors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ],
       ),
@@ -892,9 +1419,32 @@ class _ThematicCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final int percent = item.totalCount <= 0
+    final String chapterNumber = (item.index + 1).toString().padLeft(2, '0');
+    final int completionPercent = item.totalCount <= 0
         ? 0
         : ((item.answeredCount / item.totalCount) * 100).round().clamp(0, 100);
+    final int accuracyPercent = item.answeredCount <= 0
+        ? 0
+        : ((item.correctCount / item.answeredCount) * 100)
+            .round()
+            .clamp(0, 100);
+    final Color accuracyColor = item.answeredCount <= 0
+        ? colors.textSecondary
+        : (accuracyPercent >= 80
+            ? colors.success
+            : (accuracyPercent >= 50 ? colors.warning : colors.error));
+    final String progressLabel = T.pick(
+      pl: 'opracowano ${item.answeredCount} / ${item.totalCount} pytań',
+      en: 'completed ${item.answeredCount} / ${item.totalCount} questions',
+      de: '${item.answeredCount} / ${item.totalCount} Fragen bearbeitet',
+      uk: 'опрацьовано ${item.answeredCount} / ${item.totalCount} питань',
+    );
+    final String accuracyLabel = T.pick(
+      pl: '$accuracyPercent% poprawnych',
+      en: '$accuracyPercent% correct',
+      de: '$accuracyPercent% richtig',
+      uk: '$accuracyPercent% правильних',
+    );
 
     return AppCard(
       key: ValueKey('category_card_${item.index}'),
@@ -925,15 +1475,45 @@ class _ThematicCategoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSmall.copyWith(
-                        color: colors.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          key: Key('category_number_${item.index}'),
+                          margin: const EdgeInsets.only(top: 1, right: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Text(
+                            chapterNumber,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSmall.copyWith(
+                              color: colors.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -966,19 +1546,6 @@ class _ThematicCategoryCard extends StatelessWidget {
                                 color: AppColors.proPurple,
                                 fontWeight: FontWeight.w700,
                               ),
-                            ),
-                          ),
-                        if (item.answeredCount > 0)
-                          Text(
-                            T.tf(
-                              '• Poprawne: {correct}  Błędne: {wrong}',
-                              <String, Object?>{
-                                'correct': item.correctCount,
-                                'wrong': item.wrongCount,
-                              },
-                            ),
-                            style: AppTypography.labelSmall.copyWith(
-                              color: colors.textSecondary,
                             ),
                           ),
                       ],
@@ -1025,7 +1592,32 @@ class _ThematicCategoryCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  progressLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                accuracyLabel,
+                style: AppTypography.labelSmall.copyWith(
+                  color: accuracyColor,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
@@ -1037,7 +1629,7 @@ class _ThematicCategoryCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                '$percent%',
+                '$completionPercent%',
                 style: AppTypography.labelMedium.copyWith(
                   color: item.isMastered ? colors.success : colors.textPrimary,
                   fontWeight: FontWeight.w700,
