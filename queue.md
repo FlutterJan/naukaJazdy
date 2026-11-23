@@ -39,7 +39,7 @@
 - [x] **PROMPT 20:** Dopracowanie `RoadSignsListScreen` i `RoadSignDetailScreen` w Jasnym Motywie — ekspozycja pobranych grafik PNG 1:1 ze `znaki-drogowe.pl` bez zbędnych podwójnych ramek, z szybkim filtrem podkategorii (np. w `Znaki dodatkowe`: *G-1..G-4*, *Urządzenia BRD U-**, *Kierowanie ruchem KP-**)
 
 ### BLOK U5: Uporządkowanie Zakładek „Egzamin” (`/exam`), „Powtórki” (`/saved`) oraz „Profil & OSK” (`/profile`)
-- [ ] **PROMPT 21:** Minimalizacja `ExamHubScreen` (`lib/features/exam/exam_hub_screen.dart`) — główna karta *Egzamin Państwowy WORD 1:1* na górze, rząd 3 kafelków trybów (*Kreator Własny*, *Tryb Stresu WORD*, *Egzamin Wewnętrzny OSK*) oraz zwijana sekcja 40 arkuszy predefiniowanych
+- [x] **PROMPT 21:** Minimalizacja `ExamHubScreen` (`lib/features/exam/exam_hub_screen.dart`) — główna karta *Egzamin Państwowy WORD 1:1* na górze, rząd 3 kafelków trybów (*Kreator Własny*, *Tryb Stresu WORD*, *Egzamin Wewnętrzny OSK*) oraz zwijana sekcja 40 arkuszy predefiniowanych
 - [ ] **PROMPT 22:** Dopracowanie ekranów pytań `QuestionScreen` i `ExamQuestionScreen` w Jasnym Motywie — maksymalny kontrast treści pytania, ergonomiczne przyciski `TAK / NIE` i `A / B / C` z wyraźnym stanem `hover/selected` oraz czysta karta wyjaśnienia `ExamExplanationCard`
 - [ ] **PROMPT 23:** Uporządkowanie `ReviewCenterScreen` (`/saved`) w Jasnym Motywie — jeden wyraźny przycisk CTA *„Rozpocznij inteligentną powtórkę na dziś (X pytań)”* na górze + czyste karty *SM-2*, *Moje Błędy (+ Klinika Błędów AI)*, *Zapisane* i *Wskazówki*
 - [ ] **PROMPT 24:** Reorganizacja `ProfileScreen` (`lib/features/profile/presentation/profile_screen.dart`) w 3 czytelne sekcje w stylu iOS 18 / Revolut: **(1) Teczka Kursanta OSK** (*Przepustka do Auta QR*, *Karta Zajęć*, *Grafik Rezerwacji Jazd*, *Przewodnik PKK*, *Kod Vouchera*), **(2) Wygląd, Język i Dostępność**, **(3) Strefa Instruktora i Szkoły OSK** (*Tablica Wykładowcy 16:9*, *Tryb Kiosk*, *Panel Admina OSK*)
@@ -421,7 +421,7 @@
 ---
 
 ### PROMPT 21: Minimalizacja `ExamHubScreen` (`lib/features/exam/exam_hub_screen.dart`) — główna karta *Egzamin Państwowy WORD 1:1* na górze, rząd 3 kafelków trybów (*Kreator Własny*, *Tryb Stresu WORD*, *Egzamin Wewnętrzny OSK*) oraz zwijana sekcja 40 arkuszy predefiniowanych
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Uporządkować zakładkę **„Egzamin” (`/exam`)**, aby kursant od razu widział główny przycisk startu oficjalnej symulacji WORD 1:1, 3 specjalne tryby egzaminacyjne obok siebie oraz czytelnie oddzieloną listę 40 arkuszy treningowych.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/exam/exam_hub_screen.dart`
