@@ -21,6 +21,10 @@ import 'package:nauka_jazdy/features/osk/presentation/osk_interactive_intersecti
 import 'package:nauka_jazdy/features/practical/driving_lessons_tracker_screen.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/practical_exam_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_dashboard_warning_lights_simulator_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_maneuvering_yard_simulator_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_voice_examiner_simulator_screen.dart';
+import 'package:nauka_jazdy/features/practical/presentation/osk_word_exam_cars_guide_screen.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/signs/classroom_board_screen.dart';
 import 'package:nauka_jazdy/features/signs/road_sign_detail_screen.dart';
@@ -325,6 +329,34 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
     }
   }
 
+  void _openYardSimulator() {
+    _pushRouteOrScreen(
+      '/osk/yard-simulator',
+      (_) => const OskManeuveringYardSimulatorScreen(),
+    );
+  }
+
+  void _openVoiceExaminer() {
+    _pushRouteOrScreen(
+      '/osk/voice-examiner',
+      (_) => const OskVoiceExaminerSimulatorScreen(),
+    );
+  }
+
+  void _openWordCarsGuide() {
+    _pushRouteOrScreen(
+      '/osk/word-cars',
+      (_) => const OskWordExamCarsGuideScreen(),
+    );
+  }
+
+  void _openCockpit32Lights() {
+    _pushRouteOrScreen(
+      '/osk/dashboard-lights',
+      (_) => const OskDashboardWarningLightsSimulatorScreen(),
+    );
+  }
+
   void _openDashboardLights() {
     HapticService.mediumImpact();
     final router = GoRouter.maybeOf(context);
@@ -570,7 +602,8 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                           ),
                         2 => _buildPracticalTabBody(
                             colors: colors,
-                            uiWidth: math.min(uiWidth, 760.0),
+                            rawWidth: rawWidth,
+                            horizontalPadding: hPad,
                           ),
                         _ => _buildSignsCatalogTabBody(
                             colors: colors,
@@ -1214,83 +1247,227 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
   Widget _buildPracticalTabBody({
     required AppColorExtension colors,
-    required double uiWidth,
+    required double rawWidth,
+    required double horizontalPadding,
   }) {
-    final double hPad = uiWidth * 0.045;
+    final bool isTwoColumns = rawWidth >= 720;
+    final String lessonsBadge = _lessonsSummary != null
+        ? '${formatDrivingHours(_lessonsSummary!.totalHours)}/${formatDrivingHours(_lessonsSummary!.targetHours)} h'
+        : '0/30 h';
+
+    final List<_SimulatorToolItem> yardAndExamTools = <_SimulatorToolItem>[
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_practical_button'),
+        icon: Icons.directions_car_filled_rounded,
+        accentColor: colors.success,
+        title: T.pick(
+          pl: 'Egzamin Praktyczny WORD — Pod Maską i Światła',
+          en: 'WORD Practical Exam — Under Hood & Lights',
+          de: 'Praktische Prüfung — Motorraum & Lichter',
+          uk: 'Практичний іспит WORD — Під капотом і світло',
+        ),
+        subtitle: T.pick(
+          pl: 'Zadanie 1 na placu: płyny pod maską, 9 świateł zewnętrznych, łuk i górka',
+          en: 'Task 1 check: fluids under hood, 9 exterior lights, arch & hill start',
+          de: 'Aufgabe 1: Flüssigkeiten, 9 Außenlichter, Bogen & Berganfahrt',
+          uk: 'Завдання 1: рідини під капотом, 9 вогнів, дуга та естакада',
+        ),
+        badgeLabel: T.pick(
+          pl: 'Zadanie 1',
+          en: 'Task 1',
+          de: 'Aufgabe 1',
+          uk: 'Завдання 1',
+        ),
+        onTap: _openPracticalExam,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_yard_simulator_button'),
+        icon: Icons.grid_view_rounded,
+        accentColor: colors.primary,
+        title: T.pick(
+          pl: 'Symulator Placu Manewrowego 2D (Łuk, Górka i 3 Parkowania)',
+          en: '2D Maneuvering Yard Simulator (Arch, Hill & 3 Parkings)',
+          de: '2D-Übungsplatz-Simulator (Bogen, Berg & 3 Parkarten)',
+          uk: 'Симулятор майданчика 2D (Дуга, гірка та 3 паркування)',
+        ),
+        subtitle: T.pick(
+          pl: 'Łuk 2D, ruszanie na wzniesieniu 0,2 m, 3 parkowania z lusterkami i 12 błędów',
+          en: '2D arch, 0.2 m hill start, 3 parking modes with mirrors & 12 mistakes',
+          de: '2D-Bogen, 0,2 m Berganfahrt, 3 Parkarten mit Spiegeln & 12 Fehler',
+          uk: 'Дуга 2D, старт на підйомі 0,2 м, 3 паркування і 12 помилок',
+        ),
+        badgeLabel: T.pick(
+          pl: 'Plac 2D',
+          en: '2D Yard',
+          de: '2D Platz',
+          uk: 'Майданчик 2D',
+        ),
+        onTap: _openYardSimulator,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_voice_examiner_button'),
+        icon: Icons.record_voice_over_rounded,
+        accentColor: colors.proPurple,
+        title: T.pick(
+          pl: 'AI Egzaminator Głosowy na Placu Manewrowym (5 min)',
+          en: 'AI Voice Examiner on Maneuvering Yard (5 min)',
+          de: 'KI-Sprachprüfer auf dem Übungsplatz (5 Min.)',
+          uk: 'AI Голосовий екзаменатор на майданчику (5 хв)',
+        ),
+        subtitle: T.pick(
+          pl: 'Komendy głosowe TTS, 1 z 5 płynów, 1 z 9 świateł i werdykt WORD',
+          en: 'TTS voice prompts, 1 of 5 fluids, 1 of 9 lights and WORD verdict',
+          de: 'TTS-Kommandos, 1 von 5 Flüssigkeiten, 1 von 9 Lichtern & Urteil',
+          uk: 'Голосові команди TTS, 1 з 5 рідин, 1 з 9 вогнів і вердикт WORD',
+        ),
+        badgeLabel: T.pick(
+          pl: '5 min AI',
+          en: '5 min AI',
+          de: '5 Min. KI',
+          uk: '5 хв AI',
+        ),
+        onTap: _openVoiceExaminer,
+      ),
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_word_cars_button'),
+        icon: Icons.garage_rounded,
+        accentColor: colors.warning,
+        title: T.pick(
+          pl: 'Atlas 5 Samochodów Egzaminacyjnych WORD w Polsce',
+          en: 'Atlas of 5 Official WORD Exam Cars in Poland',
+          de: 'Atlas der 5 offiziellen Prüfungsautos in Polen',
+          uk: 'Атлас 5 екзаменаційних авто WORD у Польщі',
+        ),
+        subtitle: T.pick(
+          pl: 'Komora silnika 1:1, kolory korków, maska, sprzęgło, bieg R i miasta WORD',
+          en: '1:1 engine bay, cap colors, hood latch, clutch, reverse gear & cities',
+          de: '1:1 Motorraum, Deckelfarben, Haube, Kupplung, Rückwärtsgang & Städte',
+          uk: 'Моторний відсік 1:1, кольори кришок, капот, зчеплення та міста WORD',
+        ),
+        badgeLabel: T.pick(
+          pl: '5 aut WORD',
+          en: '5 WORD cars',
+          de: '5 Autos',
+          uk: '5 авто WORD',
+        ),
+        onTap: _openWordCarsGuide,
+      ),
+    ];
+
+    final List<_SimulatorToolItem> cockpitAndLogTools = <_SimulatorToolItem>[
+      _SimulatorToolItem(
+        buttonKey: const Key('knowledge_cockpit_32_lights_button'),
+        icon: Icons.warning_amber_rounded,
+        accentColor: colors.error,
+        title: T.pick(
+          pl: 'Wirtualny Kokpit WORD — Symulator 32 Kontrolek + Quiz',
+          en: 'WORD Virtual Cockpit — 32 Warning Lights Simulator + Quiz',
+          de: 'Virtuelles Cockpit — 32 Kontrollleuchten-Simulator + Quiz',
+          uk: 'Віртуальний кокпіт WORD — Симулятор 32 індикаторів + Квіз',
+        ),
+        subtitle: T.pick(
+          pl: '10 czerwonych, 14 żółtych i 8 zielonych/niebieskich kontrolek + test 10 pytań',
+          en: '10 red, 14 amber & 8 green/blue dashboard lights + 10-question quiz',
+          de: '10 rote, 14 gelbe & 8 grüne/blaue Leuchten + 10-Fragen-Quiz',
+          uk: '10 червоних, 14 жовтих та 8 зелених/синіх індикаторів + тест',
+        ),
+        badgeLabel: T.pick(
+          pl: '32 kontrolki',
+          en: '32 lights',
+          de: '32 Leuchten',
+          uk: '32 індикатори',
+        ),
+        onTap: _openCockpit32Lights,
+        secondaryActionKey: const Key('knowledge_lights_button'),
+        secondaryActionLabel: T.pick(
+          pl: 'Katalog opisowy (3 grupy)',
+          en: 'Color reference guide',
+          de: 'Farbkatalog öffnen',
+          uk: 'Описовий каталог (3 групи)',
+        ),
+        secondaryActionIcon: Icons.menu_book_rounded,
+        onSecondaryActionTap: _openDashboardLights,
+      ),
+      _SimulatorToolItem(
+        outerKey: const Key('knowledge_lessons_button'),
+        buttonKey: const Key('knowledge_lessons_tracker_button'),
+        icon: Icons.edit_calendar_rounded,
+        accentColor: colors.secondary,
+        title: T.pick(
+          pl: 'Dziennik 30 Godzin Jazd Praktycznych i 20 Zadań WORD',
+          en: '30h Practical Driving Log & 20 WORD Maneuvers',
+          de: '30h Fahrstundenbuch & 20 Prüfungsaufgaben',
+          uk: 'Щоденник 30 годин водіння та 20 завдань WORD',
+        ),
+        subtitle: T.pick(
+          pl: 'Ewidencja godzin kursu, karta 20 obowiązkowych zadań WORD i notatki',
+          en: 'Course hours tracker, 20 mandatory WORD maneuvers card & notes',
+          de: 'Stundenzähler, 20 Pflichtaufgaben & Fahrlehrer-Notizen',
+          uk: 'Облік годин курсу, карта 20 завдань WORD та нотатки',
+        ),
+        badgeLabel: lessonsBadge,
+        onTap: _openLessonsTracker,
+      ),
+    ];
+
     return SingleChildScrollView(
       key: const Key('knowledge_practical_tab_scroll'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        4,
+        horizontalPadding,
+        24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _KnowledgeTabSectionHeader(
-            horizontalPadding: hPad,
+          _SimulatorSectionHeader(
+            key: const Key('knowledge_practical_maneuvers_section'),
+            icon: Icons.directions_car_filled_rounded,
+            accentColor: colors.success,
             title: T.pick(
-              pl: 'Plac manewrowy WORD i obsługa auta',
-              en: 'WORD maneuvering yard & car checks',
+              pl: 'Plac Manewrowy WORD i Obsługa Auta',
+              en: 'WORD Maneuvering Yard & Vehicle Checks',
               de: 'Übungsplatz & Fahrzeugtechnik',
               uk: 'Майданчик WORD і будова авто',
             ),
             subtitle: T.pick(
-              pl: 'Zadanie 1 na placu, kontrolki i ewidencja jazd',
-              en: 'Task 1 inspection, dashboard lights and driving log',
-              de: 'Aufgabe 1, Kontrollleuchten und Fahrstundenbuch',
-              uk: 'Завдання 1 на майданчику, індикатори та журнал водіння',
+              pl: 'Zadanie 1 pod maską, symulator łuku i parkowań, AI egzaminator i 5 aut',
+              en: 'Task 1 inspection, 2D arch & parking simulator, AI examiner and 5 cars',
+              de: 'Aufgabe 1, 2D-Übungsplatz, KI-Prüfer und 5 Prüfungsautos',
+              uk: 'Завдання 1 під капотом, симулятор 2D, AI-екзаменатор і 5 авто',
             ),
+            countLabel: '${yardAndExamTools.length}',
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_practical_button'),
-              icon: Icons.directions_car_filled_rounded,
-              iconColor: colors.success,
-              iconBg: colors.successSurface,
-              title: T.t('Egzamin Praktyczny WORD'),
-              subtitle: T.t(
-                'Komora silnika (5 aut), losowanie na placu, łuk i górka',
-              ),
-              onTap: _openPracticalExam,
-            ),
+          const SizedBox(height: 10),
+          _SimulatorCardsGrid(
+            items: yardAndExamTools,
+            isTwoColumns: isTwoColumns,
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_lights_button'),
-              icon: Icons.warning_amber_rounded,
-              iconColor: colors.warning,
-              iconBg: const Color(0xFF0E131B),
-              customLeading: Padding(
-                padding: const EdgeInsets.all(5),
-                child: Image.asset(
-                  'assets/kontrolki.png',
-                  fit: BoxFit.contain,
-                  cacheWidth: 128,
-                ),
-              ),
-              title: T.t('Kontrolki na Desce Rozdzielczej'),
-              subtitle: T.t(
-                'Czerwone, żółte i zielone/niebieskie • Co robić w trasie',
-              ),
-              onTap: _openDashboardLights,
+          const SizedBox(height: 20),
+          _SimulatorSectionHeader(
+            key: const Key('knowledge_practical_cockpit_section'),
+            icon: Icons.speed_rounded,
+            accentColor: colors.secondary,
+            title: T.pick(
+              pl: 'Kokpit Pojazdu i Dziennik 30h Jazd',
+              en: 'Vehicle Cockpit & 30h Driving Log',
+              de: 'Cockpit & 30h Fahrstundenbuch',
+              uk: 'Кокпіт авто та щоденник 30 год водіння',
             ),
+            subtitle: T.pick(
+              pl: 'Wirtualny kokpit 32 kontrolek, katalog opisowy i postęp 20 zadań WORD',
+              en: '32 warning lights cockpit, reference guide and 20 WORD tasks tracker',
+              de: '32 Kontrollleuchten, Katalog und Fortschritt der 20 Aufgaben',
+              uk: 'Віртуальний кокпіт 32 індикаторів, каталог і прогрес 20 завдань',
+            ),
+            countLabel: '${cockpitAndLogTools.length}',
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
-            child: _KnowledgeModuleCard(
-              buttonKey: const Key('knowledge_lessons_button'),
-              icon: Icons.edit_calendar_rounded,
-              iconColor: colors.primary,
-              iconBg: colors.primary.withValues(alpha: 0.12),
-              title: T.t('Dziennik Moich Jazd'),
-              subtitle: T.t(
-                'Licznik godzin kursu, jazdy doszkalające, manewry i notatki',
-              ),
-              badgeLabel: _lessonsSummary != null
-                  ? '${formatDrivingHours(_lessonsSummary!.totalHours)}/${formatDrivingHours(_lessonsSummary!.targetHours)} h'
-                  : '0/30 h',
-              onTap: _openLessonsTracker,
-            ),
+          const SizedBox(height: 10),
+          _SimulatorCardsGrid(
+            items: cockpitAndLogTools,
+            isTwoColumns: isTwoColumns,
           ),
         ],
       ),
@@ -1704,170 +1881,9 @@ class _QuizEntryCard extends StatelessWidget {
   }
 }
 
-class _KnowledgeTabSectionHeader extends StatelessWidget {
-  final double horizontalPadding;
-  final String title;
-  final String subtitle;
-
-  const _KnowledgeTabSectionHeader({
-    required this.horizontalPadding,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(horizontalPadding, 2, horizontalPadding, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: AppTypography.titleSmall.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _KnowledgeModuleCard extends StatelessWidget {
-  final Key buttonKey;
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBg;
-  final Widget? customLeading;
-  final String title;
-  final String subtitle;
-  final String? badgeLabel;
-  final VoidCallback onTap;
-
-  const _KnowledgeModuleCard({
-    required this.buttonKey,
-    required this.icon,
-    required this.iconColor,
-    required this.iconBg,
-    this.customLeading,
-    required this.title,
-    required this.subtitle,
-    this.badgeLabel,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final bool isLight = Theme.of(context).brightness == Brightness.light;
-
-    return Material(
-      color: colors.card,
-      borderRadius: BorderRadius.circular(22),
-      child: Semantics(
-        container: true,
-        button: true,
-        label: title,
-        value: badgeLabel != null ? '$subtitle, $badgeLabel' : subtitle,
-        excludeSemantics: true,
-        child: InkWell(
-        key: buttonKey,
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: colors.border),
-            boxShadow: isLight ? AppColors.lightCardShadows : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: customLeading ??
-                    Icon(
-                      icon,
-                      color: iconColor,
-                      size: 26,
-                    ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.titleSmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: AppTypography.bodySmall.copyWith(
-                        fontSize: 12.2,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (badgeLabel != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  margin: const EdgeInsets.only(right: 6),
-                  decoration: BoxDecoration(
-                    color: colors.successSurface,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    badgeLabel!,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: colors.success,
-                    ),
-                  ),
-                ),
-              ],
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: colors.textSecondary,
-                size: 16,
-              ),
-            ],
-          ),
-        ),
-        ),
-      ),
-    );
-  }
-}
-
 @immutable
 class _SimulatorToolItem {
+  final Key? outerKey;
   final Key buttonKey;
   final IconData icon;
   final Color accentColor;
@@ -1875,8 +1891,13 @@ class _SimulatorToolItem {
   final String subtitle;
   final String badgeLabel;
   final VoidCallback onTap;
+  final Key? secondaryActionKey;
+  final String? secondaryActionLabel;
+  final IconData? secondaryActionIcon;
+  final VoidCallback? onSecondaryActionTap;
 
   const _SimulatorToolItem({
+    this.outerKey,
     required this.buttonKey,
     required this.icon,
     required this.accentColor,
@@ -1884,6 +1905,10 @@ class _SimulatorToolItem {
     required this.subtitle,
     required this.badgeLabel,
     required this.onTap,
+    this.secondaryActionKey,
+    this.secondaryActionLabel,
+    this.secondaryActionIcon,
+    this.onSecondaryActionTap,
   });
 }
 
@@ -1975,6 +2000,12 @@ class _SimulatorCardsGrid extends StatelessWidget {
     required this.isTwoColumns,
   });
 
+  Widget _buildCard(_SimulatorToolItem item) {
+    final card = _SimulatorToolCard(item: item);
+    if (item.outerKey == null) return card;
+    return KeyedSubtree(key: item.outerKey, child: card);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!isTwoColumns) {
@@ -1982,7 +2013,7 @@ class _SimulatorCardsGrid extends StatelessWidget {
         children: [
           for (int i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(height: 10),
-            _SimulatorToolCard(item: items[i]),
+            _buildCard(items[i]),
           ],
         ],
       );
@@ -1998,12 +2029,12 @@ class _SimulatorCardsGrid extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: _SimulatorToolCard(item: items[row * 2]),
+                  child: _buildCard(items[row * 2]),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: (row * 2 + 1) < items.length
-                      ? _SimulatorToolCard(item: items[row * 2 + 1])
+                      ? _buildCard(items[row * 2 + 1])
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -2119,6 +2150,67 @@ class _SimulatorToolCard extends StatelessWidget {
                       height: 1.35,
                     ),
                   ),
+                  if (item.secondaryActionKey != null &&
+                      item.secondaryActionLabel != null &&
+                      item.onSecondaryActionTap != null) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Material(
+                        color: isDark
+                            ? colors.surfaceElevated
+                            : colors.background,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Semantics(
+                          container: true,
+                          button: true,
+                          label: item.secondaryActionLabel!,
+                          excludeSemantics: true,
+                          child: InkWell(
+                            key: item.secondaryActionKey,
+                            borderRadius: BorderRadius.circular(10),
+                            mouseCursor: SystemMouseCursors.click,
+                            hoverColor: colors.primary.withValues(alpha: 0.08),
+                            focusColor: colors.primary.withValues(alpha: 0.14),
+                            onTap: item.onSecondaryActionTap,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: colors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    item.secondaryActionIcon ??
+                                        Icons.open_in_new_rounded,
+                                    size: 14,
+                                    color: colors.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      item.secondaryActionLabel!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: colors.textPrimary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

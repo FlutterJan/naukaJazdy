@@ -35,7 +35,7 @@
 - [x] **PROMPT 16:** Podział `RoadSignsHomeScreen` (`lib/features/signs/road_signs_home_screen.dart`) za pomocą `DaylightSegmentedTabs` na 3 logiczne widoki: **[ 1. Znaki (418) | 2. Symulatory & Ściąga | 3. Plac WORD & Auto ]**
 - [x] **PROMPT 17:** Widok **[1. Znaki (418)]** w `RoadSignsHomeScreen` — siatka 10 kategorii znaków drogowych widoczna **natychmiast na pierwszym ekranie** pod wyszukiwarką + 2 kompaktowe pigułki akcji u góry (*Quiz na czas*, *25 Par Bliźniaczych*)
 - [x] **PROMPT 18:** Widok **[2. Symulatory & Ściąga]** w `RoadSignsHomeScreen` — uporządkowana siatka 6 interaktywnych narzędzi teoretycznych (*Laboratorium 30 Skrzyżowań 2D*, *Łamane Pierwszeństwo 2D*, *Wykłady o Skrzyżowaniach*, *Fizyka Drogi Hamowania*, *Kalkulator Punktów i Recydywy*, *Ściąga PoRD 2026*, *Trener Pierwszej Pomocy RKO/AED*)
-- [ ] **PROMPT 19:** Widok **[3. Plac WORD & Auto]** w `RoadSignsHomeScreen` — uporządkowana siatka narzędzi praktycznych (*Zadanie 1: Pod Maską i Światła*, *Atlas 5 Aut Egzaminacyjnych WORD*, *Symulator Placu 2D: Łuk i 3 Parkowania*, *AI Egzaminator Głosowy*, *Wirtualny Kokpit 32 Kontrolek*, *Dziennik 30h Jazd*)
+- [x] **PROMPT 19:** Widok **[3. Plac WORD & Auto]** w `RoadSignsHomeScreen` — uporządkowana siatka narzędzi praktycznych (*Zadanie 1: Pod Maską i Światła*, *Atlas 5 Aut Egzaminacyjnych WORD*, *Symulator Placu 2D: Łuk i 3 Parkowania*, *AI Egzaminator Głosowy*, *Wirtualny Kokpit 32 Kontrolek*, *Dziennik 30h Jazd*)
 - [ ] **PROMPT 20:** Dopracowanie `RoadSignsListScreen` i `RoadSignDetailScreen` w Jasnym Motywie — ekspozycja pobranych grafik PNG 1:1 ze `znaki-drogowe.pl` bez zbędnych podwójnych ramek, z szybkim filtrem podkategorii (np. w `Znaki dodatkowe`: *G-1..G-4*, *Urządzenia BRD U-**, *Kierowanie ruchem KP-**)
 
 ### BLOK U5: Uporządkowanie Zakładek „Egzamin” (`/exam`), „Powtórki” (`/saved`) oraz „Profil & OSK” (`/profile`)
@@ -385,7 +385,7 @@
 ---
 
 ### PROMPT 19: Widok **[3. Plac WORD & Auto]** w `RoadSignsHomeScreen` — uporządkowana siatka narzędzi praktycznych (*Zadanie 1: Pod Maską i Światła*, *Atlas 5 Aut Egzaminacyjnych WORD*, *Symulator Placu 2D: Łuk i 3 Parkowania*, *AI Egzaminator Głosowy*, *Wirtualny Kokpit 32 Kontrolek*, *Dziennik 30h Jazd*)
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zgromadzić wszystkie symulatory egzaminu praktycznego na placu manewrowym WORD i obsługi pojazdu w `Tab 2: Plac WORD & Auto` w zakładce `/knowledge`.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/signs/road_signs_home_screen.dart`
