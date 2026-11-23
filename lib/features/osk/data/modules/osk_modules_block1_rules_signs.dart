@@ -3627,31 +3627,603 @@ abstract final class OskModulesBlock1RulesSigns {
     id: 'osk_module_08',
     titlePl: 'Znaki kierunku (E), uzupełniające (F), dodatkowe (G), T i poziome (P)',
     subtitlePl:
-        'Drogowskazy, znaki przed przejazdami kolejowymi, tabliczki T oraz linie i strzałki poziome P-1..P-25',
+        'Kolory tablic E, pasy F-10/F-11, słupki G-1..G-4, tabliczki T oraz znaki poziome P-1..P-25 i żółte tymczasowe',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
     relatedThematicCategoryIndices: <int>[5],
     topicKeywordsPl: <String>[
+      'znaki kierunku',
+      'znaki uzupełniające',
+      'znaki dodatkowe',
+      'tabliczki T',
       'znaki poziome',
       'P-4',
+      'P-8',
       'P-21',
+      'G-1a',
       'żółte znaki',
-      'tabliczki T',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m08_s01',
-        titlePl: 'Znaki poziome na jezdni oraz tymczasowe oznakowanie żółte',
+        titlePl: 'Kolory tablic kierunkowych (E-1..E-22) — szybkie czytanie drogi',
         bodyParagraphsPl: <String>[
-          'Linia podwójna ciągła P-4 rozdziela pasy ruchu o kierunkach przeciwnych i zabrania przejeżdżania przez nią oraz najeżdżania na nią.',
-          'Powierzchnia wyłączona z ruchu (P-21) zabrania wjazdu oraz zatrzymywania się na niej.',
+          'Znaki kierunku i miejscowości (grupa E) prowadzą kierowcę do celu jeszcze przed skrzyżowaniem lub węzłem. Sama barwa tła tablicy E-1, E-2 lub drogowskazów E-3/E-4 informuje Cię natychmiast, jakiego rodzaju drogą będziesz jechać.',
+          'Tło NIEBIESKIE oznacza autostradę (A), tło ZIELONE — drogę krajową lub ekspresową (S), a tło BIAŁE — drogi lokalne, ulice, dzielnice miast oraz obiekty użyteczności publicznej (np. dworzec, szpital).',
+          'Tło ŻÓŁTE z czarnymi napisami wyznacza objazd tymczasowy, natomiast tło BRĄZOWE kieruje do obiektów turystycznych, zabytków i szlaków turystycznych (E-22a..c). Dodatkowo numery dróg na tabliczkach E-15 mają własne kolory: czerwone tło dla dróg krajowych i ekspresowych (E-15a, E-15d), żółte dla wojewódzkich (E-15b) oraz niebieskie dla autostrad (E-15c).',
         ],
         keyRuleHighlightPl:
-            'Żółte znaki poziome mają pierwszeństwo przed białymi w trakcie robót drogowych i czasowej organizacji ruchu.',
-        relatedSignCodes: <String>['P-4', 'P-21', 'G-1a'],
+          'Niebieskie = autostrada, zielone = droga krajowa/ekspresowa, białe = lokalne/dzielnice, żółte = objazd tymczasowy, brązowe = szlak turystyczny.',
+        relatedSignCodes: <String>[
+          'E-1',
+          'E-2a',
+          'E-3',
+          'E-13',
+          'E-15a',
+          'E-15c',
+          'E-17a',
+          'E-22a',
+        ],
         wordTrapWarningPl:
-            'Linia krawędziowa ciągła P-7b nie zakazuje bezwzględnie wjazdu na pobocze, ale zabrania jej przekraczania w celu wyprzedzania.',
-        legalBasisPl: '§ 85–94 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+          'Na egzaminie WORD kursanci mylą żółte tło tablicy objazdowej z żółtym znakiem E-15b (numer drogi wojewódzkiej). Pełna żółta tablica kierunkowa ze strzałką oznacza tymczasowy objazd, a mała żółta ramka z liczbą to numer drogi wojewódzkiej.',
+        legalBasisPl:
+          '§ 63–69 Rozporządzenia w sprawie znaków i sygnałów drogowych (Dz.U. 2019 poz. 2310 ze zm.)',
+        mnemonicTipPl:
+          'Niebo = Autostrada (niebieskie), Zieleń lasu = Ekspresówka/Krajowa, Biel = Blisko (lokalne), Żółć = Żółty objazd, Brąz = Zabytki.',
+        practicalExamplePl:
+          'Widząc przed rondem zieloną tablicę E-1 z dopiskiem „S7” i białą strzałkę na „Centrum”, wiesz już z daleka, którym pasem zjechać na trasę szybkiego ruchu, a którym w miasto.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niebieska tablica E: kierunek na autostradę (np. A1, A2, A4)',
+            rightLabelPl: 'Zielona tablica E: droga krajowa lub ekspresowa (np. S8, DK7)',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Żółta tablica E: objazd tymczasowy na czas robót',
+            rightLabelPl: 'Brązowa tablica E: zabytek lub szlak turystyczny (nie jest objazdem!)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Przed skrzyżowaniem widzisz dużą żółtą tablicę kierunkową z czarnym napisem nazwy miejscowości i strzałką w prawo. Co ona oznacza?',
+          optionsPl: <String>[
+            'Kierunek na autostradę płatną.',
+            'Tymczasowy objazd wyznaczony np. z powodu robót drogowych.',
+            'Szlak turystyczny o znaczeniu wojewódzkim.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Żółte tło tablic kierunkowych E z czarnym napisem zawsze oznacza wyznaczony objazd tymczasowy (§ 63–64 RZiSD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s02',
+        titlePl: 'Znaki uzupełniające (F-1..F-22) — pasy F-10/F-11 oraz F-15, F-18, F-21',
+        bodyParagraphsPl: <String>[
+          'Znaki F-10 (tablica przed skrzyżowaniem) oraz F-11 (umieszczane bezpośrednio nad pasami) wskazują dozwolone kierunki jazdy z poszczególnych pasów ruchu. Umieszczona na takim znaku miniatura znaku zakazu (np. B-5) dotyczy wyłącznie wybranego pasa.',
+          'Kluczowa zasada egzaminacyjna: ze skrajnego lewego pasa ruchu oznaczonego znakiem F-10/F-11 (oraz strzałką P-8b) ze strzałką w lewo WOLNO RÓWNIEŻ ZAWRÓCIĆ! Zawracanie ze skrajnego lewego pasa jest zabronione tylko wtedy, gdy przed skrzyżowaniem stoi znak B-23 („zakaz zawracania”) albo ruch reguluje sygnalizator kierunkowy S-3 z samą strzałką w lewo (bez strzałki w dół do zawracania).',
+          'Pozostałe ważne znaki grupy F to: F-15 (niesymetryczny podział jezdni — np. dwa pasy pod górę i jeden w dół), F-18 (przeciwny kierunek dla określonych pojazdów — np. kontrapas autobusowy lub rowerowy) oraz F-21 (ruch skierowany na sąsiednią jezdnię podczas remontu).',
+        ],
+        keyRuleHighlightPl:
+          'Skrajny lewy pas ze strzałką w lewo (F-10/F-11 + P-8b) pozwala też ZAWRÓCIĆ — chyba że stoi B-23 lub sygnalizator S-3 wyłącznie w lewo.',
+        relatedSignCodes: <String>[
+          'F-10',
+          'F-11',
+          'F-15',
+          'F-18',
+          'F-21',
+          'B-23',
+          'S-3',
+          'P-8b',
+        ],
+        wordTrapWarningPl:
+          'Klasyczna pułapka WORD: dwa pasy do skrętu w lewo obok siebie! Zawracać wolno TYLKO ze skrajnego lewego pasa — nigdy z drugiego pasa od lewej (środkowego).',
+        legalBasisPl:
+          '§ 72 ust. 1, § 75–77 oraz § 87 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'F-10 = przed skrzyżowaniem (10 m wcześniej), F-11 = nad głową (11-ka wisi na bramownicy). Skrajny lewy: lewo = lewo + zawracanie (bez B-23 i S-3 w lewo).',
+        practicalExamplePl:
+          'Na egzaminie praktycznym egzaminator mówi: „Na najbliższym skrzyżowaniu proszę zawrócić”. Widzisz F-10 z lewą strzałką na skrajnym lewym pasie i sygnalizator ogólny S-1 — zajmujesz skrajny lewy pas i zawracasz bez obaw.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Skrajny lewy pas (F-10/P-8b w lewo) + sygnalizator ogólny S-1: WOLNO zawrócić',
+            rightLabelPl: 'Skrajny lewy pas + sygnalizator kierunkowy S-3 tylko w lewo (lub B-23): ZAKAZ zawracania',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'F-18: przeciwny kierunek dla autobusów/rowerów (uważaj na ruch z naprzeciwka!)',
+            rightLabelPl: 'Wjazd na pas z F-18 samochodem osobowym „bo jest pusty”: ZABRONIONE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Zbliżasz się do skrzyżowania z sygnalizatorem ogólnym S-1 (pełne zielone). Nad skrajnym lewym pasem wisi znak F-11 ze strzałką wyłącznie w lewo, a przed skrzyżowaniem nie ma znaku B-23. Czy wolno Ci zawrócić z tego pasa?',
+          optionsPl: <String>[
+            'Nie, bo strzałka na F-11 wskazuje tylko kierunek w lewo.',
+            'Tak, ze skrajnego lewego pasa ze strzałką w lewo wolno także zawrócić, jeśli nie zabrania tego B-23 ani S-3.',
+            'Tak, pod warunkiem że zawrócisz również z pasa sąsiedniego.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 72 ust. 1 i § 87 ust. 3 RZiSD strzałka w lewo na skrajnym lewym pasie zezwala również na zawracanie, chyba że zabrania tego znak B-23 lub sygnalizator kierunkowy S-3 w lewo.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s03',
+        titlePl: 'Znaki dodatkowe przed przejazdami kolejowymi (G-1a..f, G-2, G-3, G-4)',
+        bodyParagraphsPl: <String>[
+          'Słupki wskaźnikowe G-1 uprzedzają o zbliżaniu się do przejazdu kolejowego. Liczba czerwonych pasków odlicza drogę do torów: 3 paski (G-1a/d) stoją pod znakiem ostrzegawczym (zwykle ~300 m, w 3/3 odległości), 2 paski (G-1b/e) w ~200 m (2/3 odległości), a 1 pasek (G-1c/f) w ~100 m (1/3 odległości).',
+          'Jak rozpoznać, po której stronie jezdni stoi słupek? Paski na słupkach G-1 są ZAWSZE pochylone w dół w stronę jezdni! Słupki G-1a/b/c stoją po prawej stronie jezdni (paski schodzą z prawej góry na lewy dół), a G-1d/e/f po lewej stronie (z lewej góry na prawy dół).',
+          'Bezpośrednio przed torami stoją krzyże św. Andrzeja: G-3 przed przejazdem jednotorowym oraz G-4 przed przejazdem wielotorowym. Znak G-2 („sieć pod napięciem”) ostrzega przed górnym przewodem trakcyjnym pod wysokim napięciem.',
+        ],
+        keyRuleHighlightPl:
+          '3 kreski (~300 m) → 2 kreski (~200 m) → 1 kreska (~100 m); paski na słupkach G-1 zawsze pochylają się w dół ku jezdni.',
+        relatedSignCodes: <String>[
+          'G-1a',
+          'G-1b',
+          'G-1c',
+          'G-1d',
+          'G-2',
+          'G-3',
+          'G-4',
+          'A-9',
+        ],
+        wordTrapWarningPl:
+          'Wielu kursantów myśli, że G-3 i G-4 oznaczają bezwzględny obowiązek zatrzymania. Nie! Krzyż św. Andrzeja oznacza miejsce zatrzymania TYLKO wtedy, gdy zbliża się pociąg lub świeci czerwone światło — chyba że obok stoi znak B-20 (STOP).',
+        legalBasisPl:
+          '§ 78–80 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          '3-2-1 odliczanie do torów (300-200-100 m). Paski jak daszek spływają do asfaltu. G-4 ma „podwójne” dolne ramiona = wiele torów.',
+        practicalExamplePl:
+          'Poza obszarem zabudowanym mijasz A-10 z G-1a (3 kreski) — zaczynasz redukować prędkość, a przy G-1c (1 kreska) wyłączasz radio i rozglądasz się przed G-4 (przejazd wielotorowy).',
+        visualDiagramId: 'warning_sign_distances',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'G-1a/b/c (paski pochylone w lewo w dół): prawa strona jezdni',
+            rightLabelPl: 'G-1d/e/f (paski pochylone w prawo w dół): lewa strona jezdni',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'G-3 (pojedynczy krzyż św. Andrzeja): przejazd jednotorowy',
+            rightLabelPl: 'G-4 (podwójny dolny krzyż): przejazd wielotorowy — uwaga na drugi pociąg!',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Mijasz słupek wskaźnikowy G-1c z jednym czerwonym paskiem pochylonym w dół ku jezdni (po prawej stronie). W jakiej przybliżonej odległości od przejazdu kolejowego się znajdujesz?',
+          optionsPl: <String>[
+            'Około 300 metrów (3/3 odległości).',
+            'Około 100 metrów (1/3 odległości od znaku ostrzegawczego).',
+            'Bezpośrednio przed samymi rogatkami (5 metrów).',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Słupek G-1c (z jedną kreską) ustawia się w 1/3 odległości między znakiem ostrzegawczym (G-1a) a przejazdem, czyli w przybliżeniu około 100 m przed przejazdem (§ 78 RZiSD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s04',
+        titlePl: 'Najważniejsze Tabliczki do znaków (T-1..T-34) — małe, ale decydujące',
+        bodyParagraphsPl: <String>[
+          'Tabliczki T nigdy nie stoją samodzielnie — doprecyzowują znak główny. T-1 podaje dokładną odległość do miejsca niebezpiecznego (np. „200 m”), natomiast T-2 ze strzałkami po bokach oznacza długość odcinka (np. „↑ 3 km ↑”), na którym zakaz lub niebezpieczeństwo trwa.',
+          'Tabliczki T-6a..T-6d pokazują łamany przebieg drogi z pierwszeństwem (gruba linia = droga z pierwszeństwem, cienkie = podporządkowane). Tabliczka T-24 pod B-35/B-36 ostrzega o usunięciu pojazdu na koszt właściciela (odholowanie z art. 130a PoRD).',
+          'Tabliczka T-27 („Agatka” — dziecko z lizakiem) pod D-6 oznacza przejście szczególnie uczęszczane przez dzieci. T-29 pod D-18/D-18a wskazuje miejsce dla pojazdu uprawnionej osoby niepełnosprawnej, a T-30 (od T-30a do T-30i — 9 wariantów!) określa dokładny sposób parkowania na chodniku lub krawędzi jezdni (pamiętaj o limicie DMC do 2,5 t na chodniku!).',
+        ],
+        keyRuleHighlightPl:
+          'T-6a..d = łamane pierwszeństwo, T-24 = odholowanie na koszt właściciela, T-27 = dzieci („Agatka”), T-29 = niepełnosprawni, T-30 = 9 sposobów parkowania.',
+        relatedSignCodes: <String>[
+          'T-1',
+          'T-2',
+          'T-6a',
+          'T-6c',
+          'T-24',
+          'T-27',
+          'T-29',
+          'T-30a',
+        ],
+        wordTrapWarningPl:
+          'Tabliczka T-30 nakazująca wjazd na chodnik (np. T-30a cały pojazd na chodniku, T-30b kołami jednego boku) dotyczy wyłącznie pojazdów o dopuszczalnej masie całkowitej (DMC) nieprzekraczającej 2,5 t!',
+        legalBasisPl:
+          '§ 2 ust. 2–4 Rozporządzenia w sprawie znaków i sygnałów drogowych oraz art. 47 i art. 130a PoRD',
+        mnemonicTipPl:
+          'T-24 = „24h laweta” (odholowanie). T-27 = Agatka z lizakiem. T-29 = wózek inwalidzki. T-30 = 9 obrazków jak postawić auto na chodniku.',
+        practicalExamplePl:
+          'Parkujesz pod urzędem, gdzie pod D-18 wisi T-30d (prostopadle, kołami przedniej osi na chodniku). Ustawiasz auto dokładnie tak jak na rysunku, zostawiając min. 1,5 m dla pieszych.',
+        visualDiagramId: 'broken_priority_t6',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'T-1 (sama liczba): odległość DO początku miejsca/zakazu',
+            rightLabelPl: 'T-2 (strzałki po bokach): DŁUGOŚĆ odcinka obowiązywania',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'T-24 pod B-36: auto zostanie odholowane na koszt właściciela',
+            rightLabelPl: 'Parkowanie na miejscu z T-29 bez karty parkingowej: wysoki mandat + holowanie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Pod znakiem zakazu zatrzymywania się B-36 umieszczono tabliczkę T-24 z symbolem pojazdu na lawecie. Co to oznacza dla kierowcy?',
+          optionsPl: <String>[
+            'Zakaz dotyczy wyłącznie samochodów pomocy drogowej.',
+            'Pojazd pozostawiony w miejscu zabronionym zostanie usunięty (odholowany) na koszt właściciela.',
+            'Zakaz obowiązuje tylko w dni robocze w godzinach 8:00–16:00.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Tabliczka T-24 oznacza, że pojazd pozostawiony w miejscu objętym zakazem zostanie usunięty z drogi na koszt właściciela (art. 130a PoRD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s05',
+        titlePl: 'Linie wzdłużne (P-1, P-2, P-3, P-4) — kiedy wolno przekroczyć oś jezdni',
+        bodyParagraphsPl: <String>[
+          'Linia pojedyncza przerywana (P-1a długa, P-1b krótka, P-1c..e) rozdziela pasy ruchu i zezwala na jej przekraczanie przy zmianie pasa lub wyprzedzaniu, pod warunkiem zachowania bezpiecznych warunków.',
+          'Linia pojedyncza ciągła (P-2) oddziela pasy o tym samym kierunku (lub rzadziej przeciwnym) i ZABRANIA przejeżdżania przez nią oraz najeżdżania na nią. Linia jednostronnie przekraczalna (P-3a/b) składa się z linii ciągłej i przerywanej — wolno ją przekraczać WYŁĄCZNIE od strony linii przerywanej (można też wrócić na swój pas po zakończeniu wyprzedzania rozpoczętego od strony przerywanej).',
+          'Linia podwójna ciągła (P-4) rozdziela pasy ruchu o kierunkach przeciwnych. Obowiązuje BEZWZGLĘDNY zakaz przejeżdżania przez nią oraz najeżdżania na nią — dotyczy to także skrętu w lewo na posesję, stację paliw czy zawracania!',
+        ],
+        keyRuleHighlightPl:
+          'P-4 (podwójna ciągła) = absolutny zakaz przejeżdżania i najeżdżania, nawet przy skręcie w lewo na posesję; P-3 wolno przekraczać tylko od strony przerywanej.',
+        relatedSignCodes: <String>['P-1a', 'P-1b', 'P-2', 'P-3a', 'P-4'],
+        wordTrapWarningPl:
+          'Najczęstszy błąd na egzaminie praktycznym: „Skręcę w lewo na stację benzynową przez P-4, bo z naprzeciwka nic nie jedzie”. Przecięcie lub najechanie kołem na P-4 to natychmiastowe przerwanie egzaminu!',
+        legalBasisPl:
+          '§ 86 ust. 1–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'P-2 i P-4 = ściana z betonu (nie dotykasz nawet kołem). P-3 = jednokierunkowa furtka: przechodzisz tylko tam, gdzie są przerwy.',
+        practicalExamplePl:
+          'Wyprzedzasz traktor, mając po swojej stronie przerywaną część linii P-3. Gdy kończysz manewr i przed Tobą jest już ciągła po Twojej stronie — wracasz bezpiecznie na swój pas (prawo zezwala na powrót po manewrze rozpoczętym od strony przerywanej).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-3 od strony przerywanej: WOLNO przekroczyć i wrócić po wyprzedzeniu',
+            rightLabelPl: 'P-3 od strony ciągłej: ZAKAZ przekraczania i najeżdżania',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-1 (przerywana): zmiana pasa, wyprzedzanie i skręt w lewo dozwolone',
+            rightLabelPl: 'P-4 (podwójna ciągła): ZAKAZ wyprzedzania z przekroczeniem osi, zawracania i skrętu w lewo',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Chcesz skręcić w lewo na prywatną posesję, ale na środku jezdni namalowana jest linia podwójna ciągła P-4. Czy wolno Ci przez nią przejechać, jeśli nikt nie jedzie z naprzeciwka?',
+          optionsPl: <String>[
+            'Tak, pod warunkiem że nie utrudnisz ruchu innym pojazdom.',
+            'Nie, przez linię P-4 nie wolno przejeżdżać ani na nią najeżdżać w żadnej sytuacji (nawet skręcając na posesję).',
+            'Tak, ale tylko w obszarze zabudowanym.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Linia podwójna ciągła P-4 bezwzględnie zabrania przejeżdżania przez nią i najeżdżania na nią (§ 86 ust. 4 RZiSD). Aby dojechać do posesji, należy zawrócić w najbliższym dozwolonym miejscu.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s06',
+        titlePl: 'Linie krawędziowe (P-7a, P-7b) i powierzchnia wyłączona z ruchu (P-21)',
+        bodyParagraphsPl: <String>[
+          'Linie krawędziowe wyznaczają zewnętrzną krawędź jezdni. Linia krawędziowa przerywana (P-7a) pozwala na jej przekraczanie — np. przy zjeździe na pobocze, na drogę gruntową lub na posesję.',
+          'Linia krawędziowa ciągła (P-7b) oddziela jezdnię od pobocza i zabrania wjazdu na pobocze kierującemu pojazdem samochodowym. Tym samym zakazuje m.in. zjeżdżania na pobocze, aby przepuścić szybsze auto podczas wyprzedzania (wyjątek: awaria pojazdu lub omijanie przeszkody).',
+          'Powierzchnia wyłączona z ruchu (P-21 — zakreskowana ukośnymi pasami w obwódce z linii ciągłej) jest strefą całkowicie niedostępną dla ruchu. NIE WOLNO na nią wjeżdżać, przejeżdżać po niej ani zatrzymywać się na niej nawet na 10 sekund!',
+        ],
+        keyRuleHighlightPl:
+          'P-21 (powierzchnia wyłączona z ruchu) = zakaz wjazdu, przejazdu i zatrzymania nawet na 1 sekundę; P-7b zabrania wjazdu autem na pobocze.',
+        relatedSignCodes: <String>['P-7a', 'P-7b', 'P-21'],
+        wordTrapWarningPl:
+          'Na egzaminie WORD kursanci często „ścinają” róg P-21 przy zmianie pasa przed rozwidleniem lub zatrzymują się na P-21 na chwilę, by wysadzić pasażera. Każdy kontakt koła z P-21 to wykroczenie i błąd na egzaminie!',
+        legalBasisPl:
+          '§ 86 ust. 5–6 oraz § 90 ust. 5 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'P-21 = „21 gramów świętości” — skośne zebry w ramce to wyspa z betonu, nie dotykasz jej ani w ruchu, ani na postoju.',
+        practicalExamplePl:
+          'Przed zjazdem z drogi dwupasmowej widzisz szeroki klin P-21 oddzielający pasy. Jeśli przegapiłeś zjazd przed początkiem P-21, jedziesz dalej prosto i szukasz kolejnego zjazdu — nigdy nie przeskakujesz przez P-21.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-7a (krawędziowa przerywana): wolno zjechać na pobocze lub w posesję',
+            rightLabelPl: 'P-7b (krawędziowa ciągła): zakaz wjazdu pojazdem samochodowym na pobocze',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Jazda obok P-21 po wyznaczonym pasie ruchu: PRAWIDŁOWO',
+            rightLabelPl: 'Zatrzymanie na 10 s lub ścięcie narożnika P-21: ZABRONIONE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czy wolno zatrzymać samochód na 10 sekund na powierzchni wyłączonej z ruchu (P-21), aby wysadzić pasażera, jeśli nie utrudnia to ruchu innym pojazdom?',
+          optionsPl: <String>[
+            'Tak, postój do 1 minuty jest na P-21 dozwolony.',
+            'Nie, na powierzchnię wyłączoną z ruchu P-21 nie wolno wjeżdżać ani się na niej zatrzymywać.',
+            'Tak, pod warunkiem włączenia świateł awaryjnych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Znak P-21 (powierzchnia wyłączona z ruchu) wyłącza tę część drogi z ruchu i zabrania wjazdu na nią oraz zatrzymywania się na niej (§ 90 ust. 5 RZiSD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s07',
+        titlePl: 'Strzałki kierunkowe (P-8a..i) i strzałki naprowadzające (P-9a/b)',
+        bodyParagraphsPl: <String>[
+          'Strzałki kierunkowe (P-8a wprost, P-8b w lewo, P-8c zawracanie, P-8d w prawo oraz kombinowane P-8e..i) nakazują jazdę z danego pasa ruchu WYŁĄCZNIE we wskazanych kierunkach. Z pasa oznaczonego np. P-8d (w prawo) nie wolno pojechać prosto, nawet jeśli na skrzyżowaniu zmieniłeś zdanie.',
+          'Wyjątek znamy już ze slajdu 2: ze skrajnego lewego pasa ze strzałką P-8b (w lewo) wolno także zawrócić, chyba że zabrania tego znak B-23 lub sygnalizator kierunkowy S-3 wyłącznie w lewo.',
+          'Strzałki naprowadzające (P-9a w prawo, P-9b w lewo) mają charakterystyczny zakrzywiony grot i NIE służą do skrętu na skrzyżowaniu! Uprzedzają o konieczności opuszczenia pasa ruchu (bo pas się kończy, przechodzi w pas do skrętu lub włącza się w sąsiedni pas).',
+        ],
+        keyRuleHighlightPl:
+          'P-8 = jedziesz tylko w kierunku strzałki; P-9a/b (naprowadzające) = natychmiast opuść ten pas ruchu, bo zaraz się kończy lub zmienia przeznaczenie.',
+        relatedSignCodes: <String>[
+          'P-8a',
+          'P-8b',
+          'P-8c',
+          'P-8d',
+          'P-8e',
+          'P-8f',
+          'P-9a',
+          'P-9b',
+        ],
+        wordTrapWarningPl:
+          'Jeśli wjedziesz na pas oznaczony strzałką P-8d (w prawo), bo chciałeś jechać prosto — na egzaminie WORD MUSISZ skręcić w prawo! Jazda prosto z pasa do skrętu to niezastosowanie się do znaku i błąd przerywający egzamin.',
+        legalBasisPl:
+          '§ 87 ust. 1–4 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'P-8 = prosta strzałka = kierunek jazdy na skrzyżowaniu. P-9 = wygięty łuk = „zjeżdżaj z tego pasa na sąsiedni!”.',
+        practicalExamplePl:
+          'Jedziesz lewym pasem poza miastem i widzisz na asfalcie wygięte strzałki P-9a skierowane w prawo. To znak, że lewy pas kończy się przed zwężeniem — włączasz prawy kierunkowskaz i wracasz na prawy pas.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-8a/b/d..i: strzałki kierunkowe określają dozwolone kierunki na skrzyżowaniu',
+            rightLabelPl: 'P-9a/b: strzałki naprowadzające uprzedzają o konieczności opuszczenia pasa',
+            leftGood: true,
+            rightGood: true,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Pomyłka pasa (jesteś na P-8d w prawo): jedziesz w prawo zgodnie ze strzałką',
+            rightLabelPl: 'Jazda na wprost z pasa ze strzałką P-8d: WYKROCZENIE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na pasie ruchu, którym jedziesz, namalowane są zakrzywione strzałki naprowadzające P-9a (skierowane w prawo). Co musisz zrobić?',
+          optionsPl: <String>[
+            'Skręcić w prawo na najbliższym skrzyżowaniu.',
+            'Zjechać z tego pasa na pas sąsiedni po prawej stronie, ponieważ ten pas wkrótce się kończy.',
+            'Zatrzymać się i ustąpić pierwszeństwa pojazdom z prawej strony.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Strzałka naprowadzająca P-9a uprzedza kierujących o konieczności opuszczenia pasa ruchu, na którym jest umieszczona, i zjazdu na sąsiedni pas po prawej stronie (§ 87 ust. 4 RZiSD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s08',
+        titlePl: 'Linie zatrzymania (P-12 STOP, P-13 trójkąty, P-14 przed sygnalizatorem)',
+        bodyParagraphsPl: <String>[
+          'Rozróżnienie trzech poprzecznych linii zatrzymania jest podstawą bezpiecznego dojazdu do skrzyżowania. Linia bezwzględnego zatrzymania P-12 to szeroka linia ciągła (często z napisem STOP na jezdni) — wymaga ZAWSZE zatrzymania pojazdu do zera przed linią, nawet przy pustej drodze.',
+          'Linia warunkowego zatrzymania złożona z trójkątów (P-13) występuje ze znakiem A-7 („ustąp pierwszeństwa”). Wyznacza miejsce, w którym należy się zatrzymać, JEŚLI nadjeżdża pojazd z pierwszeństwem — gdy droga jest wolna, przejeżdżasz płynnie bez zatrzymania.',
+          'Linia warunkowego zatrzymania złożona z prostokątów (P-14) wyznacza miejsce zatrzymania przed sygnalizatorem świetlnym, przejściem dla pieszych P-10 lub przejazdem kolejowym. Zatrzymujesz się przed nią tylko wtedy, gdy wymaga tego sygnał (np. czerwone światło) lub obecność pieszego.',
+        ],
+        keyRuleHighlightPl:
+          'P-12 (ciągła) = ZAWSZE STOP; P-13 (trójkąty) = zatrzymaj się, gdy ustępujesz pierwszeństwa; P-14 (prostokąty) = zatrzymaj się przed światłami/przejściem, gdy tego wymagają.',
+        relatedSignCodes: <String>['P-12', 'P-13', 'P-14', 'B-20', 'A-7'],
+        wordTrapWarningPl:
+          'Jeśli na skrzyżowaniu z B-20 (STOP) jest namalowana linia P-12, musisz zatrzymać się PRZED linią P-12 (a nie dopiero przy krawędzi jezdni!). Jeżeli z miejsca przed P-12 nic nie widać, zatrzymujesz się pierwszy raz przed P-12, a potem podjeżdżasz i stajesz drugi raz w punkcie widoczności.',
+        legalBasisPl:
+          '§ 89 ust. 1–3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'P-12 ciągła jak mur = STOP zawsze. P-13 trójkąty jak znak A-7 = ustąp. P-14 prostokąty jak sygnalizator = czekaj na zielone.',
+        practicalExamplePl:
+          'Dojeżdżasz do sygnalizatora na zielonym świetle i widzisz przed nim linię z prostokątów P-14. Nie stajesz przed P-14 — jedziesz płynnie dalej. Gdy zapala się żółte lub czerwone, stajesz tak, aby przedni zderzak nie przekroczył P-14.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-12 (ciągła linia STOP): bezwzględne zatrzymanie kół przed linią',
+            rightLabelPl: 'Przejechanie P-12 bez zatrzymania przy pustej drodze: OBLANY EGZAMIN',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-13 (trójkąty) / P-14 (prostokąty): stajesz warunkowo (gdy wymaga sytuacja)',
+            rightLabelPl: 'Zatrzymywanie się na pustej drodze przed P-13 lub P-14 na zielonym: błąd płynności',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Dojeżdżasz do skrzyżowania ze znakiem A-7 i linią złożoną z trójkątów (P-13). Masz dobrą widoczność i z żadnej strony nie nadjeżdża żaden pojazd. Jak powinieneś postąpić?',
+          optionsPl: <String>[
+            'Bezwzględnie zatrzymać pojazd przed linią P-13.',
+            'Zwolnić, upewnić się, że droga z pierwszeństwem jest wolna, i przejechać płynnie bez zatrzymania.',
+            'Zatrzymać się dopiero na środku skrzyżowania.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Linia P-13 oznacza miejsce warunkowego zatrzymania w celu ustąpienia pierwszeństwa. Jeśli nie ma komu ustępować i widoczność jest pełna, nie ma obowiązku zatrzymania pojazdu (§ 89 ust. 2 RZiSD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s09',
+        titlePl: 'Przejścia (P-10), przejazdy (P-11), przystanki (P-17), koperty (P-20) i progi (P-25)',
+        bodyParagraphsPl: <String>[
+          'P-10 to przejście dla pieszych („zebra”), a P-11 to przejazd dla rowerzystów. Pamiętaj o absolutnym zakazie wyprzedzania na przejściu P-10, przejeździe P-11 oraz bezpośrednio przed nimi (chyba że ruch jest kierowany!).',
+          'Żółty zygzak P-17 wyznacza linię przystankową — na całej jej długości obowiązuje zakaz zatrzymywania się wszelkich pojazdów poza pojazdami transportu publicznego (autobusami/trolejbusami).',
+          'Stanowiska postojowe wyznaczają znaki P-18 (pojedyncze miejsca), P-19 (pas postojowy) oraz P-20 („koperta” — zastrzeżone stanowisko postojowe; z symbolem P-24 jest zarezerwowane dla osoby niepełnosprawnej). Znak P-25 (białe lub biało-czerwone trójkąty na jezdni) ostrzega bezpośrednio o progu zwalniającym.',
+        ],
+        keyRuleHighlightPl:
+          'P-17 (zygzak) = zakaz zatrzymania na przystanku; P-20 = „koperta” (zastrzeżone miejsce); P-10/P-11 = zakaz wyprzedzania na i bezpośrednio przed!',
+        relatedSignCodes: <String>[
+          'P-10',
+          'P-11',
+          'P-17',
+          'P-18',
+          'P-20',
+          'P-24',
+          'P-25',
+        ],
+        wordTrapWarningPl:
+          'Jeżeli przy przystanku NIE ma żółtego zygzaka P-17, zakaz zatrzymywania obowiązuje w odległości do 15 m od słupka lub tablicy przystanku. Jeśli JEST linia P-17, zakaz obowiązuje dokładnie na całej długości zygzaka (często więcej niż 15 m!).',
+        legalBasisPl:
+          '§ 88, § 90 ust. 1–4 i § 90a Rozporządzenia w sprawie znaków i sygnałów drogowych oraz art. 49 PoRD',
+        mnemonicTipPl:
+          'P-17 = żółty zygzak jak błyskawica („nie stój na przystanku”). P-20 = koperta z listem tylko dla adresata. P-25 = garby na asfalcie (próg).',
+        practicalExamplePl:
+          'Szukasz miejsca parkingowego pod przychodnią i widzisz wolną niebieską kopertę P-20 + P-24. Bez ważnej karty parkingowej osoby niepełnosprawnej nie wolno Ci tam nawet na minutę stanąć.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Linia P-17 (zygzak): zakaz zatrzymywania na całej długości linii',
+            rightLabelPl: 'Zatrzymanie na P-17 „na 5 sekund, żeby kogoś wysadzić”: MANDAT',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'P-18: ogólnodostępne stanowisko postojowe',
+            rightLabelPl: 'P-20 (koperta) / P-24: miejsce zastrzeżone — parkowanie bez uprawnień zabronione',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wzdłuż zatoki autobusowej namalowano żółtą linię zygzakowatą P-17 o długości 25 metrów. Na jakim odcinku obowiązuje zakaz zatrzymywania się innych pojazdów?',
+          optionsPl: <String>[
+            'Tylko w odległości 15 m od słupka przystanku.',
+            'Na całej długości linii P-17 (wszystkie 25 metrów).',
+            'Zakaz nie obowiązuje w godzinach nocnych.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Linia przystankowa P-17 wyznacza miejsce przystanku i zakaz zatrzymywania się obowiązuje na całej jej długości (§ 90 ust. 1 RZiSD i art. 49 ust. 1 pkt 9 PoRD).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s10',
+        titlePl: 'Żółte znaki poziome tymczasowe — zawsze nad białymi!',
+        bodyParagraphsPl: <String>[
+          'Podczas robót drogowych, przebudów lub dużych wydarzeń zarządca drogi wyznacza tymczasową organizację ruchu za pomocą żółtych znaków poziomych (linie, strzałki kierunkowe, powierzchnie wyłączone).',
+          'Twarda zasada z § 85 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych: jeżeli na drodze umieszczono znaki poziome barwy ŻÓŁTEJ, mają one pierwszeństwo przed znakami barwy BIAŁEJ.',
+          'Oznacza to, że gdy żółta linia kieruje Twój pas przez starą białą linię ciągłą (nawet przez białą P-4!), jedziesz dokładnie po torze wyznaczonym przez żółte linie i ignorujesz stare białe oznakowanie.',
+        ],
+        keyRuleHighlightPl:
+          'Żółte znaki poziome są ZAWSZE nadrzędne nad białymi znakami poziomymi — prowadzą ruch w trakcie robót drogowych.',
+        relatedSignCodes: <String>['P-1a', 'P-4', 'P-8a', 'P-21', 'A-14'],
+        wordTrapWarningPl:
+          'Częsta pułapka na mieście: na jezdni widać jednocześnie stare białe pasy i nowe żółte. Kierowca, który z przyzwyczajenia pojedzie po białych liniach, zajeżdża drogę sąsiedniemu pojazdowi i powoduje kolizję!',
+        legalBasisPl:
+          '§ 85 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
+        mnemonicTipPl:
+          'Żółty jak kask drogowca — w strefie remontu żółty kolor rządzi na asfalcie, biały idzie na urlop.',
+        practicalExamplePl:
+          'Na przebudowywanym skrzyżowaniu żółta linia ciągła prowadzi Cię lekko w lewo, przecinając starą białą P-4. Jedziesz pewnie wzdłuż żółtej linii, nie zważając na biały ślad pod kołami.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Strefa robót z żółtymi liniami: jedziesz wyłącznie według żółtych linii',
+            rightLabelPl: 'Jazda według starych białych linii mimo żółtych: KOLIZJA / BŁĄD',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Żółta ciągła linia tymczasowa: zakaz przekraczania identyczny jak przy białej P-2/P-4',
+            rightLabelPl: 'Przekraczanie żółtej ciągłej „bo to tylko remont”: ZABRONIONE',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Na remontowanym odcinku drogi dwupasmowej jednocześnie widoczne są białe linie pasów ruchu oraz tymczasowe linie barwy żółtej kierujące ruch na sąsiedni pas przez białą linię podwójną ciągłą. Których linii musisz przestrzegać?',
+          optionsPl: <String>[
+            'Białych, ponieważ biała linia podwójna ciągła jest zawsze nadrzędna.',
+            'Żółtych, ponieważ tymczasowe znaki poziome barwy żółtej mają pierwszeństwo przed białymi.',
+            'Żadnych — w strefie robót kierowca wybiera tor jazdy dowolnie.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Zgodnie z § 85 ust. 3 RZiSD znaki poziome barwy żółtej mają zawsze pierwszeństwo przed znakami barwy białej.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m08_s11',
+        titlePl: 'Podsumowanie Bloku I (Przepisy i Znaki) + Praktyczny Check przed Blokiem II',
+        bodyParagraphsPl: <String>[
+          'Ukończyłeś właśnie cały Blok I kursu teoretycznego OSK (Moduły 01–08)! Znasz już definicje i hierarchię norm PoRD (art. 2–5), strefy (D-40/42/52), postawy policjanta i sygnalizację (S-1..S-7) oraz pełny alfabet polskich znaków drogowych: A, B, C, D, E, F, G, T oraz P.',
+          'Zanim przejdziesz do Bloku II (Pierwszeństwo i Manewry), utrwal 3-sekundowy nawyk skanowania każdego skrzyżowania na trasie WORD: 1) Policjant lub sygnalizator (S), 2) Znaki pionowe + tabliczki (A/B/C/D/F + T), 3) Znaki poziome (żółte przed białymi!).',
+          'Pamiętaj o trzech złotych bezpiecznikach Bloku I: skrzyżowanie odwołuje zakazy prędkości/wyprzedzania/zatrzymania (chyba że znak był strefowy lub z T-2), ze skrajnego lewego P-8b/F-10 wolno zawracać (bez B-23 i S-3 w lewo), a na P-21 i przez P-4 nie przejeżdżamy nigdy.',
+        ],
+        keyRuleHighlightPl:
+          'Nawyk WORD przed każdym skrzyżowaniem: 1. Kierujący/Światła → 2. Znaki pionowe + Tabliczki T → 3. Znaki poziome (żółte przed białymi).',
+        relatedSignCodes: <String>[
+          'D-1',
+          'A-7',
+          'B-20',
+          'T-6a',
+          'F-10',
+          'G-1a',
+          'P-4',
+          'P-21',
+        ],
+        wordTrapWarningPl:
+          'Największa pułapka przy przejściu z teorii znaków do manewrów: patrzenie wyłącznie na sygnalizator lub wyłącznie na asfalt. Zawsze czytaj cały „zestaw” naraz — np. F-10 + S-3 + P-12!',
+        legalBasisPl:
+          'Art. 5 Ustawy Prawo o ruchu drogowym oraz Rozporządzenie w sprawie znaków i sygnałów drogowych (stan prawny 2026)',
+        mnemonicTipPl:
+          'Alfabet Przepustki do Auta: A-Ostrzega, B-Zabrania, C-Nakazuje, D-Informuje, E-Kieruje, F-Uzupełnia, G-Kolej, T-Doprecyzowuje, P-Maluje asfalt.',
+        practicalExamplePl:
+          'Wjeżdżasz na nieznane rondo w mieście WORD: już 50 m przed nim skanujesz niebieską tablicę E-1, pasy na F-10, znaki C-12 + A-7 na słupku oraz linie P-13 i strzałki P-8 na asfalcie. Jesteś gotowy na Blok II!',
+        visualDiagramId: 'road_hierarchy_pyramid',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Czytasz znaki w hierarchii: Policjant → Światła → Pionowe+T → Poziome (żółte > białe)',
+            rightLabelPl: 'Jazda „na pamięć” lub patrzenie tylko na jeden znak bez tabliczki T: RYZYKO BŁĘDU',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Blok I ukończony: gotowość na skrzyżowania, pierwszeństwo i manewry w Bloku II',
+            rightLabelPl: 'Pominięcie powtórki znaków E/F/G/T/P przed testem: utrata punktów na detalach',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Wjeżdżasz na remontowane skrzyżowanie: sygnalizator S-1 świeci na zielono, ale na środku stoi policjant z podniesioną prawą ręką w górę. Na asfalcie są żółte linie i biała P-4. Kto lub co ma najwyższy priorytet?',
+          optionsPl: <String>[
+            'Sygnalizator S-1 z zielonym światłem.',
+            'Policjant kierujący ruchem (podniesiona ręka oznacza nakaz zatrzymania przed skrzyżowaniem).',
+            'Żółte znaki poziome tymczasowe.',
+          ],
+          correctOptionIndex: 1,
+          explanationPl:
+              'Hierarchia norm z art. 5 PoRD jest bezwzględna: 1. Kierujący ruchem (policjant) → 2. Sygnały świetlne → 3. Znaki drogowe → 4. Normy ogólne.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
