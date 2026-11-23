@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 
 /// Warunki nawierzchni jezdni wraz ze współczynnikiem przyczepności `μ`.
 enum BrakingRoadSurface {
@@ -428,6 +430,18 @@ class _OskBrakingDistancePhysicsLabScreenState
     );
   }
 
+  void _handleBack() {
+    HapticService.lightImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      router?.go('/knowledge');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
@@ -444,8 +458,13 @@ class _OskBrakingDistancePhysicsLabScreenState
           appBar: AppBar(
             backgroundColor: colors.card,
             foregroundColor: colors.textPrimary,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
-            titleSpacing: 16,
+            shape: Border(bottom: BorderSide(color: colors.border)),
+            automaticallyImplyLeading: false,
+            leadingWidth: 60,
+            leading: AppBackButton(onPressed: _handleBack),
+            titleSpacing: 8,
             title: Row(
               children: <Widget>[
                 Container(
@@ -884,19 +903,22 @@ class _OskBrakingDistancePhysicsLabScreenState
             children: _referenceCrosswalksMeters.map((double meters) {
               final double impact = result.impactSpeedKmhAt(meters);
               final bool safe = impact == 0.0;
+              final bool isDark =
+                  Theme.of(context).brightness == Brightness.dark;
+              final Color fgColor = safe
+                  ? (isDark ? colors.success : const Color(0xFF047857))
+                  : (isDark ? colors.error : AppColors.onErrorContainerLight);
               return Container(
                 key: Key('crosswalk_status_${meters.toInt()}m'),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: safe
-                      ? colors.success.withValues(alpha: 0.12)
-                      : colors.error.withValues(alpha: 0.12),
+                  color: safe ? colors.successSurface : colors.errorSurface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: safe
-                        ? colors.success.withValues(alpha: 0.4)
-                        : colors.error.withValues(alpha: 0.4),
+                        ? colors.success.withValues(alpha: 0.45)
+                        : colors.error.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Row(
@@ -907,16 +929,18 @@ class _OskBrakingDistancePhysicsLabScreenState
                           ? Icons.check_circle_rounded
                           : Icons.warning_amber_rounded,
                       size: 18,
-                      color: safe ? colors.success : colors.error,
+                      color: fgColor,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      safe
-                          ? 'Przejście ${meters.toInt()} m: Zatrzymano (+${result.marginMetersAt(meters).toStringAsFixed(1)} m)'
-                          : 'Przejście ${meters.toInt()} m: Uderzenie ${impact.toStringAsFixed(1)} km/h',
-                      style: AppTypography.labelMedium.copyWith(
-                        color: safe ? colors.success : colors.error,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        safe
+                            ? 'Przejście ${meters.toInt()} m: Zatrzymano (+${result.marginMetersAt(meters).toStringAsFixed(1)} m)'
+                            : 'Przejście ${meters.toInt()} m: Uderzenie ${impact.toStringAsFixed(1)} km/h',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: fgColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -935,6 +959,10 @@ class _OskBrakingDistancePhysicsLabScreenState
     required double impactSpeedKmh,
     required bool isCollision,
   }) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color statusFg = isCollision
+        ? (isDark ? colors.error : AppColors.onErrorContainerLight)
+        : (isDark ? colors.success : const Color(0xFF047857));
     final double freeFallHeightMeters = isCollision
         ? math.pow(impactSpeedKmh / 3.6, 2) /
             (2.0 * OskBrakingPhysicsCalculator.gravity)
@@ -946,14 +974,13 @@ class _OskBrakingDistancePhysicsLabScreenState
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: (isCollision ? colors.error : colors.success)
-              .withValues(alpha: 0.14),
+          color: isCollision ? colors.errorSurface : colors.successSurface,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           'Odległość: ${_pedestrianDistanceMeters.toInt()} m',
           style: AppTypography.labelLarge.copyWith(
-            color: isCollision ? colors.error : colors.success,
+            color: statusFg,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -961,47 +988,51 @@ class _OskBrakingDistancePhysicsLabScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Slider(
-                  key: const Key('pedestrian_distance_slider'),
-                  value: _pedestrianDistanceMeters,
-                  min: 10,
-                  max: 120,
-                  divisions: 110,
-                  label: '${_pedestrianDistanceMeters.toInt()} m',
-                  activeColor: isCollision ? colors.error : colors.success,
-                  onChanged: _setPedestrianDistance,
+          Slider(
+            key: const Key('pedestrian_distance_slider'),
+            value: _pedestrianDistanceMeters,
+            min: 10,
+            max: 120,
+            divisions: 110,
+            label: '${_pedestrianDistanceMeters.toInt()} m',
+            activeColor: isCollision ? colors.error : colors.success,
+            onChanged: _setPedestrianDistance,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _quickObstacleDistances.map((double meters) {
+              final bool selected =
+                  _pedestrianDistanceMeters.toInt() == meters.toInt();
+              return ChoiceChip(
+                key: Key('pedestrian_preset_${meters.toInt()}m'),
+                label: Text('${meters.toInt()} m'),
+                selected: selected,
+                showCheckmark: false,
+                selectedColor: colors.primary,
+                backgroundColor: colors.surfaceElevated,
+                side: BorderSide(
+                  color: selected ? colors.primary : colors.border,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Wrap(
-                spacing: 6,
-                children: _quickObstacleDistances.map((double meters) {
-                  final bool selected =
-                      _pedestrianDistanceMeters.toInt() == meters.toInt();
-                  return ChoiceChip(
-                    key: Key('pedestrian_preset_${meters.toInt()}m'),
-                    label: Text('${meters.toInt()} m'),
-                    selected: selected,
-                    onSelected: (_) => _setPedestrianDistance(meters),
-                  );
-                }).toList(growable: false),
-              ),
-            ],
+                labelStyle: AppTypography.labelMedium.copyWith(
+                  color: selected ? Colors.white : colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+                onSelected: (_) => _setPedestrianDistance(meters),
+              );
+            }).toList(growable: false),
           ),
           const SizedBox(height: 12),
           Container(
             key: const Key('pedestrian_impact_banner'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: (isCollision ? colors.error : colors.success)
-                  .withValues(alpha: 0.10),
+              color: isCollision ? colors.errorSurface : colors.successSurface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: (isCollision ? colors.error : colors.success)
-                    .withValues(alpha: 0.35),
+                    .withValues(alpha: 0.4),
               ),
             ),
             child: Row(
@@ -1011,7 +1042,7 @@ class _OskBrakingDistancePhysicsLabScreenState
                       ? Icons.report_problem_rounded
                       : Icons.verified_rounded,
                   size: 34,
-                  color: isCollision ? colors.error : colors.success,
+                  color: statusFg,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1023,7 +1054,7 @@ class _OskBrakingDistancePhysicsLabScreenState
                             ? 'Prędkość uderzenia w pieszego (${_pedestrianDistanceMeters.toInt()} m): ${impactSpeedKmh.toStringAsFixed(1)} km/h'
                             : 'Pojazd zatrzymał się bezpiecznie przed pieszym (${_pedestrianDistanceMeters.toInt()} m)!',
                         style: AppTypography.titleMedium.copyWith(
-                          color: isCollision ? colors.error : colors.success,
+                          color: statusFg,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1085,21 +1116,23 @@ class _OskBrakingDistancePhysicsLabScreenState
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
-              onTap: () => _setSurface(s),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: active
-                      ? colors.primary.withValues(alpha: 0.08)
-                      : colors.surfaceElevated.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: active ? colors.primary : colors.border,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _setSurface(s),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? colors.primary.withValues(alpha: 0.08)
+                        : colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: active ? colors.primary : colors.border,
+                    ),
                   ),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -1152,7 +1185,8 @@ class _OskBrakingDistancePhysicsLabScreenState
                 ),
               ),
             ),
-          );
+          ),
+        );
         }),
       ),
     );
@@ -1198,12 +1232,14 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: colors.border),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1253,53 +1289,56 @@ class _PresetSpeedButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: '${preset.speedKmh} km/h ${preset.label}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? colors.primary.withValues(alpha: 0.14)
-                : colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (preset.signCode != null) ...<Widget>[
-                RoadSignBadge(
-                  code: preset.signCode!,
-                  size: 24,
-                  interactiveZoomOnTap: false,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    '${preset.speedKmh} km/h',
-                    style: AppTypography.labelMedium.copyWith(
-                      color: selected ? colors.primary : colors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    preset.label,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected
+                  ? colors.primary.withValues(alpha: 0.14)
+                  : colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? colors.primary : colors.border,
+                width: selected ? 1.5 : 1,
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (preset.signCode != null) ...<Widget>[
+                  RoadSignBadge(
+                    code: preset.signCode!,
+                    size: 24,
+                    interactiveZoomOnTap: false,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      '${preset.speedKmh} km/h',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: selected ? colors.primary : colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      preset.label,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1331,68 +1370,78 @@ class _SelectableOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color badgeTextColor = !isDark && accentColor == colors.warning
+        ? const Color(0xFFB45309)
+        : (!isDark && accentColor == colors.success
+            ? const Color(0xFF047857)
+            : accentColor);
+
     return Semantics(
       button: true,
       selected: selected,
       label: '$title $badgeText',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? accentColor.withValues(alpha: 0.10)
-                : colors.surfaceElevated.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? accentColor : colors.border,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              leading,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? accentColor.withValues(alpha: 0.10)
+                  : colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? accentColor : colors.border,
+                width: selected ? 1.5 : 1,
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  badgeText,
-                  style: AppTypography.labelMedium.copyWith(
-                    color: accentColor,
-                    fontWeight: FontWeight.w800,
+            ),
+            child: Row(
+              children: <Widget>[
+                leading,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: AppTypography.labelLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: badgeTextColor,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1420,6 +1469,7 @@ class _MetricKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 210, maxWidth: 320),
       child: Container(
@@ -1428,6 +1478,7 @@ class _MetricKpiCard extends StatelessWidget {
           color: colors.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: colors.border),
+          boxShadow: isDark ? null : AppColors.lightCardShadows,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1547,7 +1598,7 @@ class _BrakingTrackPainter extends CustomPainter {
       BrakingRoadSurface.dryAsphalt => const Color(0xFF334155),
       BrakingRoadSurface.wetAsphalt => const Color(0xFF1E293B),
       BrakingRoadSurface.packedSnow => const Color(0xFF64748B),
-      BrakingRoadSurface.blackIce => const Color(0xFF38BDF8).withValues(alpha: 0.45),
+      BrakingRoadSurface.blackIce => const Color(0xFF0284C7).withValues(alpha: 0.72),
     };
     canvas.drawRRect(
       RRect.fromRectAndRadius(roadRect, const Radius.circular(12)),

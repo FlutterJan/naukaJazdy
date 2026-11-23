@@ -978,8 +978,11 @@ class BrokenPrioritySimulatorScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: colors.background,
+        backgroundColor: colors.card,
+        foregroundColor: colors.textPrimary,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: Border(bottom: BorderSide(color: colors.border)),
         automaticallyImplyLeading: false,
         leadingWidth: 60,
         leading: AppBackButton(
@@ -1024,6 +1027,7 @@ class _ScenarioPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -1036,7 +1040,9 @@ class _ScenarioPillButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 40),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected ? colors.primary : colors.surfaceElevated,
@@ -1122,22 +1128,28 @@ class _VariantSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return InkWell(
-      borderRadius: BorderRadius.circular(9),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(
-          color: selected ? colors.card : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          border: selected ? Border.all(color: colors.border) : null,
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: AppTypography.labelMedium.copyWith(
-            color: selected ? colors.primary : colors.textSecondary,
-            fontWeight: FontWeight.w700,
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected ? colors.card : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            border: selected ? Border.all(color: colors.border) : null,
+            boxShadow:
+                selected && !isDark ? AppColors.lightCardShadows : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: AppTypography.labelMedium.copyWith(
+              color: selected ? colors.primary : colors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -1160,17 +1172,17 @@ class _StepExplanationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Color bgColor = isActive
         ? step.color.withValues(alpha: 0.14)
-        : (isCompleted
-            ? colors.successSurface.withValues(alpha: 0.45)
-            : colors.surfaceElevated);
+        : (isCompleted ? colors.successSurface : colors.surfaceElevated);
     final Color borderColor = isActive
         ? step.color
         : (isCompleted ? colors.success : colors.border);
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: bgColor,

@@ -46,7 +46,7 @@
 - [x] **PROMPT 25:** Ujednolicenie etykiet i ikon w dolnym pasku `NavigationBar` (Mobile) oraz `DesktopSidebar` (`DesktopAppScaffold`) + skrót do Globalnej Wyszukiwarki `Cmd+K` i przełącznika `☀️/🌙` w panelu bocznym
 
 ### BLOK U6: Spójność Jasnego Motywu w Symulatorach, Dostępność WCAG AAA i Certyfikacja E2E
-- [ ] **PROMPT 26:** Dopracowanie Jasnego Motywu w symulatorach 2D (`OskInteractiveIntersectionLabScreen`, `BrokenPrioritySimulatorScreen`, `OskManeuveringYardSimulatorScreen`, `OskBrakingDistancePhysicsLabScreen`) — czytelne nagłówki i panele sterowania wokół płótna symulatora
+- [x] **PROMPT 26:** Dopracowanie Jasnego Motywu w symulatorach 2D (`OskInteractiveIntersectionLabScreen`, `BrokenPrioritySimulatorScreen`, `OskManeuveringYardSimulatorScreen`, `OskBrakingDistancePhysicsLabScreen`) — czytelne nagłówki i panele sterowania wokół płótna symulatora
 - [ ] **PROMPT 27:** Dopracowanie Jasnego Motywu w Panelu Administracyjnym OSK (`OskAdminPortalScreen`) i Landing Page B2B (`OskB2bLandingPageScreen`) — przełącznik Jasny/Ciemny dla biura OSK i wysoki kontrast tabel kursantów
 - [ ] **PROMPT 28:** Audyt i korekta mikro-interakcji, fokusów klawiaturowych (`FocusVisible`) i zaokrągleń (`18px` karty, `14px` przyciski, `12px` chipy) we wszystkich 5 głównych zakładkach
 - [ ] **PROMPT 29:** Automatyczny Test Strażnika Architektury UI/UX i Jasnego Motywu (`test/core/theme/daylight_ux_architecture_audit_test.dart`) — weryfikacja domyślnego `ThemeMode.light`, kontrastu WCAG, nawigacji 3-segmentowej w `/learn` i `/knowledge` oraz braku przepełnienia (`RenderFlex overflow`) na mobile `375×812` i desktopie `1440×900`
@@ -511,7 +511,7 @@
 ---
 
 ### PROMPT 26: Dopracowanie Jasnego Motywu w symulatorach 2D (`OskInteractiveIntersectionLabScreen`, `BrokenPrioritySimulatorScreen`, `OskManeuveringYardSimulatorScreen`, `OskBrakingDistancePhysicsLabScreen`) — czytelne nagłówki i panele sterowania wokół płótna symulatora
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Upewnić się, że wszystkie 4 zaawansowane symulatory 2D mają w Jasnym Motywie spójne, białe panele sterowania (`#FFFFFF` z obrysem `#E2E8F0` i cieniem `AppColors.lightCardShadows`), podczas gdy samo płótno drogi/asfaltu zachowuje realistyczny kontrast drogowy.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/osk/presentation/osk_interactive_intersection_lab_screen.dart`

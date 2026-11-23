@@ -533,6 +533,7 @@ class _OskManeuveringYardSimulatorScreenState
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool reduceMotion = _readReduceMotion(context);
     final double rawWidth = MediaQuery.of(context).size.width;
     final double contentWidth = math.min(rawWidth, 980.0);
@@ -543,8 +544,11 @@ class _OskManeuveringYardSimulatorScreenState
       child: Scaffold(
         backgroundColor: colors.background,
         appBar: AppBar(
-          backgroundColor: colors.background,
+          backgroundColor: colors.card,
+          foregroundColor: colors.textPrimary,
           surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: Border(bottom: BorderSide(color: colors.border)),
           automaticallyImplyLeading: false,
           leadingWidth: 60,
           leading: AppBackButton(onPressed: _handleBack),
@@ -589,13 +593,13 @@ class _OskManeuveringYardSimulatorScreenState
                       key: ValueKey<YardSimulatorSection>(_activeSection),
                       child: switch (_activeSection) {
                         YardSimulatorSection.task1Draw =>
-                          _buildTask1DrawSection(colors),
+                          _buildTask1DrawSection(colors, isDark),
                         YardSimulatorSection.prepSequence =>
                           _buildPrepSequenceSection(colors),
                         YardSimulatorSection.archManeuver =>
-                          _buildArchManeuverSection(colors),
+                          _buildArchManeuverSection(colors, isDark),
                         YardSimulatorSection.parkingTrainer =>
-                          _buildParkingTrainerSection(colors),
+                          _buildParkingTrainerSection(colors, isDark),
                         YardSimulatorSection.hillAndErrors =>
                           _buildHillAndErrorsSection(colors),
                       },
@@ -616,7 +620,7 @@ class _OskManeuveringYardSimulatorScreenState
 
   Widget _buildSectionTabs(AppColorExtension colors) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -669,7 +673,7 @@ class _OskManeuveringYardSimulatorScreenState
   // ═══════════════════════════════════════════════════════════════════════════
   // SEKCJA 1: ZADANIE 1 NA PLACU WORD (LOSOWANIE + ZEGAR 5 MIN + WERYFIKACJA)
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildTask1DrawSection(AppColorExtension colors) {
+  Widget _buildTask1DrawSection(AppColorExtension colors, bool isDark) {
     final hotspots = hotspotsForCarModel(_selectedCar);
     final isEngineCorrect = _pickedHotspotId == _currentDraw.engineElement.id;
     final isLightCorrect = _pickedLightId == _currentDraw.lightElement.id;
@@ -994,7 +998,7 @@ class _OskManeuveringYardSimulatorScreenState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: colors.warning.withValues(alpha: 0.1),
+                      color: colors.warningSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: colors.warning.withValues(alpha: 0.45),
@@ -1014,7 +1018,9 @@ class _OskManeuveringYardSimulatorScreenState
                         Text(
                           'Pułapka WORD: ${_currentDraw.lightElement.examTip}',
                           style: AppTypography.bodySmall.copyWith(
-                            color: colors.warning,
+                            color: isDark
+                                ? colors.warning
+                                : const Color(0xFFB45309),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1246,8 +1252,11 @@ class _OskManeuveringYardSimulatorScreenState
   // ═══════════════════════════════════════════════════════════════════════════
   // SEKCJA 3: ZADANIE 2a — ŁUK / RĘKAW (KAMERA 2D + SUWAK POSTĘPU)
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildArchManeuverSection(AppColorExtension colors) {
+  Widget _buildArchManeuverSection(AppColorExtension colors, bool isDark) {
     final phase = _describeArchPhase(_archProgress);
+    final Color phaseTitleColor = (!isDark && phase.accentColor == const Color(0xFFF59E0B))
+        ? const Color(0xFFB45309)
+        : phase.accentColor;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -1368,14 +1377,17 @@ class _OskManeuveringYardSimulatorScreenState
             key: const Key('yard_arch_coaching_card'),
             padding: const EdgeInsets.all(16),
             borderColor: phase.accentColor,
-            backgroundColor: phase.accentColor.withValues(alpha: 0.08),
+            backgroundColor: Color.alphaBlend(
+              phase.accentColor.withValues(alpha: 0.08),
+              colors.card,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   phase.title,
                   style: AppTypography.titleSmall.copyWith(
-                    color: phase.accentColor,
+                    color: phaseTitleColor,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1653,7 +1665,7 @@ class _OskManeuveringYardSimulatorScreenState
     }
   }
 
-  Widget _buildParkingTrainerSection(AppColorExtension colors) {
+  Widget _buildParkingTrainerSection(AppColorExtension colors, bool isDark) {
     final guides = _parkingGuidesForCurrentMode();
     final int activePhaseIndex = _parkingProgress < 0.25
         ? 0
@@ -1844,18 +1856,42 @@ class _OskManeuveringYardSimulatorScreenState
                   runSpacing: 8,
                   children: [
                     ActionChip(
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(color: colors.border),
+                      labelStyle: AppTypography.labelSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                       label: const Text('0% Dojazd'),
                       onPressed: () => setState(() => _parkingProgress = 0.0),
                     ),
                     ActionChip(
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(color: colors.border),
+                      labelStyle: AppTypography.labelSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                       label: const Text('35% Punkt w lusterku'),
                       onPressed: () => setState(() => _parkingProgress = 0.35),
                     ),
                     ActionChip(
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(color: colors.border),
+                      labelStyle: AppTypography.labelSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                       label: const Text('70% Wyrównanie'),
                       onPressed: () => setState(() => _parkingProgress = 0.70),
                     ),
                     ActionChip(
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(color: colors.border),
+                      labelStyle: AppTypography.labelSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                       label: const Text('100% Finał'),
                       onPressed: () => setState(() => _parkingProgress = 1.0),
                     ),
@@ -1869,11 +1905,15 @@ class _OskManeuveringYardSimulatorScreenState
             key: const Key('yard_parking_active_guide_box'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.08),
+              color: Color.alphaBlend(
+                colors.primary.withValues(alpha: 0.06),
+                colors.card,
+              ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: colors.primary.withValues(alpha: 0.35),
               ),
+              boxShadow: isDark ? null : AppColors.lightCardShadows,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2004,6 +2044,17 @@ class _OskManeuveringYardSimulatorScreenState
                       onSelected: (_) => setState(() => _hillStage = 0),
                       label: const Text('1. Ręczny zaciągnięty + 1. bieg'),
                       showCheckmark: false,
+                      selectedColor: colors.primary,
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(
+                        color: _hillStage == 0 ? colors.primary : colors.border,
+                      ),
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: _hillStage == 0
+                            ? Colors.white
+                            : colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     ChoiceChip(
                       key: const Key('yard_hill_stage_1'),
@@ -2011,6 +2062,17 @@ class _OskManeuveringYardSimulatorScreenState
                       onSelected: (_) => setState(() => _hillStage = 1),
                       label: const Text('2. Gaz + półsprzęgło (moment brania)'),
                       showCheckmark: false,
+                      selectedColor: colors.primary,
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(
+                        color: _hillStage == 1 ? colors.primary : colors.border,
+                      ),
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: _hillStage == 1
+                            ? Colors.white
+                            : colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     ChoiceChip(
                       key: const Key('yard_hill_stage_2'),
@@ -2018,6 +2080,17 @@ class _OskManeuveringYardSimulatorScreenState
                       onSelected: (_) => setState(() => _hillStage = 2),
                       label: const Text('3. Opuść ręczny → Ruszenie (< 20 cm)'),
                       showCheckmark: false,
+                      selectedColor: colors.primary,
+                      backgroundColor: colors.surfaceElevated,
+                      side: BorderSide(
+                        color: _hillStage == 2 ? colors.primary : colors.border,
+                      ),
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: _hillStage == 2
+                            ? Colors.white
+                            : colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -2083,6 +2156,21 @@ class _OskManeuveringYardSimulatorScreenState
                             WordCriticalErrorCategory.values[i].label,
                           ),
                           showCheckmark: false,
+                          selectedColor: colors.primary,
+                          backgroundColor: colors.surfaceElevated,
+                          side: BorderSide(
+                            color: _errorFilter ==
+                                    WordCriticalErrorCategory.values[i]
+                                ? colors.primary
+                                : colors.border,
+                          ),
+                          labelStyle: AppTypography.labelMedium.copyWith(
+                            color: _errorFilter ==
+                                    WordCriticalErrorCategory.values[i]
+                                ? Colors.white
+                                : colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ],
@@ -2226,41 +2314,44 @@ class _LightOptionButton extends StatelessWidget {
       borderColor = colors.success.withValues(alpha: 0.6);
     }
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected
-                  ? (isCorrectOption
-                      ? Icons.check_circle_rounded
-                      : Icons.cancel_rounded)
-                  : Icons.lightbulb_outline_rounded,
-              size: 18,
-              color: selected
-                  ? (isCorrectOption ? colors.success : colors.error)
-                  : colors.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                option.howToTurnOn,
-                style: AppTypography.bodySmall.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w600,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? (isCorrectOption
+                        ? Icons.check_circle_rounded
+                        : Icons.cancel_rounded)
+                    : Icons.lightbulb_outline_rounded,
+                size: 18,
+                color: selected
+                    ? (isCorrectOption ? colors.success : colors.error)
+                    : colors.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  option.howToTurnOn,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

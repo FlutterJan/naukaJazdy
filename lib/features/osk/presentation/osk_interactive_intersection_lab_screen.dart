@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
@@ -10,6 +11,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_intersection_lab_catalog.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
+import 'package:nauka_jazdy/shared/widgets/app_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _kLabPassedScenariosPrefsKey = 'osk_intersection_lab_passed_ids_v1';
@@ -312,9 +314,22 @@ class _OskInteractiveIntersectionLabScreenState
     return KeyEventResult.ignored;
   }
 
+  void _handleBack() {
+    HapticService.lightImpact();
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      router?.go('/knowledge');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isDesktop = MediaQuery.sizeOf(context).width >= 1024;
     final int passedCount = _passedScenarioIds.length;
     final int totalCount = OskIntersectionLabCatalog.scenarios.length;
@@ -325,6 +340,14 @@ class _OskInteractiveIntersectionLabScreenState
       child: Scaffold(
         backgroundColor: colors.background,
         appBar: AppBar(
+          backgroundColor: colors.card,
+          foregroundColor: colors.textPrimary,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: Border(bottom: BorderSide(color: colors.border)),
+          automaticallyImplyLeading: false,
+          leadingWidth: 60,
+          leading: AppBackButton(onPressed: _handleBack),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -349,8 +372,10 @@ class _OskInteractiveIntersectionLabScreenState
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: passedCount == totalCount
-                    ? colors.success.withValues(alpha: 0.16)
-                    : colors.primary.withValues(alpha: 0.12),
+                    ? colors.successSurface
+                    : (isDark
+                        ? colors.primary.withValues(alpha: 0.16)
+                        : AppColors.primaryContainerLight),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: passedCount == totalCount
@@ -434,6 +459,8 @@ class _OskInteractiveIntersectionLabScreenState
 
   Widget _buildDifficultyBar(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -448,27 +475,34 @@ class _OskInteractiveIntersectionLabScreenState
             button: true,
             selected: active,
             label: diff.title,
-            child: InkWell(
-              key: Key('lab_level_${diff.level}'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _selectDifficulty(diff),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: active ? colors.primary : colors.card,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: active ? colors.primary : colors.border,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: Key('lab_level_${diff.level}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _selectDifficulty(diff),
+                child: AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: active ? colors.primary : colors.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: active ? colors.primary : colors.border,
+                    ),
+                    boxShadow:
+                        !active && !isDark ? AppColors.lightCardShadows : null,
                   ),
-                ),
-                child: Center(
-                  child: Text(
-                    diff.shortTitle,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: active ? Colors.white : colors.textPrimary,
-                      fontWeight: FontWeight.w700,
+                  child: Center(
+                    child: Text(
+                      diff.shortTitle,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: active ? Colors.white : colors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -482,6 +516,7 @@ class _OskInteractiveIntersectionLabScreenState
 
   Widget _buildIntersectionCanvas(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isPassed = _passedScenarioIds.contains(_scenario.id);
 
     return Container(
@@ -496,13 +531,7 @@ class _OskInteractiveIntersectionLabScreenState
                   : colors.border,
           width: 2,
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
@@ -574,13 +603,16 @@ class _OskInteractiveIntersectionLabScreenState
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.72),
+                          color: colors.card.withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colors.border),
+                          boxShadow:
+                              isDark ? null : AppColors.lightCardShadows,
                         ),
                         child: Text(
                           '#${_scenario.number} • ${_scenario.shortTrapTag}',
                           style: AppTypography.labelSmall.copyWith(
-                            color: Colors.white,
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -632,6 +664,7 @@ class _OskInteractiveIntersectionLabScreenState
 
   Widget _buildControlPanel(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final List<String> uniqueSigns = _scenario.controls
         .expand((c) => c.signCodes)
         .toSet()
@@ -650,6 +683,7 @@ class _OskInteractiveIntersectionLabScreenState
             color: colors.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: colors.border),
+            boxShadow: isDark ? null : AppColors.lightCardShadows,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -720,6 +754,7 @@ class _OskInteractiveIntersectionLabScreenState
             color: colors.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: colors.border),
+            boxShadow: isDark ? null : AppColors.lightCardShadows,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -784,65 +819,68 @@ class _OskInteractiveIntersectionLabScreenState
                 final int idx = _selectedOrder.indexOf(v.id);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _onTapVehicle(v.id),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: idx >= 0
-                            ? v.color.withValues(alpha: 0.10)
-                            : colors.surfaceElevated.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: idx >= 0 ? v.color : colors.border,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _onTapVehicle(v.id),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          CircleAvatar(
-                            radius: 14,
-                            backgroundColor: v.color,
-                            child: Text(
-                              v.id,
-                              style: AppTypography.labelMedium.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
+                        decoration: BoxDecoration(
+                          color: idx >= 0
+                              ? v.color.withValues(alpha: 0.10)
+                              : colors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: idx >= 0 ? v.color : colors.border,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              v.roleHint,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (idx >= 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primary,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            CircleAvatar(
+                              radius: 14,
+                              backgroundColor: v.color,
                               child: Text(
-                                '${idx + 1}',
-                                style: AppTypography.labelSmall.copyWith(
+                                v.id,
+                                style: AppTypography.labelMedium.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                        ],
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                v.roleHint,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (idx >= 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.primary,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${idx + 1}',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -858,6 +896,8 @@ class _OskInteractiveIntersectionLabScreenState
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.primary,
                     foregroundColor: Colors.white,
+                    disabledBackgroundColor: colors.surfaceElevated,
+                    disabledForegroundColor: colors.textSecondary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -888,16 +928,21 @@ class _OskInteractiveIntersectionLabScreenState
 
   Widget _buildOutcomeCard(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isSuccess = _outcome == _LabSimulationOutcome.passed;
     final Color accent = isSuccess ? colors.success : colors.error;
+    final Color titleColor = isSuccess
+        ? (isDark ? colors.success : const Color(0xFF047857))
+        : (isDark ? colors.error : AppColors.onErrorContainerLight);
 
     return Container(
       key: Key(isSuccess ? 'lab_outcome_passed' : 'lab_outcome_collision'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.10),
+        color: isSuccess ? colors.successSurface : colors.errorSurface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: accent, width: 1.5),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -908,7 +953,7 @@ class _OskInteractiveIntersectionLabScreenState
                 isSuccess
                     ? Icons.verified_rounded
                     : Icons.car_crash_rounded,
-                color: accent,
+                color: titleColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -917,7 +962,7 @@ class _OskInteractiveIntersectionLabScreenState
                       ? 'Bezbłędny przejazd! Scenariusz Zaliczony'
                       : 'Kolizja / Wymuszenie pierwszeństwa!',
                   style: AppTypography.titleSmall.copyWith(
-                    color: accent,
+                    color: titleColor,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -985,6 +1030,7 @@ class _OskInteractiveIntersectionLabScreenState
 
   Widget _buildScenarioSelectorGrid(BuildContext context) {
     final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final List<LabIntersectionScenario> levelScenarios =
         OskIntersectionLabCatalog.scenarios
             .where((s) => s.difficulty == _scenario.difficulty)
@@ -996,6 +1042,7 @@ class _OskInteractiveIntersectionLabScreenState
         color: colors.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: colors.border),
+        boxShadow: isDark ? null : AppColors.lightCardShadows,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1022,49 +1069,52 @@ class _OskInteractiveIntersectionLabScreenState
               final int idx = s.number - 1;
               final bool selected = idx == _currentIndex;
               final bool passed = _passedScenarioIds.contains(s.id);
-              return InkWell(
-                key: Key('lab_scenario_chip_${s.number}'),
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _selectScenario(idx),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? colors.primary
-                        : passed
-                            ? colors.success.withValues(alpha: 0.14)
-                            : colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
+              return Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: Key('lab_scenario_chip_${s.number}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _selectScenario(idx),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
                       color: selected
                           ? colors.primary
                           : passed
-                              ? colors.success
-                              : colors.border,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (passed) ...<Widget>[
-                        Icon(
-                          Icons.check_rounded,
-                          size: 14,
-                          color: selected ? Colors.white : colors.success,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        '#${s.number}',
-                        style: AppTypography.labelMedium.copyWith(
-                          color: selected ? Colors.white : colors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                              ? colors.successSurface
+                              : colors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: selected
+                            ? colors.primary
+                            : passed
+                                ? colors.success
+                                : colors.border,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (passed) ...<Widget>[
+                          Icon(
+                            Icons.check_rounded,
+                            size: 14,
+                            color: selected ? Colors.white : colors.success,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          '#${s.number}',
+                          style: AppTypography.labelMedium.copyWith(
+                            color: selected ? Colors.white : colors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
