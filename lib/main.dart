@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nauka_jazdy/core/navigation/global_command_palette_dialog.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
@@ -286,8 +287,11 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         final brightness = Theme.of(context).brightness;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.systemOverlayStyleFor(brightness),
-          child: ConnectivityBannerShell(
-            child: child ?? const SizedBox.shrink(),
+          child: GlobalCommandPaletteShortcutScope(
+            navigatorContextResolver: () => rootNavigatorKey.currentContext,
+            child: ConnectivityBannerShell(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

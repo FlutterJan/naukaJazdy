@@ -38,6 +38,7 @@
 * `lib/core/providers/app_settings_models.dart` — `AppLanguage`, `LicenseCategory`, `AppSettingsState`.
 * `lib/core/providers/app_settings_provider.dart` — `AppSettingsNotifier`, `appSettingsProvider`, `sharedPreferencesProvider`, `AppSettingsScopeBuilder`.
 * `lib/core/router/app_router.dart` — konfiguracja `GoRouter` (`/onboarding`, `/dashboard`, `/learn`, `/exam`, `/saved`, `/profile`, `/paywall`, `/signs`, `/cheatsheet`, `/intersections`, `/dashboard-lights`, `/practical-exam`, `/driving-lessons`, `/statistics`, `/exam-traps`, `/flashcards`, `/question-search`, `/legal/*`).
+* `lib/core/navigation/global_command_palette_dialog.dart` & `test/core/navigation/global_command_palette_test.dart` — globalna paleta szybkiego dostępu `Cmd+K / Ctrl+K` (`GlobalCommandPaletteDialog`, `GlobalCommandPaletteIndex`, `GlobalCommandPaletteShortcutScope`, `GlobalCommandPaletteTriggerButton`) indeksująca 36 funkcji/symulatorów, 418 znaków, 22 moduły OSK i `/learn/search` z integracją w `MyApp`, `_DashboardTopBar` i `DesktopSidebar`.
 * `lib/core/theme/app_colors.dart` — paleta `AppColors` oraz `AppColorExtension` (`context.appColors`).
 * `lib/core/theme/app_typography.dart` — skala typograficzna `AppTypography` (font `Inter`).
 * `lib/core/theme/app_theme.dart` — definicje `AppTheme.lightTheme` i `AppTheme.darkTheme` (Material 3).

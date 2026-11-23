@@ -14,7 +14,7 @@
 - [x] **PROMPT 01:** Globalny przełącznik Jasny/Ciemny Motyw 1-Click (`ThemeQuickTogglePill`) w TopBarze Dashboardu i `DesktopSidebar` + utrwalenie domyślnego `ThemeMode.light`
 - [x] **PROMPT 02:** Komponent nawigacji segmentowej klasy Apple/Linear (`DaylightSegmentedTabs`) do porządkowania złożonych ekranów bez przewijania
 - [x] **PROMPT 03:** Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
-- [ ] **PROMPT 04:** Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
+- [x] **PROMPT 04:** Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
 - [ ] **PROMPT 05:** Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
 
 ### BLOK U2: Radykalna Minimalizacja Ekranu Głównego (`DashboardScreen` & `DesktopBentoDashboard`)
@@ -110,7 +110,7 @@
 ---
 
 ### PROMPT 04: Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zamiast zmuszać użytkownika do pamiętania, w której zakładce jest „RKO/AED”, „Łuk na placu”, „Znak B-36”, „Moduł 10” czy „Kalkulator punktów”, dodać wzorowaną na **Linear / Spotlight / Notion** globalną wyszukiwarkę `GlobalCommandPaletteDialog` otwieraną jednym kliknięciem lupki w TopBarze/Sidebarze lub skrótem `Cmd+K` / `Ctrl+K`.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/core/navigation/global_command_palette_dialog.dart` (nowy serwis indeksujący i modal)

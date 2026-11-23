@@ -477,7 +477,9 @@ GoRouter createAppRouter(Ref ref, {String? initialLocation}) {
                     parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) => _buildAdaptivePage(
                       state: state,
-                      child: const QuestionSearchScreen(),
+                      child: QuestionSearchScreen(
+                        initialQuery: state.uri.queryParameters['q'] ?? '',
+                      ),
                     ),
                   ),
                   GoRoute(
