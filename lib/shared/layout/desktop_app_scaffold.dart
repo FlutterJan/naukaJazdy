@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/navigation/global_command_palette_dialog.dart';
@@ -25,6 +28,66 @@ enum DesktopNavDestination {
   review,
   profile,
 }
+
+/// Wspólna definicja etykiety i ikon dla głównych zakładek w `NavigationBar`,
+/// `NavigationRail` oraz `DesktopSidebar` (Single Source of Truth).
+@immutable
+class AppShellNavDestinationSpec {
+  final DesktopNavDestination destination;
+  final Key desktopKey;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String labelKey;
+
+  const AppShellNavDestinationSpec({
+    required this.destination,
+    required this.desktopKey,
+    required this.icon,
+    required this.selectedIcon,
+    required this.labelKey,
+  });
+}
+
+/// 5 głównych zakładek aplikacji współdzielonych między układem mobilnym (`NavigationBar`),
+/// tabletowym (`NavigationRail`) oraz panelem bocznym na laptopie (`DesktopSidebar`).
+const List<AppShellNavDestinationSpec> kAppPrimaryShellNavSpecs =
+    <AppShellNavDestinationSpec>[
+  AppShellNavDestinationSpec(
+    destination: DesktopNavDestination.dashboard,
+    desktopKey: Key('desktop_nav_dashboard'),
+    icon: CupertinoIcons.house,
+    selectedIcon: CupertinoIcons.house_fill,
+    labelKey: 'Start',
+  ),
+  AppShellNavDestinationSpec(
+    destination: DesktopNavDestination.learn,
+    desktopKey: Key('desktop_nav_learn'),
+    icon: CupertinoIcons.book,
+    selectedIcon: CupertinoIcons.book_fill,
+    labelKey: 'Nauka',
+  ),
+  AppShellNavDestinationSpec(
+    destination: DesktopNavDestination.exam,
+    desktopKey: Key('desktop_nav_exam'),
+    icon: CupertinoIcons.doc_checkmark,
+    selectedIcon: CupertinoIcons.doc_checkmark_fill,
+    labelKey: 'Testy',
+  ),
+  AppShellNavDestinationSpec(
+    destination: DesktopNavDestination.signs,
+    desktopKey: Key('desktop_nav_signs'),
+    icon: CupertinoIcons.compass,
+    selectedIcon: CupertinoIcons.compass_fill,
+    labelKey: 'Wiedza',
+  ),
+  AppShellNavDestinationSpec(
+    destination: DesktopNavDestination.profile,
+    desktopKey: Key('desktop_nav_profile'),
+    icon: CupertinoIcons.person,
+    selectedIcon: CupertinoIcons.person_fill,
+    labelKey: 'Profil',
+  ),
+];
 
 /// Szkielet nawigacyjny klasy Enterprise dla laptopów i monitorów (`>= 1024 px`)
 /// z zachowaniem dotychczasowego układu mobilnego (`NavigationBar`) i tabletowego
@@ -91,53 +154,64 @@ class DesktopAppScaffold extends ConsumerWidget {
         final double horizontalMargin =
             constraints.maxWidth >= 1280.0 ? 24.0 : 16.0;
 
-        return Scaffold(
-          key: const Key('desktop_app_scaffold'),
-          backgroundColor: colors.background,
-          body: FocusTraversalGroup(
-            policy: OrderedTraversalPolicy(),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FocusTraversalGroup(
-                  policy: OrderedTraversalPolicy(),
-                  child: DesktopSidebar(
-                    activeDestination: activeDestination,
-                    onDestinationSelected: onDestinationSelected,
-                    theoryProgressOverride: theoryProgressOverride,
-                    onOskCodePressed: onOskCodePressed,
-                  ),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: colors.border,
-                ),
-                Expanded(
-                  child: FocusTraversalGroup(
-                    policy: OrderedTraversalPolicy(),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        key: const Key('desktop_content_container'),
-                        constraints: const BoxConstraints(
-                          maxWidth: maxContentWidth,
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalMargin,
-                            vertical: 12.0,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: body,
+        return CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+                unawaited(GlobalCommandPaletteDialog.show(context)),
+            const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+                unawaited(GlobalCommandPaletteDialog.show(context)),
+          },
+          child: FocusScope(
+            autofocus: true,
+            child: Scaffold(
+              key: const Key('desktop_app_scaffold'),
+              backgroundColor: colors.background,
+              body: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: DesktopSidebar(
+                        activeDestination: activeDestination,
+                        onDestinationSelected: onDestinationSelected,
+                        theoryProgressOverride: theoryProgressOverride,
+                        onOskCodePressed: onOskCodePressed,
+                      ),
+                    ),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: colors.border,
+                    ),
+                    Expanded(
+                      child: FocusTraversalGroup(
+                        policy: OrderedTraversalPolicy(),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            key: const Key('desktop_content_container'),
+                            constraints: const BoxConstraints(
+                              maxWidth: maxContentWidth,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: horizontalMargin,
+                                vertical: 12.0,
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: body,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -292,11 +366,25 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                   ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+              child: KeyedSubtree(
+                key: const Key('desktop_sidebar_command_palette_button'),
+                child: GlobalCommandPaletteTriggerButton(
+                  key: const Key('desktop_sidebar_search_cmd_k_btn'),
+                  expanded: true,
+                  placeholderText: T.t('Szukaj znaku, pytania, funkcji...'),
+                  onPressed: () {
+                    unawaited(GlobalCommandPaletteDialog.show(context));
+                  },
+                ),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 10,
+                  vertical: 8,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,56 +409,62 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
   }
 
   List<Widget> _buildNavItems(Duration animDuration) {
+    final AppShellNavDestinationSpec startSpec = kAppPrimaryShellNavSpecs[0];
+    final AppShellNavDestinationSpec learnSpec = kAppPrimaryShellNavSpecs[1];
+    final AppShellNavDestinationSpec examSpec = kAppPrimaryShellNavSpecs[2];
+    final AppShellNavDestinationSpec knowledgeSpec = kAppPrimaryShellNavSpecs[3];
+    final AppShellNavDestinationSpec profileSpec = kAppPrimaryShellNavSpecs[4];
+
     final List<_NavItemSpec> items = <_NavItemSpec>[
       _NavItemSpec(
-        destination: DesktopNavDestination.dashboard,
-        key: const Key('desktop_nav_dashboard'),
-        icon: CupertinoIcons.house,
-        selectedIcon: CupertinoIcons.house_fill,
-        label: T.t('Pulpit (Start)'),
+        destination: startSpec.destination,
+        key: startSpec.desktopKey,
+        icon: startSpec.icon,
+        selectedIcon: startSpec.selectedIcon,
+        label: T.t(startSpec.labelKey),
       ),
-      const _NavItemSpec(
+      _NavItemSpec(
         destination: DesktopNavDestination.oskCourse,
-        key: Key('desktop_nav_osk_course'),
+        key: const Key('desktop_nav_osk_course'),
         icon: CupertinoIcons.rosette,
         selectedIcon: CupertinoIcons.rosette,
-        label: 'Twój Kurs OSK (Przepustka do Auta)',
+        label: T.t('Twój Kurs OSK'),
         badgeText: 'E-KURS',
       ),
-      const _NavItemSpec(
-        destination: DesktopNavDestination.learn,
-        key: Key('desktop_nav_learn'),
-        icon: CupertinoIcons.book,
-        selectedIcon: CupertinoIcons.book_fill,
-        label: 'Nauka Działami (22 działy)',
+      _NavItemSpec(
+        destination: learnSpec.destination,
+        key: learnSpec.desktopKey,
+        icon: learnSpec.icon,
+        selectedIcon: learnSpec.selectedIcon,
+        label: T.t(learnSpec.labelKey),
       ),
-      const _NavItemSpec(
-        destination: DesktopNavDestination.exam,
-        key: Key('desktop_nav_exam'),
-        icon: CupertinoIcons.doc_checkmark,
-        selectedIcon: CupertinoIcons.doc_checkmark_fill,
-        label: 'Egzamin Państwowy WORD',
+      _NavItemSpec(
+        destination: examSpec.destination,
+        key: examSpec.desktopKey,
+        icon: examSpec.icon,
+        selectedIcon: examSpec.selectedIcon,
+        label: T.t(examSpec.labelKey),
       ),
-      const _NavItemSpec(
-        destination: DesktopNavDestination.signs,
-        key: Key('desktop_nav_signs'),
-        icon: CupertinoIcons.compass,
-        selectedIcon: CupertinoIcons.compass_fill,
-        label: 'Znaki Drogowe 1:1 & Symulator',
+      _NavItemSpec(
+        destination: knowledgeSpec.destination,
+        key: knowledgeSpec.desktopKey,
+        icon: knowledgeSpec.icon,
+        selectedIcon: knowledgeSpec.selectedIcon,
+        label: T.t(knowledgeSpec.labelKey),
       ),
-      const _NavItemSpec(
+      _NavItemSpec(
         destination: DesktopNavDestination.review,
-        key: Key('desktop_nav_review'),
+        key: const Key('desktop_nav_review'),
         icon: CupertinoIcons.arrow_2_circlepath,
         selectedIcon: CupertinoIcons.arrow_2_circlepath_circle_fill,
-        label: 'Centrum Powtórek & Pułapki',
+        label: T.t('Powtórki & Pułapki'),
       ),
-      const _NavItemSpec(
-        destination: DesktopNavDestination.profile,
-        key: Key('desktop_nav_profile'),
-        icon: CupertinoIcons.person,
-        selectedIcon: CupertinoIcons.person_fill,
-        label: 'Profil & Dokumenty OSK',
+      _NavItemSpec(
+        destination: profileSpec.destination,
+        key: profileSpec.desktopKey,
+        icon: profileSpec.icon,
+        selectedIcon: profileSpec.selectedIcon,
+        label: T.t(profileSpec.labelKey),
       ),
     ];
 
@@ -478,11 +572,6 @@ class _SidebarHeader extends StatelessWidget {
                 key: Key('desktop_theme_quick_toggle_pill'),
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          const GlobalCommandPaletteTriggerButton(
-            key: Key('desktop_sidebar_command_palette_button'),
-            expanded: true,
           ),
           const SizedBox(height: 10),
           Container(

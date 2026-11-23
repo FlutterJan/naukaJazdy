@@ -1137,11 +1137,13 @@ class GlobalCommandPaletteShortcutScope extends StatelessWidget {
 class GlobalCommandPaletteTriggerButton extends StatefulWidget {
   final bool expanded;
   final VoidCallback? onPressed;
+  final String? placeholderText;
 
   const GlobalCommandPaletteTriggerButton({
     super.key,
     this.expanded = false,
     this.onPressed,
+    this.placeholderText,
   });
 
   @override
@@ -1152,6 +1154,7 @@ class GlobalCommandPaletteTriggerButton extends StatefulWidget {
 class _GlobalCommandPaletteTriggerButtonState
     extends State<GlobalCommandPaletteTriggerButton> {
   bool _hovered = false;
+  bool _focused = false;
 
   String get _shortcutBadge {
     final bool isApple = defaultTargetPlatform == TargetPlatform.macOS ||
@@ -1165,12 +1168,16 @@ class _GlobalCommandPaletteTriggerButtonState
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Duration duration =
         reduceMotion ? Duration.zero : const Duration(milliseconds: 160);
+    final bool isActive = _hovered || _focused;
 
     final VoidCallback handleTap = widget.onPressed ??
         () {
           HapticService.selectionClick();
           unawaited(GlobalCommandPaletteDialog.show(context));
         };
+
+    final String labelText =
+        widget.placeholderText ?? T.t('Szukaj wszędzie...');
 
     return Semantics(
       button: true,
@@ -1186,6 +1193,7 @@ class _GlobalCommandPaletteTriggerButtonState
             color: Colors.transparent,
             child: InkWell(
               onTap: handleTap,
+              onFocusChange: (focused) => setState(() => _focused = focused),
               borderRadius: BorderRadius.circular(widget.expanded ? 12 : 999),
               child: AnimatedContainer(
                 duration: duration,
@@ -1196,16 +1204,18 @@ class _GlobalCommandPaletteTriggerButtonState
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: _hovered
+                  color: isActive
                       ? colors.primary.withValues(alpha: 0.08)
                       : (widget.expanded ? colors.surfaceElevated : colors.card),
                   borderRadius:
                       BorderRadius.circular(widget.expanded ? 12 : 999),
                   border: Border.all(
-                    color: _hovered
-                        ? colors.primary.withValues(alpha: 0.45)
-                        : colors.border,
-                    width: 1,
+                    color: _focused
+                        ? colors.primary
+                        : _hovered
+                            ? colors.primary.withValues(alpha: 0.45)
+                            : colors.border,
+                    width: _focused ? 1.5 : 1.0,
                   ),
                 ),
                 child: Row(
@@ -1215,13 +1225,13 @@ class _GlobalCommandPaletteTriggerButtonState
                     Icon(
                       CupertinoIcons.search,
                       size: 15,
-                      color: _hovered ? colors.primary : colors.textSecondary,
+                      color: isActive ? colors.primary : colors.textSecondary,
                     ),
                     if (widget.expanded) ...[
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          T.t('Szukaj wszędzie...'),
+                          labelText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.labelMedium.copyWith(

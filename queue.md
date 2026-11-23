@@ -43,7 +43,7 @@
 - [x] **PROMPT 22:** Dopracowanie ekranów pytań `QuestionScreen` i `ExamQuestionScreen` w Jasnym Motywie — maksymalny kontrast treści pytania, ergonomiczne przyciski `TAK / NIE` i `A / B / C` z wyraźnym stanem `hover/selected` oraz czysta karta wyjaśnienia `ExamExplanationCard`
 - [x] **PROMPT 23:** Uporządkowanie `ReviewCenterScreen` (`/saved`) w Jasnym Motywie — jeden wyraźny przycisk CTA *„Rozpocznij inteligentną powtórkę na dziś (X pytań)”* na górze + czyste karty *SM-2*, *Moje Błędy (+ Klinika Błędów AI)*, *Zapisane* i *Wskazówki*
 - [x] **PROMPT 24:** Reorganizacja `ProfileScreen` (`lib/features/profile/presentation/profile_screen.dart`) w 3 czytelne sekcje w stylu iOS 18 / Revolut: **(1) Teczka Kursanta OSK** (*Przepustka do Auta QR*, *Karta Zajęć*, *Grafik Rezerwacji Jazd*, *Przewodnik PKK*, *Kod Vouchera*), **(2) Wygląd, Język i Dostępność**, **(3) Strefa Instruktora i Szkoły OSK** (*Tablica Wykładowcy 16:9*, *Tryb Kiosk*, *Panel Admina OSK*)
-- [ ] **PROMPT 25:** Ujednolicenie etykiet i ikon w dolnym pasku `NavigationBar` (Mobile) oraz `DesktopSidebar` (`DesktopAppScaffold`) + skrót do Globalnej Wyszukiwarki `Cmd+K` i przełącznika `☀️/🌙` w panelu bocznym
+- [x] **PROMPT 25:** Ujednolicenie etykiet i ikon w dolnym pasku `NavigationBar` (Mobile) oraz `DesktopSidebar` (`DesktopAppScaffold`) + skrót do Globalnej Wyszukiwarki `Cmd+K` i przełącznika `☀️/🌙` w panelu bocznym
 
 ### BLOK U6: Spójność Jasnego Motywu w Symulatorach, Dostępność WCAG AAA i Certyfikacja E2E
 - [ ] **PROMPT 26:** Dopracowanie Jasnego Motywu w symulatorach 2D (`OskInteractiveIntersectionLabScreen`, `BrokenPrioritySimulatorScreen`, `OskManeuveringYardSimulatorScreen`, `OskBrakingDistancePhysicsLabScreen`) — czytelne nagłówki i panele sterowania wokół płótna symulatora
@@ -495,7 +495,7 @@
 ---
 
 ### PROMPT 25: Ujednolicenie etykiet i ikon w dolnym pasku `NavigationBar` (Mobile) oraz `DesktopSidebar` (`DesktopAppScaffold`) + skrót do Globalnej Wyszukiwarki `Cmd+K` i przełącznika `☀️/🌙` w panelu bocznym
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zapewnić 100% spójności między nawigacją mobilną (`NavigationBar`) a desktopową (`DesktopSidebar`), dodając w `DesktopSidebar` przycisk szybkiego wyszukiwania `Szukaj wszędzie (Cmd+K)` otwierający `GlobalCommandPaletteDialog` oraz globalną obsługę skrótu klawiszowego `Cmd+K` / `Ctrl+K`.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/shared/layout/desktop_app_scaffold.dart`

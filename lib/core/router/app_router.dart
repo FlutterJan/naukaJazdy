@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
@@ -1374,9 +1375,8 @@ class _AppShellScaffold extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     T.syncFromLanguage(settings.language);
 
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final Color navSurface = isDark ? const Color(0xFF161A20) : Colors.white;
+    final colors = context.appColors;
+    final Color navSurface = colors.card;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1395,68 +1395,40 @@ class _AppShellScaffold extends ConsumerWidget {
                   onDestinationSelected: (index) => _onSelectBranch(ref, index),
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: navSurface,
-                  destinations: [
-                    NavigationRailDestination(
-                      icon: const Icon(CupertinoIcons.house),
-                      selectedIcon: const Icon(CupertinoIcons.house_fill),
-                      label: Text(T.t('Start')),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(CupertinoIcons.book),
-                      selectedIcon: const Icon(CupertinoIcons.book_fill),
-                      label: Text(T.t('Nauka')),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(CupertinoIcons.doc_checkmark),
-                      selectedIcon:
-                          const Icon(CupertinoIcons.doc_checkmark_fill),
-                      label: Text(T.t('Testy')),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(CupertinoIcons.compass),
-                      selectedIcon: const Icon(CupertinoIcons.compass_fill),
-                      label: Text(T.t('Wiedza')),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(CupertinoIcons.person),
-                      selectedIcon: const Icon(CupertinoIcons.person_fill),
-                      label: Text(T.t('Profil')),
-                    ),
-                  ],
+                  indicatorColor: colors.primary.withValues(alpha: 0.14),
+                  destinations: kAppPrimaryShellNavSpecs
+                      .map(
+                        (spec) => NavigationRailDestination(
+                          icon: Icon(spec.icon),
+                          selectedIcon: Icon(spec.selectedIcon),
+                          label: Text(T.t(spec.labelKey)),
+                        ),
+                      )
+                      .toList(growable: false),
                 )
               : null,
-          mobileBottomNavigationBar: NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: (index) => _onSelectBranch(ref, index),
-            backgroundColor: navSurface,
-            elevation: 8,
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.house),
-                selectedIcon: const Icon(CupertinoIcons.house_fill),
-                label: T.t('Start'),
+          mobileBottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              color: navSurface,
+              border: Border(
+                top: BorderSide(color: colors.border, width: 1),
               ),
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.book),
-                selectedIcon: const Icon(CupertinoIcons.book_fill),
-                label: T.t('Nauka'),
-              ),
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.doc_checkmark),
-                selectedIcon: const Icon(CupertinoIcons.doc_checkmark_fill),
-                label: T.t('Testy'),
-              ),
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.compass),
-                selectedIcon: const Icon(CupertinoIcons.compass_fill),
-                label: T.t('Wiedza'),
-              ),
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.person),
-                selectedIcon: const Icon(CupertinoIcons.person_fill),
-                label: T.t('Profil'),
-              ),
-            ],
+            ),
+            child: NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: (index) => _onSelectBranch(ref, index),
+              backgroundColor: navSurface,
+              elevation: 0,
+              destinations: kAppPrimaryShellNavSpecs
+                  .map(
+                    (spec) => NavigationDestination(
+                      icon: Icon(spec.icon),
+                      selectedIcon: Icon(spec.selectedIcon),
+                      label: T.t(spec.labelKey),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
           ),
         );
       },
