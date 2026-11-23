@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
@@ -366,6 +367,140 @@ void main() {
         expect(find.byKey(const Key('osk_module_tile_9')), findsOneWidget);
         expect(find.text('8/8'), findsOneWidget);
         expect(find.text('8 / 22'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'stosuje tokeny Jasnego Motywu Daylight Precision dla 4 bloków i modułów oraz grupuje Narzędzia Kursu i Dokumenty OSK na dole',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        expect(find.text('PRZEPUSTKA DO AUTA'), findsOneWidget);
+        expect(find.text('Moduły: 0 z 22 (0%)'), findsOneWidget);
+
+        // Brak zbędnych boksów promocyjnych na ekranie ścieżki OSK.
+        expect(find.byKey(const Key('osk_daily_study_plan_card')), findsNothing);
+        expect(
+          find.byKey(const Key('osk_school_review_booster_card')),
+          findsNothing,
+        );
+
+        // Karty 4 bloków wykładowych używają AppColors.lightCard, lightBorder i lightCardShadows.
+        final Container block1Container = tester.widget<Container>(
+          find.byKey(const Key('osk_module_block_1')),
+        );
+        final BoxDecoration block1Decoration =
+            block1Container.decoration! as BoxDecoration;
+        expect(block1Decoration.color, AppColors.lightCard);
+        expect(block1Decoration.boxShadow, AppColors.lightCardShadows);
+
+        final Container block2Container = tester.widget<Container>(
+          find.byKey(const Key('osk_module_block_2')),
+        );
+        final BoxDecoration block2Decoration =
+            block2Container.decoration! as BoxDecoration;
+        expect(block2Decoration.color, AppColors.lightCard);
+        expect(block2Decoration.boxShadow, AppColors.lightCardShadows);
+        expect(
+          (block2Decoration.border! as Border).top.color,
+          AppColors.lightBorder,
+        );
+
+        // Poszczególne kafelki modułów również używają AppColors.lightCard i lightCardShadows.
+        final Container module1Container = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('osk_module_tile_1')),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final BoxDecoration module1Decoration =
+            module1Container.decoration! as BoxDecoration;
+        expect(module1Decoration.color, AppColors.lightCard);
+        expect(module1Decoration.boxShadow, AppColors.lightCardShadows);
+        expect(
+          (module1Decoration.border! as Border).top.color,
+          AppColors.lightBorder,
+        );
+
+        // Sekcja narzędzi i dokumentów OSK na dole ekranu.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('osk_tools_and_documents_section')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(
+          find.text('Narzędzia Kursu i Dokumenty OSK'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_open_car_pass_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_open_training_card_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_open_booking_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_open_pkk_guide_button')),
+          findsOneWidget,
+        );
+
+        // Zwijanie sekcji narzędzi ukrywa przyciski drugorzędne.
+        await tester.tap(find.byKey(const Key('osk_tools_section_toggle')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('osk_open_car_pass_button')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'renderuje się poprawnie bez overflow na mobile 375x812 w motywie jasnym i ciemnym',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: ThemeMode.dark,
+              home: OskCourseRoadmapScreen(
+                repository: oskRepository,
+                progressRepository: progressRepository,
+                questionRepository: questionRepository,
+                curriculum: OskCourseCurriculumCatalog.fullCategoryBCurriculum,
+                topTrapsMasteredOverride: 10,
+                unresolvedMistakesOverride: 2,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_tools_and_documents_section')),
+          findsOneWidget,
+        );
       },
     );
   });

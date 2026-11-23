@@ -28,7 +28,7 @@
 - [x] **PROMPT 11:** Dodanie 3-segmentowego przełącznika na górze zakładki `/learn` (`lib/kategorie.dart`): **[ 1. Działy Pytań (22) | 2. Kurs OSK (22 Wykłady) | 3. Szybki Trening ]**
 - [x] **PROMPT 12:** Pogrupowanie 22 działów tematycznych w `lib/kategorie.dart` w 4 przejrzyste sekcje tematyczne z filtrem pigułkowym (*Wszystkie*, *Znaki i Sygnały*, *Pierwszeństwo i Manewry*, *Pojazd, Ratownictwo i Prawo*) + pasek wyszukiwarki działu
 - [x] **PROMPT 13:** Widok sub-zakładki **„3. Szybki Trening”** wewnątrz `/learn` — czyste karty wejścia do: *Fiszek SM-2*, *Top 100 Pułapek WORD*, *Kliniki Błędów AI*, *Wyszukiwarki Pytań* oraz *Modułów Specjalistycznych Kat. A / C / D / T*
-- [ ] **PROMPT 14:** Dopracowanie czytelności `OskCourseRoadmapScreen` w Jasnym Motywie — kompaktowy nagłówek „Przepustki do Auta” i czytelny wskaźnik postępu 22 modułów bez przytłaczających bloków tekstu
+- [x] **PROMPT 14:** Dopracowanie czytelności `OskCourseRoadmapScreen` w Jasnym Motywie — kompaktowy nagłówek „Przepustki do Auta” i czytelny wskaźnik postępu 22 modułów bez przytłaczających bloków tekstu
 - [ ] **PROMPT 15:** Dopracowanie `OskLecturePlayerScreen` w Jasnym Motywie — tryb „Skupienie na Treści” (Focus Mode), wyraźna separacja slajdu od panelu bocznego i czyste tarcze znaków `RoadSignBadge` na białym tle
 
 ### BLOK U4: Przebudowa Zakładki „Znaki” (`/knowledge`) — Koniec z Zakopanymi Kategoriami Znaków!
@@ -297,7 +297,7 @@
 ---
 
 ### PROMPT 14: Dopracowanie czytelności `OskCourseRoadmapScreen` w Jasnym Motywie — kompaktowy nagłówek „Przepustki do Auta” i czytelny wskaźnik postępu 22 modułów bez przytłaczających bloków tekstu
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Odchudzić wizualnie ekran `OskCourseRoadmapScreen` (`lib/features/osk/presentation/osk_course_roadmap_screen.dart`), usuwając z niego nadmiarowe boksy promocyjne i eksponując 4 bloki 22 modułów e-wykładów w czystym Jasnym Motywie.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/osk/presentation/osk_course_roadmap_screen.dart`
