@@ -142,7 +142,7 @@ abstract final class OskModulesBlock1RulesSigns {
         ],
         keyRuleHighlightPl:
             'Pobocze nie służy do jazdy samochodem ani wyprzedzania. Droga dla pieszych jest dla pieszych — rower i hulajnoga elektryczna mogą z niej korzystać wyłącznie w ściśle określonych ustawą wyjątkach.',
-        relatedSignCodes: <String>['C-13', 'C-16', 'C-13/16', 'P-4'],
+        relatedSignCodes: <String>['C-13', 'C-16', 'P-4'],
         wordTrapWarningPl:
             'Na drodze oznaczonej znakiem C-13/16 (droga dla pieszych i rowerów) z poziomą kreską rowerzysta ma swój wydzielony pas, ale przy znaku bez rozdzielenia kierunków (kreska pozioma) musi ustępować pierwszeństwa pieszym!',
         legalBasisPl:
@@ -300,7 +300,7 @@ abstract final class OskModulesBlock1RulesSigns {
         ],
         keyRuleHighlightPl:
             'Jedź możliwie blisko prawej krawędzi jezdni i zajmuj prawy pas ruchu — lewy pas służy do wyprzedzania, omijania, skrętu w lewo lub jazdy w zatorze.',
-        relatedSignCodes: <String>['D-3', 'D-7', 'D-9', 'P-1a'],
+        relatedSignCodes: <String>['D-3', 'D-7', 'D-9', 'P-1'],
         wordTrapWarningPl:
             'Wielu kursantów po wyprzedzeniu ciężarówki na drodze dwujezdniowej zostaje na lewym pasie „bo za kilometr znowu wyprzedzę”. Egzaminator WORD wpisuje błąd za niezastosowanie się do ruchu prawostronnego.',
         legalBasisPl: 'Art. 16 ust. 1–4 Ustawy Prawo o ruchu drogowym',
@@ -403,6 +403,7 @@ abstract final class OskModulesBlock1RulesSigns {
         bodyParagraphsPl: <String>[
           'Opanowałeś absolutny fundament Prawa o ruchu drogowym (art. 2–5, 16 i 17 PoRD). Zanim przejdziesz do Modułu 02 o czterech strefach ruchu (obszar zabudowany, strefa zamieszkania, strefa ruchu, droga wewnętrzna), upewnij się, że bez wahania rozpoznajesz każdą z poniższych reguł.',
           'Checklista Złotych Zasad Modułu 01:\n• Rowerzysta i kierujący hulajnogą to kierujący, nie kierowcy.\n• Osoba pchająca rower/motocykl, osoba na UWR (rolki) i dziecko <10 lat na rowerze pod opieką dorosłego to PIESI.\n• Skrzyżowanie = wyłącznie połączenie dróg twardych (>20 m utwardzenia); wyjazd z posesji, stacji, drogi gruntowej czy wewnętrznej NIE odwołuje znaków.\n• Włączanie się do ruchu (art. 17) = zawsze szczególna ostrożność i ustąpienie wszystkim (w tym tramwaj z zajezdni/pętli!).\n• Hierarchia art. 5: 1. Policjant > 2. Światła > 3. Znaki > 4. Prawa ręka.',
+          'Pamiętaj też o zasadzie ograniczonego zaufania (art. 4) oraz ruchu prawostronnym (art. 16): na każdej drodze wielopasmowej po zakończeniu wyprzedzania wracasz na prawy pas ruchu, a przed każdym manewrem sprawdzasz lusterka i martwe pole.',
         ],
         keyRuleHighlightPl:
             'Każde pytanie WORD z podstaw prawa zaczyna się od trzech pytań kontrolnych: Kto kieruje (pieszy czy pojazd)? Czy to jest skrzyżowanie? Który szczebel hierarchii z art. 5 aktualnie rządzi?',
@@ -753,6 +754,7 @@ abstract final class OskModulesBlock1RulesSigns {
         bodyParagraphsPl: <String>[
           'Zestawienie wszystkich czterech stref w jednym miejscu pozwala błyskawicznie porównać limity prędkości, prawa pieszych, zasady parkowania, uprawnienia policji do nakładania mandatów oraz status prawny wyjazdu.',
           'Zwróć szczególną uwagę na kontrast między strefą zamieszkania (D-40) a strefą ruchu (D-52): obie mogą znajdować się na terenie osiedla lub parkingu, ale D-40 daje pieszym pełną szerokość drogi i limit 20 km/h, podczas gdy D-52 przenosi na teren prywatny zwykłe reguły drogi publicznej.',
+          'Na egzaminie teoretycznym i praktycznym WORD zawsze zaczynaj od odczytania znaku wjazdowego i wyjazdowego: wyjazd z D-41, D-53 i D-47 jest zawsze włączaniem się do ruchu (art. 17 PoRD), co wymaga bezwzględnego ustąpienia pierwszeństwa wszystkim uczestnikom ruchu na drodze publicznej.',
         ],
         keyRuleHighlightPl:
             'Prędkość: D-42 = 50 km/h | D-40 = 20 km/h | D-52 = wg drogi/znaków (50 w mieście) | D-46 = znaki + bezpieczeństwo. Wyjazd z D-41, D-53 i D-47 = zawsze włączenie się do ruchu.',
@@ -3831,7 +3833,7 @@ abstract final class OskModulesBlock1RulesSigns {
           'T-24',
           'T-27',
           'T-29',
-          'T-30a',
+          'T-30',
         ],
         wordTrapWarningPl:
           'Tabliczka T-30 nakazująca wjazd na chodnik (np. T-30a cały pojazd na chodniku, T-30b kołami jednego boku) dotyczy wyłącznie pojazdów o dopuszczalnej masie całkowitej (DMC) nieprzekraczającej 2,5 t!',
@@ -3880,7 +3882,7 @@ abstract final class OskModulesBlock1RulesSigns {
         ],
         keyRuleHighlightPl:
           'P-4 (podwójna ciągła) = absolutny zakaz przejeżdżania i najeżdżania, nawet przy skręcie w lewo na posesję; P-3 wolno przekraczać tylko od strony przerywanej.',
-        relatedSignCodes: <String>['P-1a', 'P-1b', 'P-2', 'P-3a', 'P-4'],
+        relatedSignCodes: <String>['P-1', 'P-2', 'P-3', 'P-4'],
         wordTrapWarningPl:
           'Najczęstszy błąd na egzaminie praktycznym: „Skręcę w lewo na stację benzynową przez P-4, bo z naprzeciwka nic nie jedzie”. Przecięcie lub najechanie kołem na P-4 to natychmiastowe przerwanie egzaminu!',
         legalBasisPl:
@@ -3978,11 +3980,7 @@ abstract final class OskModulesBlock1RulesSigns {
           'P-8a',
           'P-8b',
           'P-8c',
-          'P-8d',
-          'P-8e',
-          'P-8f',
-          'P-9a',
-          'P-9b',
+          'P-9',
         ],
         wordTrapWarningPl:
           'Jeśli wjedziesz na pas oznaczony strzałką P-8d (w prawo), bo chciałeś jechać prosto — na egzaminie WORD MUSISZ skręcić w prawo! Jazda prosto z pasa do skrętu to niezastosowanie się do znaku i błąd przerywający egzamin.',
@@ -4132,7 +4130,7 @@ abstract final class OskModulesBlock1RulesSigns {
         ],
         keyRuleHighlightPl:
           'Żółte znaki poziome są ZAWSZE nadrzędne nad białymi znakami poziomymi — prowadzą ruch w trakcie robót drogowych.',
-        relatedSignCodes: <String>['P-1a', 'P-4', 'P-8a', 'P-21', 'A-14'],
+        relatedSignCodes: <String>['P-1', 'P-4', 'P-8a', 'P-21', 'A-14'],
         wordTrapWarningPl:
           'Częsta pułapka na mieście: na jezdni widać jednocześnie stare białe pasy i nowe żółte. Kierowca, który z przyzwyczajenia pojedzie po białych liniach, zajeżdża drogę sąsiedniemu pojazdowi i powoduje kolizję!',
         legalBasisPl:
