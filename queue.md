@@ -35,7 +35,7 @@
 - [x] **PROMPT 20:** **Moduł 14 (1h):** Zatrzymanie i postój (`art. 46–50 PoRD`) — wszystkie zakazy z metrami (`10 m / 15 m / 1,5 m`), parkowanie na chodniku (`T-30`), lewa krawędź jezdni, odholowanie pojazdu
 - [x] **PROMPT 21:** **Moduł 15 (1h):** Piesi (`D-6`), rowerzyści (`D-6a/b`, śluza rowerowa, odstęp 1 m), hulajnogi elektryczne, UTO i UWR (pełny stan prawny 2026)
 - [x] **PROMPT 22:** **Moduł 16 (1h):** Przejazdy kolejowe (kat. A–F, słupki `G-1a/b/c`, utknięcie między rogatkami) oraz tramwaje, autobusy (`art. 18`), autobus szkolny i **pojazdy uprzywilejowane + korytarz życia**
-- [ ] **PROMPT 23:** **Moduł 17 (1h):** Autostrady (`D-9`), drogi ekspresowe (`D-7`), tunele (`D-37`, odstęp 5 m!) oraz postępowanie przy awarii (trójkąt `100m/30-50m/0m`, kamizelka, holowanie)
+- [x] **PROMPT 23:** **Moduł 17 (1h):** Autostrady (`D-9`), drogi ekspresowe (`D-7`), tunele (`D-37`, odstęp 5 m!) oraz postępowanie przy awarii (trójkąt `100m/30-50m/0m`, kamizelka, holowanie)
 - [ ] **PROMPT 24:** **Moduł 18 (1h):** Światła zewnętrzne pojazdu (9 rodzajów, `dzienne vs mijania`, `przeciwmgłowe tylne < 50 m`, `długie`, `awaryjne`) i jazda w trudnych warunkach atmosferycznych
 - [ ] **PROMPT 25:** **Moduł 19 (1h):** Przewóz osób, dzieci (`150/135 cm`, wyłączenie Airbagu), pasy bezpieczeństwa (zwolnienia), ładunki (`0,5 m` przód / `2,0 m` tył) oraz **przyczepy (`Kat. B` 3,5t+750kg=4,25t vs `Kod 96` vs `B+E`)**
 - [ ] **PROMPT 26:** **Moduł 20 (2h):** Budowa pojazdu, Zadanie 1 na placu WORD (płyny, światła, opony `1,6 mm`), systemy ABS/ESP/ASR, **nowoczesne ADAS + auta elektryczne (EV) / hybrydy** i Eco-Driving
@@ -538,7 +538,7 @@ SZCZEGÓŁOWE WYMAGANIA MERYTORYCZNE (10 SLAJDÓW):
 
 ---
 
-### - [ ] PROMPT 23: Moduł 17 (1h) — Autostrady, drogi ekspresowe, tunele i awaria/holowanie (10 slajdów)
+### - [x] PROMPT 23: Moduł 17 (1h) — Autostrady, drogi ekspresowe, tunele i awaria/holowanie (10 slajdów)
 
 ```text
 ZADANIE:

@@ -1007,21 +1007,471 @@ abstract final class OskModulesBlock3ParticipantsConditions {
       'tunel',
       'trójkąt ostrzegawczy',
       'holowanie',
+      'pas awaryjny',
     ],
     slides: <OskLessonSlide>[
       OskLessonSlide(
         id: 'osk_m17_s01',
-        titlePl: 'Autostrady, tunele i sygnalizowanie awarii pojazdu',
+        titlePl: 'Autostrada (D-9) vs Droga ekspresowa (D-7) — kto NIE ma prawa wjechać?',
         bodyParagraphsPl: <String>[
-          'W tunelu (D-37) podczas zatrzymania w zatorze należy zachować odstęp co najmniej 5 metrów od poprzedzającego pojazdu.',
-          'Trójkąt ostrzegawczy w razie awarii ustawia się w odległości 100 m za pojazdem na autostradzie i drodze ekspresowej, 30–50 m poza obszarem zabudowanym oraz bezpośrednio za pojazdem (do 1 m) w obszarze zabudowanym.',
+          'Autostrada (D-9) i droga ekspresowa (D-7) są drogami o podwyższonej prędkości i bezkolizyjnych węzłach, przeznaczonymi wyłącznie dla ruchu pojazdów samochodowych. Na żadną z nich NIE wolno wjeżdżać pieszym, rowerom, motorowerom, hulajnogom elektrycznym, urządzeniom transportu osobistego (UTO), pojazdom zaprzęgowym, ciągnikom rolniczym ani pojazdom wolnobieżnym.',
+          'Kluczowa różnica prawna z art. 2 pkt 3 i 4 PoRD: na autostradę (D-9) mogą wjechać wyłącznie pojazdy samochodowe, które na równej, poziomej jezdni mogą rozwinąć prędkość co najmniej 40 km/h (z wyłączeniem ciągników rolniczych i pojazdów czterokołowych). Pojazd, który konstrukcyjnie nie osiąga 40 km/h, ma całkowity zakaz wjazdu na autostradę!',
+          'Na drogę ekspresową (D-7) również nie wjadą piesi, rowerzyści, motorowerzyści, zaprzęgi, ciągniki rolnicze i pojazdy wolnobieżne, jednak w samej definicji drogi ekspresowej nie ma wymogu 40 km/h (choć pojazd czterokołowy i wolnobieżny nadal nie mogą tam wjeżdżać). Pamiętaj też o limitach prędkości: 140 km/h na autostradzie, 120 km/h na ekspresowej dwujezdniowej oraz 100 km/h na ekspresowej jednojezdniowej.',
         ],
         keyRuleHighlightPl:
-            'Holowanie pojazdu przez inny pojazd na autostradzie jest zabronione — dozwolone jest wyłącznie usuwanie uszkodzonego pojazdu przez pojazd pomocy drogowej.',
-        relatedSignCodes: <String>['D-9', 'D-7', 'D-37'],
+            'Zakaz wjazdu na A (D-9) i S (D-7): piesi, rowery, motorowery, hulajnogi, zaprzęgi, ciągniki rolnicze i pojazdy wolnobieżne. Na autostradę wjedzie tylko pojazd samochodowy rozwijający co najmniej 40 km/h.',
+        relatedSignCodes: <String>['D-9', 'D-10', 'D-7', 'D-8'],
         wordTrapWarningPl:
-            'Linka holownicza przy połączeniu giętkim musi mieć długość od 4 m do 6 m i być oznaczona chorągiewką lub biało-czerwonymi pasami.',
-        legalBasisPl: 'Art. 31, art. 47a i art. 50 Ustawy Prawo o ruchu drogowym',
+            'Pułapka WORD: pytanie „Czy motorowerem lub ciągnikiem rolniczym wolno wjechać na drogę ekspresową, jeśli jedzie z prędkością 45 km/h?” — NIE! Zakaz dla motorowerów i ciągników rolniczych jest bezwzględny zarówno na A, jak i na S.',
+        legalBasisPl: 'Art. 2 pkt 3 i 4 oraz art. 20 ust. 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'A-40: Autostrada = minimum 40 km/h i zero „wolnych” (piesi, rowery, motorowery, hulajnogi, zaprzęgi, traktory, wolnobieżne).',
+        practicalExamplePl:
+            'Przed wjazdem na obwodnicę oznaczoną znakiem D-7 lub D-9 zawsze sprawdź tabliczki przedwskazujące — jeśli poruszasz się skuterem (motorowerem do 45 km/h) lub ciągnikiem, musisz wybrać drogę równoległą.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Samochód osobowy / motocykl (>= 40 km/h na A)',
+            rightLabelPl: 'Rower, motorower, hulajnoga, traktor, pieszy na A/S',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'D-9 autostrada (140 km/h) / D-7 ekspresowa (120/100 km/h)',
+            rightLabelPl: 'Pojazd nieosiągający 40 km/h na autostradzie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki pojazd NIE ma prawa wjechać na autostradę (D-9), nawet jeśli w danej chwili nie ma na niej innych pojazdów?',
+          optionsPl: <String>[
+            'Ciągnik rolniczy, motorower oraz pojazd samochodowy niezdolny do rozwinięcia 40 km/h na równej jezdni',
+            'Motocykl o pojemności 125 cm³ osiągający 95 km/h',
+            'Samochód osobowy z przyczepą lekką o DMC 750 kg',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 2 pkt 3 PoRD wyklucza z autostrady pojazdy inne niż samochodowe oraz ciągniki rolnicze, pojazdy czterokołowe i pojazdy nierozwijające na równej jezdni 40 km/h.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s02',
+        titlePl: 'Włączanie się pasem rozbiegowym i zjeżdżanie pasem zjazdowym',
+        bodyParagraphsPl: <String>[
+          'Wjeżdżając na autostradę (D-9) lub drogę ekspresową (D-7) pasem rozbiegowym (pasem przyspieszania), włączasz się do ruchu (art. 17 PoRD) — masz obowiązek ustąpić pierwszeństwa pojazdom jadącym już pasem zasadniczym. NIGDY nie zatrzymuj się na początku pasa rozbiegowego, czekając na lukę w ruchu!',
+          'Prawidłowa technika: wykorzystaj całą długość pasa rozbiegowego, dynamicznie przyspieszając do prędkości zbliżonej do ruchu na prawym pasie (zwykle 90–110 km/h), włącz lewy kierunkowskaz, skontroluj lusterko oraz martwe pole i płynnie zmień pas. Zatrzymanie na początku pasa rozbiegowego grozi najechaniem od tyłu i uniemożliwia bezpieczne włączenie się z miejsca.',
+          'Zjeżdżając z autostrady lub drogi ekspresowej pasem zjazdowym (pasem wyłączania), włącz prawy kierunkowskaz odpowiednio wcześnie, zjedź na pas zjazdowy na samym jego początku przy prędkości przelotowej i dopiero na pasie zjazdowym rozpocznij hamowanie — nigdy nie zwalniaj gwałtownie na głównym pasie ruchu przed zjazdem!',
+        ],
+        keyRuleHighlightPl:
+            'Nigdy nie stawaj na początku pasa rozbiegowego! Rozpędź się na całej długości pasa rozbiegowego i włącz płynnie. Zjeżdżając — najpierw zmień pas na zjazdowy, potem hamuj.',
+        relatedSignCodes: <String>['D-9', 'D-7', 'A-7'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy kierowca jadący prawym pasem autostrady ma obowiązek ustąpić pierwszeństwa pojazdowi na pasie rozbiegowym?” — NIE! To wjeżdżający pasem rozbiegowym włącza się do ruchu i ustępuje pierwszeństwa (choć dobrą praktyką jest ułatwienie mu wjazdu przez zmianę pasa na lewy, jeśli jest wolny).',
+        legalBasisPl: 'Art. 17 ust. 1 i art. 22 ust. 4 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Rozbiegowy = gaz do dechy i płynnie w bok. Zjazdowy = najpierw w bok, potem hamulec!',
+        practicalExamplePl:
+            'Na trasie egzaminacyjnej z wjazdem na drogę ekspresową S egzaminator ocenia płynność przyspieszania na pasie rozbiegowym — zawahanie i zatrzymanie na jego początku bez przeszkody kończy się błędem za tamowanie ruchu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Rozpędzenie na całej długości pasa rozbiegowego + spojrzenie w martwe pole',
+            rightLabelPl: 'Zatrzymanie na początku pasa rozbiegowego w oczekiwaniu na lukę',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zjazd na pas wyłączania przy pełnej prędkości i hamowanie dopiero na nim',
+            rightLabelPl: 'Gwałtowne hamowanie na prawym pasie głównym przed zjazdem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jak powinieneś postąpić, wjeżdżając pasem rozbiegowym (przyspieszania) na drogę ekspresową o dużym natężeniu ruchu?',
+          optionsPl: <String>[
+            'Dynamicznie przyspieszać na całej długości pasa rozbiegowego, dopasować prędkość do ruchu na prawym pasie i płynnie zmienić pas, ustępując pierwszeństwa jadącym drogą ekspresową',
+            'Zatrzymać się na samym początku pasa rozbiegowego i czekać na całkowicie pusty prawy pas',
+            'Wymusić zmianę pasa od razu po wjeździe, bo jadący drogą ekspresową mają obowiązek ustąpić',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Wjazd na pas główny z pasa rozbiegowego jest zmianą pasa / włączaniem się do ruchu. Wykorzystuje się całą długość pasa do rozpędzenia i płynnego włączenia.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s03',
+        titlePl: '5 absolutnych zakazów na autostradzie (A) i drodze ekspresowej (S)',
+        bodyParagraphsPl: <String>[
+          'Z uwagi na wysokie prędkości na autostradach i drogach ekspresowych art. 45, art. 49 ust. 3 oraz art. 31 ust. 2 PoRD wprowadzają pięć żelaznych zakazów: (1) ZAKAZ ZAWRACANIA — w tym przejeżdżania przez pas rozdzielający jezdnie, (2) ZAKAZ COFANIA — nawet jeśli właśnie minąłeś swój zjazd (jedziesz dalej do kolejnego węzła!).',
+          '(3) ZAKAZ ZATRZYMYWANIA I POSTOJU poza wyznaczonymi miejscami (MOP — Miejsce Obsługi Podróżnych, parking) — nawet „na chwilę” na poboczu, z wyjątkiem unieruchomienia z przyczyn technicznych lub na polecenie policji/warunków ruchu. (4) ZAKAZ JAZDY PASEM AWARYJNYM — pas awaryjny służy wyłącznie do postoju w razie awarii oraz tworzenia korytarza życia dla służb ratunkowych.',
+          '(5) ZAKAZ HOLOWANIA NA AUTOSTRADZIE (art. 31 ust. 2 pkt 5 PoRD) — zwykłym samochodem osobowym na lince lub holu sztywnym nie wolno holować na autostradzie! Wyjątkiem jest wyłącznie holowanie przez pojazdy przeznaczone do holowania (specjalne pojazdy pomocy drogowej) wyłącznie do najbliższego wyjazdu lub Miejsca Obsługi Podróżnych (MOP). Uwaga: na drodze ekspresowej (S) holowanie zwykłym pojazdem nie jest wprost zakazane tym przepisem, o ile zachowane są warunki techniczne.',
+        ],
+        keyRuleHighlightPl:
+            '5 żelaznych zakazów na A i S: (1) Zawracania, (2) Cofania, (3) Zatrzymywania/postoju poza MOP, (4) Jazdy pasem awaryjnym, (5) Holowania na autostradzie (tylko pomoc drogowa do najbliższego zjazdu/MOP).',
+        relatedSignCodes: <String>['D-9', 'D-7', 'D-23', 'B-36'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Minąłeś zjazd na autostradzie. Czy możesz cofnąć 20 metrów pasem awaryjnym, bo nikogo nie ma?” — NIGDY! Cofanie i zawracanie na A i S jest bezwzględnie zabronione i śmiertelnie niebezpieczne.',
+        legalBasisPl: 'Art. 23, art. 31 ust. 2 pkt 5, art. 45 ust. 1 i art. 49 ust. 3 PoRD',
+        mnemonicTipPl:
+            '5 x NIE na A/S: NIE zawracaj, NIE cofaj, NIE stawaj (poza MOP), NIE jedź awaryjnym, NIE holuj na autostradzie.',
+        practicalExamplePl:
+            'Jeśli przegapisz zjazd na autostradzie lub ekspresówce, kontynuuj jazdę do następnego węzła — nadłożenie kilku kilometrów jest jedynym legalnym i bezpiecznym rozwiązaniem.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Postój na MOP lub zjazd z awarią na pas awaryjny',
+            rightLabelPl: 'Zatrzymanie na poboczu A/S bez awarii (np. na telefon/toaletę)',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Usunięcie auta z A przez pomoc drogową do najbliższego zjazdu/MOP',
+            rightLabelPl: 'Holowanie na lince przez znajomego na autostradzie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Kto i na jakiej zasadzie może holować uszkodzony samochód osobowy na autostradzie (D-9)?',
+          optionsPl: <String>[
+            'Wyłącznie specjalny pojazd przeznaczony do holowania (pomoc drogowa) — i tylko do najbliższego wyjazdu lub MOP',
+            'Każdy samochód osobowy na holu sztywnym do 3 m z prędkością do 60 km/h',
+            'Każdy samochód na lince, pod warunkiem włączenia świateł awaryjnych',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 31 ust. 2 pkt 5 PoRD zabrania holowania na autostradzie, z wyjątkiem holowania przez pojazdy przeznaczone do holowania do najbliższego wyjazdu lub miejsca obsługi podróżnych.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s04',
+        titlePl: 'Jazda w tunelu (D-37 / D-38, art. 47a) — odstęp 5 m i światła mijania',
+        bodyParagraphsPl: <String>[
+          'Znak D-37 („tunel”) oznacza wjazd do tunelu i obowiązuje aż do znaku D-38 („koniec tunelu”). W tunelu obowiązuje bezwzględny zakaz zawracania, zakaz cofania oraz zakaz zatrzymywania się i postoju (chyba że zatrzymanie wynika z warunków lub przepisów ruchu albo awarii w wyznaczonej zatoce).',
+          'Najważniejsza liczba egzaminacyjna z art. 47a PoRD: w tunelu o długości przekraczającej 500 m (a w praktyce w każdym tunelu objętym zatorami) w razie zatrzymania wynikającego z warunków lub przepisów ruchu drogowego masz obowiązek zachować odstęp co najmniej 5 metrów od poprzedzającego pojazdu! Taki bufor pozwala na ominięcie auta w razie pożaru lub wjazd służb ratowniczych.',
+          'Oświetlenie i silnik: wjeżdżając do tunelu, ZAWSZE włącz światła mijania (światła do jazdy dziennej DRL nie wystarczą, bo z tyłu nie świecą światła pozycyjne!). W przypadku zatrzymania w tunelu na dłużej niż 1 minutę wyłącz silnik, aby ograniczyć emisję trujących spalin w zamkniętej przestrzeni.',
+        ],
+        keyRuleHighlightPl:
+            'W tunelu (D-37): zakaz zawracania, cofania i zatrzymywania; obowiązkowe światła MIJANIA (nie dzienne!); przy zatrzymaniu w zatorze obowiązkowy odstęp min. 5 m od poprzedzającego pojazdu oraz wyłączenie silnika przy dłuższym postoju.',
+        relatedSignCodes: <String>['D-37', 'D-38', 'B-36'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy w dobrze oświetlonym tunelu w dzień wolno jechać wyłącznie na światłach do jazdy dziennej?” — NIE! Od zmierzchu do świtu i w tunelu zawsze musisz mieć włączone światła mijania.',
+        legalBasisPl: 'Art. 47a, art. 49 ust. 1 pkt 10 oraz art. 51 ust. 2 Ustawy PoRD',
+        mnemonicTipPl:
+            'Tunel = 5 + Mijania + Wyłącz silnik: 5 metrów odstępu w korku, światła mijania zamiast dziennych, gaś silnik na postoju.',
+        practicalExamplePl:
+            'Wjeżdżając do tunelu nawet w słoneczne południe, przekręć przełącznik z trybu DRL/AUTO (jeśli nie reaguje natychmiast) na światła mijania, aby oświetlić też tył pojazdu.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Odstęp min. 5 m w zatorze + światła mijania w tunelu',
+            rightLabelPl: 'Jazda na światłach dziennych lub stanie zderzak w zderzak',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wyłączenie silnika przy dłuższym zatrzymaniu w tunelu',
+            rightLabelPl: 'Zawracanie lub cofanie w tunelu przed zjazdem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jaki minimalny odstęp od poprzedzającego pojazdu musisz zachować podczas zatrzymania spowodowanego zatorem w tunelu?',
+          optionsPl: <String>[
+            'Co najmniej 5 metrów',
+            'Co najmniej 2 metry (długość maski)',
+            'Co najmniej 15 metrów',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 47a ust. 1 pkt 2 PoRD nakazuje w tunelu zachować podczas zatrzymania wynikającego z warunków ruchu odstęp od poprzedzającego pojazdu nie mniejszy niż 5 m.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s05',
+        titlePl: 'Awaria na autostradzie / ekspresówce — procedury ratujące życie (art. 50)',
+        bodyParagraphsPl: <String>[
+          'Awaria na autostradzie lub drodze ekspresowej to jedna z najgroźniejszych sytuacji na drodze — nadjeżdżające pojazdy poruszają się 120–140 km/h (ponad 33–39 m na sekundę!). Natychmiast zjedź na pas awaryjny (jak najbliżej prawej krawędzi, na miękkie pobocze tylko jeśli to bezpieczne) i włącz światła awaryjne (a gdy pojazd nie ma awaryjnych lub są niesprawne — światła pozycyjne w niedostatecznej widoczności).',
+          'Oznakowanie miejsca awarii (art. 50 PoRD): na autostradzie i drodze ekspresowej musisz ustawić ostrzegawczy trójkąt odblaskowy w odległości 100 metrów za pojazdem! Zanim wyjdziesz z auta, załóż kamizelkę odblaskową (najlepiej trzymać ją w kabinie, nie w głębi bagażnika) i wysiadaj prawymi drzwiami od strony pobocza.',
+          'Żelazna zasada przeżycia: WSZYSCY pasażerowie muszą natychmiast opuścić uszkodzony pojazd i przejść za barierę ochronną (energochłonną)! Nigdy nie wolno siedzieć w zepsutym aucie na pasie awaryjnym ani stać na jezdni — w razie najechania przez ciężarówkę samochód na pasie awaryjnym zamienia się w śmiertelną pułapkę.',
+        ],
+        keyRuleHighlightPl:
+            'Awaria na A/S (art. 50): pas awaryjny -> światła awaryjne -> kamizelka odblaskowa -> trójkąt ostrzegawczy 100 m za pojazdem -> wszyscy pasażerowie za barierę ochronną!',
+        relatedSignCodes: <String>['D-9', 'D-7'],
+        visualDiagramId: 'breakdown_triangle_distances',
+        wordTrapWarningPl:
+            'Pułapka WORD: „W jakiej odległości za pojazdem ustawiasz trójkąt ostrzegawczy na drodze ekspresowej S?” — 100 metrów! Identycznie jak na autostradzie (nie 30–50 m!).',
+        legalBasisPl: 'Art. 50 ust. 1 pkt 1 i ust. 2 pkt 1 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Autostrada / Ekspresówka = 100 km/h+ = trójkąt 100 metrów za autem, a ludzie za barierą!',
+        practicalExamplePl:
+            'Idąc ustawić trójkąt na 100 m (ok. 120–130 dużych kroków), idź za barierą ochronną, trzymając rozłożony trójkąt przed sobą, aby nadjeżdżający kierowcy widzieli odblask.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Trójkąt 100 m za autem + światła awaryjne + wszyscy za barierą',
+            rightLabelPl: 'Pozostanie pasażerów w aucie na pasie awaryjnym w oczekiwaniu na lawetę',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Wyjście prawymi drzwiami w kamizelce odblaskowej',
+            rightLabelPl: 'Ustawienie trójkąta tuż za zderzakiem na autostradzie',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej odległości za unieruchomionym pojazdem na drodze ekspresowej (D-7) należy ustawić trójkąt ostrzegawczy?',
+          optionsPl: <String>[
+            'W odległości 100 m za pojazdem',
+            'W odległości 30–50 m za pojazdem',
+            'Bezpośrednio za pojazdem (do 1 m)',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 50 ust. 2 pkt 1 PoRD wymaga ustawienia trójkąta w odległości 100 m za pojazdem zarówno na autostradzie, jak i na drodze ekspresowej.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s06',
+        titlePl: 'Sygnalizowanie awarii poza miastem (30–50 m) i w mieście (<= 1 m)',
+        bodyParagraphsPl: <String>[
+          'Poza obszarem zabudowanym (na drogach zwykłych — nie na A i S!) w razie postoju z powodu uszkodzenia lub wypadku na jezdni albo poboczu masz obowiązek włączyć światła awaryjne (lub pozycyjne, gdy awaryjne nie działają) oraz ustawić trójkąt ostrzegawczy w odległości 30–50 metrów za pojazdem.',
+          'W obszarze zabudowanym (D-42) sygnalizowanie awarii obowiązuje wtedy, gdy pojazd zostaje unieruchomiony w miejscu, w którym zatrzymanie jest zabronione (np. na jezdni przed skrzyżowaniem, na pasie ruchu, na przystanku). Włączasz wtedy światła awaryjne (lub pozycyjne), a trójkąt ostrzegawczy umieszczasz bezpośrednio za pojazdem lub na pojeździe — na wysokości nie większej niż 1 metr (<= 1 m).',
+          'Ważny wyjątek poza obszarem zabudowanym: jeśli awaria zdarzyła się na zwykłej drodze poza miastem, obowiązek wystawienia trójkąta w odległości 30–50 m dotyczy postoju zarówno na jezdni, jak i na poboczu (art. 50 ust. 1 pkt 2 PoRD). W nocy i w warunkach zmniejszonej przejrzystości powietrza załóż kamizelkę odblaskową natychmiast po opuszczeniu pojazdu!',
+        ],
+        keyRuleHighlightPl:
+            'Odległości trójkąta ostrzegawczego (art. 50): Autostrada i Ekspresówka = 100 m | Poza obszarem zabudowanym = 30–50 m | Obszar zabudowany = za pojazdem lub na nim (wysokość <= 1 m).',
+        relatedSignCodes: <String>['D-42', 'D-43'],
+        visualDiagramId: 'breakdown_triangle_distances',
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy w obszarze zabudowanym trójkąt ostrzegawczy ustawia się zawsze, nawet gdy auto zepsuło się na legalnym miejscu parkingowym?” — NIE, obowiązek dotyczy postoju w miejscu, w którym zatrzymanie jest zabronione!',
+        legalBasisPl: 'Art. 50 ust. 1 pkt 2 oraz ust. 2 pkt 2 i 3 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Schody trójkąta: A/S = 100 m | Poza miastem = 30–50 m | Miasto = 0 m (tuż za / na aucie, max 1 m wysokości).',
+        practicalExamplePl:
+            'Jeśli auto zgaśnie Ci na skrzyżowaniu w mieście podczas egzaminu lub jazdy i nie możesz go od razu uruchomić — włącz światła awaryjne i pamiętaj o trójkącie bezpośrednio za pojazdem (wysokość <= 1 m).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Poza obszarem zabudowanym: trójkąt 30–50 m za autem + awaryjne',
+            rightLabelPl: 'Poza obszarem zabudowanym: trójkąt 5 m za autem',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Obszar zabudowany (zakaz zatrzymania): trójkąt na/za autem <= 1 m',
+            rightLabelPl: 'Obszar zabudowany: stawianie trójkąta 100 m za autem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W jakiej odległości od pojazdu ustawisz trójkąt ostrzegawczy po awarii na drodze krajowej poza obszarem zabudowanym?',
+          optionsPl: <String>[
+            'W odległości 30–50 m za pojazdem',
+            'W odległości 100 m za pojazdem',
+            'Wyłącznie na dachu pojazdu (do 1 m)',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 50 ust. 2 pkt 2 PoRD określa odległość 30–50 m za pojazdem na drogach poza obszarem zabudowanym innych niż autostrady i drogi ekspresowe.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s07',
+        titlePl: 'Kiedy wolno, a kiedy NIE wolno holować pojazdu? (art. 31 PoRD)',
+        bodyParagraphsPl: <String>[
+          'Art. 31 ust. 2 PoRD wymienia 5 bezwzględnych zakazów holowania: (1) ZAKAZ holowania na autostradzie (wyjątek: tylko pojazdy przeznaczone do holowania do najbliższego zjazdu lub MOP), (2) ZAKAZ holowania pojazdu o niesprawnym układzie kierowniczym lub o niesprawnych hamulcach — chyba że sposób holowania wyklucza potrzebę ich użycia (np. sztywny hol przy niesprawnych hamulcach lub laweta / podniesiona oś przednia).',
+          '(3) ZAKAZ holowania pojazdu za pomocą połączenia giętkiego (linki), jeżeli w pojeździe holowanym działanie układu hamulcowego zależy od pracy silnika, a silnik jest unieruchomiony (brak wspomagania hamulców = pedał staje się twardy jak kamień, w praktyce w większości współczesnych aut przy zgaszonym silniku odpada linka, chyba że kierowca jest w stanie skutecznie zahamować).',
+          '(4) ZAKAZ holowania więcej niż jednego pojazdu naraz (wyjątek: pojazd członowy). (5) ZAKAZ holowania pojazdem z przyczepą (ani pojazdu ciągnącego przyczepę!). Pamiętaj też, że w pojeździe holowanym musi siedzieć kierowca posiadający uprawnienia do kierowania tym pojazdem (chyba że pojazd jest holowany w sposób wykluczający potrzebę kierowania nim).',
+        ],
+        keyRuleHighlightPl:
+            'NIE wolno holować (art. 31 ust. 2): na autostradzie, pojazdu z niesprawnym układem kierowniczym lub hamulcowym (chyba że sposób holowania wyklucza ich użycie), więcej niż 1 pojazdu naraz oraz pojazdem/pojazdu z przyczepą!',
+        relatedSignCodes: <String>['D-9'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Czy wolno holować na lince samochód z niesprawnymi hamulcami?” — NIE! Na połączeniu giętkim holowany musi mieć sprawny układ hamulcowy i kierowniczy; przy niesprawnych hamulcach dopuszczalne jest wyłącznie połączenie sztywne (jeśli wyklucza użycie hamulców) lub laweta.',
+        legalBasisPl: 'Art. 31 ust. 1 i 2 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            '4 x NIE dla holowania: NIE na autostradzie, NIE bez kierownicy/hamulców (na lince), NIE dwa naraz, NIE z przyczepą!',
+        practicalExamplePl:
+            'Jeśli w aucie ze wspomaganiem hamulców zgasł silnik i nie da się go odpalić, bezpieczniej wezwać lawetę lub użyć holu sztywnego niż ryzykować holowanie na miękkiej lince.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Holowanie 1 auta ze sprawnym układem kierowniczym i hamulcami',
+            rightLabelPl: 'Holowanie pojazdu z przyczepą lub dwóch aut jednocześnie',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Niesprawne hamulce -> laweta lub sposób wykluczający ich użycie',
+            rightLabelPl: 'Holowanie na miękkiej lince auta z niesprawnymi hamulcami',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'W której z poniższych sytuacji holowanie pojazdu na połączeniu giętkim (lince) jest ZABRONIONE?',
+          optionsPl: <String>[
+            'Gdy pojazd holujący ciągnie dodatkowo lekką przyczepę albo gdy holowany pojazd ma niesprawny układ kierowniczy',
+            'W obszarze zabudowanym przy prędkości 25 km/h',
+            'Poza obszarem zabudowanym na drodze krajowej przy prędkości 50 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 31 ust. 2 PoRD zabrania holowania pojazdem z przyczepą (oraz z przyczepą) i holowania pojazdu z niesprawnym układem kierowniczym (chyba że sposób holowania wyklucza jego użycie).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s08',
+        titlePl: 'Warunki techniczne holowania — długości, prędkości i światła',
+        bodyParagraphsPl: <String>[
+          'Długość połączenia (art. 31 ust. 1 pkt 7 PoRD): połączenie giętkie (linka holownicza) musi mieć długość od 4 m do 6 m, natomiast połączenie sztywne — do 3 m. Połączenie musi być właściwie oznaczone na przemian pasami białymi i czerwonymi albo zaopatrzone w chorągiewkę barwy żółtej lub czerwonej (aby żaden pieszy ani rowerzysta nie wszedł między auta!).',
+          'Limity prędkości podczas holowania (art. 31 ust. 1 pkt 1 PoRD): maksymalnie 30 km/h na obszarze zabudowanym (w mieście) oraz maksymalnie 60 km/h poza obszarem zabudowanym (poza miastem). W pojeździe holującym i holowanym kierujący porozumiewają się sygnałami — linka musi być stale napięta.',
+          'Oświetlenie i trójkąt (NAJWIĘKSZA PUŁAPKA WORD!): pojazd HOLUJĄCY ma włączone światła mijania (również w dzień!). Pojazd HOLOWANY: z tyłu po LEWEJ stronie ma umieszczony trójkąt ostrzegawczy (lub zamiast trójkąta może wysyłać żółte sygnały błyskowe), a w okresie niedostatecznej widoczności włącza światła POZYCYJNE! W pojeździe holowanym NIGDY nie włącza się świateł awaryjnych podczas jazdy na holu (bo blokują kierunkowskazy!).',
+        ],
+        keyRuleHighlightPl:
+            'Technika holowania: linka 4–6 m (biało-czerwona lub chorągiewka), sztywny hol <= 3 m | Prędkość: 30 km/h (miasto) / 60 km/h (poza) | Światła: holujący = mijania, holowany = pozycyjne w niedostatecznej widoczności + trójkąt z tyłu po lewej (NIE awaryjne!).',
+        relatedSignCodes: <String>['D-42', 'D-43'],
+        wordTrapWarningPl:
+            'Mega-pułapka WORD za 3 pkt: „Czy podczas holowania pojazd holowany ma mieć włączone światła awaryjne?” — NIE! Holowany ma trójkąt ostrzegawczy z tyłu po lewej stronie (a w niedostatecznej widoczności światła pozycyjne), żeby jego kierunkowskazy sygnalizowały skręt!',
+        legalBasisPl: 'Art. 31 ust. 1 pkt 1–7 Ustawy Prawo o ruchu drogowym',
+        mnemonicTipPl:
+            'Holowanie = 4–6 m (linka) | 3 m (sztywny) | 30 / 60 km/h | Holowany: trójkąt po LEWEJ, zero awaryjnych!',
+        practicalExamplePl:
+            'Przed ruszeniem na holu sprawdź, czy linka ma 4–6 m i biało-czerwone pasy/chorągiewkę, przypnij trójkąt po lewej stronie tylnej szyby lub klapy auta holowanego i wyłącz światła awaryjne.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Hol giętki 4–6 m | Hol sztywny do 3 m | 30/60 km/h',
+            rightLabelPl: 'Linka 2 m lub włączone światła awaryjne w aucie holowanym',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Trójkąt z tyłu po lewej stronie holowanego + mijania w holującym',
+            rightLabelPl: 'Przekraczanie 60 km/h poza obszarem zabudowanym podczas holowania',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jakie parametry są obowiązkowe przy holowaniu samochodu osobowego na połączeniu giętkim poza obszarem zabudowanym?',
+          optionsPl: <String>[
+            'Linka 4–6 m oznaczona biało-czerwono lub chorągiewką, prędkość do 60 km/h, trójkąt z tyłu po lewej stronie holowanego i brak świateł awaryjnych',
+            'Linka do 3 m, prędkość do 90 km/h oraz włączone światła awaryjne w pojeździe holowanym',
+            'Linka 4–6 m, prędkość do 30 km/h oraz włączone światła drogowe w obu pojazdach',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Art. 31 ust. 1 PoRD ustala długość połączenia giętkiego na 4–6 m, prędkość poza obszarem zabudowanym na 60 km/h oraz trójkąt ostrzegawczy po lewej stronie z tyłu pojazdu holowanego (bez świateł awaryjnych).',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s09',
+        titlePl: 'Pożar lub zagrożenie w tunelu — procedura ewakuacji krok po kroku',
+        bodyParagraphsPl: <String>[
+          'W zamkniętym tunelu dym i toksyczne gazy rozprzestrzeniają się błyskawicznie, a temperatura rośnie w ciągu kilkudziesięciu sekund. Jeśli widzisz dym, ogień lub sygnalizator zamyka tunel — natychmiast zatrzymaj pojazd (jeśli to możliwe, w zatoce awaryjnej lub jak najbliżej prawej krawędzi, zostawiając środek dla służb) i wyłącz silnik.',
+          'Złota zasada ewakuacji pojazdu w tunelu: ZOSTAW KLUCZYKI W STACYJCE (i nie zamykaj drzwi na zamek)! Dzięki temu strażacy i obsługa tunelu będą mogli szybko przestawić lub odblokować Twój samochód, jeśli będzie blokował przejazd wozom bojowym.',
+          'Kierunek ucieczki: zabierz tylko najważniejsze dokumenty/telefon (nigdy nie wracaj po bagaże!), powiadom służby przez telefon alarmowy SOS w niszy tunelu (wskazuje dokładną lokalizację) lub numer 112 i natychmiast udaj się do najbliższego wyjścia awaryjnego — ZAWSZE w stronę PRZECIWNĄ do kierunku rozprzestrzeniania się dymu!',
+        ],
+        keyRuleHighlightPl:
+            'Pożar w tunelu: zatrzymaj auto -> wyłącz silnik -> ZOSTAW KLUCZYKI W STACYJCE (otwarte drzwi) -> uciekaj do wyjścia awaryjnego w stronę PRZECIWNĄ do dymu -> wezwij pomoc (SOS / 112).',
+        relatedSignCodes: <String>['D-37', 'D-38'],
+        wordTrapWarningPl:
+            'Pułapka WORD: „Ewakuując się z samochodu podczas pożaru w tunelu, zabierasz kluczyki i zamykasz auto na centralny zamek?” — NIE! Kluczyki zostawiasz w stacyjce i nie zamykasz samochodu, aby służby mogły go przestawić.',
+        legalBasisPl: 'Procedury bezpieczeństwa w tunelach drogowych i art. 44 / 47a PoRD',
+        mnemonicTipPl:
+            'Tunel płonie? Kluczyki W STACYJCE, nogi PRZECIW DYMOWI (do zielonego wyjścia ewakuacyjnego)!',
+        practicalExamplePl:
+            'W nowoczesnych tunelach (np. na drogach ekspresowych i autostradach) zielone piktogramy na ścianach wskazują odległość w metrach do najbliższego wyjścia ewakuacyjnego w obu kierunkach.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Zostawienie kluczyków w stacyjce + ucieczka w stronę przeciwną do dymu',
+            rightLabelPl: 'Zamknięcie auta na zamek i zabranie kluczyków lub bagaży',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Użycie telefonu alarmowego SOS / 112 i przejście przez wyjście awaryjne',
+            rightLabelPl: 'Próba zawrócenia w zadymionym tunelu pod prąd',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Jak powinieneś postąpić, opuszczając swój pojazd w tunelu z powodu pożaru innego samochodu?',
+          optionsPl: <String>[
+            'Wyłączyć silnik, zostawić kluczyki w stacyjce (nie zamykać auta) i przejść do wyjścia awaryjnego w stronę przeciwną do dymu',
+            'Zamknąć pojazd na klucz, zabrać wszystkie walizki i biec w stronę źródła dymu',
+            'Zostać w środku z zamkniętymi oknami i włączoną klimatyzacją',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Pozostawienie kluczyków w stacyjce umożliwia służbom przestawienie pojazdu, a ewakuacja w stronę przeciwną do dymu chroni przed zaczadzeniem.',
+        ),
+        minimumReadSeconds: 30,
+      ),
+      OskLessonSlide(
+        id: 'osk_m17_s10',
+        titlePl: 'Zestawienie liczb z Modułu 17 i podsumowanie WORD',
+        bodyParagraphsPl: <String>[
+          'Wszystkie kluczowe liczby Modułu 17 w jednym miejscu przed egzaminem państwowym WORD: 40 km/h (minimalna prędkość konstrukcyjna dla wjazdu na autostradę D-9) | 5 m (minimalny odstęp od poprzedzającego pojazdu przy zatrzymaniu w zatorze w tunelu D-37).',
+          'Odległości trójkąta ostrzegawczego (art. 50 PoRD): 100 m (na autostradzie D-9 i drodze ekspresowej D-7) | 30–50 m (poza obszarem zabudowanym na pozostałych drogach) | 0–1 m / na pojeździe (w obszarze zabudowanym D-42 w miejscu objętym zakazem zatrzymania, wysokość <= 1 m).',
+          'Parametry holowania (art. 31 PoRD): 4–6 m (długość połączenia giętkiego / linki) | do 3 m (długość połączenia sztywnego) | 30 km/h (maksymalna prędkość holowania w obszarze zabudowanym) | 60 km/h (maksymalna prędkość holowania poza obszarem zabudowanym).',
+        ],
+        keyRuleHighlightPl:
+            'Zestawienie liczb Modułu 17: 5 m (tunel) | 30–50 m (poza miastem) | 100 m (A/S) | 4–6 m (linka) | 3 m (sztywny) | 30/60 km/h (prędkość holowania) | 40 km/h (min. na A).',
+        relatedSignCodes: <String>['D-9', 'D-7', 'D-37', 'D-38', 'D-42'],
+        visualDiagramId: 'breakdown_triangle_distances',
+        wordTrapWarningPl:
+            'Ostatnia kontrola przed testem WORD: (1) W tunelu w dzień włączasz światła mijania, (2) Holowany NIE ma włączonych świateł awaryjnych, (3) Na S trójkąt stawiasz tak samo jak na A — na 100 m!',
+        legalBasisPl:
+            'Art. 2, art. 17, art. 23, art. 31, art. 45, art. 47a, art. 49 i art. 50 Ustawy PoRD',
+        mnemonicTipPl:
+            'Liczby Modułu 17: 5 m | 30-50 m | 100 m | 4-6 m | 3 m | 30/60 km/h — powtórz tę sekwencję przed rozwiązaniem testu!',
+        practicalExamplePl:
+            'Po ukończeniu Modułu 17 rozwiąż 12-pytaniowy test modułowy, zwracając uwagę na dokładne liczby (5 m, 100 m, 30–50 m, 4–6 m, 3 m, 30/60 km/h) oraz różnice między A i S.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl: 'Tunel 5 m | Trójkąt: 100 m (A/S), 30–50 m (poza), <=1 m (miasto)',
+            rightLabelPl: 'Mylenie 100 m na S z 30–50 m lub włączanie awaryjnych na holu',
+            leftGood: true,
+            rightGood: false,
+          ),
+          OskSlideComparisonRow(
+            leftLabelPl: 'Holowanie: linka 4–6 m, sztywny <= 3 m, 30/60 km/h',
+            rightLabelPl: 'Zatrzymanie na początku pasa rozbiegowego lub zawracanie na A/S',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Który zestaw liczb w 100% odpowiada przepisom Prawa o ruchu drogowym?',
+          optionsPl: <String>[
+            'Odstęp w tunelu: min. 5 m | Trójkąt na S: 100 m | Linka holownicza: 4–6 m | Prędkość holowania: 30/60 km/h',
+            'Odstęp w tunelu: min. 10 m | Trójkąt na S: 30–50 m | Linka holownicza: 2–4 m | Prędkość holowania: 50/80 km/h',
+            'Odstęp w tunelu: min. 5 m | Trójkąt na S: 50 m | Sztywny hol: 4–6 m | Prędkość holowania: 40/70 km/h',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Wszystkie cztery wartości (5 m w tunelu, 100 m na drodze ekspresowej, 4–6 m dla połączenia giętkiego oraz 30/60 km/h przy holowaniu) są w pełni zgodne z art. 31, 47a i 50 PoRD.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
