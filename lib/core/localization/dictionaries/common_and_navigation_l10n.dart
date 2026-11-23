@@ -830,4 +830,10 @@ const Map<String, List<String>> commonAndNavigationL10n = <String, List<String>>
     'Offline-Verkehrszeichenkatalog',
     'Офлайн-каталог дорожніх знаків',
   ],
+  'Przełącz motyw jasny / ciemny': [
+    'Przełącz motyw jasny / ciemny',
+    'Toggle light / dark theme',
+    'Helles / dunkles Design umschalten',
+    'Перемкнути світлу / темну тему',
+  ],
 };

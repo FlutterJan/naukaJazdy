@@ -32,6 +32,7 @@ import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge
 import 'package:nauka_jazdy/data/presets/word_exam_presets.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:nauka_jazdy/shared/widgets/progress_bar.dart';
+import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1016,6 +1017,7 @@ class _DashboardTopBar extends StatelessWidget {
                   ),
                 ),
               ),
+              const ThemeQuickTogglePill(),
             ],
           ),
         ],

@@ -200,6 +200,7 @@
 
 ### `lib/shared/widgets/` (Współdzielone Komponenty UI)
 * `lib/shared/layout/desktop_app_scaffold.dart` & `test/shared/layout/desktop_app_scaffold_test.dart` — responsywny szkielet desktopowy 16:9 (`DesktopAppScaffold`, `DesktopSidebar`, `DesktopNavDestination`) z lewym panelem `272 px`, co-brandingiem OSK, szybkimi przełącznikami kategorii/języka i widżetem „Status Przepustki do Auta”.
+* `lib/shared/widgets/theme_quick_toggle_pill.dart` & `test/core/theme/theme_quick_toggle_pill_test.dart` — globalny przełącznik motywu 1-Click `ThemeQuickTogglePill` (`ThemeMode.light` ↔ `ThemeMode.dark` z `HapticService.selectionClick()`) zintegrowany w `_DashboardTopBar` i `DesktopSidebar`.
 * `app_card.dart`, `app_header.dart`, `answer_buttons.dart`, `exam_media_viewer.dart`, `explanation_card.dart`, `progress_bar.dart`, `offline_status_banner.dart`, `question_accessibility_controls.dart`, `question_report_sheet.dart`, `notification_permission_dialog.dart`, `app_error_fallback.dart`.
 
 ### `assets/` (Zasoby i Bazy Danych)

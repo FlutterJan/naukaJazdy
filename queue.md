@@ -11,7 +11,7 @@
 ## 📊 Tablica Postępu — Minimalizacja UI/UX & Daylight Precision 2.0 (Prompty 01–30)
 
 ### BLOK U1: Fundamenty Design Systemu „Daylight Precision 2026” i Szybkie Przełączanie Motywu
-- [ ] **PROMPT 01:** Globalny przełącznik Jasny/Ciemny Motyw 1-Click (`ThemeQuickTogglePill`) w TopBarze Dashboardu i `DesktopSidebar` + utrwalenie domyślnego `ThemeMode.light`
+- [x] **PROMPT 01:** Globalny przełącznik Jasny/Ciemny Motyw 1-Click (`ThemeQuickTogglePill`) w TopBarze Dashboardu i `DesktopSidebar` + utrwalenie domyślnego `ThemeMode.light`
 - [ ] **PROMPT 02:** Komponent nawigacji segmentowej klasy Apple/Linear (`DaylightSegmentedTabs`) do porządkowania złożonych ekranów bez przewijania
 - [ ] **PROMPT 03:** Zunifikowany nagłówek ekranów podrzędnych (`DaylightPageHeader`) z okruszkami nawigacji (Breadcrumbs) na desktopie `>= 1024 px` i czystym przyciskiem powrotu na mobile
 - [ ] **PROMPT 04:** Globalna Paleta Szybkiego Dostępu `Cmd+K / Ctrl+K` oraz przycisk „Szukaj wszędzie” (`GlobalCommandPaletteDialog`) — błyskawiczny skok do dowolnego znaku, pytania, wykładu lub symulatora w 1 sekundę
@@ -59,7 +59,7 @@
 ---
 
 ### PROMPT 01: Globalny przełącznik Jasny/Ciemny Motyw 1-Click (`ThemeQuickTogglePill`) w TopBarze Dashboardu i `DesktopSidebar` + utrwalenie domyślnego `ThemeMode.light`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Umożliwić użytkownikowi błyskawiczne przełączanie motywu `Jasny (domyślny) ↔ Ciemny OLED` jednym kliknięciem bezpośrednio z górnego paska ekranu głównego (`DashboardScreen`) oraz z bocznego paska desktopowego (`DesktopSidebar`), bez konieczności szukania opcji w Profilu.
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/shared/widgets/theme_quick_toggle_pill.dart` (nowy reużywalny widżet)

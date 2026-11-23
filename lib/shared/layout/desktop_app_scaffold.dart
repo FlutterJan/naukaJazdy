@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
+import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -470,6 +471,10 @@ class _SidebarHeader extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              const ThemeQuickTogglePill(
+                key: Key('desktop_theme_quick_toggle_pill'),
               ),
             ],
           ),
