@@ -18,7 +18,7 @@
 - [x] **PROMPT 05:** Dopracowanie kontrastu i obramowań kart `AppCard`, pigułek statusu i pól wyszukiwania w Jasnym Motywie (`Daylight Surface Hierarchy`) we wszystkich współdzielonych widżetach `lib/shared/widgets/`
 
 ### BLOK U2: Radykalna Minimalizacja Ekranu Głównego (`DashboardScreen` & `DesktopBentoDashboard`)
-- [ ] **PROMPT 06:** Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
+- [x] **PROMPT 06:** Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
 - [ ] **PROMPT 07:** Konsolidacja 3 dublujących się kart gotowości (`_HeroReadinessCard`, `WordPassProbabilityGaugeCard`, `OskDailyStudyPlanCard`) w 1 krystalicznie czystą kartę `UnifiedHeroNextStepCard`
 - [ ] **PROMPT 08:** Uporządkowanie głównej siatki akcji na `DashboardScreen` (Mobile) do układu **Bento 2×2** (*Kurs OSK 30h*, *Pytania 22 Działy*, *Egzamin WORD*, *Powtórki i Błędy*) + usunięcie zdublowanej karty `_RandomWordExamCard`
 - [ ] **PROMPT 09:** Kompaktowy poziomy pasek 4 narzędzi szybkiego treningu na `DashboardScreen` (`QuickToolsPillRow`: *Fiszki*, *Top 100 Pułapek*, *Szukaj Pytań*, *Plac WORD*) zamiast 4 dużych pionowych banerów
@@ -148,7 +148,7 @@
 ---
 
 ### PROMPT 06: Kompresja 3 banerów OSK na Dashboardzie (`OskSchoolHeaderBanner`, `OskSchoolAnnouncementBanner`, `OskAssignedHomeworkCard`) w 1 inteligentny, rozwijany pasek `CompactOskStatusStrip`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Cel:** Zlikwidować „ścianę banerów” na samej górze `DashboardScreen`, która spycha główną kartę nauki w dół ekranu, łącząc informacje ze szkoły jazdy w jeden kompaktowy, elegancki pasek (1 linia w stanie domyślnym, rozwijana po kliknięciu).
 - **Pliki do modyfikacji / utworzenia:**
   - `lib/features/osk/widgets/compact_osk_status_strip.dart` (nowy widżet łączący branding szkoły, komunikaty i zadane prace domowe)

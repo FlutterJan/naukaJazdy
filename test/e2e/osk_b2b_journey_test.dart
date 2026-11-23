@@ -21,6 +21,7 @@ import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_study_timer_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/compact_osk_status_strip.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart';
@@ -415,9 +416,9 @@ void main() {
         EntitlementSource.oskSchoolVoucher,
       );
 
-      // Weryfikacja banera Co-Brandingu w DesktopSidebar oraz na DashboardScreen
+      // Weryfikacja banera Co-Brandingu w DesktopSidebar oraz CompactOskStatusStrip na DashboardScreen
       expect(find.byType(DesktopSidebar), findsOneWidget);
-      expect(find.byType(OskSchoolHeaderBanner), findsAtLeastNWidgets(2));
+      expect(find.byType(CompactOskStatusStrip), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(DesktopSidebar),
@@ -432,6 +433,11 @@ void main() {
         ),
         findsWidgets,
       );
+
+      // Po rozwinięciu paska na DashboardScreen dostępny jest pełny OskSchoolHeaderBanner
+      await tester.tap(find.byKey(const Key('compact_osk_expand_toggle_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byType(OskSchoolHeaderBanner), findsAtLeastNWidgets(2));
 
       // =========================================================================
       // ETAP 3: Przejście Ścieżki „Przepustka do Auta”
