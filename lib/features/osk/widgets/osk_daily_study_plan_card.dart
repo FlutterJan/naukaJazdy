@@ -414,7 +414,7 @@ class OskDailyStudyPlanCard extends ConsumerWidget {
               ),
               _MetricChip(
                 icon: CupertinoIcons.book_fill,
-                label: 'Moduły: ${plan.completedModulesCount}/15',
+                label: 'Moduły: ${plan.completedModulesCount}/22',
                 color: colors.success,
               ),
               _MetricChip(

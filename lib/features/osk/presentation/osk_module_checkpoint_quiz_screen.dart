@@ -18,6 +18,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_module_quiz_selector.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_pedagogical_widgets.dart';
 import 'package:nauka_jazdy/features/signs/services/question_sign_linker_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
@@ -562,6 +563,15 @@ class _OskModuleCheckpointQuizScreenState
             ],
           ),
           actions: [
+            IconButton(
+              key: const Key('checkpoint_open_cheatsheet_button'),
+              tooltip: 'Pigułka i przykłady modułu',
+              icon: Icon(Icons.bolt_rounded, color: colors.primary),
+              onPressed: () => showOskModuleCheatSheetModal(
+                context,
+                module: widget.module,
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
@@ -947,6 +957,18 @@ class _OskModuleCheckpointQuizScreenState
     final Color accent = isCorrect ? colors.success : colors.error;
     final Color surface = isCorrect ? colors.successSurface : colors.errorSurface;
     final String explanation = question.explanationPl.trim();
+    final int matchedSlideIdx = widget.module.slides.isEmpty
+        ? -1
+        : OskModuleQuizSelector.findBestMatchingSlideIndex(
+            module: widget.module,
+            question: question,
+            signLinkerService:
+                QuestionSignLinkerService.withRepository(_roadSignRepository),
+          );
+    final OskLessonSlide? matchedSlide =
+        matchedSlideIdx >= 0 && matchedSlideIdx < widget.module.slides.length
+            ? widget.module.slides[matchedSlideIdx]
+            : null;
 
     return Container(
       key: const Key('checkpoint_feedback_card'),
@@ -993,6 +1015,50 @@ class _OskModuleCheckpointQuizScreenState
               style: AppTypography.bodyMedium.copyWith(
                 color: colors.textPrimary,
                 height: 1.45,
+              ),
+            ),
+          ],
+          if (matchedSlide != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('checkpoint_matched_slide_rule_box'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '💡 Złota zasada ze Slajdu ${matchedSlideIdx + 1}: ${matchedSlide.titlePl}',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    matchedSlide.keyRuleHighlightPl,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textPrimary,
+                      height: 1.42,
+                    ),
+                  ),
+                  if ((matchedSlide.practicalExamplePl ?? '')
+                      .trim()
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '🚗 W praktyce: ${matchedSlide.practicalExamplePl!.trim()}',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

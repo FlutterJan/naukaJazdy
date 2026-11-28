@@ -3,19 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
-import 'package:nauka_jazdy/features/compendium/presentation/osk_penalty_recidivism_simulator_screen.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/question_tts_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/ai_instructor/ai_instructor_sheet.dart';
+import 'package:nauka_jazdy/features/osk/data/osk_module_pedagogy_booster_catalog.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_legal_glossary_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_foreign_student_bilingual_helper.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_study_timer_service.dart';
+import 'package:nauka_jazdy/features/osk/widgets/osk_pedagogical_widgets.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_slide_visual_diagram.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 
@@ -117,6 +117,20 @@ class _OskLecturePlayerScreenState
 
     if (widget.module.slides.isNotEmpty) {
       unawaited(_activateCurrentSlide());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OskLecturePlayerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.module.id != widget.module.id ||
+        oldWidget.initialSlideIndex != widget.initialSlideIndex) {
+      final int maxIndex =
+          widget.module.slides.isEmpty ? 0 : widget.module.slides.length - 1;
+      _currentSlideIndex = widget.initialSlideIndex.clamp(0, maxIndex);
+      if (widget.module.slides.isNotEmpty) {
+        unawaited(_activateCurrentSlide());
+      }
     }
   }
 
@@ -883,6 +897,27 @@ class _OskLecturePlayerScreenState
     final Color primaryContainer = isDark
         ? AppColors.primaryContainerDark
         : AppColors.primaryContainerLight;
+    final OskModulePedagogyPack? pedagogyPack =
+        OskModulePedagogyBoosterCatalog.forModule(widget.module.moduleNumber);
+
+    void openModuleCheatSheet() {
+      _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
+      unawaited(
+        showOskModuleCheatSheetModal(
+          context,
+          module: widget.module,
+          onJumpToSlide: (int targetIdx) {
+            final Set<String> completedIds =
+                _repository.progress.completedSlideIds;
+            final bool unlocked = targetIdx <= _currentSlideIndex ||
+                completedIds.contains(widget.module.slides[targetIdx].id);
+            if (unlocked) {
+              unawaited(_goToSlide(targetIdx));
+            }
+          },
+        ),
+      );
+    }
 
     final Widget mainContentCard = Container(
       key: const Key('osk_lecture_main_card'),
@@ -924,32 +959,66 @@ class _OskLecturePlayerScreenState
                   ),
                 ),
               ),
-              FilterChip(
-                key: const Key('osk_lecture_bilingual_toggle'),
-                selected: _bilingualModeEnabled,
-                onSelected: (bool selected) {
-                  HapticService.selectionClick();
-                  _timerService.registerActivity(
-                    type: OskStudyActivityType.tapOrClick,
-                  );
-                  setState(() {
-                    _bilingualModeEnabled = selected;
-                  });
-                },
-                label: const Text('🌐 Tryb Dwujęzyczny (Polski + Twój język)'),
-                selectedColor: primaryContainer,
-                checkmarkColor: colors.primary,
-                labelStyle: AppTypography.labelMedium.copyWith(
-                  color: _bilingualModeEnabled
-                      ? colors.primary
-                      : colors.textPrimary,
-                ),
-                side: BorderSide(
-                  color: _bilingualModeEnabled ? colors.primary : colors.border,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ActionChip(
+                    key: const Key('osk_lecture_cheatsheet_chip'),
+                    avatar: Icon(
+                      Icons.bolt_rounded,
+                      size: 16,
+                      color: colors.primary,
+                    ),
+                    label: const Text('Pigułka i Praktyka'),
+                    onPressed: openModuleCheatSheet,
+                    backgroundColor: colors.surfaceElevated,
+                    side: BorderSide(color: colors.border),
+                    labelStyle: AppTypography.labelMedium.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  FilterChip(
+                    key: const Key('osk_lecture_bilingual_toggle'),
+                    selected: _bilingualModeEnabled,
+                    onSelected: (bool selected) {
+                      HapticService.selectionClick();
+                      _timerService.registerActivity(
+                        type: OskStudyActivityType.tapOrClick,
+                      );
+                      setState(() {
+                        _bilingualModeEnabled = selected;
+                      });
+                    },
+                    label:
+                        const Text('🌐 Tryb Dwujęzyczny (Polski + Twój język)'),
+                    selectedColor: primaryContainer,
+                    checkmarkColor: colors.primary,
+                    labelStyle: AppTypography.labelMedium.copyWith(
+                      color: _bilingualModeEnabled
+                          ? colors.primary
+                          : colors.textPrimary,
+                    ),
+                    side: BorderSide(
+                      color:
+                          _bilingualModeEnabled ? colors.primary : colors.border,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+          if (_isFirstSlide &&
+              pedagogyPack != null &&
+              widget.module.slides.length >= 4) ...[
+            const SizedBox(height: 14),
+            OskModuleMentalModelCard(
+              pack: pedagogyPack,
+              onOpenFullCheatSheet: openModuleCheatSheet,
+            ),
+          ],
           const SizedBox(height: 14),
           Text(
             slide.titlePl,
@@ -986,17 +1055,9 @@ class _OskLecturePlayerScreenState
             ),
           ],
           const SizedBox(height: 18),
-          for (int i = 0; i < slide.bodyParagraphsPl.length; i++) ...[
-            Text(
-              slide.bodyParagraphsPl[i],
-              style: AppTypography.bodyLarge.copyWith(
-                color: colors.textPrimary,
-                height: 1.55,
-              ),
-            ),
-            if (i < slide.bodyParagraphsPl.length - 1)
-              const SizedBox(height: 12),
-          ],
+          _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
+          const SizedBox(height: 16),
+          OskScannableTheorySteps(paragraphs: slide.bodyParagraphsPl),
           if (hasComparison) ...[
             const SizedBox(height: 20),
             _buildComparisonTableCard(
@@ -1005,21 +1066,39 @@ class _OskLecturePlayerScreenState
               isExpandedFocus: isExpandedFocusDesktop,
             ),
           ],
-          const SizedBox(height: 22),
-          _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
           if (hasMnemonic) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             _buildMnemonicCard(colors, slide.mnemonicTipPl!.trim()),
           ],
-          if (hasPracticalExample) ...[
-            const SizedBox(height: 14),
-            _buildPracticalExampleCard(
-              colors,
-              slide.practicalExamplePl!.trim(),
-            ),
-          ],
           const SizedBox(height: 14),
-          _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+          if (isDesktop && hasPracticalExample)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _buildPracticalExampleCard(
+                      colors,
+                      slide.practicalExamplePl!.trim(),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            if (hasPracticalExample) ...[
+              _buildPracticalExampleCard(
+                colors,
+                slide.practicalExamplePl!.trim(),
+              ),
+              const SizedBox(height: 14),
+            ],
+            _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+          ],
           if (hasInlineCheck) ...[
             const SizedBox(height: 20),
             _buildInlineCheckCard(
@@ -1033,9 +1112,11 @@ class _OskLecturePlayerScreenState
             const SizedBox(height: 16),
             _buildBilingualAssistancePanel(context, colors, slide),
           ],
-          if (widget.module.moduleNumber == 15) ...[
+          if (_isLastSlide &&
+              pedagogyPack != null &&
+              widget.module.slides.length >= 4) ...[
             const SizedBox(height: 20),
-            _buildModule15PenaltySimulatorBanner(context, colors),
+            OskModulePracticalWorkshopCard(pack: pedagogyPack),
           ],
         ],
       ),
@@ -1269,75 +1350,6 @@ class _OskLecturePlayerScreenState
                   ),
                 );
               },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildModule15PenaltySimulatorBanner(
-    BuildContext context,
-    AppColorExtension colors,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.errorSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.error.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.gavel_rounded, color: colors.error, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Laboratorium Modułu 15: Symulator Mandatów i Recydywy 2026',
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Przetestuj na żywo podwójne stawki w recydywie (2x), utratę prawa jazdy za >50 km/h oraz limit 20 pkt dla młodego kierowcy.',
-            style: AppTypography.bodySmall.copyWith(
-              color: colors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const Key('osk_module15_penalty_simulator_btn'),
-            onPressed: () {
-              HapticService.lightImpact();
-              final router = GoRouter.maybeOf(context);
-              if (router != null) {
-                router.push('/compendium/penalty-simulator');
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        const OskPenaltyRecidivismSimulatorScreen(),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.calculate_rounded, size: 18),
-            label: const Text('Uruchom Symulator Punktów i Mandatów 2026'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              backgroundColor: colors.error,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
             ),
           ),
         ],
@@ -1865,6 +1877,16 @@ class _OskLecturePlayerScreenState
                       height: 1.45,
                     ),
                   ),
+                  if (!isCorrect) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '👉 Kliknij teraz poprawny wariant powyżej, aby utrwalić właściwy odruch w pamięci.',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -23,7 +23,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Reguła prawej ręki (A-5), skręt w lewo, piesi i rowerzyści, tramwaj na równorzędnym, art. 25 ust. 4 oraz włączanie do ruchu',
     legalHoursCount: 2,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[6, 7],
+    relatedThematicCategoryIndices: <int>[7, 12],
     topicKeywordsPl: <String>[
       'skrzyżowanie równorzędne',
       'prawa ręka',
@@ -509,7 +509,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Pierwszeństwo łamane (D-1+T-6a vs A-7+T-6c), B-20 STOP oraz ruch okrężny (C-12 z A-7 i bez A-7, ronda turbinowe i tramwaje)',
     legalHoursCount: 2,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[6, 7],
+    relatedThematicCategoryIndices: <int>[7],
     topicKeywordsPl: <String>[
       'łamane pierwszeństwo',
       'T-6a',
@@ -1006,7 +1006,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Limity prędkości w Polsce 2026, prędkość bezpieczna, odstęp v/2 na A i S oraz fizyka drogi zatrzymania',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[9],
+    relatedThematicCategoryIndices: <int>[8],
     topicKeywordsPl: <String>[
       'prędkość',
       'bezpieczny odstęp',
@@ -1448,7 +1448,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Obowiązki przed wyprzedzaniem, jazda z prawej strony (2 vs 3 pasy), zakazy na przejściach i wzniesieniach, pojazd uprzywilejowany oraz ciężarówki na A i S',
     legalHoursCount: 2,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[10],
+    relatedThematicCategoryIndices: <int>[9],
     topicKeywordsPl: <String>[
       'wyprzedzanie',
       'z prawej strony',
@@ -1931,7 +1931,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Definicje z art. 2 PoRD, zakazy omijania (art. 26–27), zmiana pasa, jazda na suwak (art. 22 ust. 4a), kierunkowskazy oraz zakazy zawracania i cofania',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[10, 11],
+    relatedThematicCategoryIndices: <int>[9],
     topicKeywordsPl: <String>[
       'omijanie',
       'wymijanie',
@@ -2378,7 +2378,7 @@ abstract final class OskModulesBlock2PriorityManeuvers {
         'Ustawowe zakazy z metrami (10 m / 15 m / 1,5 m), parkowanie na chodniku (T-30), lewa krawędź jezdni i odholowanie pojazdu',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[11],
+    relatedThematicCategoryIndices: <int>[10],
     topicKeywordsPl: <String>[
       'zatrzymanie',
       'postój',

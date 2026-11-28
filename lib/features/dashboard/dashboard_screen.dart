@@ -255,7 +255,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       totalQuestions += catTotal;
       answeredQuestions += catAnswered;
 
-      if (i < 15 && catTotal > 0 && catAnswered >= (catTotal * 0.8).ceil()) {
+      if (i < 22 && catTotal > 0 && catAnswered >= (catTotal * 0.8).ceil()) {
         oskCompletedModules++;
       }
 

@@ -266,7 +266,7 @@ class OskAiAdaptiveStudyPlannerService {
             actionType: OskDailyTaskActionType.openTopTraps,
             categoryLabelPl: 'Powtórka PoRD',
             titlePl:
-                'Utrwal Top 100 Pułapek WORD — masz już 15/15 modułów (ok. $lectureMinutes min)',
+                'Utrwal Top 100 Pułapek WORD — masz już 22/22 modułów (ok. $lectureMinutes min)',
             subtitlePl:
                 'Wszystkie wykłady zaliczone ($trapsMastered/$totalTraps pułapek opanowanych). Skup się na pytaniach za 3 pkt.',
             ctaLabelPl: 'Ćwicz Pułapki',
@@ -339,7 +339,7 @@ class OskAiAdaptiveStudyPlannerService {
 
     final String summaryPl = remainingModules > 0
         ? 'Plan na dziś (~$totalMinutes min): ukończysz Moduł ${_twoDigits(nextModule.moduleNumber)}, przećwiczysz słabe punkty i sprawdzisz formę w symulacji WORD.'
-        : 'Wszystkie 15 modułów zaliczone! Plan na dziś (~$totalMinutes min) szlifuje słabe punkty i gotowość do 68/74 pkt.';
+        : 'Wszystkie 22 moduły zaliczone! Plan na dziś (~$totalMinutes min) szlifuje słabe punkty i gotowość do 68/74 pkt.';
 
     return OskAdaptiveStudyPlan(
       daysUntilExam: daysLeft,

@@ -6,9 +6,9 @@ import 'package:nauka_jazdy/features/osk/widgets/osk_slide_visual_diagram.dart';
 
 void main() {
   group('OskSlideVisualDiagram & OskSlideVisualDiagramPainter', () {
-    test('udostępnia dokładnie 14 zdefiniowanych diagramów PoRD 2026', () {
-      expect(kSupportedVisualDiagramIds.length, 14);
-      expect(kOskVisualDiagrams.length, 14);
+    test('udostępnia dokładnie 20 zdefiniowanych diagramów PoRD 2026', () {
+      expect(kSupportedVisualDiagramIds.length, 20);
+      expect(kOskVisualDiagrams.length, 20);
       for (final String id in kSupportedVisualDiagramIds) {
         expect(OskSlideVisualDiagram.isSupported(id), isTrue);
         final spec = kOskVisualDiagrams[id]!;

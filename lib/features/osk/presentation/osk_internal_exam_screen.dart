@@ -264,7 +264,7 @@ class _OskInternalExamScreenState extends ConsumerState<OskInternalExamScreen>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Domyślnie egzamin odblokowuje się automatycznie po zaliczeniu wszystkich 15 modułów wykładowych. Kursanci po wykładach stacjonarnych mogą poprosić instruktora o odblokowanie za pomocą PIN-u.',
+                  'Domyślnie egzamin odblokowuje się automatycznie po zaliczeniu wszystkich 22 modułów wykładowych. Kursanci po wykładach stacjonarnych mogą poprosić instruktora o odblokowanie za pomocą PIN-u.',
                   style: AppTypography.bodyMedium.copyWith(
                     color: colors.textSecondary,
                   ),

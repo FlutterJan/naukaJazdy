@@ -304,7 +304,7 @@ class OskInternalExamService extends ChangeNotifier {
     if (!_state.isUnlocked) {
       _state = _state.copyWith(
         errorMessage:
-            'Egzamin wewnętrzny jest zablokowany. Ukończ 15 modułów lub użyj PIN-u instruktora.',
+            'Egzamin wewnętrzny jest zablokowany. Ukończ 22 moduły lub użyj PIN-u instruktora.',
       );
       notifyListeners();
       return false;

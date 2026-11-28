@@ -20,7 +20,7 @@ class OskVisualDiagramSpec {
   });
 }
 
-/// Kompletny rejestr 14 wektorowych diagramów dydaktycznych OSK 2.0.
+/// Kompletny rejestr 20 wektorowych diagramów dydaktycznych OSK 3.0.
 const Map<String, OskVisualDiagramSpec> kOskVisualDiagrams =
     <String, OskVisualDiagramSpec>{
   'road_hierarchy_pyramid': OskVisualDiagramSpec(
@@ -63,7 +63,7 @@ const Map<String, OskVisualDiagramSpec> kOskVisualDiagrams =
     titlePl: 'Rondo z A-7 + C-12 vs Rondo równorzędne (samo C-12)',
     subtitlePl: 'Uwaga na zjeżdżający tramwaj oraz brak znaku A-7 przed rondem',
     semanticsLabel:
-        'Porównanie ronda ze znakiem A-7 i C-12 z rondem równorzędnym bez znaku A-7 oraz pierwszeństwo tramwaju zjeżdżającego',
+        'Porównanie ronda ze znakiem A-7 i C-12 z rondem równorzędnym bez znakiem A-7 oraz pierwszeństwo tramwaju zjeżdżającego',
   ),
   'overtaking_right_side': OskVisualDiagramSpec(
     id: 'overtaking_right_side',
@@ -121,9 +121,51 @@ const Map<String, OskVisualDiagramSpec> kOskVisualDiagrams =
     semanticsLabel:
         'Schemat podziału drogi zatrzymania na drogę reakcji w czasie jednej sekundy oraz drogę hamowania',
   ),
+  'zones_speed_hierarchy': OskVisualDiagramSpec(
+    id: 'zones_speed_hierarchy',
+    titlePl: 'Matryca 4 stref ruchu: D-40 vs D-42 vs D-52 vs D-46',
+    subtitlePl: 'D-40: 20 km/h + pieszy • D-42: 50 km/h 24/7 • D-52: pełne PoRD • Wyjazd = włączenie',
+    semanticsLabel:
+        'Porównanie czterech stref drogowych: strefy zamieszkania D-40, obszaru zabudowanego D-42, strefy ruchu D-52 oraz drogi wewnętrznej D-46',
+  ),
+  'pedestrian_cyclist_priority_2026': OskVisualDiagramSpec(
+    id: 'pedestrian_cyclist_priority_2026',
+    titlePl: 'Niechronieni uczestnicy 2026: Pieszy, Rower, E-hulajnoga, UTO i UWR',
+    subtitlePl: 'Odstęp >= 1 m • E-hulajnoga jezdnią tylko <= 30 km/h • Tramwaj a pieszy wchodzący',
+    semanticsLabel:
+        'Schemat praw niechronionych uczestników ruchu: odstęp wyprzedzania minimum 1 metr, limit 20 km/h i 30 km/h dla e-hulajnóg oraz pierwszeństwo pieszego',
+  ),
+  'railway_crossing_g1_posts': OskVisualDiagramSpec(
+    id: 'railway_crossing_g1_posts',
+    titlePl: 'Przejazd kolejowy: słupki G-1a/b/c (300/200/100 m) i zakazy Art. 28',
+    subtitlePl: '3 paski = 300 m • Czerwone migające lub ruch zapory = BEZWZGLĘDNY ZAKAZ wjazdu',
+    semanticsLabel:
+        'Schemat przejazdu kolejowego ze słupkami wskaźnikowymi G-1a 300 m, G-1b 200 m, G-1c 100 m, krzyżem św. Andrzeja oraz zakazem wjazdu przy czerwonym świetle',
+  ),
+  'exterior_lights_matrix_2026': OskVisualDiagramSpec(
+    id: 'exterior_lights_matrix_2026',
+    titlePl: 'Matryca świateł zewnętrznych pojazdu (Art. 30 i 51 PoRD)',
+    subtitlePl: 'DRL: brak tylnych świateł! • Deszcz/Tunel/Zmierzch = Mijania • Tylne mgłowe < 50 m',
+    semanticsLabel:
+        'Zestawienie świateł zewnętrznych pojazdu: dzienne DRL bez tylnych pozycyjnych, światła mijania w deszczu i tunelu oraz tylne przeciwmgłowe poniżej 50 metrów',
+  ),
+  'first_aid_erc_2026_chain': OskVisualDiagramSpec(
+    id: 'first_aid_erc_2026_chain',
+    titlePl: 'Algorytm RKO i AED (Wytyczne ERC 2026)',
+    subtitlePl: 'Bezpieczeństwo → Oddech 10 s → 112 → Dorosły 30:2 (100–120/min, 5–6 cm) • Dziecko 5 wdechów',
+    semanticsLabel:
+        'Schemat algorytmu pierwszej pomocy ERC 2026: bezpieczeństwo, ocena oddechu do 10 sekund, telefon 112, RKO 30 do 2 u dorosłych oraz 5 oddechów ratowniczych u dzieci i użycie AED',
+  ),
+  'alcohol_points_thresholds_2026': OskVisualDiagramSpec(
+    id: 'alcohol_points_thresholds_2026',
+    titlePl: 'Progi alkoholu (0,2‰ / 0,5‰), limity punktów 20/24 i badania 3-2-1',
+    subtitlePl: '0,2–0,5‰ wykroczenie • >0,5‰ przestępstwo • 20 pkt w 1. roku • Recydywa 2x w 2 lata',
+    semanticsLabel:
+        'Schemat progów alkoholu we krwi 0,2 i 0,5 promila, limitów 20 i 24 punktów karnych, recydywy 2 lata oraz cyklu badań technicznych 3-2-1',
+  ),
 };
 
-/// Lista wszystkich 14 identyfikatorów obsługiwanych przez [OskSlideVisualDiagramPainter].
+/// Lista wszystkich 20 identyfikatorów obsługiwanych przez [OskSlideVisualDiagramPainter].
 const List<String> kSupportedVisualDiagramIds = <String>[
   'road_hierarchy_pyramid',
   'police_gestures_6',
@@ -139,6 +181,12 @@ const List<String> kSupportedVisualDiagramIds = <String>[
   'blind_spot_mirrors',
   'loading_overhang_limits',
   'braking_reaction_components',
+  'zones_speed_hierarchy',
+  'pedestrian_cyclist_priority_2026',
+  'railway_crossing_g1_posts',
+  'exterior_lights_matrix_2026',
+  'first_aid_erc_2026_chain',
+  'alcohol_points_thresholds_2026',
 ];
 
 /// Widżet prezentujący wektorowy diagram dydaktyczny w slajdzie wykładowym OSK.
@@ -334,6 +382,18 @@ class OskSlideVisualDiagramPainter extends CustomPainter {
         _paintLoadingOverhangLimits(canvas, size);
       case 'braking_reaction_components':
         _paintBrakingReactionComponents(canvas, size);
+      case 'zones_speed_hierarchy':
+        _paintZonesSpeedHierarchy(canvas, size);
+      case 'pedestrian_cyclist_priority_2026':
+        _paintPedestrianCyclistPriority2026(canvas, size);
+      case 'railway_crossing_g1_posts':
+        _paintRailwayCrossingG1Posts(canvas, size);
+      case 'exterior_lights_matrix_2026':
+        _paintExteriorLightsMatrix2026(canvas, size);
+      case 'first_aid_erc_2026_chain':
+        _paintFirstAidErc2026Chain(canvas, size);
+      case 'alcohol_points_thresholds_2026':
+        _paintAlcoholPointsThresholds2026(canvas, size);
       default:
         _drawText(
           canvas,
@@ -2090,6 +2150,556 @@ class OskSlideVisualDiagramPainter extends CustomPainter {
       canvas,
       Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 15. zones_speed_hierarchy
+  // ---------------------------------------------------------------------------
+  void _paintZonesSpeedHierarchy(Canvas canvas, Size size) {
+    const double pad = 12;
+    const double gap = 8;
+    final double colW = (size.width - pad * 2 - gap) / 2;
+    final double rowH = (size.height - pad * 2 - gap) / 2;
+
+    final List<({String code, String title, String rule, Color accent})> cards = [
+      (
+        code: 'D-40',
+        title: 'Strefa zamieszkania (max 20 km/h)',
+        rule: 'Pieszy na całej drodze • Dzieci <7 lat same • Postój tylko w liniach',
+        accent: _signBlue,
+      ),
+      (
+        code: 'D-42',
+        title: 'Obszar zabudowany (max 50 km/h 24/7)',
+        rule: 'Zakaz klaksonu i grzania silnika >1 min • E-17a (zielona) NIE zmienia!',
+        accent: colors.primary,
+      ),
+      (
+        code: 'D-52',
+        title: 'Strefa ruchu (pełne PoRD)',
+        rule: 'Parkingi/osiedla: pasy, światła, telefon i mandaty jak na drodze publicznej',
+        accent: colors.success,
+      ),
+      (
+        code: 'D-46',
+        title: 'Droga wewnętrzna • Wyjazd = Art. 17',
+        rule: 'Znaki + bezpieczeństwo osób • Wyjazd z D-41/D-53/D-47: ustąp WSZYSTKIM!',
+        accent: colors.warning,
+      ),
+    ];
+
+    for (int i = 0; i < cards.length; i++) {
+      final int col = i % 2;
+      final int row = i ~/ 2;
+      final double left = pad + col * (colW + gap);
+      final double top = pad + row * (rowH + gap);
+      final RRect rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, top, colW, rowH),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(rect, Paint()..color = _panelBg);
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = cards[i].accent.withValues(alpha: 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      _drawPillLabel(
+        canvas,
+        cards[i].code,
+        Offset(left + 26, top + 16),
+        bgColor: cards[i].accent,
+        textColor: cards[i].accent == colors.warning
+            ? const Color(0xFF0F172A)
+            : Colors.white,
+        fontSize: 10,
+      );
+      _drawText(
+        canvas,
+        cards[i].title,
+        Offset(left + 52 + (colW - 60) / 2, top + 16),
+        color: colors.textPrimary,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        maxWidth: colW - 60,
+      );
+      _drawText(
+        canvas,
+        cards[i].rule,
+        Offset(left + colW / 2, top + 34 + (rowH - 40) / 2),
+        color: colors.textSecondary,
+        fontSize: 9.5,
+        maxWidth: colW - 16,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 16. pedestrian_cyclist_priority_2026
+  // ---------------------------------------------------------------------------
+  void _paintPedestrianCyclistPriority2026(Canvas canvas, Size size) {
+    const double pad = 12;
+    final double topH = size.height * 0.48;
+    final RRect roadRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(pad, pad, size.width - pad * 2, topH),
+      const Radius.circular(10),
+    );
+    canvas.drawRRect(roadRect, Paint()..color = _asphalt);
+
+    // Pas przejścia D-6 po lewej + odstęp 1 m od roweru po prawej
+    final double zebraX = pad + (size.width - pad * 2) * 0.22;
+    for (int z = 0; z < 4; z++) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          zebraX - 18,
+          pad + 10 + z * ((topH - 20) / 4),
+          36,
+          (topH - 28) / 5,
+        ),
+        Paint()..color = Colors.white,
+      );
+    }
+    _drawPillLabel(
+      canvas,
+      'D-6: Auto ustępuje wchodzącemu • Tramwaj NIE!',
+      Offset(pad + (size.width - pad * 2) * 0.30, pad + 16),
+      bgColor: _signBlue,
+      textColor: Colors.white,
+      fontSize: 9.5,
+    );
+
+    final double carY = pad + topH * 0.68;
+    final double bikeY = pad + topH * 0.36;
+    final double rightCenter = pad + (size.width - pad * 2) * 0.74;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(rightCenter, carY), width: 58, height: 24),
+        const Radius.circular(6),
+      ),
+      Paint()..color = colors.primary,
+    );
+    _drawText(
+      canvas,
+      'AUTO',
+      Offset(rightCenter, carY),
+      color: Colors.white,
+      fontSize: 9,
+      fontWeight: FontWeight.w800,
+      maxWidth: 50,
+    );
+    canvas.drawCircle(
+      Offset(rightCenter, bikeY),
+      8,
+      Paint()..color = colors.success,
+    );
+    _drawDimensionLine(
+      canvas,
+      Offset(rightCenter + 38, bikeY),
+      Offset(rightCenter + 38, carY),
+      'min. 1 m',
+      colors.warning,
+    );
+
+    // Dolne 3 kolumny: Rower / E-hulajnoga / UTO vs UWR
+    final double botTop = pad + topH + 8;
+    final double botH = size.height - botTop - pad;
+    final double colW = (size.width - pad * 2 - 16) / 3;
+    final List<({String head, String desc, Color color})> cols = [
+      (
+        head: 'ROWER',
+        desc: 'Chodnik: dziecko <=10 l., >=2m i >50 km/h lub ulewa/śnieg',
+        color: colors.primary,
+      ),
+      (
+        head: 'E-HULAJNOGA (20)',
+        desc: 'DDR -> Jezdnia TYLKO <=30 km/h -> Chodnik ~6 km/h (0 pasażerów)',
+        color: colors.success,
+      ),
+      (
+        head: 'UTO vs UWR',
+        desc: 'UTO: zakaz jezdni! • UWR (rolki): status PIESZEGO + DDR',
+        color: colors.warning,
+      ),
+    ];
+    for (int i = 0; i < cols.length; i++) {
+      final double x = pad + i * (colW + 8);
+      final RRect box = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, botTop, colW, botH),
+        const Radius.circular(9),
+      );
+      canvas.drawRRect(box, Paint()..color = _panelBg);
+      canvas.drawRRect(
+        box,
+        Paint()
+          ..color = cols[i].color.withValues(alpha: 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+      _drawText(
+        canvas,
+        cols[i].head,
+        Offset(x + colW / 2, botTop + 14),
+        color: colors.textPrimary,
+        fontSize: 10,
+        fontWeight: FontWeight.w800,
+        maxWidth: colW - 8,
+      );
+      _drawText(
+        canvas,
+        cols[i].desc,
+        Offset(x + colW / 2, botTop + 26 + (botH - 30) / 2),
+        color: colors.textSecondary,
+        fontSize: 9,
+        maxWidth: colW - 10,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 17. railway_crossing_g1_posts
+  // ---------------------------------------------------------------------------
+  void _paintRailwayCrossingG1Posts(Canvas canvas, Size size) {
+    const double pad = 14;
+    final double w = size.width - pad * 2;
+    final double roadY = size.height * 0.62;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(pad, roadY - 16, w, 32),
+        const Radius.circular(8),
+      ),
+      Paint()..color = _asphalt,
+    );
+
+    final List<({double frac, int bars, String code, String dist})> posts = [
+      (frac: 0.14, bars: 3, code: 'G-1a', dist: '300 m'),
+      (frac: 0.38, bars: 2, code: 'G-1b', dist: '200 m'),
+      (frac: 0.62, bars: 1, code: 'G-1c', dist: '100 m'),
+    ];
+
+    for (final p in posts) {
+      final double px = pad + w * p.frac;
+      final Rect postRect = Rect.fromCenter(
+        center: Offset(px, roadY - 46),
+        width: 24,
+        height: 44,
+      );
+      canvas.drawRect(postRect, Paint()..color = Colors.white);
+      canvas.drawRect(
+        postRect,
+        Paint()
+          ..color = Colors.black87
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3,
+      );
+      for (int b = 0; b < p.bars; b++) {
+        final double by = postRect.top + 8 + b * 10;
+        canvas.drawLine(
+          Offset(postRect.left + 3, by + 5),
+          Offset(postRect.right - 3, by),
+          Paint()
+            ..color = _signRed
+            ..strokeWidth = 3.2,
+        );
+      }
+      _drawText(
+        canvas,
+        '${p.code}\n${p.dist}',
+        Offset(px, roadY + 32),
+        color: colors.textPrimary,
+        fontSize: 10,
+        fontWeight: FontWeight.w800,
+        maxWidth: 72,
+      );
+    }
+
+    // Torowisko i sygnalizator po prawej
+    final double railX = pad + w * 0.85;
+    canvas.drawLine(
+      Offset(railX - 5, pad + 6),
+      Offset(railX - 5, size.height - pad - 6),
+      Paint()
+        ..color = colors.textSecondary
+        ..strokeWidth = 3,
+    );
+    canvas.drawLine(
+      Offset(railX + 5, pad + 6),
+      Offset(railX + 5, size.height - pad - 6),
+      Paint()
+        ..color = colors.textSecondary
+        ..strokeWidth = 3,
+    );
+    _drawPillLabel(
+      canvas,
+      'G-3 (1 tor) / G-4 (wiele)\nCzerwone miga = STÓJ!',
+      Offset(railX - 18, pad + 24),
+      bgColor: _signRed,
+      textColor: Colors.white,
+      fontSize: 9.5,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 18. exterior_lights_matrix_2026
+  // ---------------------------------------------------------------------------
+  void _paintExteriorLightsMatrix2026(Canvas canvas, Size size) {
+    const double pad = 12;
+    const double gap = 8;
+    final double rowH = (size.height - pad * 2 - gap * 2) / 3;
+    final double w = size.width - pad * 2;
+
+    final List<({String badge, String title, String rule, Color color})> rows = [
+      (
+        badge: 'DRL (Dzienne)',
+        title: 'Tylko świt–zmierzch + dobra przejrzystość (poza tunelem!)',
+        rule: 'UWAGA: Z tyłu pojazdu NIE świecą światła pozycyjne!',
+        color: colors.warning,
+      ),
+      (
+        badge: 'MIJANIA',
+        title: 'Obowiązkowe 24/7 (w deszczu, mgle, śniegu, tunelu D-37 i w nocy)',
+        rule: 'Świecą przód + tył • Długie wyłącz przed autem, kolumną i pociągiem',
+        color: colors.success,
+      ),
+      (
+        badge: 'MGŁOWE TYLNE',
+        title: 'WYŁĄCZNIE gdy widoczność spadnie poniżej 50 metrów (< 50 m)!',
+        rule: 'Przednie mgłowe: mgła/opady LUB nocą na drodze krętej (A-3/A-4 + T-5)',
+        color: _signRed,
+      ),
+    ];
+
+    for (int i = 0; i < rows.length; i++) {
+      final double top = pad + i * (rowH + gap);
+      final RRect r = RRect.fromRectAndRadius(
+        Rect.fromLTWH(pad, top, w, rowH),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(r, Paint()..color = _panelBg);
+      canvas.drawRRect(
+        r,
+        Paint()
+          ..color = rows[i].color.withValues(alpha: 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      _drawPillLabel(
+        canvas,
+        rows[i].badge,
+        Offset(pad + 64, top + rowH / 2),
+        bgColor: rows[i].color,
+        textColor: rows[i].color == colors.warning
+            ? const Color(0xFF0F172A)
+            : Colors.white,
+        fontSize: 9.5,
+      );
+      _drawText(
+        canvas,
+        '${rows[i].title}\n${rows[i].rule}',
+        Offset(pad + 124 + (w - 132) / 2, top + rowH / 2),
+        color: colors.textPrimary,
+        fontSize: 9.5,
+        fontWeight: FontWeight.w700,
+        maxWidth: w - 136,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 19. first_aid_erc_2026_chain
+  // ---------------------------------------------------------------------------
+  void _paintFirstAidErc2026Chain(Canvas canvas, Size size) {
+    const double pad = 12;
+    final double w = size.width - pad * 2;
+    final double stepW = (w - 18) / 4;
+    final double topH = size.height * 0.54;
+
+    final List<({String num, String title, String sub, Color bg})> steps = [
+      (
+        num: '1. BEZPIECZEŃSTWO',
+        title: 'Auto + Kamizelka',
+        sub: 'Trójkąt 100 / 30–50 / 1m\nWyłącz zapłon',
+        bg: colors.warning,
+      ),
+      (
+        num: '2. ODDECH <= 10s',
+        title: 'Wzrok•Słuch•Czucie',
+        sub: 'Min. 2 oddechy w 10 s\nAgonalny = BRAK!',
+        bg: colors.primary,
+      ),
+      (
+        num: '3. 112 + RKO 30:2',
+        title: '100–120/min • 5–6 cm',
+        sub: 'Dziecko/Niemowlę:\nSTART 5 wdechów!',
+        bg: _signRed,
+      ),
+      (
+        num: '4. DEFIBRYLATOR AED',
+        title: 'Prawy obojczyk + Bok',
+        sub: 'Odsuń przy analizie\nPo wstrząsie -> 30:2!',
+        bg: colors.success,
+      ),
+    ];
+
+    for (int i = 0; i < steps.length; i++) {
+      final double left = pad + i * (stepW + 6);
+      final RRect card = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, pad, stepW, topH),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(card, Paint()..color = _panelBg);
+      canvas.drawRRect(
+        card,
+        Paint()
+          ..color = steps[i].bg.withValues(alpha: 0.8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      _drawPillLabel(
+        canvas,
+        steps[i].num,
+        Offset(left + stepW / 2, pad + 14),
+        bgColor: steps[i].bg,
+        textColor: steps[i].bg == colors.warning
+            ? const Color(0xFF0F172A)
+            : Colors.white,
+        fontSize: 8.5,
+      );
+      _drawText(
+        canvas,
+        '${steps[i].title}\n${steps[i].sub}',
+        Offset(left + stepW / 2, pad + 26 + (topH - 28) / 2),
+        color: colors.textPrimary,
+        fontSize: 9,
+        fontWeight: FontWeight.w700,
+        maxWidth: stepW - 8,
+      );
+    }
+
+    final double botTop = pad + topH + 10;
+    final double botH = size.height - botTop - pad;
+    final RRect footer = RRect.fromRectAndRadius(
+      Rect.fromLTWH(pad, botTop, w, botH),
+      const Radius.circular(10),
+    );
+    canvas.drawRRect(footer, Paint()..color = _panelBg);
+    canvas.drawRRect(
+      footer,
+      Paint()
+        ..color = _panelBorder
+        ..style = PaintingStyle.stroke,
+    );
+    _drawText(
+      canvas,
+      'Nieprzytomny + ODDYCHA = Pozycja boczna (kontrola co 1 min) • Motocyklista: kask zdejmuj TYLKO przy braku oddechu / wymiotach (w 2 osoby!)',
+      Offset(pad + w / 2, botTop + botH / 2),
+      color: colors.textPrimary,
+      fontSize: 9.5,
+      fontWeight: FontWeight.w700,
+      maxWidth: w - 20,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 20. alcohol_points_thresholds_2026
+  // ---------------------------------------------------------------------------
+  void _paintAlcoholPointsThresholds2026(Canvas canvas, Size size) {
+    const double pad = 12;
+    final double w = size.width - pad * 2;
+    const double barH = 34;
+
+    // Pasek progów alkoholu na górze
+    final double seg1 = w * 0.28;
+    final double seg2 = w * 0.34;
+    final double seg3 = w - seg1 - seg2 - 8;
+
+    void drawSeg(double x, double sw, Color bg, Color fg, String txt) {
+      final RRect rr = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, pad, sw, barH),
+        const Radius.circular(8),
+      );
+      canvas.drawRRect(rr, Paint()..color = bg);
+      _drawText(
+        canvas,
+        txt,
+        Offset(x + sw / 2, pad + barH / 2),
+        color: fg,
+        fontSize: 9.2,
+        fontWeight: FontWeight.w800,
+        maxWidth: sw - 8,
+      );
+    }
+
+    drawSeg(pad, seg1, colors.success, Colors.white, '< 0,2‰ (<0,1 mg/l)\nDopuszczalne w PL');
+    drawSeg(
+      pad + seg1 + 4,
+      seg2,
+      colors.warning,
+      const Color(0xFF0F172A),
+      '0,2‰ – 0,5‰: Po użyciu\nWYKROCZENIE (zakaz 6m–3l)',
+    );
+    drawSeg(
+      pad + seg1 + seg2 + 8,
+      seg3,
+      _signRed,
+      Colors.white,
+      '> 0,5‰: Nietrzeźwość\nPRZESTĘPSTWO (do 3 lat KK)',
+    );
+
+    // Dolne 3 kafelki: Punkty 20 vs 24, Art. 135 (3 mies.), Badania 3-2-1
+    const double botTop = pad + barH + 10;
+    final double botH = size.height - botTop - pad;
+    final double colW = (w - 16) / 3;
+    final List<({String t, String b, Color c})> tiles = [
+      (
+        t: 'PUNKTY 20 vs 24',
+        b: '1. rok: max 20 pkt (brak kursu!)\n>1 rok: 24 pkt • Kasowanie: 1 rok od opłacenia',
+        c: colors.primary,
+      ),
+      (
+        t: 'ART. 135 (3 MIES.) & 2×',
+        b: '>+50 km/h w D-42 lub >+2 osoby\nRecydywa 2 lata = mandat 2× (do 5000 zł)',
+        c: _signRed,
+      ),
+      (
+        t: 'BADANIA SKP 3–2–1',
+        b: 'Nowe auto: 3 lata -> 2 lata -> 1 rok\nLPG / TAXI / „L” = CO 1 ROK od nowości!',
+        c: colors.success,
+      ),
+    ];
+    for (int i = 0; i < tiles.length; i++) {
+      final double x = pad + i * (colW + 8);
+      final RRect box = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, botTop, colW, botH),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(box, Paint()..color = _panelBg);
+      canvas.drawRRect(
+        box,
+        Paint()
+          ..color = tiles[i].c.withValues(alpha: 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      _drawText(
+        canvas,
+        tiles[i].t,
+        Offset(x + colW / 2, botTop + 15),
+        color: colors.textPrimary,
+        fontSize: 9.8,
+        fontWeight: FontWeight.w800,
+        maxWidth: colW - 8,
+      );
+      _drawText(
+        canvas,
+        tiles[i].b,
+        Offset(x + colW / 2, botTop + 28 + (botH - 32) / 2),
+        color: colors.textSecondary,
+        fontSize: 8.8,
+        maxWidth: colW - 10,
+      );
+    }
   }
 
   @override

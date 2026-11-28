@@ -23,6 +23,8 @@ import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.
 import 'package:nauka_jazdy/features/exam/widgets/exam_keyboard_shortcuts_controller.dart';
 import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
 import 'package:nauka_jazdy/features/learning/session_summary_screen.dart';
+import 'package:nauka_jazdy/features/osk/data/osk_module_pedagogy_booster_catalog.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_lecture_player_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_lecturer_note_widgets.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_lecturer_note_override_service.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
@@ -758,6 +760,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
               final int? selectedValue = _sessionSelections[question.id];
               return _QuestionPageBody(
                 question: question,
+                categoryIndex: widget.indexKategorii,
                 languageCode: _currentLangCode,
                 selectedValue: selectedValue,
                 isSelectionCorrect: selectedValue != null &&
@@ -940,6 +943,7 @@ class _QuestionPointsBadge extends StatelessWidget {
 
 class _QuestionPageBody extends StatelessWidget {
   final QuestionModel question;
+  final int categoryIndex;
   final String languageCode;
   final int? selectedValue;
   final bool isSelectionCorrect;
@@ -956,6 +960,7 @@ class _QuestionPageBody extends StatelessWidget {
 
   const _QuestionPageBody({
     required this.question,
+    required this.categoryIndex,
     required this.languageCode,
     required this.selectedValue,
     required this.isSelectionCorrect,
@@ -1091,6 +1096,12 @@ class _QuestionPageBody extends StatelessWidget {
           RelatedRoadSignsStrip.fromQuestion(
             question: question,
             languageCode: languageCode,
+          ),
+        if (selectedValue != null)
+          _MatchedOskLectureBridgeCard(
+            question: question,
+            categoryIndex: categoryIndex,
+            isWrongAnswer: !isSelectionCorrect,
           ),
       ],
     );
@@ -1286,6 +1297,121 @@ class _QuestionPageBody extends StatelessWidget {
       },
         );
       },
+    );
+  }
+}
+
+class _MatchedOskLectureBridgeCard extends StatelessWidget {
+  final QuestionModel question;
+  final int categoryIndex;
+  final bool isWrongAnswer;
+
+  const _MatchedOskLectureBridgeCard({
+    required this.question,
+    required this.categoryIndex,
+    required this.isWrongAnswer,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final OskMatchedLectureReference? matched =
+        OskModulePedagogyBoosterCatalog.findBestSlideForQuestion(
+      question,
+      preferredThematicCategoryIndex: categoryIndex,
+    );
+    if (matched == null) return const SizedBox.shrink();
+
+    final colors = context.appColors;
+    final String modNum =
+        matched.module.moduleNumber.toString().padLeft(2, '0');
+    final String practical = (matched.slide.practicalExamplePl ?? '').trim();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        key: const Key('question_matched_lecture_bridge'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isWrongAnswer
+                ? colors.primary.withValues(alpha: 0.45)
+                : colors.border,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.school_rounded,
+                  size: 18,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Moduł $modNum • Slajd ${matched.slideIndex + 1}: ${matched.slide.titlePl}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelLarge.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '💡 ${matched.slide.keyRuleHighlightPl}',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textPrimary,
+                height: 1.42,
+              ),
+            ),
+            if (isWrongAnswer && practical.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                '🚗 Przykład z drogi: $practical',
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('question_open_matched_lecture_btn'),
+                onPressed: () {
+                  HapticService.selectionClick();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OskLecturePlayerScreen(
+                        module: matched.module,
+                        initialSlideIndex: matched.slideIndex,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.menu_book_rounded, size: 16),
+                label: Text('Otwórz ten slajd wykładu (Moduł $modNum)'),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(44, 38),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

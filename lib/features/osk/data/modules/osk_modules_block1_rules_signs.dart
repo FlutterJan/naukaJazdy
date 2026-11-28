@@ -25,7 +25,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Uczestnik ruchu, pieszy, budowa drogi, skrzyżowania vs wyjazdy, zasada ostrożności i hierarchia norm (art. 2–5 PoRD)',
     legalHoursCount: 2,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[0, 1],
+    relatedThematicCategoryIndices: <int>[7, 12, 6],
     topicKeywordsPl: <String>[
       'uczestnik ruchu',
       'kierujący',
@@ -151,6 +151,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'Jezdnia = pojazdy. Pobocze = awaria lub pieszy/rower, nigdy pas szybkiej jazdy. Chodnik (droga dla pieszych) = pieszy jest królem.',
         practicalExamplePl:
             'Na egzaminie WORD nie zjeżdżaj prawymi kołami na utwardzone pobocze, by „puścić” szybsze auto z tyłu — jazda samochodem po poboczu wzdłuż drogi to błąd egzaminacyjny.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Rower na chodniku: opieka nad dzieckiem <= 10 lat, chodnik >= 2 m przy drodze > 50 km/h (brak DDR) lub skrajna pogoda',
+            rightLabelPl:
+                'Jazda samochodem osobowym wzdłuż po poboczu lub wyprzedzanie poboczem',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Kiedy dorosły rowerzysta jadący bez dziecka może legalnie poruszać się po drodze dla pieszych (chodniku), gdy brakuje drogi dla rowerów?',
@@ -276,6 +286,16 @@ abstract final class OskModulesBlock1RulesSigns {
             '6 klasyków WORD z art. 17: Postój, Posesja/Stacja, Gruntowa, Strefa (D-41/D-53/D-47), Pobocze/Chodnik, Tramwaj z zajezdni/pętli.',
         practicalExamplePl:
             'Wyjeżdżając z placu WORD lub z zatoki przy krawężniku włączasz lewy kierunkowskaz, obserwujesz lusterka oraz martwe pole przez ramię i puszczasz wszystkie auta oraz rowerzystów jadących jezdnią.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Ruszenie spod sygnalizatora na zielonym świetle = kontynuacja jazdy (nie włączasz się do ruchu)',
+            rightLabelPl:
+                'Wyjazd z posesji, stacji, drogi gruntowej, D-41/D-47/D-53 lub zajezdni = włączanie się do ruchu (ustępujesz każdemu)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Która z poniższych sytuacji NIE jest włączaniem się do ruchu w rozumieniu art. 17 PoRD?',
@@ -350,6 +370,16 @@ abstract final class OskModulesBlock1RulesSigns {
             '3 poziomy czujności: Ostrożność (zawsze) -> Szczególna ostrożność (manewry/przejścia/skrzyżowania) -> Ograniczone zaufanie (gdy ktoś dziwnie jedzie lub widzisz dziecko/seniora).',
         practicalExamplePl:
             'Masz pierwszeństwo na drodze z D-1, ale widzisz auto z podporządkowanej z A-7, które w ogóle nie zwalnia przed linią zatrzymania. Natychmiast zdejmujesz nogę z gazu i szykujesz hamowanie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Szczególna ostrożność przed D-6, skrzyżowaniem i przy zmianie pasa + reakcja na błąd innego kierowcy',
+            rightLabelPl:
+                'Ślepe egzekwowanie pierwszeństwa („mam D-1, więc nie zwalniam mimo zagrożenia”)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Kiedy przestaje działać domniemanie, że inny uczestnik ruchu będzie przestrzegał przepisów (zasada ograniczonego zaufania)?',
@@ -383,6 +413,16 @@ abstract final class OskModulesBlock1RulesSigns {
         practicalExamplePl:
             'Sygnalizator S-1 gaśnie lub miga na żółto — szczebel 2 przestaje działać, więc natychmiast wracasz do szczebla 3 (czytasz znaki D-1, A-7 lub B-20 STOP).',
         visualDiagramId: 'road_hierarchy_pyramid',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zielone światło S-1 + znak B-20 STOP: jedziesz płynnie bez zatrzymywania przed znakiem STOP',
+            rightLabelPl:
+                'Żółte migające (awaria świateł) + znak B-20 STOP: obowiązkowe pełne zatrzymanie przed linią P-12',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Zbliżasz się do skrzyżowania, na którym stoi znak B-20 (STOP), a sygnalizator ogólny S-1 nadaje sprawne światło zielone. Co robisz?',
@@ -415,6 +455,28 @@ abstract final class OskModulesBlock1RulesSigns {
             '3 pytania przed każdym zadaniem WORD: 1) Pieszy czy kierujący? 2) Skrzyżowanie czy wyjazd? 3) Policjant > Światła > Znaki > Prawa ręka?',
         practicalExamplePl:
             'W Quizie Kontrolnym po Module 01 zwracaj uwagę na słowa-klucze w pytaniach: „droga gruntowa”, „strefa zamieszkania”, „pchając rower” oraz „zielone światło i znak STOP” — to klasyczne punkty za 3 pkt na egzaminie państwowym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Osoba pchająca rower / dziecko <= 10 lat na rowerze z opiekunem / UWR = PIESZY',
+            rightLabelPl:
+                'Dorosły na rowerze lub e-hulajnodze = KIERUJĄCY (ale nie kierowca pojazdu silnikowego)',
+            leftGood: true,
+            rightGood: true,
+          ),
+        ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Policjant stoi do Ciebie bokiem i daje sygnał zezwalający na wjazd, mimo że sygnalizator S-1 nadaje światło czerwone i stoi znak B-20 STOP. Co robisz?',
+          optionsPl: <String>[
+            'Wjeżdżam na skrzyżowanie z zachowaniem ostrożności, bo polecenia kierującego ruchem stoją najwyżej w hierarchii art. 5 PoRD.',
+            'Zatrzymuję się przed czerwonym światłem i czekam na zmianę sygnału S-1.',
+            'Zatrzymuję się obowiązkowo przed znakiem B-20 STOP.',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Polecenia i sygnały osoby kierującej ruchem (szczebel 1 z art. 5 PoRD) mają pierwszeństwo zarówno przed sygnałami świetlnymi, jak i przed znakami drogowymi.',
+        ),
         minimumReadSeconds: 30,
       ),
     ],
@@ -428,7 +490,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Pełna matryca praw i obowiązków w strefach D-42/D-43, D-40/D-41, D-52/D-53 oraz na drogach wewnętrznych (D-46/D-47)',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[0, 1],
+    relatedThematicCategoryIndices: <int>[3, 14, 12],
     topicKeywordsPl: <String>[
       'obszar zabudowany',
       'strefa zamieszkania',
@@ -509,6 +571,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'D-42 = Cisza (bez klaksonu) + Czyste powietrze (nie grzej silnika na postoju >1 min) + Lewy brzeg na małym ruchu.',
         practicalExamplePl:
             'Stoisz pod blokiem w obszarze zabudowanym i czekasz 5 minut na znajomego przy włączonym silniku, żeby działała klimatyzacja. Policja ma prawo nałożyć mandat za postój z pracującym silnikiem w obszarze zabudowanym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Zatrzymanie w korku lub na światłach z włączonym silnikiem (wynika z ruchu)',
+            rightLabelPl:
+                'Postój > 1 minuty w obszarze zabudowanym z pracującym silnikiem lub trąbienie bez zagrożenia',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Kiedy wolno użyć sygnału dźwiękowego (klaksonu) w obszarze zabudowanym?',
@@ -601,6 +673,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'D-40 to „królestwo pieszego”: 20 km/h, cała droga dla pieszego, dzieci <7 lat same, parking tylko w liniach, progi bez znaku.',
         practicalExamplePl:
             'Na egzaminie praktycznym wjeżdżasz w osiedlową uliczkę ze znakiem D-40. Egzaminator natychmiast patrzy na prędkościomierz — przekroczenie 20 km/h lub nieustąpienie osobie idącej jezdnią kończy egzamin wynikiem negatywnym.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'D-40: max 20 km/h, pieszy idzie całą szerokością drogi i ma pierwszeństwo, dziecko < 7 lat bez opieki',
+            rightLabelPl:
+                'Wymuszanie zjazdu pieszego na bok lub jazda 30–40 km/h w strefie zamieszkania',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Które stwierdzenie dotyczące strefy zamieszkania (D-40) jest prawdziwe?',
@@ -634,6 +716,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'W D-40 brak B-36 NIE oznacza pozwolenia na parkowanie — bez wyznaczonego miejsca nie stajesz na postój!',
         practicalExamplePl:
             'Egzaminator prosi o wykonanie parkowania na osiedlu za znakiem D-40. Jeśli staniesz na skraju jezdni bez wymalowanych linii lub tablicy P-18/D-18, zamiast w wyznaczonej zatoce, zadanie zostanie ocenione negatywnie.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Postój w D-40 wyłącznie na wyznaczonych stanowiskach (D-18 / P-18) + gotowość na nieoznakowane progi',
+            rightLabelPl:
+                'Parkowanie przy krawężniku w D-40 poza wyznaczonym miejscem („bo nie było znaku B-36”)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'W strefie zamieszkania (D-40) przy jezdni nie ma znaku zakazu zatrzymywania się (B-36) ani postoju (B-35), ale nie ma też wyznaczonych miejsc parkingowych. Czy możesz tam zaparkować na 10 minut?',
@@ -667,6 +759,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'D-52 „STREFA RUCHU” = pełne Prawo o ruchu drogowym na prywatnym terenie (pasy, telefon, światła, mandaty).',
         practicalExamplePl:
             'Na parkingu pod galerią handlową ze znakiem D-52 jedziesz bez zapiętych pasów lub rozmawiasz przez telefon trzymany w dłoni — patrol policji może ukarać Cię dokładnie takim samym mandatem i punktami karnymi jak w centrum miasta.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'W strefie ruchu (D-52): zapięte pasy, włączone światła, zasada prawej ręki na alejkach bez znaków',
+            rightLabelPl:
+                'Traktowanie parkingu z D-52 jak prywatnego placu bez obowiązku pasów czy zakazu telefonu',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Czy na parkingu przed centrum handlowym oznaczonym znakiem D-52 „strefa ruchu” musisz mieć zapięte pasy bezpieczeństwa i włączone światła?',
@@ -700,6 +802,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'D-46 bez D-52 = 2 reguły: (1) słuchaj znaków na słupkach, (2) nie stwarzaj zagrożenia bezpieczeństwa osób.',
         practicalExamplePl:
             'Wjeżdżasz na prywatny parking firmy oznaczony tylko D-46. Jeśli stoi tam znak B-1 lub B-36, musisz się do niego zastosować, a podczas cofania musisz uważać na bezpieczeństwo ludzi (art. 1 ust. 2 PoRD).',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Na drodze wewnętrznej (D-46): bezwzględne stosowanie się do znaków i unikanie zagrożenia osób',
+            rightLabelPl:
+                'Ignorowanie znaku B-36 lub miejsca dla niepełnosprawnych (T-29) na drodze wewnętrznej',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Jakie przepisy PoRD obowiązują na drodze wewnętrznej (D-46), na której NIE ustanowiono strefy ruchu (D-52)?',
@@ -734,6 +846,16 @@ abstract final class OskModulesBlock1RulesSigns {
         practicalExamplePl:
             'Wyjeżdżasz z parkingu hipermarketu za znakiem D-53 i skręcasz w prawo. Brak znaku A-7 nie zwalnia Cię z ustąpienia pieszym na chodniku, rowerom na ścieżce oraz samochodom nadjeżdżającym z lewej strony.',
         visualDiagramId: 'prohibition_cancel_intersection',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Kolejność przy wyjeździe z D-41/D-47/D-53: 1. Piesi na chodniku -> 2. Rowery na DDR -> 3. Pojazdy na jezdni',
+            rightLabelPl:
+                'Stosowanie zasady prawej ręki przy wyjeździe z parkingu (D-53) lub osiedla (D-41) bez znaku A-7',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Wyjeżdżasz ze strefy zamieszkania (mijasz znak D-41) na drogę publiczną, na której nie ma żadnych znaków pierwszeństwa. Kto ma pierwszeństwo?',
@@ -767,6 +889,7 @@ abstract final class OskModulesBlock1RulesSigns {
             'D-42 (Miasto: 50) • D-40 (Pieszy Król: 20 + linie) • D-52 (Pełne PoRD na parkingu) • D-46 (Znaki + Bezpieczeństwo).',
         practicalExamplePl:
             'Przed każdym egzaminem wewnętrznym w OSK przejrzyj poniższą tabelę — pokrywa ona 100% pytań porównawczych z działu stref ruchu.',
+        visualDiagramId: 'zones_speed_hierarchy',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl:
@@ -801,6 +924,18 @@ abstract final class OskModulesBlock1RulesSigns {
             rightGood: true,
           ),
         ],
+        inlineCheck: OskSlideInlineCheck(
+          questionPl:
+              'Czym różni się strefa ruchu (D-52) od strefy zamieszkania (D-40)?',
+          optionsPl: <String>[
+            'W strefie ruchu D-52 obowiązują standardowe przepisy jak na drodze publicznej (np. 50 km/h w mieście), a w D-40 limit wynosi 20 km/h i pieszy ma pierwszeństwo na całej drodze.',
+            'W obu strefach obowiązuje limit 20 km/h i zakaz parkowania poza wyznaczonymi miejscami.',
+            'Wyjazd ze strefy ruchu D-53 tworzy skrzyżowanie równorzędne z drogą publiczną.',
+          ],
+          correctOptionIndex: 0,
+          explanationPl:
+              'Strefa ruchu (D-52) rozciąga pełne przepisy PoRD na drogę wewnętrzną, natomiast strefa zamieszkania (D-40) wprowadza limit 20 km/h, pierwszeństwo pieszego na całej drodze oraz parkowanie wyłącznie w wyznaczonych miejscach.',
+        ),
         minimumReadSeconds: 35,
       ),
       OskLessonSlide(
@@ -822,6 +957,16 @@ abstract final class OskModulesBlock1RulesSigns {
             '3 złote nawyki w mieście WORD: 1) Szukaj białej D-42/D-43, nie zielonej E-17a; 2) W D-40: 20 km/h i linie; 3) Wyjazd ze strefy = puszczasz wszystkich.',
         practicalExamplePl:
             'Gdy egzaminator mówi „proszę wyjechać z placu/parkingu w lewo”, zanim ruszysz, spójrz na słupek przy wyjeździe — znak D-41, D-47 lub D-53 przypomni Ci o pełnym ustąpieniu pieszym, rowerom i pojazdom z obu kierunków.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Przyspieszenie do 90 km/h dopiero za białą przekreśloną tablicą D-43',
+            rightLabelPl:
+                'Przyspieszenie powyżej 50 km/h tuż za zieloną przekreśloną tablicą E-18a przed D-43',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Wyjeżdżasz z miasta i mijasz przekreśloną zieloną tablicę miejscowości E-18a, ale biały przekreślony znak obszaru zabudowanego D-43 stoi dopiero 300 metrów dalej. Kiedy możesz przyspieszyć do 90 km/h?',
@@ -847,7 +992,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Uprawnione służby (art. 6 PoRD), 6 postaw policjanta, sygnalizatory S-1..S-7, strzałka warunkowa S-2, tramwaje SB, przejazdy i awaria świateł',
     legalHoursCount: 2,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[8],
+    relatedThematicCategoryIndices: <int>[5, 6],
     topicKeywordsPl: <String>[
       'policjant',
       'kierujący ruchem',
@@ -977,7 +1122,17 @@ abstract final class OskModulesBlock1RulesSigns {
         mnemonicTipPl:
             'Bok policjanta = ogólne zielone S-1 dla Ciebie i dla naprzeciwka. Skręt w lewo zawsze wymaga puszczenia tych z naprzeciwka, chyba że policjant ręką wskaże inaczej.',
         practicalExamplePl:
-            'Wjeżdżasz na skrzyżowanie przy postawie bokiem policjanta, chcąc skręcić w lewo. Zatrzymujesz się na środku skrzyżowania (zostawiając miejsce dla tych z naprzeciwka), przepuszczasz auta jadące z przeciwka prosto i dopiero kończysz skręt.',
+            'Wjeżdżasz na skrzyżowanie przy postawie bokiem policjanta, chcąc skręcić w lewo. Zatrzymujesz się na środku skrzyżowania (zostawiając miejsce dla tych z przeciwka), przepuszczasz auta jadące z przeciwka prosto i dopiero kończysz skręt.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Policjant stoi bokiem + skręcasz w lewo: puszczasz jadących z przeciwka prosto/w prawo oraz pieszych',
+            rightLabelPl:
+                'Zajechanie drogi autom z przeciwka przy skręcie w lewo („bo policjant otworzył ruch”)',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Policjant stoi do Ciebie bokiem z opuszczonymi rękami. Zamierzasz skręcić w lewo, a z naprzeciwka zbliża się samochód jadący prosto. Kto ma pierwszeństwo?',
@@ -1266,6 +1421,16 @@ abstract final class OskModulesBlock1RulesSigns {
             'Migające zielone dla pieszego/roweru = to samo co żółte dla auta: z chodnika nie startuj, ze środka pasów zejdź sprawnie!',
         practicalExamplePl:
             'Skręcając w prawo na sygnalizatorze S-1 w mieście, zawsze spójrz w prawo przez ramię na sygnalizator S-5/S-6 oraz martwe pole — piesi i rowerzyści mogą mieć jednocześnie zielone światło na drodze poprzecznej.',
+        comparisonRows: <OskSlideComparisonRow>[
+          OskSlideComparisonRow(
+            leftLabelPl:
+                'Migające zielone S-5/S-6: osoba już będąca na jezdni sprawnie opuszcza przejście/przejazd',
+            rightLabelPl:
+                'Wchodzenie z chodnika lub wjeżdżanie rowerem na migającym zielonym sygnale S-5/S-6',
+            leftGood: true,
+            rightGood: false,
+          ),
+        ],
         inlineCheck: OskSlideInlineCheck(
           questionPl:
               'Co oznacza migające zielone światło na sygnalizatorze S-5 dla pieszego stojącego jeszcze na chodniku przed przejściem?',
@@ -1386,7 +1551,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Odległości ustawiania znaków, tabliczki T-1/T-2/T-3 oraz pełny przegląd znaków A-1..A-34',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[2],
+    relatedThematicCategoryIndices: <int>[0],
     topicKeywordsPl: <String>[
       'znaki ostrzegawcze',
       'odległość',
@@ -1944,7 +2109,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Zakazy ruchu i wjazdu (B-1 vs B-2), pojazdy (B-3..B-14), gabaryty (B-15..B-19), B-20 STOP, skręt/zawracanie i wyprzedzanie (B-21..B-32)',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[3],
+    relatedThematicCategoryIndices: <int>[1],
     topicKeywordsPl: <String>[
       'znaki zakazu',
       'zakaz ruchu',
@@ -2491,7 +2656,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Ograniczenia prędkości (B-33, B-43), zatrzymanie i postój (B-35..B-39, T-25a..c, T-26) oraz twarde reguły odwoływania zakazów',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[3],
+    relatedThematicCategoryIndices: <int>[1, 10],
     topicKeywordsPl: <String>[
       'odwoływanie zakazów',
       'prędkość',
@@ -3081,7 +3246,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Obowiązki kierujących na znakach nakazu, C-13/C-16 (pozioma vs pionowa), pierwszeństwo D-1/D-2, jednokierunkowe D-3, buspasy oraz drogi S i A',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[4, 5],
+    relatedThematicCategoryIndices: <int>[2, 3],
     topicKeywordsPl: <String>[
       'znaki nakazu',
       'znaki informacyjne',
@@ -3632,7 +3797,7 @@ abstract final class OskModulesBlock1RulesSigns {
         'Kolory tablic E, pasy F-10/F-11, słupki G-1..G-4, tabliczki T oraz znaki poziome P-1..P-25 i żółte tymczasowe',
     legalHoursCount: 1,
     block: OskModuleBlock.rulesAndSigns,
-    relatedThematicCategoryIndices: <int>[5],
+    relatedThematicCategoryIndices: <int>[4, 3],
     topicKeywordsPl: <String>[
       'znaki kierunku',
       'znaki uzupełniające',

@@ -20,7 +20,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
         'Pozycja i martwe pole, płyny i 9 świateł WORD, opony (1,6 mm), ABS/ESP, systemy GSR2/ADAS, auta EV/hybrydy i Eco-Driving',
     legalHoursCount: 2,
     block: OskModuleBlock.vehicleAndTech,
-    relatedThematicCategoryIndices: <int>[17, 18, 20],
+    relatedThematicCategoryIndices: <int>[15, 17],
     topicKeywordsPl: <String>[
       'budowa pojazdu',
       'Zadanie 1',
@@ -581,7 +581,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
         'Ocena oddechu 10 s, RKO dorośli (30:2) vs dzieci/niemowlęta (5 wdechów), AED krok po kroku, chwyt Rauteka, krwotoki i apteczka',
     legalHoursCount: 2,
     block: OskModuleBlock.rescueAndLaw,
-    relatedThematicCategoryIndices: <int>[19],
+    relatedThematicCategoryIndices: <int>[20, 19],
     topicKeywordsPl: <String>[
       'pierwsza pomoc',
       'RKO',
@@ -799,6 +799,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
             'Rytm 100–120/min to tempo przeboju „Stayin’ Alive” Bee Gees (prawie 2 uciśnięcia na sekundę). Głębokość 5–6 cm = mniej więcej wysokość pudełka zapałek.',
         practicalExamplePl:
             'Podczas wypadku poszkodowany ma uraz żuchwy i krew w ustach. Nie wykonujesz wdechów usta–usta — zakładasz rękawiczki i prowadzisz nieprzerwanie same uciśnięcia środka klatki piersiowej w tempie 100–120/min aż do przyjazdu zespołu ratownictwa.',
+        visualDiagramId: 'first_aid_erc_2026_chain',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl: 'Stosunek uciśnięć do wdechów u dorosłego: 30 : 2',
@@ -1143,7 +1144,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
         'Dokumenty w PL i za granicą, OC/AC/UFG, badania 3-2-1, progi 0,2‰ i 0,5‰, punkty 20/24, recydywa, art. 135 i egzamin WORD od kuchni',
     legalHoursCount: 2,
     block: OskModuleBlock.rescueAndLaw,
-    relatedThematicCategoryIndices: <int>[21],
+    relatedThematicCategoryIndices: <int>[16, 18],
     topicKeywordsPl: <String>[
       'dokumenty',
       'mObywatel',
@@ -1307,6 +1308,7 @@ abstract final class OskModulesBlock4TechFirstAidLaw {
             '„0,2 – wykroczenie start, 0,5 – przestępstwo i sąd, 1,5 – auto zabiera rząd!”',
         practicalExamplePl:
             'Po wieczornym spotkaniu ze znajomymi budzisz się rano i czujesz się dobrze, ale nie masz pewności. Zamiast ryzykować jazdę „na wczorajszym”, podchodzisz pieszo na najbliższy komisariat Policji lub używasz skalibrowanego alkomatu, pamiętając, że organizm spala średnio tylko ok. 0,1–0,15‰ alkoholu na godzinę.',
+        visualDiagramId: 'alcohol_points_thresholds_2026',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl: '0,2‰ – 0,5‰ (0,10–0,25 mg/l): Stan po użyciu alkoholu — WYKROCZENIE (zakaz 6 mies.–3 lata)',

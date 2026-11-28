@@ -22,7 +22,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
         'Pierwszeństwo na przejściach (D-6), pułapka tramwajowa, przejazdy D-6a, odstęp 1 m oraz przepisy e-hulajnóg, UTO i UWR 2026',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[12, 13],
+    relatedThematicCategoryIndices: <int>[11],
     topicKeywordsPl: <String>[
       'pieszy',
       'rowerzysta',
@@ -54,6 +54,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
             'Na pasach D-6: Kierowca = Noga z gazu i oczy na chodnik; Pieszy = Telefon do kieszeni!',
         practicalExamplePl:
             'Na egzaminie WORD przed znakiem D-6 obserwuj krawężnik z obu stron: jeśli pieszy zwalnia lub zatrzymuje się przed pasami, nie przyspieszaj — bądź gotowy do płynnego zatrzymania.',
+        visualDiagramId: 'pedestrian_cyclist_priority_2026',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl: 'Pieszy wchodzi lub jest na przejściu — kierowca ustępuje',
@@ -507,7 +508,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
         'Przejazdy A-9/A-10 i słupki G-1a/b/c, zakazy art. 28 ust. 3, wyłamanie rogatki (112), autobus art. 18/18a, pojazdy uprzywilejowane (art. 53), żółte błyski (art. 54), korytarz życia i kolumny',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[14],
+    relatedThematicCategoryIndices: <int>[7, 12, 14],
     topicKeywordsPl: <String>[
       'przejazd kolejowy',
       'G-1a',
@@ -544,6 +545,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
             '3-2-1 START pociąg! 3 paski (G-1a) = 300 m, 2 paski (G-1b) = 200 m, 1 pasek (G-1c) = 100 m. Krzyż G-4 ma „podwójne nogi” = wiele torów.',
         practicalExamplePl:
             'Widzisz słupek G-1a ze znakiem A-10 na drodze zamiejskiej — redukujesz prędkość, wyłączasz głośną muzykę przed przejazdem kat. D i dokładnie sprawdzasz tory w lewo i w prawo przed znakiem G-3/G-4.',
+        visualDiagramId: 'railway_crossing_g1_posts',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl: 'G-1a (3 pasy) = 300 m, G-1b = 200 m, G-1c = 100 m',
@@ -1000,7 +1002,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
         'Zasady ruchu na A i S, odstęp 5 m w tunelu (D-37), ustawianie trójkąta ostrzegawczego i holowanie',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[15],
+    relatedThematicCategoryIndices: <int>[14, 21],
     topicKeywordsPl: <String>[
       'autostrada',
       'droga ekspresowa',
@@ -1485,7 +1487,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
         'DRL vs mijania, długie, przeciwmgłowe (< 50 m), pozycyjne, postojowe i awaryjne oraz aquaplaning, gołoledź, olśnienie i wiatr boczny',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[16],
+    relatedThematicCategoryIndices: <int>[13, 15],
     topicKeywordsPl: <String>[
       'światła mijania',
       'światła dzienne',
@@ -1519,6 +1521,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
             'DRL = tylko Dzień i Dobra widoczność (z tyłu ciemno!). Tunel, Deszcz, Mgła, Śnieg, Zmierzch = zawsze MIJANIA!',
         practicalExamplePl:
             'Na egzaminie praktycznym przy wjeździe do tunelu lub podczas nagłego deszczu ręcznie przekręć przełącznik z pozycji AUTO na światła mijania, aby mieć pewność, że świecą zarówno przednie reflektory, jak i tylne światła pozycyjne.',
+        visualDiagramId: 'exterior_lights_matrix_2026',
         comparisonRows: <OskSlideComparisonRow>[
           OskSlideComparisonRow(
             leftLabelPl: 'Świt–zmierzch, dobra widoczność: wolno jechać na DRL',
@@ -1972,7 +1975,7 @@ abstract final class OskModulesBlock3ParticipantsConditions {
         'Pasy bezpieczeństwa, foteliki (150/135 cm), pułapka Airbag, wymiary ładunków (0,5 m / 2,0 m / 2,55 m) oraz przyczepy (750 kg / 4,25 t / B+E)',
     legalHoursCount: 1,
     block: OskModuleBlock.maneuversAndSafety,
-    relatedThematicCategoryIndices: <int>[17, 18],
+    relatedThematicCategoryIndices: <int>[17, 16],
     topicKeywordsPl: <String>[
       'pasy bezpieczeństwa',
       'przewóz dzieci',

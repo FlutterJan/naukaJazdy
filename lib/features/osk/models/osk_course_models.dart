@@ -554,7 +554,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Podstawowe pojęcia PoRD, drogi, skrzyżowania i hierarchia',
           subtitle: 'Uczestnicy ruchu, obszary i 4-stopniowa hierarchia poleceń',
-          categories: const <int>[0, 1],
+          categories: const <int>[7, 12, 6],
           signs: const <String>['D-1', 'A-7', 'B-20'],
         ),
         _baseModule(
@@ -563,7 +563,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Obszar zabudowany, strefa zamieszkania, strefa ruchu i droga wewnętrzna',
           subtitle: 'Zasady prędkości, pierwszeństwa pieszych i parkowania w strefach',
-          categories: const <int>[0, 1],
+          categories: const <int>[3, 14, 12],
           signs: const <String>['D-42', 'D-40', 'D-52'],
         ),
         _baseModule(
@@ -572,7 +572,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Kierujący ruchem i sygnalizacja świetlna (S-1..S-7)',
           subtitle: '6 postaw policjanta, strzałka warunkowa S-2 i sygnalizatory kierunkowe',
-          categories: const <int>[8],
+          categories: const <int>[5, 6],
           signs: const <String>['S-1', 'S-2', 'S-3'],
         ),
         _baseModule(
@@ -581,7 +581,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Znaki ostrzegawcze (A-1..A-34) i tabliczki T',
           subtitle: 'Odległości ustawiania znaków A (do 100 m vs 150–300 m)',
-          categories: const <int>[2],
+          categories: const <int>[0],
           signs: const <String>['A-7', 'A-5', 'A-15'],
         ),
         _baseModule(
@@ -590,7 +590,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Znaki zakazu (B-1..B-44) cz. 1 — ruch, skręt, wyprzedzanie, wymiary',
           subtitle: 'Zakazy ruchu i wjazdu, zakazy skrętu/zawracania i gabarytów',
-          categories: const <int>[3],
+          categories: const <int>[1],
           signs: const <String>['B-1', 'B-2', 'B-21', 'B-25'],
         ),
         _baseModule(
@@ -599,7 +599,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Znaki zakazu (B) cz. 2 — prędkość, postój i odwoływanie zakazów',
           subtitle: 'B-33, B-35/B-36, strefy B-43 oraz reguły odwoływania zakazów',
-          categories: const <int>[3],
+          categories: const <int>[1, 10],
           signs: const <String>['B-33', 'B-35', 'B-36', 'B-43'],
         ),
         _baseModule(
@@ -608,7 +608,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Znaki nakazu (C-1..C-19) i znaki informacyjne (D-1..D-53)',
           subtitle: 'Obowiązki kierujących, pierwszeństwo, jednokierunkowe i buspasy',
-          categories: const <int>[4, 5],
+          categories: const <int>[2, 3],
           signs: const <String>['C-12', 'C-13', 'D-1', 'D-3'],
         ),
         _baseModule(
@@ -617,7 +617,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rulesAndSigns,
           title: 'Znaki kierunku (E), uzupełniające (F), dodatkowe (G), T i poziome (P)',
           subtitle: 'Drogowskazy, linie ciągłe P-4, P-21 i żółte oznakowanie',
-          categories: const <int>[5],
+          categories: const <int>[4, 3],
           signs: const <String>['P-4', 'P-21', 'G-1a'],
         ),
         _baseModule(
@@ -626,7 +626,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Pierwszeństwo na skrzyżowaniach cz. 1 — równorzędne i włączanie',
           subtitle: 'Reguła prawej ręki, skręt w lewo, tramwaj i włączanie do ruchu',
-          categories: const <int>[6, 7],
+          categories: const <int>[7, 12],
           signs: const <String>['A-5'],
         ),
         _baseModule(
@@ -635,7 +635,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Pierwszeństwo na skrzyżowaniach cz. 2 — łamane, STOP i ronda',
           subtitle: 'Pierwszeństwo łamane D-1+T-6a, B-20 STOP oraz ruch okrężny C-12',
-          categories: const <int>[6, 7],
+          categories: const <int>[7],
           signs: const <String>['D-1', 'A-7', 'B-20', 'C-12', 'T-6a'],
         ),
         _baseModule(
@@ -644,7 +644,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Prędkość dopuszczalna, bezpieczna i odstęp (v/2)',
           subtitle: 'Limity prędkości w Polsce, odstęp v/2 i fizyka hamowania',
-          categories: const <int>[9],
+          categories: const <int>[8],
           signs: const <String>['B-33', 'D-42', 'D-7', 'D-9'],
         ),
         _baseModule(
@@ -653,7 +653,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Wyprzedzanie (art. 24 PoRD) — warunki i zakazy',
           subtitle: 'Wyprzedzanie z prawej strony (2 vs 3 pasy) i ustawowe zakazy',
-          categories: const <int>[10],
+          categories: const <int>[9],
           signs: const <String>['B-25', 'P-4', 'D-6'],
         ),
         _baseModule(
@@ -662,7 +662,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Omijanie, wymijanie, suwak, zawracanie i cofanie',
           subtitle: 'Jazda na suwak (art. 22 ust. 4a) oraz zakazy cofania i zawracania',
-          categories: const <int>[10, 11],
+          categories: const <int>[9],
           signs: const <String>['B-23', 'D-37'],
         ),
         _baseModule(
@@ -671,7 +671,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Zatrzymanie i postój (art. 46–50 PoRD)',
           subtitle: 'Zakazy 10 m / 15 m / 1,5 m i parkowanie na chodniku',
-          categories: const <int>[11],
+          categories: const <int>[10],
           signs: const <String>['B-35', 'B-36'],
         ),
         _baseModule(
@@ -680,7 +680,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Piesi, rowerzyści, hulajnogi elektryczne, UTO i UWR',
           subtitle: 'Przejścia dla pieszych, przejazdy rowerowe i odstęp min. 1 m',
-          categories: const <int>[12, 13],
+          categories: const <int>[11],
           signs: const <String>['D-6', 'D-6a', 'D-6b', 'C-13'],
         ),
         _baseModule(
@@ -689,7 +689,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Przejazdy kolejowe, tramwaje, autobusy i pojazdy uprzywilejowane',
           subtitle: 'Kategorie przejazdów, słupki G-1a..c, art. 18 i korytarz życia',
-          categories: const <int>[14],
+          categories: const <int>[7, 12, 14],
           signs: const <String>['G-1a', 'G-3', 'G-4'],
         ),
         _baseModule(
@@ -698,7 +698,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Autostrady (D-9), drogi ekspresowe (D-7), tunele i awaria',
           subtitle: 'Odstęp 5 m w tunelu, trójkąt ostrzegawczy i holowanie',
-          categories: const <int>[15],
+          categories: const <int>[14, 21],
           signs: const <String>['D-9', 'D-7', 'D-37'],
         ),
         _baseModule(
@@ -707,7 +707,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Światła zewnętrzne pojazdu i jazda w trudnych warunkach',
           subtitle: '9 rodzajów świateł, dzienne vs mijania i przeciwmgłowe (< 50 m)',
-          categories: const <int>[16],
+          categories: const <int>[13, 15],
           signs: const <String>['A-15', 'A-30'],
         ),
         _baseModule(
@@ -716,7 +716,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.maneuversAndSafety,
           title: 'Przewóz osób, dzieci, ładunków oraz przyczepy (B / Kod 96 / B+E)',
           subtitle: 'Foteliki, pasy, ładunki wystające i limity DMC przyczep',
-          categories: const <int>[17, 18],
+          categories: const <int>[17, 16],
           signs: const <String>[],
         ),
         _baseModule(
@@ -725,7 +725,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.vehicleAndTech,
           title: 'Budowa pojazdu, Zadanie 1 WORD, ADAS/EV i Eco-Driving',
           subtitle: 'Płyny, opony 1,6 mm, ABS/ESP, auta elektryczne i Eco-Driving',
-          categories: const <int>[17, 18, 20],
+          categories: const <int>[15, 17],
           signs: const <String>['A-15'],
         ),
         _baseModule(
@@ -734,7 +734,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rescueAndLaw,
           title: 'Pierwsza pomoc przedmedyczna (ERC 2026) i wypadek (art. 44)',
           subtitle: 'Ocena oddechu 10 s, RKO 30:2, AED i bezpieczeństwo na miejscu',
-          categories: const <int>[19],
+          categories: const <int>[20, 19],
           signs: const <String>[],
         ),
         _baseModule(
@@ -743,7 +743,7 @@ class OskCourseCurriculumModel {
           block: OskModuleBlock.rescueAndLaw,
           title: 'Dokumenty, badania (3-2-1), alkohol, punkty karne i egzamin WORD',
           subtitle: 'Progi 0,2‰ i 0,5‰, punkty 20/24, recydywa i egzamin WORD',
-          categories: const <int>[21],
+          categories: const <int>[16, 18],
           signs: const <String>[],
         ),
       ]),
