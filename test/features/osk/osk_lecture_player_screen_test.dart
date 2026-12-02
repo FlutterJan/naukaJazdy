@@ -239,4 +239,55 @@ void main() {
       expect(find.byType(AiInstructorSheet), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'układ mobilny (390x844) utrzymuje 3 przyciski dolne i 3 chipy nagłówka w pojedynczych zwartych wierszach',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness(size: const Size(390, 844)));
+      await tester.pumpAndSettle();
+
+      final Finder prevFinder =
+          find.byKey(const Key('osk_lecture_prev_slide_button'));
+      final Finder aiFinder =
+          find.byKey(const Key('osk_lecture_ai_instructor_button'));
+      final Finder nextFinder =
+          find.byKey(const Key('osk_lecture_next_slide_button'));
+
+      expect(prevFinder, findsOneWidget);
+      expect(aiFinder, findsOneWidget);
+      expect(nextFinder, findsOneWidget);
+
+      final Rect prevRect = tester.getRect(prevFinder);
+      final Rect aiRect = tester.getRect(aiFinder);
+      final Rect nextRect = tester.getRect(nextFinder);
+
+      expect((prevRect.center.dy - aiRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+      expect((aiRect.center.dy - nextRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+      expect(prevRect.height, lessThanOrEqualTo(52.0));
+      expect(aiRect.height, lessThanOrEqualTo(52.0));
+      expect(nextRect.height, lessThanOrEqualTo(52.0));
+
+      final Finder statusFinder =
+          find.byKey(const Key('osk_lecture_slide_status_badge'));
+      final Finder cheatFinder =
+          find.byKey(const Key('osk_lecture_cheatsheet_chip'));
+      final Finder bilingualFinder =
+          find.byKey(const Key('osk_lecture_bilingual_toggle'));
+
+      expect(statusFinder, findsOneWidget);
+      expect(cheatFinder, findsOneWidget);
+      expect(bilingualFinder, findsOneWidget);
+
+      final Rect statusRect = tester.getRect(statusFinder);
+      final Rect cheatRect = tester.getRect(cheatFinder);
+      final Rect bilingualRect = tester.getRect(bilingualFinder);
+
+      expect((statusRect.center.dy - cheatRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+      expect((cheatRect.center.dy - bilingualRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+    },
+  );
 }

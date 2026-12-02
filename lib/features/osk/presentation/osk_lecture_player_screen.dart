@@ -641,7 +641,9 @@ class _OskLecturePlayerScreenState
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: isDesktop
+          ? const EdgeInsets.fromLTRB(16, 10, 16, 10)
+          : const EdgeInsets.fromLTRB(8, 6, 12, 8),
       decoration: BoxDecoration(
         color: isDark ? colors.card : AppColors.lightCard,
         border: Border(bottom: BorderSide(color: colors.border)),
@@ -919,10 +921,92 @@ class _OskLecturePlayerScreenState
       );
     }
 
+    final Widget statusBadge = Container(
+      key: const Key('osk_lecture_slide_status_badge'),
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 10 : 8,
+        vertical: isDesktop ? 4 : 3,
+      ),
+      decoration: BoxDecoration(
+        color: timerState.canAdvanceSlide
+            ? colors.successSurface
+            : primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        isDesktop
+            ? (timerState.canAdvanceSlide
+                ? 'Slajd zaliczony'
+                : 'Wymagany czas czytania: ${timerState.remainingSlideSeconds} s')
+            : (timerState.canAdvanceSlide
+                ? '✓ Zaliczony'
+                : '⏱ ${timerState.remainingSlideSeconds} s'),
+        style: AppTypography.labelMedium.copyWith(
+          color: timerState.canAdvanceSlide
+              ? AppColors.success
+              : colors.primary,
+        ),
+      ),
+    );
+
+    final Widget cheatSheetChip = ActionChip(
+      key: const Key('osk_lecture_cheatsheet_chip'),
+      avatar: Icon(
+        Icons.bolt_rounded,
+        size: isDesktop ? 16 : 15,
+        color: colors.primary,
+      ),
+      label: Text(isDesktop ? 'Pigułka i Praktyka' : 'Pigułka'),
+      onPressed: openModuleCheatSheet,
+      visualDensity: isDesktop ? VisualDensity.standard : VisualDensity.compact,
+      materialTapTargetSize: isDesktop
+          ? MaterialTapTargetSize.padded
+          : MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: colors.surfaceElevated,
+      side: BorderSide(color: colors.border),
+      labelStyle: AppTypography.labelMedium.copyWith(
+        color: colors.textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+
+    final Widget bilingualChip = FilterChip(
+      key: const Key('osk_lecture_bilingual_toggle'),
+      selected: _bilingualModeEnabled,
+      onSelected: (bool selected) {
+        HapticService.selectionClick();
+        _timerService.registerActivity(
+          type: OskStudyActivityType.tapOrClick,
+        );
+        setState(() {
+          _bilingualModeEnabled = selected;
+        });
+      },
+      label: Text(
+        isDesktop
+            ? '🌐 Tryb Dwujęzyczny (Polski + Twój język)'
+            : '🌐 Dwujęzyczny',
+      ),
+      visualDensity: isDesktop ? VisualDensity.standard : VisualDensity.compact,
+      materialTapTargetSize: isDesktop
+          ? MaterialTapTargetSize.padded
+          : MaterialTapTargetSize.shrinkWrap,
+      selectedColor: primaryContainer,
+      checkmarkColor: colors.primary,
+      labelStyle: AppTypography.labelMedium.copyWith(
+        color: _bilingualModeEnabled
+            ? colors.primary
+            : colors.textPrimary,
+      ),
+      side: BorderSide(
+        color: _bilingualModeEnabled ? colors.primary : colors.border,
+      ),
+    );
+
     final Widget mainContentCard = Container(
       key: const Key('osk_lecture_main_card'),
       padding: EdgeInsets.all(
-        isExpandedFocusDesktop ? 36 : (isDesktop ? 28 : 20),
+        isExpandedFocusDesktop ? 36 : (isDesktop ? 28 : 14),
       ),
       decoration: BoxDecoration(
         color: isDark ? colors.card : AppColors.lightCard,
@@ -933,83 +1017,39 @@ class _OskLecturePlayerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: timerState.canAdvanceSlide
-                      ? colors.successSurface
-                      : primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
+          if (isDesktop)
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                statusBadge,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    cheatSheetChip,
+                    bilingualChip,
+                  ],
                 ),
-                child: Text(
-                  timerState.canAdvanceSlide
-                      ? 'Slajd zaliczony'
-                      : 'Wymagany czas czytania: ${timerState.remainingSlideSeconds} s',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: timerState.canAdvanceSlide
-                        ? AppColors.success
-                        : colors.primary,
-                  ),
-                ),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              ],
+            )
+          else
+            SingleChildScrollView(
+              key: const Key('osk_lecture_header_chips_row'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  ActionChip(
-                    key: const Key('osk_lecture_cheatsheet_chip'),
-                    avatar: Icon(
-                      Icons.bolt_rounded,
-                      size: 16,
-                      color: colors.primary,
-                    ),
-                    label: const Text('Pigułka i Praktyka'),
-                    onPressed: openModuleCheatSheet,
-                    backgroundColor: colors.surfaceElevated,
-                    side: BorderSide(color: colors.border),
-                    labelStyle: AppTypography.labelMedium.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  FilterChip(
-                    key: const Key('osk_lecture_bilingual_toggle'),
-                    selected: _bilingualModeEnabled,
-                    onSelected: (bool selected) {
-                      HapticService.selectionClick();
-                      _timerService.registerActivity(
-                        type: OskStudyActivityType.tapOrClick,
-                      );
-                      setState(() {
-                        _bilingualModeEnabled = selected;
-                      });
-                    },
-                    label:
-                        const Text('🌐 Tryb Dwujęzyczny (Polski + Twój język)'),
-                    selectedColor: primaryContainer,
-                    checkmarkColor: colors.primary,
-                    labelStyle: AppTypography.labelMedium.copyWith(
-                      color: _bilingualModeEnabled
-                          ? colors.primary
-                          : colors.textPrimary,
-                    ),
-                    side: BorderSide(
-                      color:
-                          _bilingualModeEnabled ? colors.primary : colors.border,
-                    ),
-                  ),
+                  statusBadge,
+                  const SizedBox(width: 6),
+                  cheatSheetChip,
+                  const SizedBox(width: 6),
+                  bilingualChip,
                 ],
               ),
-            ],
-          ),
+            ),
           if (_isFirstSlide &&
               pedagogyPack != null &&
               widget.module.slides.length >= 4) ...[
@@ -1152,10 +1192,9 @@ class _OskLecturePlayerScreenState
 
     return SingleChildScrollView(
       controller: _contentScrollController,
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 32 : 16,
-        vertical: isDesktop ? 24 : 16,
-      ),
+      padding: isDesktop
+          ? const EdgeInsets.symmetric(horizontal: 32, vertical: 24)
+          : const EdgeInsets.fromLTRB(12, 10, 12, 14),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -2194,84 +2233,157 @@ class _OskLecturePlayerScreenState
     OskStudyTimerState timerState,
   ) {
     final bool canAdvance = timerState.canAdvanceSlide;
-    final String nextLabel = canAdvance
+    final String desktopNextLabel = canAdvance
         ? (_isLastSlide
             ? 'Rozpocznij Test Zaliczeniowy Modułu ➔'
             : 'Następny slajd ➔')
         : timerState.nextButtonCountdownLabelPl;
+    final String compactNextLabel = canAdvance
+        ? (_isLastSlide ? 'Test modułu ➔' : 'Następny slajd ➔')
+        : 'Czytaj (${timerState.remainingSlideSeconds} s)';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          final bool isCompact = constraints.maxWidth < 760;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool isCompact = constraints.maxWidth < 760;
 
-          final Widget aiButton = OutlinedButton.icon(
-            key: const Key('osk_lecture_ai_instructor_button'),
-            onPressed: _currentSlide == null ? null : _openAiInstructorForSlide,
-            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: const Text('✨ Dopytaj AI Instruktora o ten slajd'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+        if (isCompact) {
+          return Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: BoxDecoration(
+              color: colors.card,
+              border: Border(top: BorderSide(color: colors.border)),
             ),
-          );
-
-          final Widget prevButton = OutlinedButton(
-            key: const Key('osk_lecture_prev_slide_button'),
-            onPressed: _isFirstSlide ? null : _goToPreviousSlide,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text('⬅ Poprzedni slajd'),
-          );
-
-          final Widget nextButton = FilledButton(
-            key: const Key('osk_lecture_next_slide_button'),
-            onPressed: canAdvance ? _handlePrimaryNextAction : null,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              backgroundColor: _isLastSlide && canAdvance
-                  ? AppColors.success
-                  : colors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(
-              nextLabel,
-              textAlign: TextAlign.center,
-            ),
-          );
-
-          if (isCompact) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
               children: [
-                aiButton,
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: prevButton),
-                    const SizedBox(width: 10),
-                    Expanded(flex: 2, child: nextButton),
-                  ],
+                Tooltip(
+                  message: 'Poprzedni slajd',
+                  child: Semantics(
+                    button: true,
+                    label: 'Poprzedni slajd',
+                    child: OutlinedButton(
+                      key: const Key('osk_lecture_prev_slide_button'),
+                      onPressed: _isFirstSlide ? null : _goToPreviousSlide,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        fixedSize: const Size(44, 44),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Icon(Icons.arrow_back_rounded, size: 20),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'Dopytaj AI Instruktora o ten slajd',
+                  child: Semantics(
+                    button: true,
+                    label: 'Dopytaj AI Instruktora o ten slajd',
+                    child: OutlinedButton(
+                      key: const Key('osk_lecture_ai_instructor_button'),
+                      onPressed:
+                          _currentSlide == null ? null : _openAiInstructorForSlide,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome_rounded, size: 17),
+                          SizedBox(width: 4),
+                          Text('AI'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('osk_lecture_next_slide_button'),
+                    onPressed: canAdvance ? _handlePrimaryNextAction : null,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      backgroundColor: _isLastSlide && canAdvance
+                          ? AppColors.success
+                          : colors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      compactNextLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ),
               ],
-            );
-          }
+            ),
+          );
+        }
 
-          return Center(
+        final Widget aiButton = OutlinedButton.icon(
+          key: const Key('osk_lecture_ai_instructor_button'),
+          onPressed: _currentSlide == null ? null : _openAiInstructorForSlide,
+          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+          label: const Text('✨ Dopytaj AI Instruktora o ten slajd'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+
+        final Widget prevButton = OutlinedButton(
+          key: const Key('osk_lecture_prev_slide_button'),
+          onPressed: _isFirstSlide ? null : _goToPreviousSlide,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: const Text('⬅ Poprzedni slajd'),
+        );
+
+        final Widget nextButton = FilledButton(
+          key: const Key('osk_lecture_next_slide_button'),
+          onPressed: canAdvance ? _handlePrimaryNextAction : null,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            backgroundColor: _isLastSlide && canAdvance
+                ? AppColors.success
+                : colors.primary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(
+            desktopNextLabel,
+            textAlign: TextAlign.center,
+          ),
+        );
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: BoxDecoration(
+            color: colors.card,
+            border: Border(top: BorderSide(color: colors.border)),
+          ),
+          child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Row(
@@ -2285,9 +2397,9 @@ class _OskLecturePlayerScreenState
                 ],
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

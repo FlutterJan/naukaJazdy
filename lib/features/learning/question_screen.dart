@@ -1389,7 +1389,7 @@ class _MatchedOskLectureBridgeCard extends StatelessWidget {
                 key: const Key('question_open_matched_lecture_btn'),
                 onPressed: () {
                   HapticService.selectionClick();
-                  Navigator.of(context).push(
+                  Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute<void>(
                       builder: (_) => OskLecturePlayerScreen(
                         module: matched.module,

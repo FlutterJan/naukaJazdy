@@ -704,6 +704,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
+        toolbarHeight: isTablet ? kToolbarHeight : 46,
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
@@ -745,19 +746,38 @@ class _KategorieState extends ConsumerState<Kategorie> {
               }
             },
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: TextButton.icon(
-              onPressed: () {
-                final goRouter = GoRouter.maybeOf(context);
-                if (goRouter != null) {
-                  goRouter.push('/learn/saved');
-                }
-              },
-              icon: const Icon(CupertinoIcons.bookmark_fill, size: 17),
-              label: Text(T.t('Zapisane pytania')),
+          if (screenWidth < 460)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: IconButton(
+                tooltip: T.t('Zapisane pytania'),
+                icon: Icon(
+                  CupertinoIcons.bookmark_fill,
+                  size: 20,
+                  color: colors.primary,
+                ),
+                onPressed: () {
+                  final goRouter = GoRouter.maybeOf(context);
+                  if (goRouter != null) {
+                    goRouter.push('/learn/saved');
+                  }
+                },
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton.icon(
+                onPressed: () {
+                  final goRouter = GoRouter.maybeOf(context);
+                  if (goRouter != null) {
+                    goRouter.push('/learn/saved');
+                  }
+                },
+                icon: const Icon(CupertinoIcons.bookmark_fill, size: 17),
+                label: Text(T.t('Zapisane pytania')),
+              ),
             ),
-          ),
         ],
       ),
       body: Column(
@@ -768,12 +788,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: isTablet ? 920 : 600),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    _selectedTabIndex == 0 ? 8 : 10,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                   child: DaylightSegmentedTabs(
                     key: const Key('learn_hub_segmented_tabs'),
                     selectedIndex: _selectedTabIndex,
@@ -843,7 +858,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                         child: Column(
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -856,10 +871,32 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                       });
                                     },
                                     decoration: InputDecoration(
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
                                       hintText:
                                           T.t('Szukaj działu tematycznego...'),
-                                      prefixIcon:
-                                          const Icon(CupertinoIcons.search),
+                                      hintStyle:
+                                          AppTypography.bodySmall.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        CupertinoIcons.search,
+                                        size: 18,
+                                      ),
+                                      prefixIconConstraints:
+                                          const BoxConstraints(
+                                        minWidth: 36,
+                                        minHeight: 36,
+                                      ),
+                                      suffixIconConstraints:
+                                          const BoxConstraints(
+                                        minWidth: 36,
+                                        minHeight: 36,
+                                      ),
                                       suffixIcon: _searchQuery.isNotEmpty
                                           ? IconButton(
                                               tooltip: T
@@ -878,7 +915,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                           : null,
                                     ),
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 6),
                                   _ThematicGroupFilterBar(
                                     selected: _selectedGroup,
                                     totalCategoriesCount: items.length,
@@ -888,7 +925,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                       _scrollListToTop();
                                     },
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 6),
                                   _FilterBar(
                                     selected: _selectedFilter,
                                     totalCategoriesCount: items.length,
@@ -1112,7 +1149,7 @@ class _ThematicGroupFilterBar extends StatelessWidget {
       child: Row(
         children: [
           for (int i = 0; i < groups.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+            if (i > 0) const SizedBox(width: 6),
             _ThematicGroupFilterPill(
               group: groups[i],
               isSelected: selected == groups[i],
@@ -1199,8 +1236,8 @@ class _ThematicGroupFilterPillState extends State<_ThematicGroupFilterPill> {
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              constraints: const BoxConstraints(minHeight: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: bgColor,
                 borderRadius: BorderRadius.circular(999),
@@ -1223,10 +1260,10 @@ class _ThematicGroupFilterPillState extends State<_ThematicGroupFilterPill> {
                 children: [
                   Icon(
                     widget.group.icon,
-                    size: 16,
+                    size: 14,
                     color: widget.isSelected ? Colors.white : accent,
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 5),
                   Text(
                     widget.group.pillLabel,
                     style: AppTypography.labelMedium.copyWith(
@@ -1378,17 +1415,25 @@ class _FilterBar extends StatelessWidget {
       (_CategoryFilter.mastered, T.t('Opanowane (100%)')),
     ];
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final filter in filters)
-          ChoiceChip(
-            label: Text(filter.$2),
-            selected: selected == filter.$1,
-            onSelected: (_) => onSelected(filter.$1),
-          ),
-      ],
+    return SingleChildScrollView(
+      key: const Key('learn_category_status_filter_bar'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (int i = 0; i < filters.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            ChoiceChip(
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+              label: Text(filters[i].$2),
+              selected: selected == filters[i].$1,
+              onSelected: (_) => onSelected(filters[i].$1),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

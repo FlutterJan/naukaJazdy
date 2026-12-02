@@ -62,6 +62,8 @@
 * `lib/core/services/spaced_repetition_service.dart` — algorytm powtórek SM-2 dla trudnych pytań.
 * `lib/core/accessibility/pjm_and_dyslexia_support.dart` & `test/core/pjm_and_accessibility_support_test.dart` — moduł PJM (kolumny `9..12` CSV, `PjmInterpreterVideoPanel`, `PjmTranslationAvailabilityBadge`) i tryb dysleksji + TTS (`DyslexiaReadAloudButton`, `AccessibilityModeQuickToggles`, `AccessibilitySettingsCard`).
 * `test/core/asset_bundle_manifest_test.dart` & `tool/reference_data/*.xlsx` — weryfikacja manifestu zasobów `pubspec.yaml`, braku `.xlsx` w `assets/` oraz przeniesienie surowych arkuszy referencyjnych do `tool/reference_data/`.
+* `.agents/skills/` (10 skilli: `apple-design`, `emil-design-eng`, `animate`, `gestures`, `find-animation-opportunities`, `mobile-native`, `ui-ux-pro-max`, `impeccable`, `frontend-design`, `academy-guide`) & `docs/SKILLS_UI_UX_MOTION_AUDIT_AND_PLAN.md` — zainstalowane skille UI/UX/animacji/edukacji oraz 15-promptowy plan naprawy aplikacji.
+* `docs/PRODUCTION_BLOCKERS_REPAIR_PLAN.md` — wspólny master-plan naprawy B2C, B2B OSK, UI/UX i animacji (28 promptów z routingiem `CARBON`/`NEON`/`HYDROGEN` + uniwersalny prompt `/run-workflow`).
 
 ### `lib/data/` (Modele Danych, Presety i Repozytoria)
 * `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).

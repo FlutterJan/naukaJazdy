@@ -368,7 +368,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
       return;
     }
 
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (BuildContext navContext) => OskLecturePlayerScreen(
           module: module,
@@ -382,7 +382,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
   void _openModuleQuiz(OskModule module) {
     final OskModule? nextModule =
         _curriculum.moduleByNumber(module.moduleNumber + 1);
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (BuildContext navContext) => OskModuleCheckpointQuizScreen(
           module: module,

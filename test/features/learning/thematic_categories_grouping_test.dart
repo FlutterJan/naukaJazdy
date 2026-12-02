@@ -278,5 +278,41 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'mobile layout (375x812) keeps 4 status chips in one row and leaves ample space for categories',
+      (WidgetTester tester) async {
+        final prefs = await prepareRepositories(tester);
+        await pumpCategoriesScreen(
+          tester,
+          prefs: prefs,
+          surfaceSize: const Size(375, 812),
+        );
+
+        expect(
+          find.byKey(const Key('learn_category_status_filter_bar')),
+          findsOneWidget,
+        );
+
+        final Rect allRect = tester.getRect(find.text('Wszystkie (22)'));
+        final Rect inProgRect = tester.getRect(find.text('W trakcie'));
+        final Rect unfinRect = tester.getRect(find.text('Nieukończone'));
+        final Rect masteredRect = tester.getRect(find.text('Opanowane (100%)'));
+
+        expect((allRect.center.dy - inProgRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+        expect((inProgRect.center.dy - unfinRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+        expect((unfinRect.center.dy - masteredRect.center.dy).abs(), lessThanOrEqualTo(4.0));
+
+        final Offset listTopLeft = tester.getTopLeft(
+          find.byKey(const ValueKey('categories_list_all_0')),
+        );
+        expect(listTopLeft.dy, lessThan(300.0));
+
+        final Offset cat0TopLeft =
+            tester.getTopLeft(find.byKey(const ValueKey('category_card_0')));
+        expect(cat0TopLeft.dy, lessThan(480.0));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

@@ -160,7 +160,7 @@ class OskDailyStudyPlanCard extends ConsumerWidget {
           context.go('/osk/course');
           return;
         }
-        Navigator.of(context).push(
+        Navigator.of(context, rootNavigator: true).push(
           MaterialPageRoute<void>(
             builder: (_) => OskLecturePlayerScreen(
               module: module,
