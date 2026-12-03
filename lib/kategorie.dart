@@ -564,7 +564,22 @@ class _KategorieState extends ConsumerState<Kategorie> {
         ref.read(appSettingsProvider).licenseCategory;
     final questions = QuestionRepository.instance
         .getQuestionsForThematicCategory(item.index, currentLicense.code);
-    if (questions.isEmpty) return;
+    if (questions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            T.tf(
+              'Brak pytań w dziale „{title}” dla kategorii {code}.',
+              <String, Object?>{
+                'title': item.title,
+                'code': currentLicense.code,
+              },
+            ),
+          ),
+        ),
+      );
+      return;
+    }
 
     int nextIndexToStart = ProgressRepository.instance.getLastQuestionIndex(
       item.index,
@@ -850,7 +865,34 @@ class _KategorieState extends ConsumerState<Kategorie> {
                   onNavigate: _pushRouteOrScreen,
                 ),
               _ => _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: isTablet ? 920 : 600),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                          child: Column(
+                            key: const Key('kategorie_loading_skeleton'),
+                            children: List<Widget>.generate(
+                              4,
+                              (index) => Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: index < 3 ? 12 : 0,
+                                ),
+                                child: Container(
+                                  height: 88,
+                                  decoration: BoxDecoration(
+                                    color: colors.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(color: colors.border),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
                   : Center(
                       child: ConstrainedBox(
                         constraints:

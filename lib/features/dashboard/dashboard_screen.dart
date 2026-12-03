@@ -507,6 +507,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     T.syncFromLanguage(settings.language);
     final colors = context.appColors;
+    final bool isRepoLoading = !QuestionRepository.instance.isInitialized ||
+        !ProgressRepository.instance.isInitialized;
     final stats = _computeSnapshot(settings);
     final GamificationSnapshot gamification =
         ref.read(gamificationServiceProvider).buildSnapshot(
@@ -588,6 +590,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             final bool isDesktop =
                 MediaQuery.sizeOf(context).width >= 1024.0 &&
                     constraints.maxWidth >= 700.0;
+
+            if (isRepoLoading) {
+              return _DashboardLoadingSkeleton(
+                topBar: topBar,
+                isDesktop: isDesktop,
+                showOskBanners: showOskBanners,
+              );
+            }
 
             if (isDesktop) {
               return Column(
@@ -2140,4 +2150,103 @@ class _SheetOptionTile extends StatelessWidget {
     );
   }
 }
+
+class _DashboardLoadingSkeleton extends StatelessWidget {
+  final Widget topBar;
+  final bool isDesktop;
+  final bool showOskBanners;
+
+  const _DashboardLoadingSkeleton({
+    required this.topBar,
+    required this.isDesktop,
+    required this.showOskBanners,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final Widget skeletonContent = Column(
+      key: const Key('dashboard_loading_skeleton'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        topBar,
+        if (showOskBanners) ...[
+          const SizedBox(height: 12),
+          Container(
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Container(
+          height: isDesktop ? 210 : 184,
+          decoration: BoxDecoration(
+            color: colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 128,
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                height: 128,
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          height: 108,
+          decoration: BoxDecoration(
+            color: colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ],
+    );
+
+    final Widget wrapped = AnimatedOpacity(
+      opacity: 1.0,
+      duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 180),
+      child: skeletonContent,
+    );
+
+    if (isDesktop) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        child: wrapped,
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          child: wrapped,
+        ),
+      ),
+    );
+  }
+}
+
 

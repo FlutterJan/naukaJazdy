@@ -256,3 +256,4 @@
 * **Zaokrąglenia (`BorderRadius`):** karty główne `18–22 px`, przyciski i kafelki odpowiedzi `14–16 px`, pigułki/badge `8–12 px`.
 * **Animacje:** szybkie, responsywne przejścia `160–240 ms` (`Curves.easeOutCubic`), pełne poszanowanie flagi `settings.reduceMotion` (gdy `true`, czas animacji = `Duration.zero`).
 * **Dostępność i Testowalność:** każdy interaktywny przycisk/ekran posiada jawny `Key('...')` oraz `Semantics`, minimalny obszar dotyku `48x48 px`, pełna obsługa klawiatury na ekranach desktopowych (`>= 1024 px`).
+* **Stany ładowania i puste filtry (Prompt 13):** `_DashboardLoadingSkeleton` w `lib/features/dashboard/dashboard_screen.dart`, 4 szkielety `88 px` i `SnackBar` pustego działu w `lib/kategorie.dart`, stała pigułka `SizedBox(height: 32)` w `lib/features/signs/road_signs_home_screen.dart` oraz nazwa filtra + `Wyczyść filtr` w `lib/features/exam/exam_hub_screen.dart`.

@@ -54,7 +54,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 10 `[CARBON]`:** Odchudzenie paczki o ~14 MB — usunięcie ciężkich 11 MB RLE-SVG z `assets/signs_svg/` (przejście w 100% na `assets/signs_png/` 2,2 MB) i deduplikacja CSV (`pogrupowaneBazy/` z jednego `DANE1.csv`) + aktualizacja testów manifestu
 - [x] **PROMPT 11 `[NEON]`:** Warstwa CDN dla mediów pytań (`MediaPreloaderService` / `ExamMediaViewer`: konfiguracja pod Firebase Storage / Cloudflare R2 z fallbackiem, prefetch 3 pytań naprzód i wykorzystanie istniejącego `_MediaShimmerSkeleton`)
 - [x] **PROMPT 12 `[NEON]`:** Przebudowa lejka Freemium i `PaywallScreen` — gwarancja ukończenia 1 pełnego Egzaminu WORD 1:1 (bez zużywania limitu przy wczesnym wyjściu) + miękka karta analizy strat PRO w `ExamResultsScreen`
-- [ ] **PROMPT 13 `[HYDROGEN]`:** Stany ładowania bez migających zer (`0%`) i zero CLS w `DashboardScreen`, `kategorie.dart` i `RoadSignsHomeScreen` + puste stany filtrów w `ExamHubScreen` i `SnackBar` dla pustych działów
+- [x] **PROMPT 13 `[HYDROGEN]`:** Stany ładowania bez migających zer (`0%`) i zero CLS w `DashboardScreen`, `kategorie.dart` i `RoadSignsHomeScreen` + puste stany filtrów w `ExamHubScreen` i `SnackBar` dla pustych działów
 
 ### BLOK P2: Audyt UI/UX, Kontrast WCAG, Mobile-Native & Anti-Slop
 - [ ] **PROMPT 14 `[NEON]`:** Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors`/`AppColorExtension` (`primaryText`, `successText`, `warningText`, `secondaryText`, `textCaption`) + podniesienie mikro-typografii `< 12 px` do `>= 12 px`
@@ -400,7 +400,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 13 `[HYDROGEN]`: Stany ładowania bez migających zer (`0%`) i zero CLS + puste stany filtrów
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`. Ściśle wskazane 4 miejsca: zamiana pustych stanów i szkieletów.
 - **Wymagane Skille do przeczytania:** Brak (jasna specyfikacja poniżej).
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

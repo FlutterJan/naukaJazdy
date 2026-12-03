@@ -1582,32 +1582,47 @@ class _SignCategoryGridCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (count > 0)
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: meta.accentColor.withValues(
-                              alpha: isLight ? 0.10 : 0.22,
-                            ),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            T.tf('{count} znaków', {'count': count}),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppTypography.fontFamily,
-                              fontSize: isDesktopOrTablet ? 11.0 : 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: countAccent,
-                            ),
-                          ),
+                    Flexible(
+                      child: SizedBox(
+                        height: 32,
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: count > 0
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: meta.accentColor.withValues(
+                                      alpha: isLight ? 0.10 : 0.22,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    T.tf('{count} znaków', {'count': count}),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontSize:
+                                          isDesktopOrTablet ? 11.0 : 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: countAccent,
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  width: 58,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: colors.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
                         ),
                       ),
+                    ),
                   ],
                 ),
                 Text(

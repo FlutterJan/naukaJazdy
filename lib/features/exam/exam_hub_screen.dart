@@ -839,7 +839,19 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            T.t('Brak arkuszy pasujących do wybranego filtra.'),
+                            T.tf(
+                              'Brak arkuszy dla filtra „{filter}”.',
+                              <String, Object?>{
+                                'filter': switch (_sheetFilter) {
+                                  ExamSheetStatusFilter.all => T.t('Wszystkie'),
+                                  ExamSheetStatusFilter.unfinished =>
+                                    T.t('Nieukończone'),
+                                  ExamSheetStatusFilter.passed => T.t('Zdane'),
+                                  ExamSheetStatusFilter.failed =>
+                                    T.t('Do poprawy'),
+                                },
+                              },
+                            ),
                             textAlign: TextAlign.center,
                             style: AppTypography.titleSmall.copyWith(
                               color: colors.textPrimary,
@@ -860,7 +872,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            child: Text(T.t('Pokaż wszystkie')),
+                            child: Text(T.t('Wyczyść filtr')),
                           ),
                         ],
                       ),
