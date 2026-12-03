@@ -64,9 +64,12 @@ void main() {
         expect(find.textContaining('Hyundai i20 (DW 4829X)'), findsWidgets);
 
         // Wystawienie wolnych terminów jednym kliknięciem
-        await tester.tap(
-          find.byKey(const Key('osk_schedule_publish_week_button')),
+        final Finder publishBtn = find.byKey(
+          const Key('osk_schedule_publish_week_button'),
         );
+        await tester.ensureVisible(publishBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(publishBtn);
         await tester.pumpAndSettle();
 
         expect(

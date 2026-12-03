@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
@@ -312,6 +314,14 @@ void main() {
         }
 
         // Weryfikacja integracji z DashboardScreen po aktywacji kodu szkoły.
+        await prefs.setString(
+          AppSettingsKeys.userJourneyMode,
+          AppUserJourneyMode.oskSchoolStudent.name,
+        );
+        await tester.runAsync(() async {
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+        });
         await OskCourseRepository.instance.updateStudentProfile(
           studentFullName: 'Jan Testowy',
           pkkNumber: 'PKK-123',

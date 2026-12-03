@@ -1116,4 +1116,34 @@ const Map<String, List<String>> signsL10n = <String, List<String>>{
     'Abknickende Vorfahrt (D-1 + T-6a) — zwei auf Vorfahrtstraße',
     'Ламаний пріоритет (D-1 + T-6a) — два авто на головній дорозі',
   ],
+  'Dotknij tarczę, aby powiększyć 1:1': [
+    'Dotknij tarczę, aby powiększyć 1:1',
+    'Tap the sign to zoom 1:1',
+    'Tippe auf das Schild für 1:1-Zoom',
+    'Торкніться знаку, щоб збільшити 1:1',
+  ],
+  'Znaczenie prawne': [
+    'Znaczenie prawne',
+    'Legal meaning',
+    'Rechtliche Bedeutung',
+    'Правове значення',
+  ],
+  'Taryfikator 2026': [
+    'Taryfikator 2026',
+    '2026 Fine Tariff',
+    'Bußgeldkatalog 2026',
+    'Тарифікатор штрафів 2026',
+  ],
+  'Znaki podobne': [
+    'Znaki podobne',
+    'Similar signs',
+    'Ähnliche Zeichen',
+    'Схожі знаки',
+  ],
+  'Pokaż wszystkie': [
+    'Pokaż wszystkie',
+    'Show all',
+    'Alle anzeigen',
+    'Показати всі',
+  ],
 };

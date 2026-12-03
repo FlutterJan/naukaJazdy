@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,7 +95,12 @@ void main() {
       AppSettingsKeys.userJourneyMode:
           AppUserJourneyMode.oskSchoolStudent.name,
     });
-    final prefs = await SharedPreferences.getInstance();
+    late SharedPreferences prefs;
+    await tester.runAsync(() async {
+      prefs = await SharedPreferences.getInstance();
+      await QuestionRepository.instance.ensureInitialized();
+      await ProgressRepository.instance.ensureInitialized();
+    });
 
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
@@ -201,7 +208,12 @@ void main() {
       AppSettingsKeys.userJourneyMode:
           AppUserJourneyMode.oskSchoolStudent.name,
     });
-    final prefs = await SharedPreferences.getInstance();
+    late SharedPreferences prefs;
+    await tester.runAsync(() async {
+      prefs = await SharedPreferences.getInstance();
+      await QuestionRepository.instance.ensureInitialized();
+      await ProgressRepository.instance.ensureInitialized();
+    });
 
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(390, 844);
@@ -242,7 +254,12 @@ void main() {
         SharedPreferences.setMockInitialValues(<String, Object>{
           'exam_date_iso': futureExam.toIso8601String(),
         });
-        final prefs = await SharedPreferences.getInstance();
+        late SharedPreferences prefs;
+        await tester.runAsync(() async {
+          prefs = await SharedPreferences.getInstance();
+          await QuestionRepository.instance.ensureInitialized();
+          await ProgressRepository.instance.ensureInitialized();
+        });
 
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = viewportSize;

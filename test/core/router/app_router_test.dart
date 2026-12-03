@@ -136,9 +136,9 @@ void main() {
       await tester
           .tap(find.descendant(of: navBar, matching: find.text('Wiedza')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Znaki\nostrzegawcze'));
+      await tester.ensureVisible(find.text('Znaki ostrzegawcze'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Znaki\nostrzegawcze'));
+      await tester.tap(find.text('Znaki ostrzegawcze'));
       await tester.pumpAndSettle();
       expect(find.byType(ListaZnakow), findsOneWidget);
       expect(find.text('A-1'), findsOneWidget);

@@ -228,6 +228,7 @@
 * `web/index.html`, `web/manifest.json` & `test/core/web_manifest_config_test.dart` — konfiguracja PWA dla sal wykładowych OSK i laptopów (`standalone`, `orientation: any`, SEO/OpenGraph, polski splash CSS `#0B1220` z kołem kierownicy i skróty PWA).
 * `tool/build_osk_web_release.sh`, `OSK_WEB_DEPLOYMENT.md` & `test/core/osk_web_deployment_script_test.dart` — zautomatyzowany skrypt budowy i weryfikacji `flutter build web --release` (`build/web/`), instrukcja publikacji (Firebase Hosting / Cloudflare Pages / Netlify) i 4 bezpośrednie linki OSK.
 * `OSK_B2B_SALES_PLAYBOOK.md` — podręcznik handlowy B2B OSK (cennik `9,90/7,90 zł` vs `149/249 zł`, Działalność Nierejestrowana/JDG, skrypt 3-min spotkania z `/osk-b2b/proposal`, 5 obiekcji, 3 szablony wiadomości i ściągawka tras/PIN-ów).
+* **Certyfikacja produkcyjna B2C + B2B (PROMPT 28):** `flutter analyze` (0 błędów), 1029/1029 testów PASS, `flutter build web --release` (`build/web/assets/` 10 MB, bez `signs_svg`/`pogrupowaneBazy`), responsywny `DaylightSegmentedTabs` (`TextScaler 1.8`), 5 brakujących kluczy `signs_l10n.dart` oraz audyt Web `375×812` & `1440×900` Light/Dark.
 
 ---
 

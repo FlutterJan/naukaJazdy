@@ -534,6 +534,8 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
 
     final String? badge = widget.item.badgeText?.trim();
     final bool hasBadge = badge != null && badge.isNotEmpty;
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final bool hideCompactIcon = widget.isCompact && textScale >= 1.35;
     final String semanticLabel =
         hasBadge ? '${widget.item.label}, $badge' : widget.item.label;
 
@@ -593,12 +595,14 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(
-                    widget.item.icon,
-                    size: widget.isCompact ? 16 : 18,
-                    color: foregroundColor,
-                  ),
-                  SizedBox(width: widget.isCompact ? 5 : 7),
+                  if (!hideCompactIcon) ...<Widget>[
+                    Icon(
+                      widget.item.icon,
+                      size: widget.isCompact ? 16 : 18,
+                      color: foregroundColor,
+                    ),
+                    SizedBox(width: widget.isCompact ? 5 : 7),
+                  ],
                   Flexible(
                     child: Text(
                       widget.item.label,
@@ -610,32 +614,40 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
                   ),
                   if (hasBadge) ...<Widget>[
                     SizedBox(width: widget.isCompact ? 4 : 6),
-                    AnimatedContainer(
-                      duration: animDuration,
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colors.primary
-                                .withValues(alpha: isDark ? 0.22 : 0.12)
-                            : (isDark
-                                ? AppColors.darkBorderStrong
-                                    .withValues(alpha: 0.6)
-                                : AppColors.lightBorder.withValues(alpha: 0.8)),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        badge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                        style: AppTypography.labelSmall.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color:
-                              isSelected ? colors.primary : colors.textSecondary,
+                    Flexible(
+                      flex: 0,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedContainer(
+                          duration: animDuration,
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? colors.primary
+                                    .withValues(alpha: isDark ? 0.22 : 0.12)
+                                : (isDark
+                                    ? AppColors.darkBorderStrong
+                                        .withValues(alpha: 0.6)
+                                    : AppColors.lightBorder
+                                        .withValues(alpha: 0.8)),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            badge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            style: AppTypography.labelSmall.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? colors.primary
+                                  : colors.textSecondary,
+                            ),
+                          ),
                         ),
                       ),
                     ),

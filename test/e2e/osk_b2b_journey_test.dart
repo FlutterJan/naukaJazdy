@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
@@ -131,7 +133,12 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'has_completed_onboarding': true,
       });
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+      });
 
       SubscriptionService.instance.loadFromPrefs(prefs);
       await OskCourseRepository.instance.ensureInitialized(prefs: prefs);
@@ -462,11 +469,18 @@ void main() {
       // 3b. Test kontrolny Modułu 1 (>= 80%)
       router.push('/osk/quiz-1');
       await tester.pumpAndSettle();
+      ScaffoldMessenger.of(
+        tester.element(find.byType(OskModuleCheckpointQuizScreen)),
+      ).clearSnackBars();
+      await tester.pumpAndSettle();
 
       for (int q = 0; q < 12; q++) {
         await tester.tap(find.byKey(const Key('checkpoint_option_2')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('checkpoint_next_button')));
+        final Finder nextBtn = find.byKey(const Key('checkpoint_next_button'));
+        await tester.ensureVisible(nextBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(nextBtn);
         await tester.pumpAndSettle();
       }
       expect(

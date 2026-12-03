@@ -146,7 +146,7 @@ void main() {
         ),
       ).toList();
       expect(appCardsExam[0].borderColor, AppColors.primary);
-      expect(appCardsExam[2].borderColor, AppColors.lightBorder);
+      expect(appCardsExam[2].borderColor, AppColors.lightBorderStrong);
       expect(
         find.descendant(
           of: find.byType(AbcAnswerList).last,

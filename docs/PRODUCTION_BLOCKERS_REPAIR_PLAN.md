@@ -73,7 +73,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 25 `[NEON]`:** `ExamQuestionScreen` — eliminacja mignięcia wideo przy `_isExitingQuestion`, wyłączenie pulsowania przy `reduceMotion` i naprawa `TweenAnimationBuilder` na pasku czasu
 - [x] **PROMPT 26 `[NEON]`:** `OskLecturePlayerScreen` — kierunkowe przejścia slajdów (`180 ms`), redukcja obciążenia poznawczego na mobile i zapis pierwszej próby z `inlineCheck`
 - [x] **PROMPT 27 `[NEON]`:** Pętle treningowe w `Top 100 Pułapek`, `ReviewCenterScreen` (SM-2 + podsumowania sesji + filtr `Nieopanowane` + dynamiczne `2/3 pkt`) oraz blokada Etapu 4 i zwinięcie narzędzi w `OskCourseRoadmapScreen`
-- [ ] **PROMPT 28 `[CARBON]`:** 🏆 Końcowa Certyfikacja Produkcyjna B2C + B2B + 10 Skilli — `flutter analyze` (0 błędów), 100% testów, audyt Chrome DevTools Web (`375×812` & `1440×900`, Light & Dark) i `flutter build web --release`
+- [x] **PROMPT 28 `[CARBON]`:** 🏆 Końcowa Certyfikacja Produkcyjna B2C + B2B + 10 Skilli — `flutter analyze` (0 błędów), 100% testów, audyt Chrome DevTools Web (`375×812` & `1440×900`, Light & Dark) i `flutter build web --release`
 
 ---
 
@@ -730,7 +730,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 28 `[CARBON]`: 🏆 Końcowa Certyfikacja Produkcyjna B2C + B2B + 10 Skilli
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"` (lub `"inherit"`). Pełna certyfikacja kodu, testów, paczki Web i inspekcja wizualna Chrome DevTools.
 - **Wymagane Skille do przeczytania:**
   - `.agents/skills/impeccable/SKILL.md` (końcowy audit wizualny)

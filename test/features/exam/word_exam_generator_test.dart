@@ -313,7 +313,7 @@ void main() {
           find.text('Symulacja Egzaminu Państwowego WORD (Losowy Arkusz)'),
           findsOneWidget,
         );
-        expect(find.text('TRYB GŁÓWNY • KAT. C'), findsOneWidget);
+        expect(find.text('Tryb główny, kat. C'), findsOneWidget);
         expect(find.text('20 Tak/Nie (10×3, 6×2, 4×1 pkt)'), findsOneWidget);
         expect(find.text('12 A/B/C (6×3, 4×2, 2×1 pkt)'), findsOneWidget);
         expect(

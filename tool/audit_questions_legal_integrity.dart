@@ -312,9 +312,16 @@ class QuestionsLegalIntegrityScanner {
     }
     final mainCsvRaw = mainFile.readAsStringSync();
 
+    String resolvedGroupedDir = groupedDir;
+    if (groupedDir == 'assets/pogrupowaneBazy' &&
+        !Directory(groupedDir).existsSync() &&
+        Directory('tool/archive_pogrupowaneBazy').existsSync()) {
+      resolvedGroupedDir = 'tool/archive_pogrupowaneBazy';
+    }
+
     final groupedCsvsRaw = <int, String>{};
     for (int i = 1; i <= 22; i++) {
-      final f = File('$groupedDir/$i.csv');
+      final f = File('$resolvedGroupedDir/$i.csv');
       if (f.existsSync()) {
         groupedCsvsRaw[i] = f.readAsStringSync();
       }
