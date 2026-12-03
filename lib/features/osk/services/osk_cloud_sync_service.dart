@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/firebase_osk_cloud_backend_adapter.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1023,7 +1028,7 @@ class OskCloudSyncService {
     OskCloudBackendAdapter? adapter,
   })  : _authService = authService ?? OskCloudAuthService.instance,
         _courseRepository = courseRepository ?? OskCourseRepository.instance,
-        _adapter = adapter ?? LocalSharedStorageOskCloudAdapter(),
+        _adapter = adapter ?? _createDefaultAdapter(),
         statusNotifier = ValueNotifier<OskSyncStatusState>(
           const OskSyncStatusState(),
         );
@@ -1033,19 +1038,29 @@ class OskCloudSyncService {
   OskCloudSyncService.detached({
     required OskCloudAuthService authService,
     required OskCourseRepository courseRepository,
-    required OskCloudBackendAdapter adapter,
+    OskCloudBackendAdapter? adapter,
   })  : _authService = authService,
         _courseRepository = courseRepository,
-        _adapter = adapter,
+        _adapter = adapter ?? _createDefaultAdapter(),
         statusNotifier = ValueNotifier<OskSyncStatusState>(
           const OskSyncStatusState(),
         );
+
+  static OskCloudBackendAdapter _createDefaultAdapter({
+    SharedPreferences? prefs,
+  }) {
+    if (FirebaseBootstrap.isAvailable) {
+      return FirebaseOskCloudBackendAdapter(prefs: prefs);
+    }
+    return LocalSharedStorageOskCloudAdapter(prefs: prefs);
+  }
 
   final OskCloudAuthService _authService;
   final OskCourseRepository _courseRepository;
   OskCloudBackendAdapter _adapter;
   final Map<int, OskSyncedQuestionRecord> _localQuestionRecords =
       <int, OskSyncedQuestionRecord>{};
+  final List<OskPendingSyncItem> _servicePendingQueue = <OskPendingSyncItem>[];
 
   final ValueNotifier<OskSyncStatusState> statusNotifier;
 
@@ -1053,6 +1068,21 @@ class OskCloudSyncService {
   OskSyncStatusState get status => statusNotifier.value;
   Map<int, OskSyncedQuestionRecord> get syncedQuestionRecords =>
       Map<int, OskSyncedQuestionRecord>.unmodifiable(_localQuestionRecords);
+
+  /// Łączna kolejka oczekujących migawek (z adaptera oraz bufora awaryjnego serwisu).
+  List<OskPendingSyncItem> get pendingSyncQueue {
+    final List<OskPendingSyncItem> adapterQueue = _adapter.pendingSyncQueue;
+    if (_servicePendingQueue.isEmpty) {
+      return adapterQueue;
+    }
+    if (adapterQueue.isEmpty) {
+      return List<OskPendingSyncItem>.unmodifiable(_servicePendingQueue);
+    }
+    return List<OskPendingSyncItem>.unmodifiable(<OskPendingSyncItem>[
+      ...adapterQueue,
+      ..._servicePendingQueue,
+    ]);
+  }
 
   /// Podmienia aktywny adapter transportu chmurowego (np. na [RestJsonOskCloudBackendAdapter]).
   void setAdapter(OskCloudBackendAdapter adapter) {
@@ -1090,7 +1120,7 @@ class OskCloudSyncService {
       statusNotifier.value = OskSyncStatusState(
         phase: OskSyncPhase.idle,
         lastSyncedAt: status.lastSyncedAt,
-        pendingQueueCount: _adapter.pendingSyncQueue.length,
+        pendingQueueCount: pendingSyncQueue.length,
         message: 'Tryb indywidualny B2C — dane zapisywane lokalnie.',
       );
       return localSnapshot;
@@ -1101,13 +1131,32 @@ class OskCloudSyncService {
       message: 'Synchronizacja postępów OSK...',
     );
 
-    await _adapter.flushPendingQueue(session: session);
-    final OskCloudSyncSnapshot? remoteSnapshot =
-        await _adapter.fetchRemoteSnapshot(session: session);
+    try {
+      await _adapter.flushPendingQueue(session: session);
+    } catch (_) {
+      // Kolejka adaptera zachowuje wpisy przy błędach sieciowych.
+    }
 
-    final OskCloudSyncSnapshot merged = remoteSnapshot != null
+    OskCloudSyncSnapshot? remoteSnapshot;
+    try {
+      remoteSnapshot = await _adapter.fetchRemoteSnapshot(session: session);
+    } catch (_) {
+      remoteSnapshot = null;
+    }
+
+    OskCloudSyncSnapshot merged = remoteSnapshot != null
         ? OskProgressMerger.merge(localSnapshot, remoteSnapshot)
         : localSnapshot;
+
+    final int pendingServiceIndex = _servicePendingQueue.indexWhere(
+      (OskPendingSyncItem item) => item.userId == session.userId,
+    );
+    if (pendingServiceIndex >= 0) {
+      merged = OskProgressMerger.merge(
+        _servicePendingQueue[pendingServiceIndex].snapshot,
+        merged,
+      );
+    }
 
     // Zastosowanie scalonych danych lokalnie (bezstratnie).
     _localQuestionRecords
@@ -1118,23 +1167,43 @@ class OskCloudSyncService {
       merged.toCourseProgress(curriculum: _courseRepository.curriculum),
     );
 
-    final OskCloudPushResult pushResult = await _adapter.pushMergedSnapshot(
-      session: session,
-      snapshot: merged,
-    );
+    OskCloudPushResult pushResult;
+    try {
+      pushResult = await _adapter.pushMergedSnapshot(
+        session: session,
+        snapshot: merged,
+      );
+    } catch (error) {
+      _enqueueServicePending(userId: session.userId, snapshot: merged);
+      pushResult = OskCloudPushResult(
+        pushed: false,
+        queuedForRetry: true,
+        pendingQueueLength: pendingSyncQueue.length,
+        errorMessage: _describeNetworkSyncError(error),
+      );
+    }
 
     if (pushResult.pushed) {
+      _servicePendingQueue.removeWhere(
+        (OskPendingSyncItem item) => item.userId == session.userId,
+      );
       statusNotifier.value = OskSyncStatusState(
         phase: OskSyncPhase.synced,
         lastSyncedAt: DateTime.now(),
-        pendingQueueCount: pushResult.pendingQueueLength,
+        pendingQueueCount: math.max(
+          pushResult.pendingQueueLength,
+          pendingSyncQueue.length,
+        ),
         message: 'Zsynchronizowano pomyślnie.',
       );
     } else if (pushResult.queuedForRetry) {
       statusNotifier.value = OskSyncStatusState(
         phase: OskSyncPhase.queuedOffline,
         lastSyncedAt: status.lastSyncedAt,
-        pendingQueueCount: pushResult.pendingQueueLength,
+        pendingQueueCount: math.max(
+          pushResult.pendingQueueLength,
+          pendingSyncQueue.length,
+        ),
         message: pushResult.errorMessage ??
             'Zapisano lokalnie — oczekuje na połączenie z siecią.',
       );
@@ -1142,12 +1211,56 @@ class OskCloudSyncService {
       statusNotifier.value = OskSyncStatusState(
         phase: OskSyncPhase.error,
         lastSyncedAt: status.lastSyncedAt,
-        pendingQueueCount: pushResult.pendingQueueLength,
+        pendingQueueCount: math.max(
+          pushResult.pendingQueueLength,
+          pendingSyncQueue.length,
+        ),
         message: pushResult.errorMessage ?? 'Błąd synchronizacji.',
       );
     }
 
     return merged;
+  }
+
+  void _enqueueServicePending({
+    required String userId,
+    required OskCloudSyncSnapshot snapshot,
+  }) {
+    final int existingIndex = _servicePendingQueue.indexWhere(
+      (OskPendingSyncItem item) => item.userId == userId,
+    );
+    final OskCloudSyncSnapshot effectiveSnapshot = existingIndex >= 0
+        ? OskProgressMerger.merge(
+            _servicePendingQueue[existingIndex].snapshot,
+            snapshot,
+          )
+        : snapshot;
+    final int retryCount = existingIndex >= 0
+        ? _servicePendingQueue[existingIndex].retryCount + 1
+        : 0;
+    final int nowMs = DateTime.now().millisecondsSinceEpoch;
+    final OskPendingSyncItem item = OskPendingSyncItem(
+      itemId: 'svc_sync_${userId}_$nowMs',
+      userId: userId,
+      snapshot: effectiveSnapshot,
+      queuedAtMs: nowMs,
+      retryCount: retryCount,
+    );
+    if (existingIndex >= 0) {
+      _servicePendingQueue[existingIndex] = item;
+    } else {
+      _servicePendingQueue.add(item);
+    }
+  }
+
+  String _describeNetworkSyncError(Object error) {
+    if (error is FirebaseException) {
+      return 'Błąd Firebase (${error.code}) — zapis zachowany w kolejce retry.';
+    }
+    if (PlatformEnv.isSocketException(error) || error is TimeoutException) {
+      return 'Brak połączenia z siecią — zapis zachowany w kolejce retry.';
+    }
+    return 'Błąd synchronizacji — zapis zachowany w kolejce retry.';
   }
 }
 

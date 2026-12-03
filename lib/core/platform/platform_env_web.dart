@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+bool isSocketException(Object error) => false;
+
 bool get isWeb => kIsWeb;
 bool get isIOS => false;
 bool get isAndroid => false;

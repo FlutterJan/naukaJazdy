@@ -1,6 +1,8 @@
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, SocketException;
 
 import 'package:flutter/foundation.dart';
+
+bool isSocketException(Object error) => error is SocketException;
 
 bool get isWeb => kIsWeb;
 bool get isIOS => !kIsWeb && Platform.isIOS;

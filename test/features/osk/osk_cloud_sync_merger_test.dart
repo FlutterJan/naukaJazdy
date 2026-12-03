@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/firebase_osk_cloud_backend_adapter.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -351,4 +355,237 @@ void main() {
       expect(serverPayloads, isNotEmpty);
     });
   });
+
+  group('FirebaseBootstrap & FirebaseOskCloudBackendAdapter', () {
+    tearDown(() {
+      FirebaseBootstrap.resetForTesting();
+    });
+
+    test(
+        'bezpieczny fallback do LocalSharedStorageOskCloudAdapter gdy FirebaseBootstrap.isAvailable == false',
+        () async {
+      final bool initialized = await FirebaseBootstrap.ensureInitializedSafe();
+      expect(initialized, isFalse);
+      expect(FirebaseBootstrap.isAvailable, isFalse);
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskCloudAuthService auth = OskCloudAuthService.detached();
+      await auth.ensureInitialized(prefs: prefs);
+      await auth.signInWithSchoolCode(schoolCode: 'OSK-2026-FALL');
+
+      final OskCourseRepository repo = OskCourseRepository.detached();
+      await repo.markSlideCompleted('osk_m01_s01');
+
+      final OskCloudSyncService sync = OskCloudSyncService.detached(
+        authService: auth,
+        courseRepository: repo,
+      );
+
+      expect(sync.adapter, isA<LocalSharedStorageOskCloudAdapter>());
+      final OskCloudSyncSnapshot snapshot = await sync.syncNow();
+      expect(sync.status.phase, OskSyncPhase.synced);
+      expect(snapshot.completedSlideIds, contains('osk_m01_s01'));
+
+      final FirebaseOskCloudBackendAdapter firebaseFallback =
+          FirebaseOskCloudBackendAdapter(prefs: prefs);
+      expect(
+        await firebaseFallback.fetchRemoteSnapshot(session: auth.currentSession),
+        isNull,
+      );
+      final OskCloudPushResult pushRes =
+          await firebaseFallback.pushMergedSnapshot(
+        session: auth.currentSession,
+        snapshot: snapshot,
+      );
+      expect(pushRes.pushed, isFalse);
+      expect(pushRes.queuedForRetry, isTrue);
+      expect(firebaseFallback.pendingSyncQueue.length, 1);
+    });
+
+    test(
+        'OskCloudSyncService utrzymuje pendingSyncQueue bez utraty danych przy FirebaseException i SocketException',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskCloudAuthService auth = OskCloudAuthService.detached();
+      await auth.ensureInitialized(prefs: prefs);
+      final OskAuthResult signInResult =
+          await auth.signInWithSchoolCode(schoolCode: 'OSK-2026-ERR1');
+      expect(signInResult.success, isTrue);
+
+      final OskCourseRepository repo = OskCourseRepository.detached();
+      await repo.markSlideCompleted('osk_m01_s01');
+
+      final _ThrowingCloudAdapter failingAdapter = _ThrowingCloudAdapter();
+      final OskCloudSyncService sync = OskCloudSyncService.detached(
+        authService: auth,
+        courseRepository: repo,
+        adapter: failingAdapter,
+      );
+
+      // 1. Błąd FirebaseException podczas syncu.
+      failingAdapter.errorToThrow = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'unavailable',
+        message: 'Service unavailable',
+      );
+      await sync.syncNow();
+      expect(sync.status.phase, OskSyncPhase.queuedOffline);
+      expect(sync.pendingSyncQueue.length, 1);
+      expect(
+        sync.pendingSyncQueue.first.snapshot.completedSlideIds,
+        contains('osk_m01_s01'),
+      );
+
+      // 2. Kolejna zmiana lokalna i błąd SocketException — dane scalają się bez utraty.
+      await repo.markSlideCompleted('osk_m02_s01');
+      await repo.recordModuleQuizScore(1, 92);
+      failingAdapter.errorToThrow =
+          const SocketException('Network is unreachable');
+      await sync.syncNow();
+      expect(sync.status.phase, OskSyncPhase.queuedOffline);
+      expect(sync.pendingSyncQueue.length, 1);
+      expect(
+        sync.pendingSyncQueue.first.snapshot.completedSlideIds,
+        containsAll(<String>['osk_m01_s01', 'osk_m02_s01']),
+      );
+      expect(
+        sync.pendingSyncQueue.first.snapshot.moduleQuizBestScores[1],
+        92,
+      );
+
+      // 3. Odzyskanie połączenia opróżnia kolejkę i wysyła kompletny snapshot.
+      failingAdapter.errorToThrow = null;
+      await sync.syncNow();
+      expect(sync.status.phase, OskSyncPhase.synced);
+      expect(sync.pendingSyncQueue, isEmpty);
+      expect(failingAdapter.pushedSnapshots, hasLength(1));
+      expect(
+        failingAdapter.pushedSnapshots.single.completedSlideIds,
+        containsAll(<String>['osk_m01_s01', 'osk_m02_s01']),
+      );
+      expect(failingAdapter.pushedSnapshots.single.moduleQuizBestScores[1], 92);
+    });
+
+    test(
+        'FirebaseOskCloudBackendAdapter scala zdalny snapshot przed zapisem i kolejkuje błędy sieciowe',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskCloudAuthService auth = OskCloudAuthService.detached();
+      await auth.ensureInitialized(prefs: prefs);
+      await auth.signInWithSchoolCode(schoolCode: 'OSK-2026-WAWA');
+
+      String? capturedPath;
+      Map<String, dynamic>? capturedPayload;
+      Object? writeError = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'unavailable',
+        message: 'Offline',
+      );
+
+      final Map<String, dynamic> remoteDoc = const OskCloudSyncSnapshot(
+        completedSlideIds: <String>{'osk_m01_s01'},
+        moduleQuizBestScores: <int, int>{1: 75},
+        updatedAtMs: 1000,
+      ).toJson();
+
+      final FirebaseOskCloudBackendAdapter adapter =
+          FirebaseOskCloudBackendAdapter(
+        prefs: prefs,
+        readDocumentOverride: (String path) async {
+          capturedPath = path;
+          return remoteDoc;
+        },
+        writeDocumentOverride: (
+          String path,
+          Map<String, dynamic> payload,
+        ) async {
+          if (writeError != null) {
+            throw writeError;
+          }
+          capturedPath = path;
+          capturedPayload = payload;
+        },
+      );
+
+      const OskCloudSyncSnapshot localSnapshot = OskCloudSyncSnapshot(
+        completedSlideIds: <String>{'osk_m02_s01'},
+        moduleQuizBestScores: <int, int>{1: 90, 2: 80},
+        updatedAtMs: 2000,
+      );
+
+      final OskCloudPushResult offlineRes = await adapter.pushMergedSnapshot(
+        session: auth.currentSession,
+        snapshot: localSnapshot,
+      );
+      expect(offlineRes.pushed, isFalse);
+      expect(offlineRes.queuedForRetry, isTrue);
+      expect(adapter.pendingSyncQueue.length, 1);
+
+      // Odzyskanie sieci i opróżnienie kolejki z merge-before-write.
+      writeError = null;
+      final int flushed =
+          await adapter.flushPendingQueue(session: auth.currentSession);
+      expect(flushed, 1);
+      expect(adapter.pendingSyncQueue, isEmpty);
+      expect(
+        capturedPath,
+        'schools/OSK-2026-WAWA/students/${auth.currentSession.userId}/progress/snapshot',
+      );
+      expect(capturedPayload, isNotNull);
+      expect(capturedPayload!['serverUpdatedAt'], isA<FieldValue>());
+      final OskCloudSyncSnapshot written =
+          OskCloudSyncSnapshot.fromJson(capturedPayload!);
+      expect(
+        written.completedSlideIds,
+        containsAll(<String>['osk_m01_s01', 'osk_m02_s01']),
+      );
+      expect(written.moduleQuizBestScores[1], 90);
+      expect(written.moduleQuizBestScores[2], 80);
+    });
+  });
+}
+
+class _ThrowingCloudAdapter implements OskCloudBackendAdapter {
+  Object? errorToThrow;
+  final List<OskCloudSyncSnapshot> pushedSnapshots = <OskCloudSyncSnapshot>[];
+
+  @override
+  String get adapterId => 'throwing_test_adapter';
+
+  @override
+  List<OskPendingSyncItem> get pendingSyncQueue => const <OskPendingSyncItem>[];
+
+  @override
+  Future<OskCloudSyncSnapshot?> fetchRemoteSnapshot({
+    required OskAuthSession session,
+  }) async {
+    if (errorToThrow != null) {
+      throw errorToThrow!;
+    }
+    return null;
+  }
+
+  @override
+  Future<int> flushPendingQueue({required OskAuthSession session}) async {
+    if (errorToThrow != null) {
+      throw errorToThrow!;
+    }
+    return 0;
+  }
+
+  @override
+  Future<OskCloudPushResult> pushMergedSnapshot({
+    required OskAuthSession session,
+    required OskCloudSyncSnapshot snapshot,
+  }) async {
+    if (errorToThrow != null) {
+      throw errorToThrow!;
+    }
+    pushedSnapshots.add(snapshot);
+    return const OskCloudPushResult(
+      pushed: true,
+      queuedForRetry: false,
+      pendingQueueLength: 0,
+    );
+  }
 }

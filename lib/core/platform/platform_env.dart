@@ -91,4 +91,7 @@ abstract final class PlatformEnv {
   /// Bezpieczny odczyt zmiennej środowiskowej (`null` w przeglądarce).
   static String? environmentVariable(String name) =>
       impl.environmentVariable(name);
+
+  /// `true`, gdy błąd jest natywnym wyjątkiem gniazda sieciowego (`SocketException`).
+  static bool isSocketException(Object error) => impl.isSocketException(error);
 }
