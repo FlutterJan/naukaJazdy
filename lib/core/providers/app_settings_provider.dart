@@ -44,6 +44,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
   static const String keyPjmModeEnabled = AppSettingsKeys.pjmModeEnabled;
   static const String keyDyslexiaTtsModeEnabled =
       AppSettingsKeys.dyslexiaTtsModeEnabled;
+  static const String keyUserJourneyMode = AppSettingsKeys.userJourneyMode;
 
   SharedPreferences? _prefs;
   bool _hasStartedAsyncLoad = false;
@@ -241,6 +242,13 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     state = state.copyWith(dyslexiaTtsModeEnabled: enabled, isLoaded: true);
     final prefs = await _getPrefs();
     await prefs.setBool(keyDyslexiaTtsModeEnabled, enabled);
+  }
+
+  /// Zmienia tryb ścieżki użytkownika (samodzielna nauka B2C vs kursant OSK).
+  Future<void> setUserJourneyMode(AppUserJourneyMode mode) async {
+    state = state.copyWith(userJourneyMode: mode, isLoaded: true);
+    final prefs = await _getPrefs();
+    await prefs.setString(keyUserJourneyMode, mode.name);
   }
 
   /// Odświeża stan ustawień bezpośrednio z [prefs] (np. po migracji z wersji 1.0).

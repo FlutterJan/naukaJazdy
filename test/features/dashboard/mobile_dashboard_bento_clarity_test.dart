@@ -223,7 +223,12 @@ void main() {
       (WidgetTester tester) async {
         late SharedPreferences prefs;
         await tester.runAsync(() async {
-          prefs = await _initTestRepositories();
+          prefs = await _initTestRepositories(
+            initialPrefs: <String, Object>{
+              AppSettingsKeys.userJourneyMode:
+                  AppUserJourneyMode.oskSchoolStudent.name,
+            },
+          );
         });
 
         tester.view.devicePixelRatio = 1.0;
@@ -331,7 +336,12 @@ void main() {
       (WidgetTester tester) async {
         late SharedPreferences prefs;
         await tester.runAsync(() async {
-          prefs = await _initTestRepositories();
+          prefs = await _initTestRepositories(
+            initialPrefs: <String, Object>{
+              AppSettingsKeys.userJourneyMode:
+                  AppUserJourneyMode.oskSchoolStudent.name,
+            },
+          );
         });
 
         tester.view.devicePixelRatio = 1.0;

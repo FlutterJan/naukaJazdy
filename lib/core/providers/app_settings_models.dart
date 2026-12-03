@@ -19,6 +19,20 @@ abstract final class AppSettingsKeys {
   static const String wordCountdownEnabled = 'app_word_countdown_enabled';
   static const String pjmModeEnabled = 'app_pjm_mode_enabled';
   static const String dyslexiaTtsModeEnabled = 'app_dyslexia_tts_mode_enabled';
+  static const String userJourneyMode = 'app_user_journey_mode_v1';
+}
+
+/// Tryb ścieżki użytkownika: nauka samodzielna B2C vs kursant szkoły jazdy OSK (B2B).
+enum AppUserJourneyMode {
+  selfStudyB2c,
+  oskSchoolStudent;
+
+  static AppUserJourneyMode fromStorage(String? value) {
+    return switch (value?.trim()) {
+      'oskSchoolStudent' => AppUserJourneyMode.oskSchoolStudent,
+      _ => AppUserJourneyMode.selfStudyB2c,
+    };
+  }
 }
 
 /// Dostępne kategorie prawa jazdy w aplikacji (domyślnie `LicenseCategory.b`).
@@ -130,6 +144,7 @@ class AppSettingsState {
   final bool wordCountdownEnabled;
   final bool pjmModeEnabled;
   final bool dyslexiaTtsModeEnabled;
+  final AppUserJourneyMode userJourneyMode;
   final bool isLoaded;
 
   const AppSettingsState({
@@ -149,6 +164,7 @@ class AppSettingsState {
     this.wordCountdownEnabled = true,
     this.pjmModeEnabled = false,
     this.dyslexiaTtsModeEnabled = false,
+    this.userJourneyMode = AppUserJourneyMode.selfStudyB2c,
     this.isLoaded = false,
   });
 
@@ -201,6 +217,9 @@ class AppSettingsState {
         prefs.getBool(AppSettingsKeys.pjmModeEnabled) ?? false;
     final bool dyslexiaTtsModeEnabled =
         prefs.getBool(AppSettingsKeys.dyslexiaTtsModeEnabled) ?? false;
+    final AppUserJourneyMode userJourneyMode = AppUserJourneyMode.fromStorage(
+      prefs.getString(AppSettingsKeys.userJourneyMode),
+    );
 
     return AppSettingsState(
       licenseCategory: licenseCategory,
@@ -219,6 +238,7 @@ class AppSettingsState {
       wordCountdownEnabled: wordCountdownEnabled,
       pjmModeEnabled: pjmModeEnabled,
       dyslexiaTtsModeEnabled: dyslexiaTtsModeEnabled,
+      userJourneyMode: userJourneyMode,
       isLoaded: true,
     );
   }
@@ -250,6 +270,7 @@ class AppSettingsState {
     bool? wordCountdownEnabled,
     bool? pjmModeEnabled,
     bool? dyslexiaTtsModeEnabled,
+    AppUserJourneyMode? userJourneyMode,
     bool? isLoaded,
   }) {
     return AppSettingsState(
@@ -270,6 +291,7 @@ class AppSettingsState {
       pjmModeEnabled: pjmModeEnabled ?? this.pjmModeEnabled,
       dyslexiaTtsModeEnabled:
           dyslexiaTtsModeEnabled ?? this.dyslexiaTtsModeEnabled,
+      userJourneyMode: userJourneyMode ?? this.userJourneyMode,
       isLoaded: isLoaded ?? this.isLoaded,
     );
   }
@@ -294,6 +316,7 @@ class AppSettingsState {
         other.wordCountdownEnabled == wordCountdownEnabled &&
         other.pjmModeEnabled == pjmModeEnabled &&
         other.dyslexiaTtsModeEnabled == dyslexiaTtsModeEnabled &&
+        other.userJourneyMode == userJourneyMode &&
         other.isLoaded == isLoaded;
   }
 
@@ -315,6 +338,7 @@ class AppSettingsState {
         wordCountdownEnabled,
         pjmModeEnabled,
         dyslexiaTtsModeEnabled,
+        userJourneyMode,
         isLoaded,
       );
 }

@@ -90,6 +90,8 @@ void main() {
     final DateTime futureExam = DateTime.now().add(const Duration(days: 10));
     SharedPreferences.setMockInitialValues(<String, Object>{
       'exam_date_iso': futureExam.toIso8601String(),
+      AppSettingsKeys.userJourneyMode:
+          AppUserJourneyMode.oskSchoolStudent.name,
     });
     final prefs = await SharedPreferences.getInstance();
 
@@ -195,7 +197,10 @@ void main() {
   testWidgets(
       'Mobile (< 1024px) preserves single-column layout with OSK Course banner and gov.pl disclaimer',
       (tester) async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppSettingsKeys.userJourneyMode:
+          AppUserJourneyMode.oskSchoolStudent.name,
+    });
     final prefs = await SharedPreferences.getInstance();
 
     tester.view.devicePixelRatio = 1.0;

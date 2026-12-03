@@ -27,6 +27,7 @@ void main() {
       expect(initial.hapticsEnabled, isTrue);
       expect(initial.soundEnabled, isTrue);
       expect(initial.examDate, isNull);
+      expect(initial.userJourneyMode, AppUserJourneyMode.selfStudyB2c);
       expect(initial.isLoaded, isTrue);
 
       final notifier = container.read(appSettingsProvider.notifier);
@@ -38,9 +39,14 @@ void main() {
       await notifier.setHapticsEnabled(false);
       await notifier.setSoundEnabled(false);
       await notifier.setExamDate(examDate);
+      await notifier.setUserJourneyMode(AppUserJourneyMode.oskSchoolStudent);
 
       expect(T.aktualnyJezyk, AppLanguage.de.legacyIndex);
       expect(T.t('Nauka'), 'Lernen');
+      expect(
+        prefs.getString(AppSettingsKeys.userJourneyMode),
+        AppUserJourneyMode.oskSchoolStudent.name,
+      );
 
       // Nowy kontener z tym samym SharedPreferences powinien odtworzyć wszystkie wartości.
       final restoredContainer = ProviderContainer(
@@ -55,6 +61,7 @@ void main() {
       expect(restored.hapticsEnabled, isFalse);
       expect(restored.soundEnabled, isFalse);
       expect(restored.examDate, examDate);
+      expect(restored.userJourneyMode, AppUserJourneyMode.oskSchoolStudent);
       expect(T.aktualnyJezyk, AppLanguage.de.legacyIndex);
 
       await restoredContainer.read(appSettingsProvider.notifier).setExamDate(null);

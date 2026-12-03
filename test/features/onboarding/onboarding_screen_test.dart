@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/onboarding/onboarding_screen.dart';
+import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/main.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -154,6 +156,80 @@ void main() {
 
       expect(find.byType(DashboardScreen), findsOneWidget);
       expect(find.byType(OnboardingScreen), findsNothing);
+    });
+
+    testWidgets(
+        'renders B2C vs OSK journey cards (>= 64px) in Light and Dark mode and opens OskVoucherRedeemSheet',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'onboarding_completed': false,
+      });
+
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+        await RoadSignRepository.instance.ensureInitialized();
+      });
+
+      for (final ThemeData theme in <ThemeData>[
+        AppTheme.lightTheme,
+        AppTheme.darkTheme,
+      ]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+            child: MaterialApp(
+              theme: theme,
+              home: const OnboardingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder b2cCard = find.byKey(const Key('onboarding_mode_b2c'));
+        final Finder oskCard = find.byKey(const Key('onboarding_mode_osk'));
+        expect(b2cCard, findsOneWidget);
+        expect(oskCard, findsOneWidget);
+        expect(tester.getSize(b2cCard).height, greaterThanOrEqualTo(64.0));
+        expect(tester.getSize(oskCard).height, greaterThanOrEqualTo(64.0));
+        expect(
+          find.text('Uczę się samodzielnie (Egzamin WORD)'),
+          findsOneWidget,
+        );
+        expect(find.text('Mam kod ze szkoły jazdy OSK'), findsOneWidget);
+
+        // Wybór karty OSK ustawia tryb oskSchoolStudent i odsłania przycisk wpisania kodu.
+        await tester.tap(oskCard);
+        await tester.pumpAndSettle();
+        expect(
+          prefs.getString(AppSettingsKeys.userJourneyMode),
+          AppUserJourneyMode.oskSchoolStudent.name,
+        );
+
+        final Finder redeemBtn =
+            find.byKey(const Key('onboarding_mode_osk_redeem_button'));
+        expect(redeemBtn, findsOneWidget);
+        await tester.ensureVisible(redeemBtn);
+        await tester.tap(redeemBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OskVoucherRedeemSheet), findsOneWidget);
+        Navigator.of(tester.element(find.byType(OskVoucherRedeemSheet))).pop();
+        await tester.pumpAndSettle();
+
+        // Powrót do trybu B2C ukrywa przycisk vouchera przy karcie.
+        await tester.ensureVisible(b2cCard);
+        await tester.tap(b2cCard);
+        await tester.pumpAndSettle();
+        expect(
+          prefs.getString(AppSettingsKeys.userJourneyMode),
+          AppUserJourneyMode.selfStudyB2c.name,
+        );
+        expect(redeemBtn, findsNothing);
+        expect(tester.takeException(), isNull);
+      }
     });
   });
 }

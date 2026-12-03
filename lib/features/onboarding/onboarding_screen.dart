@@ -88,8 +88,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
                       _StepLanguageAndLicense(
+                        selectedJourneyMode: settings.userJourneyMode,
                         selectedLanguage: settings.language,
                         selectedLicense: settings.licenseCategory,
+                        onJourneyModeSelected: (mode) {
+                          HapticService.selectionClick();
+                          notifier.setUserJourneyMode(mode);
+                        },
                         onLanguageSelected: (lang) {
                           HapticService.selectionClick();
                           notifier.setLanguage(lang);
@@ -273,14 +278,18 @@ class _StepLanguageAndLicense extends StatelessWidget {
     (category: LicenseCategory.t, subtitle: 'Ciągnik', recommended: false),
   ];
 
+  final AppUserJourneyMode selectedJourneyMode;
   final AppLanguage selectedLanguage;
   final LicenseCategory selectedLicense;
+  final ValueChanged<AppUserJourneyMode> onJourneyModeSelected;
   final ValueChanged<AppLanguage> onLanguageSelected;
   final ValueChanged<LicenseCategory> onLicenseSelected;
 
   const _StepLanguageAndLicense({
+    required this.selectedJourneyMode,
     required this.selectedLanguage,
     required this.selectedLicense,
+    required this.onJourneyModeSelected,
     required this.onLanguageSelected,
     required this.onLicenseSelected,
   });
@@ -288,6 +297,9 @@ class _StepLanguageAndLicense extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bool isOskSelected =
+        selectedJourneyMode == AppUserJourneyMode.oskSchoolStudent;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -308,6 +320,65 @@ class _StepLanguageAndLicense extends StatelessWidget {
             style: AppTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            T.t('Jak się przygotowujesz?'),
+            style: AppTypography.titleSmall.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _JourneyModeChoiceCard(
+            cardKey: const Key('onboarding_mode_b2c'),
+            icon: CupertinoIcons.car_detailed,
+            title: T.t('Uczę się samodzielnie (Egzamin WORD)'),
+            subtitle: T.t(
+              'Czysty plan nauki pod egzamin państwowy 2026 bez modułów OSK',
+            ),
+            isSelected: !isOskSelected,
+            onTap: () =>
+                onJourneyModeSelected(AppUserJourneyMode.selfStudyB2c),
+          ),
+          const SizedBox(height: 10),
+          _JourneyModeChoiceCard(
+            cardKey: const Key('onboarding_mode_osk'),
+            icon: Icons.qr_code_2_rounded,
+            title: T.t('Mam kod ze szkoły jazdy OSK'),
+            subtitle: T.t(
+              'E-wykłady 30h, Karta Zajęć, zadania od instruktora i dostęp PRO',
+            ),
+            isSelected: isOskSelected,
+            onTap: () =>
+                onJourneyModeSelected(AppUserJourneyMode.oskSchoolStudent),
+          ),
+          AnimatedSwitcher(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            child: isOskSelected
+                ? Padding(
+                    key: const ValueKey<String>('onboarding_osk_redeem_panel'),
+                    padding: const EdgeInsets.only(top: 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        key: const Key('onboarding_mode_osk_redeem_button'),
+                        onPressed: () => OskVoucherRedeemSheet.show(context),
+                        icon: const Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 18,
+                        ),
+                        label: Text(T.t('Wpisz kod ze szkoły jazdy OSK')),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(
+                    key: ValueKey<String>('onboarding_osk_redeem_empty'),
+                  ),
           ),
           const SizedBox(height: 20),
           Text(
@@ -481,6 +552,96 @@ class _StepLanguageAndLicense extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _JourneyModeChoiceCard extends StatelessWidget {
+  final Key cardKey;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _JourneyModeChoiceCard({
+    required this.cardKey,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 68),
+      child: AppCard(
+        key: cardKey,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        borderRadius: 16,
+        backgroundColor: isSelected
+            ? colors.primary.withValues(alpha: 0.08)
+            : colors.card,
+        borderColor: isSelected ? colors.primary : colors.border,
+        borderWidth: isSelected ? 2 : 1,
+        showShadow: false,
+        enableHaptics: false,
+        onTap: onTap,
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? colors.primary.withValues(alpha: 0.14)
+                    : colors.background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                color: isSelected ? colors.primary : colors.textSecondary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              isSelected
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.circle,
+              color: isSelected ? colors.primary : colors.border,
+              size: 22,
+            ),
+          ],
+        ),
       ),
     );
   }

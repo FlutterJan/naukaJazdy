@@ -248,6 +248,7 @@ class DesktopBentoDashboard extends StatelessWidget {
   final DateTime? examDate;
   final String resumeCategoryTitle;
   final bool reduceMotion;
+  final bool showOskPassCard;
   final DashboardOskPassData oskPass;
   final Widget topBar;
   final Widget dailyGoalCard;
@@ -283,6 +284,7 @@ class DesktopBentoDashboard extends StatelessWidget {
     required this.examDate,
     required this.resumeCategoryTitle,
     required this.reduceMotion,
+    this.showOskPassCard = true,
     required this.oskPass,
     required this.topBar,
     required this.dailyGoalCard,
@@ -324,42 +326,60 @@ class DesktopBentoDashboard extends StatelessWidget {
             children: [
               topBar,
               const SizedBox(height: 14),
-              // Górny rząd Bento (2/3 Hero + 1/3 Przepustka do Auta)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: _DesktopHeroCard(
-                        licenseCategory: licenseCategory,
-                        passChancePercent: passChancePercent,
-                        overallProgress: overallProgress,
-                        answeredQuestions: answeredQuestions,
-                        totalQuestions: totalQuestions,
-                        passedTestsCount: passedTestsCount,
-                        totalTestsCount: totalTestsCount,
-                        lastTestScore: lastTestScore,
-                        examDate: examDate,
-                        resumeCategoryTitle: resumeCategoryTitle,
-                        reduceMotion: reduceMotion,
-                        onOpenStats: onOpenStats,
-                        onStartWordExam: onStartWordExam,
-                        onContinueLearning: onContinueLearning,
+              // Górny rząd Bento (2/3 Hero + opcjonalnie 1/3 Przepustka do Auta)
+              if (showOskPassCard)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: _DesktopHeroCard(
+                          licenseCategory: licenseCategory,
+                          passChancePercent: passChancePercent,
+                          overallProgress: overallProgress,
+                          answeredQuestions: answeredQuestions,
+                          totalQuestions: totalQuestions,
+                          passedTestsCount: passedTestsCount,
+                          totalTestsCount: totalTestsCount,
+                          lastTestScore: lastTestScore,
+                          examDate: examDate,
+                          resumeCategoryTitle: resumeCategoryTitle,
+                          reduceMotion: reduceMotion,
+                          onOpenStats: onOpenStats,
+                          onStartWordExam: onStartWordExam,
+                          onContinueLearning: onContinueLearning,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 1,
-                      child: _DesktopOskPassCard(
-                        oskPass: oskPass,
-                        reduceMotion: reduceMotion,
-                        onContinueLecture: onOpenOskCourse,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 1,
+                        child: _DesktopOskPassCard(
+                          oskPass: oskPass,
+                          reduceMotion: reduceMotion,
+                          onContinueLecture: onOpenOskCourse,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                )
+              else
+                _DesktopHeroCard(
+                  licenseCategory: licenseCategory,
+                  passChancePercent: passChancePercent,
+                  overallProgress: overallProgress,
+                  answeredQuestions: answeredQuestions,
+                  totalQuestions: totalQuestions,
+                  passedTestsCount: passedTestsCount,
+                  totalTestsCount: totalTestsCount,
+                  lastTestScore: lastTestScore,
+                  examDate: examDate,
+                  resumeCategoryTitle: resumeCategoryTitle,
+                  reduceMotion: reduceMotion,
+                  onOpenStats: onOpenStats,
+                  onStartWordExam: onStartWordExam,
+                  onContinueLearning: onContinueLearning,
                 ),
-              ),
               const SizedBox(height: 14),
               // Zintegrowany 2-kolumnowy wiersz analityczny (50% / 50%)
               if (hasBothAnalyticsCards) ...[

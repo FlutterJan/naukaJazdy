@@ -1269,9 +1269,16 @@ class OskVoucherService extends ChangeNotifier {
 
     if (settingsNotifier != null) {
       await settingsNotifier.setLicenseCategory(payload.licenseCategory);
+      await settingsNotifier.setUserJourneyMode(
+        AppUserJourneyMode.oskSchoolStudent,
+      );
     } else {
       final prefs = await _resolvePrefs();
       await prefs?.setInt('license_category', payload.licenseCategory.index);
+      await prefs?.setString(
+        AppSettingsKeys.userJourneyMode,
+        AppUserJourneyMode.oskSchoolStudent.name,
+      );
     }
 
     final OskCourseRepository repo =

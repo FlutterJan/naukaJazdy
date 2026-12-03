@@ -1171,6 +1171,12 @@ class SubscriptionState {
       !isCategoryLocked(categoryIndex) ||
       remainingPreviewQuestionsForCategory(categoryIndex) > 0;
 
+  /// Czy użytkownik posiada aktywny voucher ze szkoły jazdy (OSK).
+  bool get hasOskVoucher =>
+      entitlementSource == EntitlementSource.oskSchoolVoucher ||
+      (oskVoucherExpiresAt != null &&
+          DateTime.now().isBefore(oskVoucherExpiresAt!));
+
   SubscriptionState copyWith({
     bool? isProUser,
     PaywallPlan? activePlan,

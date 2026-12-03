@@ -11,8 +11,11 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
+import 'package:nauka_jazdy/features/dashboard/widgets/desktop_bento_dashboard.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/widgets/compact_osk_status_strip.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_daily_study_plan_card.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/profile/gamification_service.dart';
 import 'package:nauka_jazdy/features/profile/services/word_pass_probability_calculator.dart';
 import 'package:nauka_jazdy/features/profile/widgets/word_pass_probability_gauge_card.dart';
@@ -384,6 +387,109 @@ void main() {
         await tester.tap(find.byKey(const Key('unified_hero_continue_cta')));
         await tester.pump();
         expect(continueTapped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'ukrywa banery OSK (CompactOskStatusStrip, MobileOskCourseBanner, OskPassCard) w trybie selfStudyB2c bez vouchera i pokazuje je dla oskSchoolStudent lub aktywnego vouchera',
+      (WidgetTester tester) async {
+        // 1. Tryb B2C bez vouchera (mobile): brak banerów OSK
+        late SharedPreferences b2cPrefs;
+        await tester.runAsync(() async {
+          b2cPrefs = await _initTestRepositories(
+            initialPrefs: <String, Object>{
+              AppSettingsKeys.userJourneyMode:
+                  AppUserJourneyMode.selfStudyB2c.name,
+            },
+          );
+          SubscriptionService.instance.loadFromPrefs(b2cPrefs);
+        });
+
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(393, 852);
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_buildRouterApp(prefs: b2cPrefs));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CompactOskStatusStrip), findsNothing);
+        expect(find.byType(MobileOskCourseBanner), findsNothing);
+        expect(find.byKey(const Key('mobile_osk_course_banner')), findsNothing);
+
+        // 1b. Tryb B2C bez vouchera (desktop >= 1024px): brak paska OSK i OskPassCard
+        tester.view.physicalSize = const Size(1440, 900);
+        await tester.pumpWidget(_buildRouterApp(prefs: b2cPrefs));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CompactOskStatusStrip), findsNothing);
+        expect(
+          find.byKey(const Key('desktop_bento_osk_pass_card')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('desktop_bento_hero_card')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        // 2. Tryb oskSchoolStudent (mobile i desktop): banery OSK są widoczne
+        late SharedPreferences oskPrefs;
+        await tester.runAsync(() async {
+          oskPrefs = await _initTestRepositories(
+            initialPrefs: <String, Object>{
+              AppSettingsKeys.userJourneyMode:
+                  AppUserJourneyMode.oskSchoolStudent.name,
+            },
+          );
+          SubscriptionService.instance.loadFromPrefs(oskPrefs);
+        });
+
+        tester.view.physicalSize = const Size(393, 852);
+        await tester.pumpWidget(_buildRouterApp(prefs: oskPrefs));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CompactOskStatusStrip), findsOneWidget);
+        expect(find.byType(MobileOskCourseBanner), findsOneWidget);
+        expect(
+          find.byKey(const Key('mobile_osk_course_banner')),
+          findsOneWidget,
+        );
+
+        tester.view.physicalSize = const Size(1440, 900);
+        await tester.pumpWidget(_buildRouterApp(prefs: oskPrefs));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CompactOskStatusStrip), findsOneWidget);
+        expect(
+          find.byKey(const Key('desktop_bento_osk_pass_card')),
+          findsOneWidget,
+        );
+
+        // 3. Tryb B2C + aktywny voucher OSK: banery OSK są widoczne
+        late SharedPreferences voucherPrefs;
+        await tester.runAsync(() async {
+          voucherPrefs = await _initTestRepositories(
+            initialPrefs: <String, Object>{
+              AppSettingsKeys.userJourneyMode:
+                  AppUserJourneyMode.selfStudyB2c.name,
+              SubscriptionService.keyIsProUser: true,
+              SubscriptionService.keyEntitlementSource:
+                  EntitlementSource.oskSchoolVoucher.name,
+              SubscriptionService.keyOskVoucherExpiresAtMs: DateTime.now()
+                  .add(const Duration(days: 30))
+                  .millisecondsSinceEpoch,
+            },
+          );
+          SubscriptionService.instance.loadFromPrefs(voucherPrefs);
+        });
+
+        tester.view.physicalSize = const Size(393, 852);
+        await tester.pumpWidget(_buildRouterApp(prefs: voucherPrefs));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CompactOskStatusStrip), findsOneWidget);
+        expect(find.byType(MobileOskCourseBanner), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   });

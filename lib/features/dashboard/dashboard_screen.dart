@@ -575,6 +575,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       await context.push('/learn/traps');
     }
 
+    final bool showOskBanners =
+        settings.userJourneyMode == AppUserJourneyMode.oskSchoolStudent ||
+            subscription.hasOskVoucher;
+
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
@@ -589,9 +593,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const CompactOskStatusStrip(
-                    margin: EdgeInsets.fromLTRB(24, 14, 24, 0),
-                  ),
+                  if (showOskBanners)
+                    const CompactOskStatusStrip(
+                      margin: EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    ),
                   Expanded(
                     child: DesktopBentoDashboard(
                       licenseCategory: settings.licenseCategory,
@@ -607,6 +612,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 examDate: settings.examDate,
                 resumeCategoryTitle: stats.resumeCategoryTitle,
                 reduceMotion: MediaQuery.disableAnimationsOf(context),
+                showOskPassCard: showOskBanners,
                 oskPass: stats.oskPass,
                 topBar: topBar,
                 dailyGoalCard: dailyGoalCard,
@@ -666,8 +672,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       topBar,
-                      const SizedBox(height: 12),
-                      const CompactOskStatusStrip(),
+                      if (showOskBanners) ...[
+                        const SizedBox(height: 12),
+                        const CompactOskStatusStrip(),
+                      ],
                       const SizedBox(height: 12),
                       UnifiedHeroNextStepCard(
                         data: UnifiedHeroNextStepData(
@@ -781,18 +789,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
-                      MobileOskCourseBanner(
-                        oskPass: stats.oskPass,
-                        onTap: () {
-                          HapticService.lightImpact();
-                          context.go('/osk/course');
-                        },
-                        onRedeemVoucherTap: () {
-                          HapticService.lightImpact();
-                          OskVoucherRedeemSheet.show(context);
-                        },
-                      ),
+                      if (showOskBanners) ...[
+                        const SizedBox(height: 14),
+                        MobileOskCourseBanner(
+                          oskPass: stats.oskPass,
+                          onTap: () {
+                            HapticService.lightImpact();
+                            context.go('/osk/course');
+                          },
+                          onRedeemVoucherTap: () {
+                            HapticService.lightImpact();
+                            OskVoucherRedeemSheet.show(context);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       dailyGoalCard,
                       const SizedBox(height: 14),
