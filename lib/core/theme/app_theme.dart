@@ -211,7 +211,7 @@ abstract final class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: isSelected ? AppColors.primary : tokens.textSecondary,
+            color: isSelected ? tokens.primaryText : tokens.textCaption,
             size: 22,
           );
         }),
@@ -219,7 +219,7 @@ abstract final class AppTheme {
           final isSelected = states.contains(WidgetState.selected);
           return AppTypography.labelMedium.copyWith(
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : tokens.textSecondary,
+            color: isSelected ? tokens.primaryText : tokens.textCaption,
           );
         }),
       ),
@@ -274,7 +274,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: tokens.primaryText,
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           shape: buttonShape,
@@ -478,8 +478,8 @@ abstract final class AppTheme {
         circularTrackColor: tokens.border,
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: AppColors.primary,
-        unselectedLabelColor: tokens.textSecondary,
+        labelColor: tokens.primaryText,
+        unselectedLabelColor: tokens.textCaption,
         labelStyle: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
         unselectedLabelStyle: AppTypography.labelLarge.copyWith(
           fontWeight: FontWeight.w500,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,9 +48,14 @@ void main() {
     });
 
     test('AppColorExtension copyWith and lerp interpolate correctly', () {
-      final copied = AppColorExtension.light.copyWith(primary: Colors.indigo);
+      final copied = AppColorExtension.light.copyWith(
+        primary: Colors.indigo,
+        primaryText: Colors.indigoAccent,
+      );
       expect(copied.primary, Colors.indigo);
+      expect(copied.primaryText, Colors.indigoAccent);
       expect(copied.background, AppColors.lightBackground);
+      expect(copied.textCaption, AppColorExtension.light.textCaption);
 
       final lerped = AppColorExtension.light.lerp(AppColorExtension.dark, 0.5);
       expect(
@@ -59,6 +66,64 @@ void main() {
         lerped.card,
         Color.lerp(AppColors.lightCard, AppColors.darkCard, 0.5),
       );
+      expect(
+        lerped.primaryText,
+        Color.lerp(
+          AppColorExtension.light.primaryText,
+          AppColorExtension.dark.primaryText,
+          0.5,
+        ),
+      );
+      expect(
+        lerped.textCaption,
+        Color.lerp(
+          AppColorExtension.light.textCaption,
+          AppColorExtension.dark.textCaption,
+          0.5,
+        ),
+      );
+    });
+
+    test('WCAG AA contrast ratio (>= 4.5) holds for all 5 text tokens on light and dark cards', () {
+      double contrastRatio(Color fg, Color bg) {
+        final l1 = fg.computeLuminance();
+        final l2 = bg.computeLuminance();
+        final lighter = math.max(l1, l2);
+        final darker = math.min(l1, l2);
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      final lightTokens = <String, Color>{
+        'light.primaryText': AppColorExtension.light.primaryText,
+        'light.successText': AppColorExtension.light.successText,
+        'light.warningText': AppColorExtension.light.warningText,
+        'light.secondaryText': AppColorExtension.light.secondaryText,
+        'light.textCaption': AppColorExtension.light.textCaption,
+      };
+      for (final entry in lightTokens.entries) {
+        final ratio = contrastRatio(entry.value, AppColorExtension.light.card);
+        expect(
+          ratio,
+          greaterThanOrEqualTo(4.5),
+          reason: '${entry.key} on light.card must be >= 4.5:1 (got ${ratio.toStringAsFixed(2)})',
+        );
+      }
+
+      final darkTokens = <String, Color>{
+        'dark.primaryText': AppColorExtension.dark.primaryText,
+        'dark.successText': AppColorExtension.dark.successText,
+        'dark.warningText': AppColorExtension.dark.warningText,
+        'dark.secondaryText': AppColorExtension.dark.secondaryText,
+        'dark.textCaption': AppColorExtension.dark.textCaption,
+      };
+      for (final entry in darkTokens.entries) {
+        final ratio = contrastRatio(entry.value, AppColorExtension.dark.card);
+        expect(
+          ratio,
+          greaterThanOrEqualTo(4.5),
+          reason: '${entry.key} on dark.card must be >= 4.5:1 (got ${ratio.toStringAsFixed(2)})',
+        );
+      }
     });
   });
 
@@ -208,8 +273,11 @@ void main() {
       expect(dark.badgeTheme.backgroundColor, AppColors.primary);
 
       // tabBarTheme, tooltipTheme, popupMenuTheme, expansionTileTheme, lightCardShadows
-      expect(light.tabBarTheme.labelColor, AppColors.primary);
-      expect(light.tabBarTheme.unselectedLabelColor, AppColors.lightTextSecondary);
+      expect(light.tabBarTheme.labelColor, AppColorExtension.light.primaryText);
+      expect(
+        light.tabBarTheme.unselectedLabelColor,
+        AppColorExtension.light.textCaption,
+      );
       expect(light.tabBarTheme.indicatorColor, AppColors.primary);
       expect(light.tabBarTheme.dividerColor, AppColors.lightBorder);
 

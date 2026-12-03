@@ -57,7 +57,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 13 `[HYDROGEN]`:** Stany ładowania bez migających zer (`0%`) i zero CLS w `DashboardScreen`, `kategorie.dart` i `RoadSignsHomeScreen` + puste stany filtrów w `ExamHubScreen` i `SnackBar` dla pustych działów
 
 ### BLOK P2: Audyt UI/UX, Kontrast WCAG, Mobile-Native & Anti-Slop
-- [ ] **PROMPT 14 `[NEON]`:** Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors`/`AppColorExtension` (`primaryText`, `successText`, `warningText`, `secondaryText`, `textCaption`) + podniesienie mikro-typografii `< 12 px` do `>= 12 px`
+- [x] **PROMPT 14 `[NEON]`:** Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors`/`AppColorExtension` (`primaryText`, `successText`, `warningText`, `secondaryText`, `textCaption`) + podniesienie mikro-typografii `< 12 px` do `>= 12 px`
 - [ ] **PROMPT 15 `[NEON]`:** Cele dotyku `>= 44×44 px`, odstępy `>= 8 px` między chipami oraz usunięcie podwójnych klikalnych obszarów i zagnieżdżonych `InkWell` na wszystkich głównych ekranach
 - [ ] **PROMPT 16 `[NEON]`:** Spójność kart (`craft-floor.md`) — usunięcie zagnieżdżonych kart w `UnifiedHeroNextStepCard` oraz ujednolicenie 3 stylów kart na `ProfileScreen` do jednego `AppCard`
 - [ ] **PROMPT 17 `[HYDROGEN]`:** Eliminacja *AI slop* (ikony wektorowe zamiast emoji `🛡️`/`🔥`, usunięcie nadmiaru ALL-CAPS eyebrows i numerków `1/2/3` w Profilu) + pełne `Semantics`
@@ -422,7 +422,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 14 `[NEON]`: Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors` i podniesienie mikro-typografii `< 12 px`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`. Awansowano z Hydrogena, ponieważ obejmuje 6 plików i weryfikację kontrastu względem `daylight_ux_architecture_audit_test.dart` i `app_theme_test.dart`.
 - **Wymagane Skille do przeczytania:** `.agents/skills/ui-ux-pro-max/SKILL.md` (tylko sekcja Contrast & Typography).
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

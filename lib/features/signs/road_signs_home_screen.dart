@@ -787,7 +787,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                                     ),
                                     child: Text(
                                       T.t(categoryMeta.titlePl),
-                                      style: AppTypography.labelSmall.copyWith(
+                                      style: AppTypography.labelMedium.copyWith(
                                         color: categoryMeta.accentColor,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -807,7 +807,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySmall.copyWith(
-                                      color: colors.textSecondary,
+                                      color: colors.textCaption,
                                       height: 1.35,
                                     ),
                                   ),
@@ -1736,9 +1736,7 @@ class _CompactTrainingActionPill extends StatelessWidget {
                     ),
                     child: Text(
                       badgeLabel,
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontFamily,
-                        fontSize: 10.0,
+                      style: AppTypography.labelMedium.copyWith(
                         fontWeight: FontWeight.w800,
                         color: isLight
                             ? badgeColor
@@ -1850,11 +1848,9 @@ class _QuizEntryCard extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppTypography.fontFamily,
-                            fontSize: 11.2,
+                          style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w500,
-                            color: Colors.white.withValues(alpha: 0.90),
+                            color: Colors.white.withValues(alpha: 0.92),
                           ),
                         ),
                       ],
@@ -1873,9 +1869,7 @@ class _QuizEntryCard extends StatelessWidget {
                       ),
                       child: Text(
                         '$bestScore/10',
-                        style: const TextStyle(
-                          fontFamily: AppTypography.fontFamily,
-                          fontSize: 11.0,
+                        style: AppTypography.labelMedium.copyWith(
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -1978,8 +1972,7 @@ class _SimulatorSectionHeader extends StatelessWidget {
               Text(
                 subtitle,
                 style: AppTypography.bodySmall.copyWith(
-                  color: colors.textSecondary,
-                  fontSize: 12.0,
+                  color: colors.textCaption,
                 ),
               ),
             ],
@@ -1995,8 +1988,8 @@ class _SimulatorSectionHeader extends StatelessWidget {
           ),
           child: Text(
             countLabel,
-            style: AppTypography.labelSmall.copyWith(
-              color: colors.textSecondary,
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.textCaption,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -2083,7 +2076,7 @@ class _SimulatorToolCard extends StatelessWidget {
     );
     final Color badgeTextColor = isDark
         ? (Color.lerp(item.accentColor, Colors.white, 0.30) ?? item.accentColor)
-        : item.accentColor;
+        : _accessibleSignTextAccent(colors, item.accentColor);
 
     return AppCard(
       key: item.buttonKey,
@@ -2146,9 +2139,7 @@ class _SimulatorToolCard extends StatelessWidget {
                         ),
                         child: Text(
                           item.badgeLabel,
-                          style: TextStyle(
-                            fontFamily: AppTypography.fontFamily,
-                            fontSize: 11.0,
+                          style: AppTypography.labelMedium.copyWith(
                             fontWeight: FontWeight.w800,
                             color: badgeTextColor,
                           ),
@@ -2160,7 +2151,7 @@ class _SimulatorToolCard extends StatelessWidget {
                   Text(
                     item.subtitle,
                     style: AppTypography.bodySmall.copyWith(
-                      color: colors.textSecondary,
+                      color: colors.textCaption,
                       fontSize: 12.2,
                       height: 1.35,
                     ),
@@ -2204,7 +2195,7 @@ class _SimulatorToolCard extends StatelessWidget {
                                     item.secondaryActionIcon ??
                                         Icons.open_in_new_rounded,
                                     size: 14,
-                                    color: colors.primary,
+                                    color: colors.primaryText,
                                   ),
                                   const SizedBox(width: 6),
                                   Flexible(
@@ -2212,7 +2203,7 @@ class _SimulatorToolCard extends StatelessWidget {
                                       item.secondaryActionLabel!,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.labelSmall.copyWith(
+                                      style: AppTypography.labelMedium.copyWith(
                                         color: colors.textPrimary,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -2243,4 +2234,12 @@ class _SimulatorToolCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _accessibleSignTextAccent(AppColorExtension colors, Color accent) {
+  if (accent == colors.primary) return colors.primaryText;
+  if (accent == colors.success) return colors.successText;
+  if (accent == colors.warning) return colors.warningText;
+  if (accent == colors.secondary) return colors.secondaryText;
+  return accent;
 }

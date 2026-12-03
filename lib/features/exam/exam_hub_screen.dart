@@ -1020,7 +1020,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                       Icon(
                         CupertinoIcons.shield_lefthalf_fill,
                         size: 13,
-                        color: colors.primary,
+                        color: colors.primaryText,
                       ),
                       const SizedBox(width: 5),
                       Flexible(
@@ -1029,8 +1029,8 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                             'TRYB GŁÓWNY • KAT. {code}',
                             {'code': licenseCode},
                           ),
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.primary,
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.primaryText,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1052,8 +1052,8 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                       'pass': WordExamGenerator.passingScore,
                       'max': WordExamGenerator.maxPoints,
                     }),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.success,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.successText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1073,7 +1073,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                       T.tf('Darmowy egzamin dzisiaj: {left}/1', <String, Object?>{
                         'left': remainingFreeExamsToday.clamp(0, 1),
                       }),
-                      style: AppTypography.labelSmall.copyWith(
+                      style: AppTypography.labelMedium.copyWith(
                         color: AppColors.proPurple,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1121,13 +1121,13 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               _RuleBadge(
                 label: T.t('20 Tak/Nie (10×3, 6×2, 4×1 pkt)'),
                 icon: CupertinoIcons.check_mark_circled,
-                color: colors.primary,
+                color: colors.primaryText,
                 surfaceColor: colors.primary.withValues(alpha: 0.10),
               ),
               _RuleBadge(
                 label: T.t('12 A/B/C (6×3, 4×2, 2×1 pkt)'),
                 icon: CupertinoIcons.list_bullet,
-                color: colors.secondary,
+                color: colors.secondaryText,
                 surfaceColor: colors.secondary.withValues(alpha: 0.10),
               ),
             ],
@@ -1219,8 +1219,8 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                               'Jak w WORD: zmiana odpowiedzi możliwa przed przejściem dalej; wynik na końcu.',
                             ),
                   key: const Key('exam_mode_description'),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: colors.textSecondary,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textCaption,
                   ),
                 ),
               ],
@@ -1241,15 +1241,15 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                   Icon(
                     CupertinoIcons.flame_fill,
                     size: 14,
-                    color: colors.warning,
+                    color: colors.warningText,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     T.tf('Rekord serii: {streak} pyt.', {
                       'streak': suddenDeathBestStreak,
                     }),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.warning,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.warningText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1273,7 +1273,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.info_outline_rounded,
                     size: 14,
-                    color: last.passed ? colors.success : colors.error,
+                    color: last.passed ? colors.successText : colors.error,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -1287,8 +1287,8 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                               last.passed ? T.t('Zdany') : T.t('Do poprawy'),
                         },
                       ),
-                      style: AppTypography.labelSmall.copyWith(
-                        color: last.passed ? colors.success : colors.error,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: last.passed ? colors.successText : colors.error,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1410,7 +1410,9 @@ class _ModeToggleOption extends StatelessWidget {
                 Icon(
                   icon,
                   size: 15,
-                  color: isSelected ? accentColor : colors.textSecondary,
+                  color: isSelected
+                      ? _accessibleTextAccent(colors, accentColor)
+                      : colors.textCaption,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -1418,8 +1420,10 @@ class _ModeToggleOption extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: isSelected ? accentColor : colors.textPrimary,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: isSelected
+                          ? _accessibleTextAccent(colors, accentColor)
+                          : colors.textPrimary,
                       fontWeight:
                           isSelected ? FontWeight.w800 : FontWeight.w600,
                     ),
@@ -1505,10 +1509,9 @@ class _SpecialModesRow extends StatelessWidget {
                     ),
                     child: Text(
                       'HARDCORE WORD • KAT. $licenseCode',
-                      style: AppTypography.labelSmall.copyWith(
+                      style: AppTypography.labelMedium.copyWith(
                         color: AppColors.error,
                         fontWeight: FontWeight.w800,
-                        fontSize: 10,
                       ),
                     ),
                   ),
@@ -1527,12 +1530,11 @@ class _SpecialModesRow extends StatelessWidget {
                       hasPassedHardcore
                           ? '🛡️ Odporny na Stres WORD'
                           : T.t('Próg 68/74 pkt'),
-                      style: AppTypography.labelSmall.copyWith(
+                      style: AppTypography.labelMedium.copyWith(
                         color: hasPassedHardcore
-                            ? colors.success
-                            : colors.textSecondary,
+                            ? colors.successText
+                            : colors.textCaption,
                         fontWeight: FontWeight.w700,
-                        fontSize: 10,
                       ),
                     ),
                   ),
@@ -1556,7 +1558,7 @@ class _SpecialModesRow extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
-                  color: colors.textSecondary,
+                  color: colors.textCaption,
                   height: 1.3,
                 ),
               ),
@@ -1566,7 +1568,7 @@ class _SpecialModesRow extends StatelessWidget {
                   'Najlepszy wynik: $hardcoreBestScore/74 pkt${hardcoreLastResult != null ? ' • Ostatnio: ${hardcoreLastResult!.score}/${hardcoreLastResult!.maxPoints} pkt' : ''}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSmall.copyWith(
+                  style: AppTypography.bodySmall.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1687,6 +1689,7 @@ class _SpecialModeTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final Color textAccent = _accessibleTextAccent(colors, accentColor);
 
     return AppCard(
       key: cardKey,
@@ -1710,7 +1713,7 @@ class _SpecialModeTileCard extends StatelessWidget {
                       color: accentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(icon, size: 16, color: accentColor),
+                    child: Icon(icon, size: 16, color: textAccent),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1718,10 +1721,9 @@ class _SpecialModeTileCard extends StatelessWidget {
                       badgeText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: accentColor,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: textAccent,
                         fontWeight: FontWeight.w800,
-                        fontSize: 10,
                       ),
                     ),
                   ),
@@ -1743,7 +1745,7 @@ class _SpecialModeTileCard extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
-                  color: colors.textSecondary,
+                  color: colors.textCaption,
                   height: 1.3,
                 ),
               ),
@@ -1754,7 +1756,7 @@ class _SpecialModeTileCard extends StatelessWidget {
             key: buttonKey,
             onPressed: onTap,
             style: OutlinedButton.styleFrom(
-              foregroundColor: accentColor,
+              foregroundColor: textAccent,
               side: BorderSide(color: accentColor.withValues(alpha: 0.55)),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               shape: RoundedRectangleBorder(
@@ -1925,6 +1927,7 @@ class _FormatActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final Color textAccent = _accessibleTextAccent(colors, accentColor);
 
     return AppCard(
       key: cardKey,
@@ -1948,7 +1951,7 @@ class _FormatActionCard extends StatelessWidget {
                       color: accentColor.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(7),
                     ),
-                    child: Icon(icon, size: 13, color: accentColor),
+                    child: Icon(icon, size: 13, color: textAccent),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1956,8 +1959,8 @@ class _FormatActionCard extends StatelessWidget {
                       badgeText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: accentColor,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: textAccent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1979,8 +1982,8 @@ class _FormatActionCard extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelSmall.copyWith(
-                  color: colors.textSecondary,
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textCaption,
                 ),
               ),
             ],
@@ -1992,7 +1995,7 @@ class _FormatActionCard extends StatelessWidget {
               key: buttonKey,
               onPressed: isLoading ? null : onTap,
               style: OutlinedButton.styleFrom(
-                foregroundColor: accentColor,
+                foregroundColor: textAccent,
                 side: BorderSide(color: accentColor.withValues(alpha: 0.55)),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                 minimumSize: Size.zero,
@@ -2007,7 +2010,7 @@ class _FormatActionCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelMedium.copyWith(
-                  color: accentColor,
+                  color: textAccent,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2048,7 +2051,7 @@ class _RuleBadge extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppTypography.labelSmall.copyWith(
+              style: AppTypography.labelMedium.copyWith(
                 color: color,
                 fontWeight: FontWeight.w700,
               ),
@@ -2278,6 +2281,11 @@ class _TrainingSetCard extends StatelessWidget {
         : passed
             ? colors.success
             : colors.error;
+    final Color textAccentColor = !hasResult
+        ? colors.primaryText
+        : passed
+            ? colors.successText
+            : colors.error;
 
     final Color borderColor = !hasResult
         ? colors.border
@@ -2313,8 +2321,8 @@ class _TrainingSetCard extends StatelessWidget {
             children: [
               Text(
                 '#${index + 1}',
-                style: AppTypography.labelSmall.copyWith(
-                  color: colors.textSecondary,
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.textCaption,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2336,10 +2344,9 @@ class _TrainingSetCard extends StatelessWidget {
                       passed ? T.t('Zdany') : T.t('Do poprawy'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: accentColor,
+                      style: AppTypography.labelMedium.copyWith(
+                        color: textAccentColor,
                         fontWeight: FontWeight.w700,
-                        fontSize: 10,
                       ),
                     ),
                   ),
@@ -2370,7 +2377,7 @@ class _TrainingSetCard extends StatelessWidget {
                     child: Text(
                       '$percent%',
                       style: AppTypography.titleSmall.copyWith(
-                        color: hasResult ? accentColor : colors.textSecondary,
+                        color: hasResult ? textAccentColor : colors.textCaption,
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -2403,8 +2410,8 @@ class _TrainingSetCard extends StatelessWidget {
                       }),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelSmall.copyWith(
-                  color: colors.textSecondary,
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textCaption,
                 ),
               ),
             ],
@@ -2413,4 +2420,12 @@ class _TrainingSetCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _accessibleTextAccent(AppColorExtension colors, Color accent) {
+  if (accent == colors.primary) return colors.primaryText;
+  if (accent == colors.success) return colors.successText;
+  if (accent == colors.warning) return colors.warningText;
+  if (accent == colors.secondary) return colors.secondaryText;
+  return accent;
 }

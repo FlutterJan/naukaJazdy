@@ -775,7 +775,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.labelMedium.copyWith(
-                                  color: colors.textSecondary,
+                                  color: colors.textCaption,
                                 ),
                               ),
                               onTap: () => context.push('/learn/saved'),
@@ -791,7 +791,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.labelMedium.copyWith(
-                                  color: colors.textSecondary,
+                                  color: colors.textCaption,
                                 ),
                               ),
                               onTap: () => context.go('/knowledge'),
@@ -1132,13 +1132,13 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
     return T.t('Przerabiaj kolejne działy, aby podnieść pewność na egzaminie.');
   }
 
-  Color _aiAccentForTier(AppColorExtension colors, WordReadinessTier tier) {
+  Color _aiTextForTier(AppColorExtension colors, WordReadinessTier tier) {
     switch (tier) {
       case WordReadinessTier.expert:
       case WordReadinessTier.high:
-        return colors.success;
+        return colors.successText;
       case WordReadinessTier.medium:
-        return colors.warning;
+        return colors.warningText;
       case WordReadinessTier.low:
         return colors.error;
     }
@@ -1158,7 +1158,7 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
             : colors.warning;
 
     final Color aiAccent =
-        _aiAccentForTier(colors, widget.wordPassReport.readinessTier);
+        _aiTextForTier(colors, widget.wordPassReport.readinessTier);
 
     final int streakDays = widget.gamification.currentStreakDays;
     final String dayWord = streakDays == 1 ? T.t('dzień') : T.t('dni');
@@ -1207,7 +1207,7 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                           Icon(
                             CupertinoIcons.sparkles,
                             size: 13,
-                            color: colors.primary,
+                            color: colors.primaryText,
                           ),
                           const SizedBox(width: 5),
                           Flexible(
@@ -1215,8 +1215,8 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                               T.t('Twój Następny Krok & Gotowość WORD'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelSmall.copyWith(
-                                color: colors.primary,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: colors.primaryText,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1236,7 +1236,7 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                     Text(
                       _buildSubtitle(),
                       style: AppTypography.bodySmall.copyWith(
-                        color: colors.textSecondary,
+                        color: colors.textCaption,
                       ),
                     ),
                   ],
@@ -1310,12 +1310,12 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                         'done': widget.gamification.todayQuestionsCount,
                         'target': widget.gamification.dailyGoalTarget,
                       }),
-                      color: goalColor,
+                      color: goalDone ? colors.successText : colors.primaryText,
                     ),
                     _HeroCompactPill(
                       icon: CupertinoIcons.flame_fill,
                       label: '$streakDays $dayWord',
-                      color: colors.warning,
+                      color: colors.warningText,
                     ),
                     _HeroCompactPill(
                       icon: Icons.analytics_rounded,
@@ -1517,7 +1517,7 @@ class _HeroCompactPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppTypography.labelSmall.copyWith(
+              style: AppTypography.labelMedium.copyWith(
                 color: color,
                 fontWeight: FontWeight.w700,
               ),
@@ -1664,8 +1664,8 @@ class _ExamLastScorePill extends StatelessWidget {
           })
         : T.t('Ostatni: — / 74 pkt');
     final Color textColor = lastScore == null
-        ? colors.textSecondary
-        : (lastScore! >= 68 ? colors.success : colors.error);
+        ? colors.textCaption
+        : (lastScore! >= 68 ? colors.successText : colors.error);
 
     return Text(
       label,
@@ -1834,7 +1834,6 @@ class _QuickToolCompactTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelMedium.copyWith(
-                      fontSize: 11.5,
                       height: 1.2,
                       color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
@@ -1845,10 +1844,9 @@ class _QuickToolCompactTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelSmall.copyWith(
-                      fontSize: 10.5,
+                    style: AppTypography.bodySmall.copyWith(
                       height: 1.2,
-                      color: colors.textSecondary,
+                      color: colors.textCaption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2012,8 +2010,8 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
               'Pytania pochodzą z oficjalnej publicznej bazy pytań egzaminacyjnych Ministerstwa Infrastruktury RP. Aplikacja jest niezależnym narzędziem edukacyjnym i nie jest oficjalnie powiązana z WORD ani organami administracji państwowej.',
             ),
             textAlign: TextAlign.center,
-            style: AppTypography.labelSmall.copyWith(
-              color: colors.textSecondary,
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textCaption,
               height: 1.4,
             ),
           ),
@@ -2043,8 +2041,8 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
                   ),
                   child: Text(
                     DataSourcesDisclaimerScreen.ministrySourceUrl,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.primary,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.primaryText,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.underline,
                     ),
@@ -2068,8 +2066,8 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
                   ),
                   child: Text(
                     T.t('Źródła danych i zastrzeżenie prawne'),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.textSecondary,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.textCaption,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.underline,
                     ),
@@ -2131,15 +2129,15 @@ class _SheetOptionTile extends StatelessWidget {
                 Text(
                   title,
                   style: AppTypography.labelLarge.copyWith(
-                    color: isSelected ? colors.primary : colors.textPrimary,
+                    color: isSelected ? colors.primaryText : colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.textSecondary,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textCaption,
                     ),
                   ),
               ],

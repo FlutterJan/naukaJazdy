@@ -135,13 +135,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
   final Color textPrimary;
   final Color textSecondary;
   final Color primary;
+  final Color primaryText;
   final Color secondary;
+  final Color secondaryText;
   final Color success;
+  final Color successText;
   final Color successSurface;
   final Color error;
   final Color errorSurface;
   final Color warning;
+  final Color warningText;
   final Color warningSurface;
+  final Color textCaption;
   final Color proPurple;
   final Color proGold;
   final LinearGradient proGradient;
@@ -154,13 +159,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
     required this.textPrimary,
     required this.textSecondary,
     required this.primary,
+    required this.primaryText,
     required this.secondary,
+    required this.secondaryText,
     required this.success,
+    required this.successText,
     required this.successSurface,
     required this.error,
     required this.errorSurface,
     required this.warning,
+    required this.warningText,
     required this.warningSurface,
+    required this.textCaption,
     required this.proPurple,
     required this.proGold,
     required this.proGradient,
@@ -174,13 +184,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     primary: AppColors.primary,
+    primaryText: Color(0xFF1D4ED8),
     secondary: AppColors.secondary,
+    secondaryText: Color(0xFF0369A1),
     success: AppColors.success,
+    successText: Color(0xFF047857),
     successSurface: AppColors.successSurfaceLight,
     error: AppColors.error,
     errorSurface: AppColors.errorSurfaceLight,
     warning: AppColors.warning,
+    warningText: Color(0xFFB45309),
     warningSurface: AppColors.warningSurfaceLight,
+    textCaption: Color(0xFF475569),
     proPurple: AppColors.proPurple,
     proGold: AppColors.proGold,
     proGradient: AppColors.proGradient,
@@ -194,13 +209,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     primary: AppColors.primary,
+    primaryText: Color(0xFF60A5FA),
     secondary: AppColors.secondary,
+    secondaryText: Color(0xFF38BDF8),
     success: AppColors.success,
+    successText: Color(0xFF34D399),
     successSurface: AppColors.successSurfaceDark,
     error: AppColors.error,
     errorSurface: AppColors.errorSurfaceDark,
     warning: AppColors.warning,
+    warningText: Color(0xFFFBBF24),
     warningSurface: AppColors.warningSurfaceDark,
+    textCaption: Color(0xFFCBD5E1),
     proPurple: AppColors.proPurple,
     proGold: AppColors.proGold,
     proGradient: AppColors.proGradient,
@@ -215,13 +235,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
     Color? textPrimary,
     Color? textSecondary,
     Color? primary,
+    Color? primaryText,
     Color? secondary,
+    Color? secondaryText,
     Color? success,
+    Color? successText,
     Color? successSurface,
     Color? error,
     Color? errorSurface,
     Color? warning,
+    Color? warningText,
     Color? warningSurface,
+    Color? textCaption,
     Color? proPurple,
     Color? proGold,
     LinearGradient? proGradient,
@@ -234,13 +259,18 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       primary: primary ?? this.primary,
+      primaryText: primaryText ?? this.primaryText,
       secondary: secondary ?? this.secondary,
+      secondaryText: secondaryText ?? this.secondaryText,
       success: success ?? this.success,
+      successText: successText ?? this.successText,
       successSurface: successSurface ?? this.successSurface,
       error: error ?? this.error,
       errorSurface: errorSurface ?? this.errorSurface,
       warning: warning ?? this.warning,
+      warningText: warningText ?? this.warningText,
       warningSurface: warningSurface ?? this.warningSurface,
+      textCaption: textCaption ?? this.textCaption,
       proPurple: proPurple ?? this.proPurple,
       proGold: proGold ?? this.proGold,
       proGradient: proGradient ?? this.proGradient,
@@ -266,16 +296,22 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
       textSecondary:
           Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
       primary: Color.lerp(primary, other.primary, t) ?? primary,
+      primaryText: Color.lerp(primaryText, other.primaryText, t) ?? primaryText,
       secondary: Color.lerp(secondary, other.secondary, t) ?? secondary,
+      secondaryText:
+          Color.lerp(secondaryText, other.secondaryText, t) ?? secondaryText,
       success: Color.lerp(success, other.success, t) ?? success,
+      successText: Color.lerp(successText, other.successText, t) ?? successText,
       successSurface:
           Color.lerp(successSurface, other.successSurface, t) ?? successSurface,
       error: Color.lerp(error, other.error, t) ?? error,
       errorSurface:
           Color.lerp(errorSurface, other.errorSurface, t) ?? errorSurface,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
+      warningText: Color.lerp(warningText, other.warningText, t) ?? warningText,
       warningSurface:
           Color.lerp(warningSurface, other.warningSurface, t) ?? warningSurface,
+      textCaption: Color.lerp(textCaption, other.textCaption, t) ?? textCaption,
       proPurple: Color.lerp(proPurple, other.proPurple, t) ?? proPurple,
       proGold: Color.lerp(proGold, other.proGold, t) ?? proGold,
       proGradient:

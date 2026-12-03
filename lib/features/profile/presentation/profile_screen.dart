@@ -943,10 +943,10 @@ class _NotificationsSettingsCard extends StatelessWidget {
                   ),
                   child: Text(
                     T.t(masterEnabled ? 'Aktywne' : 'Wyłączone'),
-                    style: AppTypography.labelSmall.copyWith(
+                    style: AppTypography.labelMedium.copyWith(
                       color: masterEnabled
-                          ? colors.success
-                          : colors.textSecondary,
+                          ? colors.successText
+                          : colors.textCaption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1348,7 +1348,7 @@ class _ProfileSectionGroupHeader extends StatelessWidget {
                 Text(
                   T.t(subtitle),
                   style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
+                    color: colors.textCaption,
                     height: 1.3,
                   ),
                 ),
@@ -1473,7 +1473,7 @@ class _ProfileActionRow extends StatelessWidget {
                         Text(
                           subtitle,
                           style: AppTypography.bodySmall.copyWith(
-                            color: colors.textSecondary,
+                            color: colors.textCaption,
                             height: 1.3,
                           ),
                         ),
@@ -1496,8 +1496,11 @@ class _ProfileActionRow extends StatelessWidget {
                       ),
                       child: Text(
                         badgeText!,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: accentColor,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: _accessibleProfileTextAccent(
+                            colors,
+                            accentColor,
+                          ),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1577,8 +1580,8 @@ class _StudentOskFolderCard extends StatelessWidget {
                   ),
                   child: Text(
                     '$completedModulesCount / 22',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.primary,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.primaryText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1718,8 +1721,8 @@ class _InstructorOskZoneCard extends StatelessWidget {
                   ),
                   child: Text(
                     'OSK / B2B',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.warning,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.warningText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1779,4 +1782,12 @@ class _InstructorOskZoneCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _accessibleProfileTextAccent(AppColorExtension colors, Color accent) {
+  if (accent == colors.primary) return colors.primaryText;
+  if (accent == colors.success) return colors.successText;
+  if (accent == colors.warning) return colors.warningText;
+  if (accent == colors.secondary) return colors.secondaryText;
+  return accent;
 }
