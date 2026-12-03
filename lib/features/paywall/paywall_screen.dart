@@ -122,20 +122,6 @@ class PaywallScreen extends ConsumerStatefulWidget {
       proValueKey: 'SM-2 + Top 100',
       icon: CupertinoIcons.bolt_fill,
     ),
-    _ComparisonFeatureRow(
-      titleKey: 'Tryb Offline',
-      subtitleKey: 'Pobieranie filmów bez zużycia pakietu danych',
-      freeValueKey: '—',
-      proValueKey: 'Zdjęcia + MP4',
-      icon: CupertinoIcons.arrow_down_circle_fill,
-    ),
-    _ComparisonFeatureRow(
-      titleKey: 'Pakiet Praktyczny WORD',
-      subtitleKey: 'Pod maską aut egzaminacyjnych + licznik 30h',
-      freeValueKey: '—',
-      proValueKey: 'Pełny dostęp',
-      icon: CupertinoIcons.car_detailed,
-    ),
   ];
 
   @override
@@ -817,7 +803,9 @@ class _RadioIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 160),
       width: 22,
       height: 22,
       decoration: BoxDecoration(

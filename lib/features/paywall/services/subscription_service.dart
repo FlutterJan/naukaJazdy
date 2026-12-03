@@ -1815,6 +1815,40 @@ class SubscriptionService extends ChangeNotifier {
     return true;
   }
 
+  /// Zwraca niewykorzystany darmowy egzamin dzienny, jeśli użytkownik przerwał go przed udzieleniem min. 5 odpowiedzi.
+  Future<bool> refundUnusedDailyExam({
+    int answeredCount = 0,
+    int minimumAnsweredThreshold = 5,
+  }) async {
+    await _resolvePrefs();
+    if (_state.isProUser || answeredCount >= minimumAnsweredThreshold) {
+      return false;
+    }
+
+    final String today = _todayKey();
+    if (_state.lastExamDateKey != today || _state.dailyFreeExamsUsedToday <= 0) {
+      return false;
+    }
+
+    final int nextUsed = (_state.dailyFreeExamsUsedToday - 1).clamp(
+      0,
+      SubscriptionLimits.freeDailyExamsPerDay,
+    );
+    _setState(
+      _state.copyWith(
+        dailyFreeExamsUsedToday: nextUsed,
+        lastExamDateKey: today,
+      ),
+    );
+
+    final prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setString(keyDailyExamDate, today);
+      await prefs.setInt(keyDailyExamsUsed, nextUsed);
+    }
+    return true;
+  }
+
   /// Próbuje zużyć 1 z 3 darmowych prób funkcji PRO (`AI Instruktor`, `Top 100`, `Offline`).
   /// Zwraca `true`, jeśli dostęp został przyznany; `false`, jeśli limit został wyczerpany.
   Future<bool> tryConsumeFeatureTrial(ProTrialFeature feature) async {
@@ -2041,6 +2075,15 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
   }
 
   Future<bool> tryConsumeDailyExam() => _service.tryConsumeDailyExam();
+
+  Future<bool> refundUnusedDailyExam({
+    int answeredCount = 0,
+    int minimumAnsweredThreshold = 5,
+  }) =>
+      _service.refundUnusedDailyExam(
+        answeredCount: answeredCount,
+        minimumAnsweredThreshold: minimumAnsweredThreshold,
+      );
 
   Future<bool> tryConsumeFeatureTrial(ProTrialFeature feature) =>
       _service.tryConsumeFeatureTrial(feature);

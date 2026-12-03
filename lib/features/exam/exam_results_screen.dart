@@ -23,6 +23,7 @@ import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/exam/widgets/shareable_result_card.dart';
 import 'package:nauka_jazdy/features/exam/widgets/word_exam_offline_guard.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
+import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/related_road_signs_strip.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -613,6 +614,9 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
   @override
   Widget build(BuildContext context) {
     final settingsWatch = ref.watch(appSettingsProvider);
+    final bool isProUser = ref.watch(
+      subscriptionProvider.select((s) => s.isProUser),
+    );
     T.syncFromLanguage(settingsWatch.language);
     final colors = context.appColors;
     final double rawWidth = MediaQuery.of(context).size.width;
@@ -830,6 +834,20 @@ class _ExamResultsScreenState extends ConsumerState<ExamResultsScreen> {
                         losses: losses,
                         totalLostPoints: totalLostPoints,
                       ),
+                      if (!isProUser) ...[
+                        const SizedBox(height: 14),
+                        _ExamResultsProUpsellCard(
+                          worstLoss: losses.isNotEmpty ? losses.first : null,
+                          onOpenPaywall: () =>
+                              SubscriptionPaywallTriggers.openPaywall(
+                            context,
+                            initialPlan: PaywallPlan.quarterly,
+                            triggerReason: losses.isNotEmpty
+                                ? 'Straciłeś najwięcej punktów w: ${losses.first.categoryName} — odblokuj pełne 22 działy i Top 100 Pułapek'
+                                : 'Odblokuj pełne 22 działy, Top 100 Pułapek i nielimitowane egzaminy WORD z PRO.',
+                          ),
+                        ),
+                      ],
                       if (_pickFeaturedAiQuestion() case final featuredQuestion?) ...[
                         const SizedBox(height: 14),
                         AskAiInstructorButton(
@@ -1403,6 +1421,116 @@ class _CategoryLossAnalysisCard extends StatelessWidget {
                 totalLostPoints: totalLostPoints,
               ),
             ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ExamResultsProUpsellCard extends StatelessWidget {
+  final CategoryPointLoss? worstLoss;
+  final VoidCallback onOpenPaywall;
+
+  const _ExamResultsProUpsellCard({
+    required this.worstLoss,
+    required this.onOpenPaywall,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color surface = isDark
+        ? AppColors.proContainerDark.withValues(alpha: 0.45)
+        : AppColors.proContainerLight.withValues(alpha: 0.55);
+    final Color borderColor = AppColors.proPurple.withValues(
+      alpha: isDark ? 0.45 : 0.25,
+    );
+    final Color accentText =
+        isDark ? AppColors.onProContainerDark : AppColors.onProContainerLight;
+
+    final String message = worstLoss != null
+        ? T.tf(
+            'Straciłeś najwięcej punktów w: {category} — odblokuj pełne 22 działy i Top 100 Pułapek',
+            {'category': worstLoss!.categoryName},
+          )
+        : T.t(
+            'Świetny wynik! Odblokuj pełne 22 działy, Top 100 Pułapek i nielimitowane egzaminy WORD.',
+          );
+
+    return AppCard(
+      key: const Key('exam_results_pro_upsell_card'),
+      padding: const EdgeInsets.all(16),
+      backgroundColor: surface,
+      borderColor: borderColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  gradient: AppColors.proGradient,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  T.t('PRO'),
+                  style: AppTypography.labelSmall.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  T.t('Odblokuj trening słabszych działów'),
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            softWrap: true,
+            style: AppTypography.bodyMedium.copyWith(
+              color: accentText,
+              fontWeight: FontWeight.w600,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('exam_results_pro_upsell_cta'),
+              onPressed: onOpenPaywall,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: accentText,
+                side: BorderSide(color: borderColor),
+                backgroundColor: colors.card.withValues(alpha: 0.72),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(CupertinoIcons.sparkles, size: 16),
+              label: Text(
+                T.t('Zobacz plan PRO'),
+                style: AppTypography.labelLarge.copyWith(
+                  color: accentText,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

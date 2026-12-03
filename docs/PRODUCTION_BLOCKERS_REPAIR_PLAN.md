@@ -53,7 +53,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 09 `[NEON]`:** Rozwidlenie w 1. kroku `OnboardingScreen` (`AppUserJourneyMode`: `selfStudyB2c` vs `oskSchoolStudent`) — czysty ekran główny dla kursanta z App Store bez banerów OSK
 - [x] **PROMPT 10 `[CARBON]`:** Odchudzenie paczki o ~14 MB — usunięcie ciężkich 11 MB RLE-SVG z `assets/signs_svg/` (przejście w 100% na `assets/signs_png/` 2,2 MB) i deduplikacja CSV (`pogrupowaneBazy/` z jednego `DANE1.csv`) + aktualizacja testów manifestu
 - [x] **PROMPT 11 `[NEON]`:** Warstwa CDN dla mediów pytań (`MediaPreloaderService` / `ExamMediaViewer`: konfiguracja pod Firebase Storage / Cloudflare R2 z fallbackiem, prefetch 3 pytań naprzód i wykorzystanie istniejącego `_MediaShimmerSkeleton`)
-- [ ] **PROMPT 12 `[NEON]`:** Przebudowa lejka Freemium i `PaywallScreen` — gwarancja ukończenia 1 pełnego Egzaminu WORD 1:1 (bez zużywania limitu przy wczesnym wyjściu) + miękka karta analizy strat PRO w `ExamResultsScreen`
+- [x] **PROMPT 12 `[NEON]`:** Przebudowa lejka Freemium i `PaywallScreen` — gwarancja ukończenia 1 pełnego Egzaminu WORD 1:1 (bez zużywania limitu przy wczesnym wyjściu) + miękka karta analizy strat PRO w `ExamResultsScreen`
 - [ ] **PROMPT 13 `[HYDROGEN]`:** Stany ładowania bez migających zer (`0%`) i zero CLS w `DashboardScreen`, `kategorie.dart` i `RoadSignsHomeScreen` + puste stany filtrów w `ExamHubScreen` i `SnackBar` dla pustych działów
 
 ### BLOK P2: Audyt UI/UX, Kontrast WCAG, Mobile-Native & Anti-Slop
@@ -379,7 +379,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 12 `[NEON]`: Przebudowa lejka Freemium i `PaywallScreen` — gwarancja ukończenia 1 pełnego Egzaminu WORD + miękka karta PRO po wyniku
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`. Zmiany w `SubscriptionService`, `ExamQuestionScreen`/`ExamResultsScreen` i `PaywallScreen`.
 - **Wymagane Skille do przeczytania:** `.agents/skills/frontend-design/SKILL.md` (dla uproszczenia copy na `PaywallScreen`).
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

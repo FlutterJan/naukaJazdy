@@ -1988,7 +1988,14 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                   IconButton(
                     tooltip: T.t('Zakończ egzamin'),
                     onPressed: () {
-                      showAlertDialog(context);
+                      showAlertDialog(
+                        context,
+                        answeredCount: widget.resultsList.length,
+                        refundDailyExamOnEarlyExit:
+                            _effectiveFormat == ExamFormat.fullWord &&
+                            widget.indexTestu < 0 &&
+                            !_isHardcoreWordStress,
+                      );
                     },
                     icon: const Icon(
                       Icons.cancel,
@@ -2065,7 +2072,14 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                             isPlayingVideo: isPlayingVideoPhase,
                             isCriticalTime: isCriticalNow,
                             pulseAnimation: _pulseController,
-                            onFinishExamPressed: () => showAlertDialog(context),
+                            onFinishExamPressed: () => showAlertDialog(
+                              context,
+                              answeredCount: widget.resultsList.length,
+                              refundDailyExamOnEarlyExit:
+                                  _effectiveFormat == ExamFormat.fullWord &&
+                                  widget.indexTestu < 0 &&
+                                  !_isHardcoreWordStress,
+                            ),
                             mediaSection: buildMediaSection(),
                             questionText: pytanie,
                             questionId: nrPytania,
@@ -2779,8 +2793,12 @@ class _TrainingFeedbackCard extends StatelessWidget {
 }
 
 /// Okno dialogowe potwierdzenia wyjścia z trwającego egzaminu WORD.
-void showAlertDialog(BuildContext context) {
-  showDialog<void>(
+Future<void> showAlertDialog(
+  BuildContext context, {
+  int answeredCount = 0,
+  bool refundDailyExamOnEarlyExit = false,
+}) {
+  return showDialog<void>(
     context: context,
     builder: (BuildContext dialogContext) {
       final colors = dialogContext.appColors;
@@ -2799,14 +2817,35 @@ void showAlertDialog(BuildContext context) {
             fontWeight: FontWeight.w700,
           ),
         ),
-        onPressed: () {
+        onPressed: () async {
           MediaPreloaderService.instance.evictUnusedPreloads();
-          Navigator.of(dialogContext).pop();
+          if (refundDailyExamOnEarlyExit && answeredCount < 5) {
+            try {
+              await ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).read(subscriptionProvider.notifier).refundUnusedDailyExam(
+                    answeredCount: answeredCount,
+                  );
+            } catch (_) {
+              await SubscriptionService.instance.refundUnusedDailyExam(
+                answeredCount: answeredCount,
+              );
+            }
+          }
+          if (dialogContext.mounted) {
+            Navigator.of(dialogContext).pop();
+          }
           if (!context.mounted) return;
-          if (GoRouter.maybeOf(context)?.canPop() ?? false) {
-            context.pop();
-          } else {
-            GoRouter.maybeOf(context)?.go('/exam');
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            if (router.canPop()) {
+              context.pop();
+            } else {
+              router.go('/exam');
+            }
+          } else if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
           }
         },
       );

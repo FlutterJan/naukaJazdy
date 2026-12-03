@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/exam/exam_results_screen.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
+import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -112,8 +114,8 @@ void main() {
         find.text('Algorytm Gwarancji Zdania (SM-2) + Top 100 Pułapek WORD'),
         findsOneWidget,
       );
-      expect(find.text('Tryb Offline'), findsOneWidget);
-      expect(find.text('Pakiet Praktyczny WORD'), findsOneWidget);
+      expect(find.text('Tryb Offline'), findsNothing);
+      expect(find.text('Pakiet Praktyczny WORD'), findsNothing);
     });
 
     testWidgets(
@@ -229,6 +231,168 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'selects PaywallPlan.quarterly by default and renders cleanly on 375x812 in light and dark mode',
+        (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final ThemeMode mode in <ThemeMode>[
+        ThemeMode.light,
+        ThemeMode.dark,
+      ]) {
+        final prefs = await setupPrefs(themeMode: mode);
+        T.aktualnyJezyk = 0;
+
+        await tester.pumpWidget(
+          wrapScreen(
+            prefs: prefs,
+            theme: mode == ThemeMode.dark
+                ? AppTheme.darkTheme
+                : AppTheme.lightTheme,
+            child: const PaywallScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Semantics quarterlySemantics = tester.widget<Semantics>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('paywall_plan_quarterly')),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        );
+        final Semantics monthlySemantics = tester.widget<Semantics>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('paywall_plan_monthly')),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        );
+        final Semantics lifetimeSemantics = tester.widget<Semantics>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('paywall_plan_lifetime')),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        );
+
+        expect(quarterlySemantics.properties.selected, isTrue);
+        expect(monthlySemantics.properties.selected, isFalse);
+        expect(lifetimeSemantics.properties.selected, isFalse);
+        expect(
+          find.text('Aktywuj PRO • 19,99 PLN / 3 mies.'),
+          findsOneWidget,
+        );
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('paywall_comparison_table')),
+          250,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('paywall_restore_button')),
+          250,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
+  group('Freemium Funnel Guarantees (Prompt 12)', () {
+    test(
+        'refundUnusedDailyExam refunds only when answeredCount < 5 and keeps consumption when >= 5',
+        () async {
+      final prefs = await setupPrefs();
+      final container = ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const SizedBox.shrink(),
+      );
+      expect(container, isNotNull);
+
+      final sub = SubscriptionService.instance;
+      sub.configure(
+        prefs: prefs,
+        clock: () => DateTime(2026, 12, 3, 12, 0),
+      );
+      await sub.resetFreeTierLimitsForDebug();
+
+      expect(await sub.tryConsumeDailyExam(), isTrue);
+      expect(sub.state.remainingFreeExamsToday, 0);
+
+      // Przerwanie przed 5 odpowiedziami -> zwraca szansę.
+      expect(await sub.refundUnusedDailyExam(answeredCount: 2), isTrue);
+      expect(sub.state.remainingFreeExamsToday, 1);
+
+      // Kolejny start i 5 odpowiedzi -> brak zwrotu.
+      expect(await sub.tryConsumeDailyExam(), isTrue);
+      expect(await sub.refundUnusedDailyExam(answeredCount: 5), isFalse);
+      expect(sub.state.remainingFreeExamsToday, 0);
+    });
+
+    testWidgets(
+        'ExamResultsScreen shows soft PRO upsell card with worst category for free users and hides it for PRO',
+        (tester) async {
+      final prefs = await setupPrefs();
+      T.aktualnyJezyk = 0;
+
+      final List<Map<String, dynamic>> sampleResults = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'questionId': 1,
+          'isCorrect': false,
+          'pointsPossible': 3,
+          'thematicCategory': 'Pierwszeństwo przejazdu',
+        },
+        <String, dynamic>{
+          'questionId': 2,
+          'isCorrect': true,
+          'pointsPossible': 2,
+          'thematicCategory': 'Znaki ostrzegawcze',
+        },
+      ];
+
+      await SubscriptionService.instance.resetFreeTierLimitsForDebug();
+
+      await tester.pumpWidget(
+        wrapScreen(
+          prefs: prefs,
+          child: ExamResultsScreen(
+            score: 65,
+            totalQuestions: 2,
+            results: sampleResults,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final upsellCard = find.byKey(const Key('exam_results_pro_upsell_card'));
+      await tester.scrollUntilVisible(
+        upsellCard,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(upsellCard, findsOneWidget);
+      expect(
+        find.textContaining('Pierwszeństwo przejazdu'),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('odblokuj pełne 22 działy i Top 100 Pułapek'),
+        findsOneWidget,
+      );
+
+      // Po aktywacji PRO karta upsell nie jest wyświetlana.
+      await SubscriptionService.instance.setSimulatedProUser(true);
+      await tester.pumpAndSettle();
+      expect(upsellCard, findsNothing);
+      await SubscriptionService.instance.resetFreeTierLimitsForDebug();
     });
   });
 }
