@@ -874,8 +874,8 @@ class _DashboardTopBar extends StatelessWidget {
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 10,
+        spacing: 6,
+        runSpacing: 6,
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,7 +887,7 @@ class _DashboardTopBar extends StatelessWidget {
                   color: colors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 2),
               Semantics(
                 button: true,
                 label: T.t('Zmień kategorię prawa jazdy i język'),
@@ -950,43 +950,53 @@ class _DashboardTopBar extends StatelessWidget {
             ],
           ),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Semantics(
                 excludeSemantics: true,
                 label: 'Aktualna passa nauki: $streakDays $dayWord',
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  decoration: BoxDecoration(
-                    color: colors.warningSurface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: colors.warning.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        CupertinoIcons.flame_fill,
-                        size: 14,
-                        color: colors.warning,
+                  child: Center(
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$streakDays $dayWord',
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w700,
+                      decoration: BoxDecoration(
+                        color: colors.warningSurface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colors.warning.withValues(alpha: 0.4),
+                          width: 1,
                         ),
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.flame_fill,
+                            size: 14,
+                            color: colors.warning,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$streakDays $dayWord',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

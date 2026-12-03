@@ -62,7 +62,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 16 `[NEON]`:** Spójność kart (`craft-floor.md`) — usunięcie zagnieżdżonych kart w `UnifiedHeroNextStepCard` oraz ujednolicenie 3 stylów kart na `ProfileScreen` do jednego `AppCard`
 - [x] **PROMPT 17 `[HYDROGEN]`:** Eliminacja *AI slop* (ikony wektorowe zamiast emoji `🛡️`/`🔥`, usunięcie nadmiaru ALL-CAPS eyebrows i numerków `1/2/3` w Profilu) + pełne `Semantics`
 - [x] **PROMPT 18 `[NEON]`:** `RoadSignsHomeScreen` — przeniesienie wyszukiwarki znaków do wnętrza zakładki `Znaki (418)`, adaptacyjne tła znaków w Dark Mode i natywna fizyka przewijania
-- [ ] **PROMPT 19 `[HYDROGEN]`:** Ergonomia strefy kciuka (Thumb Zone) w `DashboardScreen` i `ExamHubScreen` na telefonach
+- [x] **PROMPT 19 `[HYDROGEN]`:** Ergonomia strefy kciuka (Thumb Zone) w `DashboardScreen` i `ExamHubScreen` na telefonach
 
 ### BLOK P3: Fizyka Ruchu Apple, Gesty 1:1 i Pętle Edukacyjne SM-2
 - [ ] **PROMPT 20 `[CARBON]`:** Fizyka sprężynowa `SpringSimulation` + `reduceMotion` w `AppCard` oraz przesuwny wskaźnik przestrzenny („sliding pill”) w `DaylightSegmentedTabs`
@@ -536,7 +536,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 19 `[HYDROGEN]`: Ergonomia strefy kciuka (Thumb Zone) w `DashboardScreen` i `ExamHubScreen`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`. Proste, precyzyjnie opisane zmiany w 2 miejscach.
 - **Wymagane Skille do przeczytania:** Brak.
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**
