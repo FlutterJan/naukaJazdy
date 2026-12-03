@@ -168,16 +168,67 @@ class PjmPipOverlay extends StatefulWidget {
   State<PjmPipOverlay> createState() => _PjmPipOverlayState();
 }
 
-class _PjmPipOverlayState extends State<PjmPipOverlay> {
+class _PjmPipOverlayState extends State<PjmPipOverlay>
+    with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+  bool _isDragging = false;
+  bool _didStartEntrance = false;
   Offset? _customOffset;
+
+  late final AnimationController _entranceController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+  );
+  late final Animation<double> _scaleAnimation = Tween<double>(
+    begin: 0.94,
+    end: 1.0,
+  ).animate(
+    CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOutCubic,
+    ),
+  );
+  late final Animation<double> _opacityAnimation = Tween<double>(
+    begin: 0.0,
+    end: 1.0,
+  ).animate(
+    CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOut,
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didStartEntrance) {
+      _didStartEntrance = true;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _entranceController.value = 1.0;
+      } else {
+        _entranceController.forward();
+      }
+    }
+  }
 
   @override
   void didUpdateWidget(covariant PjmPipOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.clips != widget.clips && widget.clips.isEmpty) {
       _customOffset = null;
+    } else if (oldWidget.clips.isEmpty && widget.clips.isNotEmpty) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _entranceController.value = 1.0;
+      } else {
+        _entranceController.forward(from: 0.0);
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    super.dispose();
   }
 
   double _resolvePipWidth(double maxWidth) {
@@ -199,6 +250,7 @@ class _PjmPipOverlayState extends State<PjmPipOverlay> {
     }
 
     final colors = context.appColors;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final int safeIndex = widget.selectedIndex.clamp(0, widget.clips.length - 1);
     final PjmClipSpec activeClip = widget.clips[safeIndex];
     final bool hasMultipleClips = widget.clips.length > 1;
@@ -225,42 +277,86 @@ class _PjmPipOverlayState extends State<PjmPipOverlay> {
               )
             : Offset(maxX, maxY);
 
+        void dockToNearestEdge({double horizontalVelocity = 0.0}) {
+          final Offset current = _customOffset ?? effectiveOffset;
+          final double currentX = current.dx.clamp(margin, maxX);
+          final double targetX;
+          if (horizontalVelocity.abs() > 350) {
+            targetX = horizontalVelocity < 0 ? margin : maxX;
+          } else {
+            targetX = currentX <= (margin + maxX) / 2 ? margin : maxX;
+          }
+          setState(() {
+            _isDragging = false;
+            _customOffset = Offset(
+              targetX,
+              current.dy.clamp(margin, maxY),
+            );
+          });
+        }
+
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned(
+            AnimatedPositioned(
+              duration: (_isDragging || reduceMotion)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               left: effectiveOffset.dx,
               top: effectiveOffset.dy,
               width: pipWidth,
-              child: Material(
-                key: const Key('pjm_pip_overlay'),
-                elevation: 10,
-                shadowColor: Colors.black.withValues(alpha: 0.35),
-                color: colors.card,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(
-                    color: colors.secondary.withValues(alpha: 0.55),
-                    width: 1.4,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    GestureDetector(
-                      key: const Key('pjm_pip_drag_handle'),
-                      behavior: HitTestBehavior.opaque,
-                      onPanUpdate: (details) {
-                        setState(() {
-                          final next = effectiveOffset + details.delta;
-                          _customOffset = Offset(
-                            next.dx.clamp(margin, maxX),
-                            next.dy.clamp(margin, maxY),
-                          );
-                        });
-                      },
+              child: FadeTransition(
+                opacity: _opacityAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  alignment: Alignment.bottomRight,
+                  child: Material(
+                    key: const Key('pjm_pip_overlay'),
+                    elevation: 10,
+                    shadowColor: Colors.black.withValues(alpha: 0.35),
+                    color: colors.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(
+                        color: colors.secondary.withValues(alpha: 0.55),
+                        width: 1.4,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GestureDetector(
+                          key: const Key('pjm_pip_drag_handle'),
+                          behavior: HitTestBehavior.opaque,
+                          onPanStart: (_) {
+                            setState(() {
+                              _isDragging = true;
+                              _customOffset ??= effectiveOffset;
+                            });
+                          },
+                          onPanUpdate: (details) {
+                            setState(() {
+                              final Offset current =
+                                  _customOffset ?? effectiveOffset;
+                              final Offset next = current + details.delta;
+                              _customOffset = Offset(
+                                next.dx.clamp(margin, maxX),
+                                next.dy.clamp(margin, maxY),
+                              );
+                            });
+                          },
+                          onPanEnd: (details) {
+                            dockToNearestEdge(
+                              horizontalVelocity:
+                                  details.velocity.pixelsPerSecond.dx,
+                            );
+                          },
+                          onPanCancel: () {
+                            dockToNearestEdge();
+                          },
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
                         color: colors.secondary.withValues(alpha: 0.12),
@@ -398,6 +494,8 @@ class _PjmPipOverlayState extends State<PjmPipOverlay> {
                         ),
                       ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

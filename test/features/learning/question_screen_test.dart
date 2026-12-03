@@ -7,6 +7,7 @@ import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/learning/question_screen.dart';
 import 'package:nauka_jazdy/gratulacje.dart';
+import 'package:nauka_jazdy/shared/widgets/question_accessibility_controls.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -304,6 +305,187 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(Koniec), findsOneWidget);
+    });
+
+    testWidgets(
+        'respects disableAnimations (reduceMotion) on Prev/Next, progress bar, post-answer sections, and bottom bar',
+        (tester) async {
+      await tester.runAsync(() async {
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+      });
+
+      final picked = pickNoMediaQuestionsByPoints();
+      final ids = picked.map((q) => q.id).toList();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: QuestionScreen(
+              kategoriaPrawaJazdy: 1,
+              index: const <int>[],
+              questionIds: ids,
+              akutlanyIndexPyt: 0,
+              indexKategorii: 7,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Pasek postępu i dolny pasek używają Duration.zero przy reduceMotion.
+      final TweenAnimationBuilder<double> progressTween = tester.widget(
+        find.byType(TweenAnimationBuilder<double>).first,
+      );
+      expect(progressTween.duration, Duration.zero);
+
+      final AnimatedContainer bottomBarContainer = tester.widget(
+        find.byType(AnimatedContainer).first,
+      );
+      expect(bottomBarContainer.duration, Duration.zero);
+
+      // Odpowiedź otwiera sekcję wyjaśnień bez opóźnień animacji.
+      final firstQ = picked[0];
+      final optionFinder = find.byKey(
+        Key(firstQ.isYesNo ? 'yes_no_option_2' : 'abc_option_1'),
+      );
+      await tester.ensureVisible(optionFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(optionFinder);
+      await tester.pump();
+      expect(find.byKey(const Key('exam_explanation_card')), findsOneWidget);
+
+      // Następne i Poprzednie przeskakują natychmiastowo przez jumpToPage.
+      await tester.tap(find.byKey(const Key('question_next_button')));
+      await tester.pump();
+      expect(find.text('Pytanie 2 / 3'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('question_prev_button')));
+      await tester.pump();
+      expect(find.text('Pytanie 1 / 3'), findsOneWidget);
+    });
+  });
+
+  group('PjmPipOverlay entrance & edge docking', () {
+    testWidgets(
+        'animates scale 0.94 -> 1.0 on entrance and docks smoothly to nearest horizontal edge after drag',
+        (tester) async {
+      const clips = <PjmClipSpec>[
+        PjmClipSpec(
+          target: PjmClipTarget.question,
+          labelKey: 'Pytanie',
+          fileName: 'pjm_sample.mp4',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 700,
+              child: PjmPipOverlay(
+                clips: clips,
+                selectedIndex: 0,
+                onSelectClip: (_) {},
+                onClose: () {},
+                videoSurfaceBuilder: (_) => const ColoredBox(
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Na starcie animacja wejścia zaczyna od skali 0.94.
+      final ScaleTransition scaleTransition = tester.widget(
+        find.descendant(
+          of: find.byType(PjmPipOverlay),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(scaleTransition.scale.value, closeTo(0.94, 0.01));
+
+      await tester.pumpAndSettle();
+      expect(scaleTransition.scale.value, closeTo(1.0, 0.001));
+
+      // Domyślnie zadokowane przy prawej krawędzi; po przeciągnięciu w lewo i puszczeniu dokuje do lewej (margin = 12).
+      final AnimatedPositioned initialPos = tester.widget(
+        find.descendant(
+          of: find.byType(PjmPipOverlay),
+          matching: find.byType(AnimatedPositioned),
+        ),
+      );
+      expect(initialPos.left, greaterThan(100));
+
+      await tester.drag(
+        find.byKey(const Key('pjm_pip_drag_handle')),
+        const Offset(-260, -120),
+      );
+      await tester.pumpAndSettle();
+
+      final AnimatedPositioned dockedLeft = tester.widget(
+        find.descendant(
+          of: find.byType(PjmPipOverlay),
+          matching: find.byType(AnimatedPositioned),
+        ),
+      );
+      expect(dockedLeft.left, 12.0);
+    });
+
+    testWidgets('PjmPipOverlay skips entrance and docking animations when disableAnimations is true',
+        (tester) async {
+      const clips = <PjmClipSpec>[
+        PjmClipSpec(
+          target: PjmClipTarget.question,
+          labelKey: 'Pytanie',
+          fileName: 'pjm_sample.mp4',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: SizedBox(
+                width: 400,
+                height: 700,
+                child: PjmPipOverlay(
+                  clips: clips,
+                  selectedIndex: 0,
+                  onSelectClip: (_) {},
+                  onClose: () {},
+                  videoSurfaceBuilder: (_) => const ColoredBox(
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final ScaleTransition scaleTransition = tester.widget(
+        find.descendant(
+          of: find.byType(PjmPipOverlay),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(scaleTransition.scale.value, 1.0);
+
+      final AnimatedPositioned pos = tester.widget(
+        find.descendant(
+          of: find.byType(PjmPipOverlay),
+          matching: find.byType(AnimatedPositioned),
+        ),
+      );
+      expect(pos.duration, Duration.zero);
     });
   });
 }

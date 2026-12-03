@@ -392,12 +392,17 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (_currentIndex <= 0) return;
     HapticService.lightImpact();
     final int target = _currentIndex - 1;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     _saveProgressIndex(target);
-    _pageController?.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+    if (reduceMotion) {
+      _pageController?.jumpToPage(target);
+    } else {
+      _pageController?.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Future<void> _goToNext() async {
@@ -478,11 +483,17 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (!canAdvance || !mounted) return;
 
     await _saveProgressIndex(target);
-    _pageController?.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+    if (!mounted) return;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _pageController?.jumpToPage(target);
+    } else {
+      _pageController?.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   void _jumpToIndex(int targetIndex) {
@@ -744,7 +755,9 @@ class _QuestionScreenState extends State<QuestionScreen> {
           preferredSize: const Size.fromHeight(5),
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: progressRatio),
-            duration: const Duration(milliseconds: 240),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
             builder: (context, animatedValue, _) {
               return LinearProgressIndicator(
@@ -1072,13 +1085,39 @@ class _QuestionPageBody extends StatelessWidget {
   }
 
   Widget _buildExplanationCard(BuildContext context) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bool isAnswered = selectedValue != null;
+    final Widget postAnswerExtras = AnimatedOpacity(
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      opacity: isAnswered ? 1.0 : 0.0,
+      child: isAnswered
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RelatedRoadSignsStrip.fromQuestion(
+                  question: question,
+                  languageCode: languageCode,
+                ),
+                _MatchedOskLectureBridgeCard(
+                  question: question,
+                  categoryIndex: categoryIndex,
+                  isWrongAnswer: !isSelectionCorrect,
+                ),
+              ],
+            )
+          : const SizedBox.shrink(),
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OskLecturerNoteGoldCard(
           questionId: question.id,
-          isVisible: selectedValue != null,
+          isVisible: isAnswered,
           onEditPressed: () {
             showOskLecturerNoteEditorDialog(
               context,
@@ -1087,7 +1126,7 @@ class _QuestionPageBody extends StatelessWidget {
           },
         ),
         ExamExplanationCard(
-          isVisible: selectedValue != null,
+          isVisible: isAnswered,
           isCorrect: isSelectionCorrect,
           points: question.points,
           correctAnswerLabel: question.correctAnswer,
@@ -1102,16 +1141,14 @@ class _QuestionPageBody extends StatelessWidget {
               .resolveForQuestion(question)
               .localizedPill(languageCode),
         ),
-        if (selectedValue != null)
-          RelatedRoadSignsStrip.fromQuestion(
-            question: question,
-            languageCode: languageCode,
-          ),
-        if (selectedValue != null)
-          _MatchedOskLectureBridgeCard(
-            question: question,
-            categoryIndex: categoryIndex,
-            isWrongAnswer: !isSelectionCorrect,
+        if (reduceMotion)
+          postAnswerExtras
+        else
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: postAnswerExtras,
           ),
       ],
     );
@@ -1522,13 +1559,17 @@ class _QuestionBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Color explainAccent =
         isDark ? colors.warning : const Color(0xFFB45309);
     final Color strongBorder = isDark
         ? AppColors.darkBorderStrong
         : AppColors.lightBorderStrong;
 
-    return Container(
+    return AnimatedContainer(
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: colors.card,
         border: Border(top: BorderSide(color: colors.border)),

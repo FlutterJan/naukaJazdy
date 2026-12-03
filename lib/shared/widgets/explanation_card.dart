@@ -193,71 +193,65 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
             ? _emptyExplanationText()
             : (_translatedText ?? widget.explanationPl));
 
-    return AnimatedSize(
+    final Widget animatedContent = AnimatedOpacity(
       duration: reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: AnimatedOpacity(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        opacity: widget.isVisible ? 1.0 : 0.0,
-        child: widget.isVisible
-            ? Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: AppCard(
-                  key: const Key('exam_explanation_card'),
-                  borderRadius: 18,
-                  padding: EdgeInsets.zero,
-                  backgroundColor: cardBackground,
-                  borderColor: cardBorderColor,
-                  borderWidth: isDark ? 1.5 : 1.0,
-                  showShadow: !isDark,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: 4,
-                        child: ColoredBox(
-                          key: const Key('exam_explanation_accent_bar'),
-                          color: statusColor,
-                        ),
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      opacity: widget.isVisible ? 1.0 : 0.0,
+      child: widget.isVisible
+          ? Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: AppCard(
+                key: const Key('exam_explanation_card'),
+                borderRadius: 18,
+                padding: EdgeInsets.zero,
+                backgroundColor: cardBackground,
+                borderColor: cardBorderColor,
+                borderWidth: isDark ? 1.5 : 1.0,
+                showShadow: !isDark,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 4,
+                      child: ColoredBox(
+                        key: const Key('exam_explanation_accent_bar'),
+                        color: statusColor,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  widget.isCorrect
-                                      ? CupertinoIcons.checkmark_circle_fill
-                                      : CupertinoIcons.xmark_circle_fill,
-                                  size: 20,
-                                  color: statusColor,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _headerText(),
-                                    style: AppTypography.titleSmall.copyWith(
-                                      color: statusTextColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Icon(
+                                widget.isCorrect
+                                    ? CupertinoIcons.checkmark_circle_fill
+                                    : CupertinoIcons.xmark_circle_fill,
+                                size: 20,
+                                color: statusColor,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _headerText(),
+                                  style: AppTypography.titleSmall.copyWith(
+                                    color: statusTextColor,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
                                     color: statusColor.withValues(
@@ -343,12 +337,18 @@ class _ExamExplanationCardState extends State<ExamExplanationCard> {
                           ],
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-              )
-            : const SizedBox(width: double.infinity, height: 0),
-      ),
+              ),
+            )
+          : const SizedBox(width: double.infinity, height: 0),
+    );
+    if (reduceMotion) return animatedContent;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: animatedContent,
     );
   }
 }
