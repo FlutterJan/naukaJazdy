@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
@@ -470,6 +472,204 @@ void main() {
         expect(controller.hasActiveRemoteSubscription, isTrue);
         container.dispose();
         expect(_FakeOskAdminRemoteAdapter.cancelCount, 2);
+      },
+    );
+
+    testWidgets(
+      'przejście z trybu Live Demo (25 kursantów) na produkcyjną szkołę czyści bazę, zapisuje SharedPreferences i ukrywa baner demo',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const OskAdminPortalScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Start w Live Demo (isDemoSession == true, 25 kursantów, widoczny baner).
+        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        await tester.pumpAndSettle();
+
+        expect(container.read(oskAdminStateProvider).isDemoSession, isTrue);
+        expect(container.read(oskAdminStateProvider).students.length, 25);
+        expect(find.byKey(const Key('osk_admin_demo_banner')), findsOneWidget);
+        expect(
+          find.text('TRYB PREZENTACYJNY (25 fikcyjnych kursantów)'),
+          findsOneWidget,
+        );
+        expect(find.text('Kursanci: 25'), findsOneWidget);
+
+        // 2. Przejście na czystą bazę szkoły przez formularz w banerze.
+        await tester.tap(
+          find.byKey(const Key('osk_admin_switch_to_production_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_admin_switch_production_dialog')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_prod_school_name_field')),
+          'OSK Alfa Kraków',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_prod_nip_field')),
+          '6762451234',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_prod_registry_field')),
+          '00511234K',
+        );
+        await tester.tap(
+          find.byKey(const Key('osk_admin_confirm_switch_production_button')),
+        );
+        await tester.pumpAndSettle();
+
+        final OskAdminState prodState = container.read(oskAdminStateProvider);
+        expect(prodState.isDemoSession, isFalse);
+        expect(prodState.isDemoMode, isFalse);
+        expect(prodState.students, isEmpty);
+        expect(prodState.school.schoolName, 'OSK Alfa Kraków');
+        expect(prodState.school.nip, '6762451234');
+        expect(prodState.school.registryNumber, '00511234K');
+        expect(
+          prefs.getBool(OskAdminStateService.prefsKeyIsDemoSession),
+          isFalse,
+        );
+        expect(find.byKey(const Key('osk_admin_demo_banner')), findsNothing);
+        expect(find.text('Kursanci: 0'), findsOneWidget);
+
+        // 3. Symulacja odświeżenia strony — nowy ProviderContainer z tym samym SharedPreferences
+        // nie może przywrócić 25 fikcyjnych kursantów.
+        final ProviderContainer refreshedContainer = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+        );
+        addTearDown(refreshedContainer.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: refreshedContainer,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const OskAdminPortalScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final OskAdminState refreshedState =
+            refreshedContainer.read(oskAdminStateProvider);
+        expect(refreshedState.isAuthenticated, isTrue);
+        expect(refreshedState.isDemoSession, isFalse);
+        expect(refreshedState.students, isEmpty);
+        expect(refreshedState.school.schoolName, 'OSK Alfa Kraków');
+        expect(find.byKey(const Key('osk_admin_demo_banner')), findsNothing);
+        expect(find.text('Kursanci: 0'), findsOneWidget);
+
+        // 4. Jednorazowy powrót do podglądu demo w ustawieniach (zakładka Branding).
+        await tester.tap(find.byKey(const Key('osk_admin_tab_branding')));
+        await tester.pumpAndSettle();
+
+        final Finder restoreDemoBtn = find.byKey(
+          const Key('osk_admin_restore_demo_preview_button'),
+        );
+        await tester.ensureVisible(restoreDemoBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(restoreDemoBtn);
+        await tester.pumpAndSettle();
+
+        expect(
+          refreshedContainer.read(oskAdminStateProvider).isDemoSession,
+          isTrue,
+        );
+        expect(
+          refreshedContainer.read(oskAdminStateProvider).students.length,
+          25,
+        );
+        expect(find.byKey(const Key('osk_admin_demo_banner')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'eksport Teczki Kontrolnej w isDemoSession zawiera watermark DEMO — NIE DO PRZEDŁOŻENIA W STAROSTWIE',
+      (WidgetTester tester) async {
+        await _pumpAdminPortal(tester);
+
+        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('osk_admin_tab_documents')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_audit_demo_watermark_notice')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(OskStarostwoAuditExportService.demoWatermarkText),
+          findsOneWidget,
+        );
+
+        final OskStarostwoAuditPackage demoPkg =
+            OskStarostwoAuditExportService.buildAuditPackage(
+          school: OskAdminState.initial().school,
+          students: OskAdminStateService.buildLiveDemo25Students(),
+          isDemoSession: true,
+        );
+        final String demoHtml =
+            OskStarostwoAuditExportService.buildAuditPackageHtml(demoPkg);
+        final String demoCsv =
+            OskStarostwoAuditExportService.buildAuditRegisterCsv(demoPkg);
+        expect(
+          demoHtml,
+          contains(OskStarostwoAuditExportService.demoWatermarkText),
+        );
+        expect(
+          demoCsv,
+          contains(OskStarostwoAuditExportService.demoWatermarkText),
+        );
+
+        const OskPdfDocumentGenerator pdfGen = OskPdfDocumentGenerator();
+        final List<int> pdfBytes =
+            await pdfGen.generateStarostwoAuditPackPdf(demoPkg);
+        expect(pdfBytes, isNotEmpty);
+
+        final OskStarostwoAuditPackage prodPkg =
+            OskStarostwoAuditExportService.buildAuditPackage(
+          school: OskAdminState.initial().school,
+          students: const <OskAdminStudentRecord>[],
+          isDemoSession: false,
+        );
+        expect(
+          OskStarostwoAuditExportService.buildAuditPackageHtml(prodPkg),
+          isNot(contains(OskStarostwoAuditExportService.demoWatermarkText)),
+        );
+        expect(
+          OskStarostwoAuditExportService.buildAuditRegisterCsv(prodPkg),
+          isNot(contains(OskStarostwoAuditExportService.demoWatermarkText)),
+        );
       },
     );
   });

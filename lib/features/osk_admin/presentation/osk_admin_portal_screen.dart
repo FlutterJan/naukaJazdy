@@ -198,6 +198,53 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     );
   }
 
+  Future<void> _showSwitchToProductionDialog(OskAdminState adminState) async {
+    final String initialName =
+        adminState.school.schoolName == OskAdminState.initial().school.schoolName
+            ? ''
+            : adminState.school.schoolName;
+    final String initialRegistry = adminState.school.registryNumber ==
+            OskAdminState.initial().school.registryNumber
+        ? ''
+        : adminState.school.registryNumber;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return _SwitchToProductionDialog(
+          initialName: initialName,
+          initialNip: adminState.school.nip,
+          initialRegistry: initialRegistry,
+          onConfirm: ({
+            required String schoolName,
+            required String nip,
+            required String registryNumber,
+          }) async {
+            await ref
+                .read(oskAdminStateProvider.notifier)
+                .switchToLiveProductionSchool(
+                  schoolName: schoolName,
+                  nip: nip,
+                  registryNumber: registryNumber,
+                );
+            if (dialogContext.mounted) {
+              Navigator.of(dialogContext).pop();
+            }
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Przełączono na czystą bazę produkcyjną: $schoolName.',
+                  ),
+                ),
+              );
+            }
+          },
+        );
+      },
+    );
+  }
+
   void _showStudentDetailsDialog(OskAdminStudentRecord student) {
     final OskAdminState adminState = ref.read(oskAdminStateProvider);
     final OskInstructorAuthController notifier =
@@ -629,7 +676,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           availableBranches: adminState.availableBranches,
           activeBranchId: adminState.activeBranchId,
           activeStudentsCount: kpi.totalActiveStudents,
-          isDemoMode: adminState.isDemoMode,
+          isDemoMode: adminState.isDemoSession || adminState.isDemoMode,
           currentRole: adminState.currentRole,
           currentInstructorId: adminState.currentInstructorId,
           canAccessVouchers: adminState.canAccessTab(OskAdminTab.vouchers),
@@ -669,13 +716,28 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           onLogoutPressed: () =>
               ref.read(oskAdminStateProvider.notifier).logout(),
         ),
+        if (adminState.isDemoSession)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1440),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: _OskAdminDemoSessionBanner(
+                  onSwitchToProductionPressed: () =>
+                      _showSwitchToProductionDialog(adminState),
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1440),
-              child: ListView(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                children: <Widget>[
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
                   _OskAdminKpiGrid(
                     kpi: kpi,
                     selectedFilter: adminState.statusFilter,
@@ -738,6 +800,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),
@@ -1635,6 +1698,19 @@ class _BrandingTabViewState extends ConsumerState<_BrandingTabView> {
   }
 
   @override
+  void didUpdateWidget(covariant _BrandingTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.school.schoolCode != widget.school.schoolCode ||
+        oldWidget.school.schoolName != widget.school.schoolName) {
+      _nameController.text = widget.school.schoolName;
+      _registryController.text = widget.school.registryNumber;
+      _cityController.text = widget.school.city;
+      _instructorController.text = widget.school.leadInstructorName;
+      _selectedColorHex = widget.school.accentColorHex;
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     _registryController.dispose();
@@ -1769,6 +1845,77 @@ class _BrandingTabViewState extends ConsumerState<_BrandingTabView> {
           Divider(color: colors.border),
           const SizedBox(height: 20),
           _buildSchoolBackupSection(context, colors),
+          if (!widget.adminState.isDemoSession) ...<Widget>[
+            const SizedBox(height: 20),
+            _buildDemoPreviewReturnSection(context, colors),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDemoPreviewReturnSection(
+    BuildContext context,
+    AppColorExtension colors,
+  ) {
+    final bool alreadyUsed = widget.adminState.hasUsedDemoPreviewReturn;
+    return Container(
+      key: const Key('osk_admin_demo_preview_settings_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Tryb Prezentacyjny (Podgląd Demo OSK)',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  alreadyUsed
+                      ? 'Jednorazowy podgląd demo (25 fikcyjnych kursantów) został już wykorzystany w tej sesji. Twoja szkoła pracuje na czystej bazie produkcyjnej.'
+                      : 'Możesz jednorazowo wrócić do podglądu demonstracyjnego z 25 fikcyjnymi kursantami, aby zaprezentować funkcje panelu bez naruszania bazy szkoły.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton.icon(
+            key: const Key('osk_admin_restore_demo_preview_button'),
+            onPressed: alreadyUsed
+                ? null
+                : () async {
+                    await ref
+                        .read(oskAdminStateProvider.notifier)
+                        .restoreOneTimeDemoPreview();
+                  },
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            label: Text(
+              alreadyUsed
+                  ? 'Podgląd demo wykorzystany'
+                  : 'Wróć do podglądu Demo (1×)',
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 44),
+            ),
+          ),
         ],
       ),
     );
@@ -2163,6 +2310,262 @@ class _OskAdminMarketingStatsStrip extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _OskAdminDemoSessionBanner extends StatelessWidget {
+  final VoidCallback onSwitchToProductionPressed;
+
+  const _OskAdminDemoSessionBanner({
+    required this.onSwitchToProductionPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final Color accentColor =
+        isLight ? const Color(0xFFB45309) : colors.warning;
+
+    return Container(
+      key: const Key('osk_admin_demo_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: colors.warningSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.warning.withValues(alpha: 0.55),
+          width: 1.2,
+        ),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: accentColor,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'TRYB PREZENTACYJNY (25 fikcyjnych kursantów)',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Dane kursantów, kody dostępu oraz dokumenty Starostwa w tej sesji są demonstracyjne.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FilledButton.icon(
+            key: const Key('osk_admin_switch_to_production_button'),
+            onPressed: onSwitchToProductionPressed,
+            icon: const Icon(Icons.rocket_launch_rounded, size: 18),
+            label: const Text('Przejdź na czystą bazę mojej szkoły'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwitchToProductionDialog extends StatefulWidget {
+  final String initialName;
+  final String initialNip;
+  final String initialRegistry;
+  final Future<void> Function({
+    required String schoolName,
+    required String nip,
+    required String registryNumber,
+  }) onConfirm;
+
+  const _SwitchToProductionDialog({
+    required this.initialName,
+    required this.initialNip,
+    required this.initialRegistry,
+    required this.onConfirm,
+  });
+
+  @override
+  State<_SwitchToProductionDialog> createState() =>
+      _SwitchToProductionDialogState();
+}
+
+class _SwitchToProductionDialogState extends State<_SwitchToProductionDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _nipController;
+  late final TextEditingController _registryController;
+  String? _errorText;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _nipController = TextEditingController(text: widget.initialNip);
+    _registryController = TextEditingController(text: widget.initialRegistry);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _nipController.dispose();
+    _registryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    final String schoolName = _nameController.text.trim();
+    final String nip = _nipController.text.trim();
+    final String registryNumber = _registryController.text.trim();
+    if (schoolName.length < 3) {
+      setState(() {
+        _errorText = 'Podaj pełną nazwę szkoły jazdy (min. 3 znaki).';
+      });
+      return;
+    }
+    if (nip.length < 10) {
+      setState(() {
+        _errorText = 'Podaj poprawny NIP (min. 10 cyfr).';
+      });
+      return;
+    }
+    if (registryNumber.length < 4) {
+      setState(() {
+        _errorText = 'Podaj numer rejestru OSK (min. 4 znaki).';
+      });
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    await widget.onConfirm(
+      schoolName: schoolName,
+      nip: nip,
+      registryNumber: registryNumber,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    return AlertDialog(
+      key: const Key('osk_admin_switch_production_dialog'),
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.border),
+      ),
+      title: Text(
+        'Przejdź na czystą bazę mojej szkoły',
+        style: AppTypography.titleLarge.copyWith(
+          color: colors.textPrimary,
+        ),
+      ),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'Usunie to 25 fikcyjnych kursantów, kody demonstracyjne oraz statystyki podglądu i uruchomi produkcyjną bazę Twojego OSK.',
+              style: AppTypography.bodyMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('osk_admin_prod_school_name_field'),
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Nazwa szkoły jazdy (OSK)',
+                hintText: 'np. OSK Alfa Kraków',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('osk_admin_prod_nip_field'),
+              controller: _nipController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'NIP',
+                hintText: 'np. 1234567890',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('osk_admin_prod_registry_field'),
+              controller: _registryController,
+              decoration: InputDecoration(
+                labelText: 'Numer rejestru OSK',
+                hintText: 'np. 00511234K',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            if (_errorText != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                _errorText!,
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton.icon(
+          key: const Key('osk_admin_confirm_switch_production_button'),
+          onPressed: _isSubmitting ? null : _submit,
+          icon: const Icon(Icons.verified_rounded, size: 18),
+          label: const Text('Uruchom czystą bazę szkoły'),
+        ),
+      ],
     );
   }
 }

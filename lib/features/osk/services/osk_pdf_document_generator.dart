@@ -736,9 +736,35 @@ class OskPdfDocumentGenerator {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(32, 30, 32, 36),
+        header: package.isDemoSession
+            ? (pw.Context ctx) => pw.Container(
+                  width: double.infinity,
+                  margin: const pw.EdgeInsets.only(bottom: 10),
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: const PdfColor.fromInt(0xFFFEF2F2),
+                    border: pw.Border.all(color: _errorRed, width: 1.0),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.Center(
+                    child: pw.Text(
+                      OskStarostwoAuditExportService.demoWatermarkText,
+                      style: const pw.TextStyle(
+                        fontSize: 9.5,
+                        color: _errorRed,
+                      ),
+                    ),
+                  ),
+                )
+            : null,
         footer: (pw.Context ctx) => _buildPageFooter(
-          leftText: 'Teczka Kontrolna Starostwa • OSK ${package.school.registryNumber} • '
-              'SHA-256: ${package.packageChecksum}',
+          leftText: package.isDemoSession
+              ? '${OskStarostwoAuditExportService.demoWatermarkText} • OSK ${package.school.registryNumber}'
+              : 'Teczka Kontrolna Starostwa • OSK ${package.school.registryNumber} • '
+                  'SHA-256: ${package.packageChecksum}',
           pageNumber: ctx.pageNumber,
           pagesCount: ctx.pagesCount,
         ),
@@ -973,6 +999,7 @@ class OskPdfDocumentGenerator {
   Future<Uint8List> generateAuditSingleProtocolPdf({
     required OskAuditStudentProtocol protocol,
     required OskAdminSchoolProfile school,
+    bool isDemoSession = false,
   }) async {
     final OskPdfFontBundle fonts = await loadInterFonts();
     final pw.Document pdf = pw.Document(
@@ -985,8 +1012,34 @@ class OskPdfDocumentGenerator {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(32, 30, 32, 36),
+        header: isDemoSession
+            ? (pw.Context ctx) => pw.Container(
+                  width: double.infinity,
+                  margin: const pw.EdgeInsets.only(bottom: 10),
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: const PdfColor.fromInt(0xFFFEF2F2),
+                    border: pw.Border.all(color: _errorRed, width: 1.0),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.Center(
+                    child: pw.Text(
+                      OskStarostwoAuditExportService.demoWatermarkText,
+                      style: const pw.TextStyle(
+                        fontSize: 9.5,
+                        color: _errorRed,
+                      ),
+                    ),
+                  ),
+                )
+            : null,
         footer: (pw.Context ctx) => _buildPageFooter(
-          leftText: 'Protokół ${protocol.protocolNumber} • SHA-256: ${protocol.checksum}',
+          leftText: isDemoSession
+              ? '${OskStarostwoAuditExportService.demoWatermarkText} • ${protocol.protocolNumber}'
+              : 'Protokół ${protocol.protocolNumber} • SHA-256: ${protocol.checksum}',
           pageNumber: ctx.pageNumber,
           pagesCount: ctx.pagesCount,
         ),

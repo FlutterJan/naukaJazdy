@@ -155,6 +155,7 @@ class OskStarostwoAuditPackage {
   final String? selectedGroupName;
   final DateTime generatedAt;
   final String packageChecksum;
+  final bool isDemoSession;
   final List<OskAuditRegisterRow> rows;
   final List<OskAuditStudentProtocol> protocols;
 
@@ -165,6 +166,7 @@ class OskStarostwoAuditPackage {
     required this.selectedGroupName,
     required this.generatedAt,
     required this.packageChecksum,
+    this.isDemoSession = false,
     required this.rows,
     required this.protocols,
   });
@@ -193,6 +195,9 @@ class OskStarostwoAuditPackage {
 /// (art. 23 oraz art. 27 Ustawy z dnia 5 stycznia 2011 r. o kierujących pojazdami).
 class OskStarostwoAuditExportService {
   const OskStarostwoAuditExportService._();
+
+  static const String demoWatermarkText =
+      'DEMO — NIE DO PRZEDŁOŻENIA W STAROSTWIE';
 
   static const String legalBasisPl =
       'Art. 23 ust. 2 pkt 4, ust. 4a oraz art. 27 ustawy z dnia 5 stycznia 2011 r. '
@@ -276,6 +281,7 @@ class OskStarostwoAuditExportService {
     OskAuditDateRangePreset dateRangePreset = OskAuditDateRangePreset.year2026,
     String? selectedGroupName,
     bool onlyWithInternalExam = false,
+    bool isDemoSession = false,
     DateTime? referenceDate,
   }) {
     final DateTime now = referenceDate ?? DateTime.now();
@@ -369,6 +375,7 @@ class OskStarostwoAuditExportService {
       selectedGroupName: selectedGroupName,
       generatedAt: now,
       packageChecksum: packageChecksum,
+      isDemoSession: isDemoSession,
       rows: rows,
       protocols: protocols,
     );
@@ -485,6 +492,11 @@ class OskStarostwoAuditExportService {
         ? 'Wszystkie grupy kursowe'
         : package.selectedGroupName!;
 
+    final String demoBannerHtml = package.isDemoSession
+        ? '<div class="demo-banner">$demoWatermarkText</div>'
+            '<div class="demo-watermark">$demoWatermarkText</div>'
+        : '';
+
     return '''<!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -493,6 +505,8 @@ class OskStarostwoAuditExportService {
 <style>
   @page { size: A4; margin: 14mm; }
   body { font-family: Inter, Arial, sans-serif; color: #0F172A; font-size: 11px; line-height: 1.4; margin: 0; }
+  .demo-banner { background: #FEF2F2; color: #B91C1C; border: 2px solid #EF4444; padding: 8px 12px; font-weight: 800; font-size: 12px; text-align: center; margin-bottom: 12px; border-radius: 6px; letter-spacing: 0.04em; }
+  .demo-watermark { position: fixed; top: 44%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 28px; font-weight: 800; color: rgba(185, 28, 28, 0.14); pointer-events: none; z-index: 9999; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.06em; }
   .page-break { page-break-before: always; }
   .cover-box { border: 2px solid #0F172A; padding: 20px; border-radius: 6px; margin-bottom: 16px; }
   .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #334155; text-transform: uppercase; }
@@ -521,6 +535,7 @@ class OskStarostwoAuditExportService {
 </style>
 </head>
 <body>
+  $demoBannerHtml
   <section class="cover">
     <div class="cover-box">
       <div class="eyebrow">TECZKA KONTROLNA OSK DLA STAROSTWA / WYDZIAŁU KOMUNIKACJI</div>
@@ -594,6 +609,9 @@ class OskStarostwoAuditExportService {
   /// Eksportuje Zbiorczy Rejestr Osób Szkolonych do formatu CSV (UTF-8 BOM).
   static String buildAuditRegisterCsv(OskStarostwoAuditPackage package) {
     final StringBuffer buffer = StringBuffer('\uFEFF');
+    if (package.isDemoSession) {
+      buffer.writeln('# $demoWatermarkText');
+    }
     buffer.writeln(
       'Lp.,Imię i Nazwisko,Nr PKK,Kategoria,Grupa kursowa,'
       'Liczba godzin e-learningu,Średni wynik testów modułowych (%),'

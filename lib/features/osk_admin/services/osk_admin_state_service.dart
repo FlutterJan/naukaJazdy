@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/platform/platform_env.dart';
-import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
@@ -14,6 +14,7 @@ import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart'
 import 'package:nauka_jazdy/features/practical/models/osk_practical_skills_checklist.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Rola użytkownika w Panelu Administracyjnym OSK (RBAC).
 enum OskStaffRole {
@@ -297,6 +298,7 @@ class OskAdminStudentRecord {
 class OskAdminSchoolProfile {
   final String schoolCode;
   final String schoolName;
+  final String nip;
   final String registryNumber;
   final String city;
   final String address;
@@ -309,6 +311,7 @@ class OskAdminSchoolProfile {
   const OskAdminSchoolProfile({
     required this.schoolCode,
     required this.schoolName,
+    this.nip = '',
     required this.registryNumber,
     required this.city,
     required this.address,
@@ -322,6 +325,7 @@ class OskAdminSchoolProfile {
   OskAdminSchoolProfile copyWith({
     String? schoolCode,
     String? schoolName,
+    String? nip,
     String? registryNumber,
     String? city,
     String? address,
@@ -334,6 +338,7 @@ class OskAdminSchoolProfile {
     return OskAdminSchoolProfile(
       schoolCode: schoolCode ?? this.schoolCode,
       schoolName: schoolName ?? this.schoolName,
+      nip: nip ?? this.nip,
       registryNumber: registryNumber ?? this.registryNumber,
       city: city ?? this.city,
       address: address ?? this.address,
@@ -612,6 +617,8 @@ class OskAdminBranchOption {
 class OskAdminState {
   final bool isAuthenticated;
   final bool isDemoMode;
+  final bool isDemoSession;
+  final bool hasUsedDemoPreviewReturn;
   final OskStaffRole currentRole;
   final String? currentInstructorId;
   final OskAdminSchoolProfile school;
@@ -630,6 +637,8 @@ class OskAdminState {
   const OskAdminState({
     this.isAuthenticated = false,
     this.isDemoMode = false,
+    this.isDemoSession = false,
+    this.hasUsedDemoPreviewReturn = false,
     this.currentRole = OskStaffRole.owner,
     this.currentInstructorId,
     required this.school,
@@ -650,6 +659,8 @@ class OskAdminState {
     return const OskAdminState(
       isAuthenticated: false,
       isDemoMode: false,
+      isDemoSession: false,
+      hasUsedDemoPreviewReturn: false,
       currentRole: OskStaffRole.owner,
       currentInstructorId: null,
       school: OskAdminSchoolProfile(
@@ -801,6 +812,8 @@ class OskAdminState {
   OskAdminState copyWith({
     bool? isAuthenticated,
     bool? isDemoMode,
+    bool? isDemoSession,
+    bool? hasUsedDemoPreviewReturn,
     OskStaffRole? currentRole,
     String? currentInstructorId,
     bool clearCurrentInstructorId = false,
@@ -823,6 +836,9 @@ class OskAdminState {
     return OskAdminState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       isDemoMode: isDemoMode ?? this.isDemoMode,
+      isDemoSession: isDemoSession ?? this.isDemoSession,
+      hasUsedDemoPreviewReturn:
+          hasUsedDemoPreviewReturn ?? this.hasUsedDemoPreviewReturn,
       currentRole: currentRole ?? this.currentRole,
       currentInstructorId: clearCurrentInstructorId
           ? null
@@ -853,6 +869,133 @@ class OskAdminStateService {
 
   static const String defaultDemoSchoolCode = 'OSK-EXPERT-WAW';
   static const String defaultDemoPin = '2026';
+
+  static const String prefsKeyIsDemoSession = 'osk_admin_is_demo_session';
+  static const String prefsKeyProdAuthenticated = 'osk_admin_prod_authenticated';
+  static const String prefsKeyProdSchoolName = 'osk_admin_prod_school_name';
+  static const String prefsKeyProdNip = 'osk_admin_prod_nip';
+  static const String prefsKeyProdRegistryNumber =
+      'osk_admin_prod_registry_number';
+  static const String prefsKeyProdSchoolCode = 'osk_admin_prod_school_code';
+  static const String prefsKeyHasUsedDemoReturn =
+      'osk_admin_has_used_demo_return';
+
+  /// Buduje deterministyczny kod ośrodka dla szkoły produkcyjnej.
+  static String buildProductionSchoolCode(
+    String schoolName,
+    String registryNumber,
+  ) {
+    final String regClean =
+        registryNumber.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (regClean.isNotEmpty) {
+      final String suffix =
+          regClean.length > 8 ? regClean.substring(0, 8) : regClean;
+      return 'OSK-$suffix';
+    }
+    final String nameClean = schoolName
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final String prefix =
+        nameClean.isEmpty ? 'PRO' : nameClean.substring(0, nameClean.length.clamp(1, 6));
+    return 'OSK-$prefix';
+  }
+
+  /// Tworzy czysty stan produkcyjnej szkoły OSK (0 fikcyjnych kursantów, 0 kodów demo).
+  static OskAdminState switchToLiveProductionSchool({
+    required OskAdminState currentState,
+    required String schoolName,
+    required String nip,
+    required String registryNumber,
+  }) {
+    final String cleanName = schoolName.trim().isEmpty
+        ? currentState.school.schoolName
+        : schoolName.trim();
+    final String cleanNip = nip.trim();
+    final String cleanRegistry = registryNumber.trim().isEmpty
+        ? currentState.school.registryNumber
+        : registryNumber.trim();
+    final String schoolCode =
+        buildProductionSchoolCode(cleanName, cleanRegistry);
+
+    return currentState.copyWith(
+      isAuthenticated: true,
+      isDemoMode: false,
+      isDemoSession: false,
+      currentRole: OskStaffRole.owner,
+      clearCurrentInstructorId: true,
+      school: currentState.school.copyWith(
+        schoolCode: schoolCode,
+        schoolName: cleanName,
+        nip: cleanNip,
+        registryNumber: cleanRegistry,
+        availableVouchersCount: 0,
+        totalVouchersPool: 0,
+      ),
+      students: const <OskAdminStudentRecord>[],
+      generatedVoucherCodes: const <String>[],
+      voucherRecords: const <OskAdminVoucherRecord>[],
+      scheduleSlots: const <OskInstructorScheduleSlot>[],
+      activeTab: OskAdminTab.students,
+      clearAuthError: true,
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback:
+          'Przełączono na czystą bazę produkcyjną szkoły $cleanName.',
+    );
+  }
+
+  /// Odtwarza zapisany stan produkcyjnej szkoły z `SharedPreferences` po odświeżeniu strony.
+  static OskAdminState? restorePersistedProductionState(
+    SharedPreferences? prefs,
+  ) {
+    if (prefs == null) {
+      return null;
+    }
+    final bool? isDemo = prefs.getBool(prefsKeyIsDemoSession);
+    final bool prodAuthenticated =
+        prefs.getBool(prefsKeyProdAuthenticated) ?? false;
+    if (isDemo != false || !prodAuthenticated) {
+      return null;
+    }
+
+    final OskAdminState base = OskAdminState.initial();
+    final String savedName =
+        (prefs.getString(prefsKeyProdSchoolName) ?? '').trim();
+    final String savedNip = (prefs.getString(prefsKeyProdNip) ?? '').trim();
+    final String savedRegistry =
+        (prefs.getString(prefsKeyProdRegistryNumber) ?? '').trim();
+    final String savedCode =
+        (prefs.getString(prefsKeyProdSchoolCode) ?? '').trim();
+    final bool hasUsedReturn = prefs.getBool(prefsKeyHasUsedDemoReturn) ?? false;
+
+    final String effectiveName =
+        savedName.isEmpty ? 'Moja Szkoła Jazdy OSK' : savedName;
+    final String effectiveRegistry =
+        savedRegistry.isEmpty ? base.school.registryNumber : savedRegistry;
+    final String effectiveCode = savedCode.isEmpty
+        ? buildProductionSchoolCode(effectiveName, effectiveRegistry)
+        : savedCode;
+
+    return base.copyWith(
+      isAuthenticated: true,
+      isDemoMode: false,
+      isDemoSession: false,
+      hasUsedDemoPreviewReturn: hasUsedReturn,
+      school: base.school.copyWith(
+        schoolCode: effectiveCode,
+        schoolName: effectiveName,
+        nip: savedNip,
+        registryNumber: effectiveRegistry,
+        availableVouchersCount: 0,
+        totalVouchersPool: 0,
+      ),
+      students: const <OskAdminStudentRecord>[],
+      generatedVoucherCodes: const <String>[],
+      voucherRecords: const <OskAdminVoucherRecord>[],
+      scheduleSlots: const <OskInstructorScheduleSlot>[],
+    );
+  }
 
   /// Domyślni instruktorzy w trybie demo i testach RBAC (`id -> imię i nazwisko`).
   static const Map<String, String> defaultDemoInstructors = <String, String>{
@@ -1946,6 +2089,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   int _voucherSequence = 100;
   StreamSubscription<List<OskAdminStudentRecord>>? _studentsSubscription;
   OskAdminRemoteAdapter? _remoteAdapter;
+  SharedPreferences? _prefs;
   bool _isDisposed = false;
 
   @visibleForTesting
@@ -1955,7 +2099,18 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   OskAdminState build() {
     _isDisposed = false;
     _remoteAdapter = ref.watch(oskAdminRemoteAdapterProvider);
+    _prefs = ref.watch(sharedPreferencesProvider);
     ref.onDispose(dispose);
+    final OskAdminState? restored =
+        OskAdminStateService.restorePersistedProductionState(_prefs);
+    if (restored != null) {
+      Future.microtask(() {
+        if (!_isDisposed && state.isAuthenticated && _shouldUseRemoteAdapter) {
+          _attachRemoteStudentsStream(_activeSchoolId);
+        }
+      });
+      return restored;
+    }
     return OskAdminState.initial();
   }
 
@@ -1977,6 +2132,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   bool get _shouldUseRemoteAdapter =>
       _remoteAdapter != null &&
       !state.isDemoMode &&
+      !state.isDemoSession &&
       FirebaseBootstrap.isAvailable;
 
   String get _activeSchoolId =>
@@ -1996,7 +2152,10 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
         .watchSchoolStudents(schoolId, instructorId: instructorFilter)
         .listen(
       (List<OskAdminStudentRecord> remoteStudents) {
-        if (_isDisposed || state.isDemoMode || !state.isAuthenticated) {
+        if (_isDisposed ||
+            state.isDemoMode ||
+            state.isDemoSession ||
+            !state.isAuthenticated) {
           return;
         }
         state = state.copyWith(
@@ -2033,18 +2192,6 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
 
     final OskAdminSchoolProfile school =
         OskAdminStateService.buildSchoolProfileForCode(schoolCode);
-    final List<OskAdminStudentRecord> demoRoster =
-        OskAdminStateService.buildLiveDemo25Students()
-            .take(8)
-            .toList(growable: false);
-
-    final List<OskAdminVoucherRecord> defaultVouchers =
-        OskAdminStateService.buildDefaultVoucherRecords(
-      school.schoolCode,
-      students: demoRoster,
-    );
-    final List<OskInstructorScheduleSlot> defaultSchedule =
-        OskAdminStateService.buildDefaultScheduleSlots(demoRoster);
 
     final String? resolvedInstructorId = role == OskStaffRole.instructor
         ? ((instructorId != null && instructorId.trim().isNotEmpty)
@@ -2055,27 +2202,32 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     state = state.copyWith(
       isAuthenticated: true,
       isDemoMode: false,
+      isDemoSession: false,
       currentRole: role,
       currentInstructorId: resolvedInstructorId,
       clearCurrentInstructorId: role == OskStaffRole.owner,
       school: school,
-      students: demoRoster,
-      generatedVoucherCodes: defaultVouchers
-          .map((OskAdminVoucherRecord v) => v.code)
-          .toList(growable: false),
-      voucherRecords: defaultVouchers,
-      scheduleSlots: defaultSchedule,
+      students: const <OskAdminStudentRecord>[],
+      generatedVoucherCodes: const <String>[],
+      voucherRecords: const <OskAdminVoucherRecord>[],
+      scheduleSlots: const <OskInstructorScheduleSlot>[],
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
       statusFeedback: 'Zalogowano do panelu ${school.schoolName}.',
     );
+    if (_prefs != null) {
+      unawaited(_prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, false));
+      unawaited(
+        _prefs!.setBool(OskAdminStateService.prefsKeyProdAuthenticated, true),
+      );
+    }
     _attachRemoteStudentsStream(_activeSchoolId);
     return true;
   }
 
   /// Jednym kliknięciem uruchamia tryb Live Demo z 25 realistycznymi kursantami.
-  void launchOneClickLiveDemo() {
+  void launchOneClickLiveDemo({bool persistDemoFlag = true}) {
     _cancelRemoteSubscription();
     final OskAdminSchoolProfile demoSchool = OskAdminState.initial().school;
     final List<OskAdminStudentRecord> demoStudents =
@@ -2090,6 +2242,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     state = state.copyWith(
       isAuthenticated: true,
       isDemoMode: true,
+      isDemoSession: true,
       currentRole: OskStaffRole.owner,
       clearCurrentInstructorId: true,
       school: demoSchool,
@@ -2106,11 +2259,78 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       statusFeedback:
           'Uruchomiono Tryb Prezentacji Na Żywo: załadowano 25 kursantów.',
     );
+    if (persistDemoFlag && _prefs != null) {
+      unawaited(_prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, true));
+    }
+  }
+
+  /// Przełącza panel z trybu demo na czystą produkcyjną bazę szkoły (Firestore / pusta baza)
+  /// oraz zapisuje flagę `isDemoSession = false` w `SharedPreferences`.
+  Future<void> switchToLiveProductionSchool({
+    required String schoolName,
+    required String nip,
+    required String registryNumber,
+  }) async {
+    _cancelRemoteSubscription();
+    final OskAdminState nextState =
+        OskAdminStateService.switchToLiveProductionSchool(
+      currentState: state,
+      schoolName: schoolName,
+      nip: nip,
+      registryNumber: registryNumber,
+    );
+    state = nextState;
+    _attachRemoteStudentsStream(_activeSchoolId);
+
+    final SharedPreferences? prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(OskAdminStateService.prefsKeyIsDemoSession, false);
+      await prefs.setBool(OskAdminStateService.prefsKeyProdAuthenticated, true);
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdSchoolName,
+        nextState.school.schoolName,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdNip,
+        nextState.school.nip,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdRegistryNumber,
+        nextState.school.registryNumber,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdSchoolCode,
+        nextState.school.schoolCode,
+      );
+    }
+  }
+
+  /// Umożliwia jednorazowy powrót do podglądu demo z poziomu ustawień szkoły,
+  /// bez nadpisywania trwałego przejścia na tryb produkcyjny po odświeżeniu.
+  Future<void> restoreOneTimeDemoPreview() async {
+    if (state.hasUsedDemoPreviewReturn) {
+      state = state.copyWith(
+        statusFeedback:
+            'Jednorazowy podgląd demo w ustawieniach został już wykorzystany.',
+      );
+      return;
+    }
+    launchOneClickLiveDemo(persistDemoFlag: false);
+    state = state.copyWith(hasUsedDemoPreviewReturn: true);
+    final SharedPreferences? prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(OskAdminStateService.prefsKeyHasUsedDemoReturn, true);
+    }
   }
 
   /// Wylogowuje instruktora z Panelu OSK.
   void logout() {
     _cancelRemoteSubscription();
+    if (_prefs != null) {
+      unawaited(
+        _prefs!.setBool(OskAdminStateService.prefsKeyProdAuthenticated, false),
+      );
+    }
     state = OskAdminState.initial();
   }
 
@@ -2643,8 +2863,11 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   /// Przygotowuje zbiorczy raport ewidencji zajęć dla Starostwa.
   String exportStarostwoReport() {
     final OskAdminKpiSummary kpi = state.kpi;
+    final bool isDemo = state.isDemoSession || state.isDemoMode;
+    final String prefix =
+        isDemo ? '[DEMO — NIE DO PRZEDŁOŻENIA W STAROSTWIE] ' : '';
     final String summary =
-        'Raport Starostwa (${state.school.registryNumber}): '
+        '${prefix}Raport Starostwa (${state.school.registryNumber}): '
         '${kpi.totalActiveStudents} kursantów, '
         '${kpi.readyForCarCount} dopuszczonych do jazd (egzamin wewn. zaliczony).';
     state = state.copyWith(

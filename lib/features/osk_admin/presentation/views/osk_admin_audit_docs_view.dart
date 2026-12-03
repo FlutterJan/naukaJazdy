@@ -59,6 +59,9 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
     return sorted;
   }
 
+  bool get _isDemoSession =>
+      widget.adminState.isDemoSession || widget.adminState.isDemoMode;
+
   OskStarostwoAuditPackage _buildPackage() {
     return OskStarostwoAuditExportService.buildAuditPackage(
       school: widget.adminState.school,
@@ -66,6 +69,7 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
       dateRangePreset: _selectedPreset,
       selectedGroupName: _selectedGroupName,
       onlyWithInternalExam: _onlyWithInternalExam,
+      isDemoSession: _isDemoSession,
       referenceDate: widget.referenceDate,
     );
   }
@@ -163,6 +167,7 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
           await _pdfGenerator.generateAuditSingleProtocolPdf(
         protocol: protocol,
         school: widget.adminState.school,
+        isDemoSession: _isDemoSession,
       );
       final String sanitizedNumber = protocol.protocolNumber
           .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -377,6 +382,36 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
             ],
           ),
           const SizedBox(height: 12),
+          if (_isDemoSession) ...<Widget>[
+            Container(
+              key: const Key('osk_audit_demo_watermark_notice'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.errorSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: colors.error.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.warning_amber_rounded, color: colors.error, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${OskStarostwoAuditExportService.demoWatermarkText} — eksporty HTML, CSV i PDF wygenerowane w trybie prezentacyjnym są automatycznie oznaczane znakiem wodnym DEMO.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
