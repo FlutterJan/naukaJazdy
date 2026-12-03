@@ -313,5 +313,57 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'ReviewQuestionSessionScreen requeues skipped question and shows summary card after completion',
+      (tester) async {
+        final today = DateTime(2026, 11, 23, 12, 0);
+        final data = await bootstrapReviewData(tester, today);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(data.prefs),
+              reviewClockProvider.overrideWithValue(today),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: ReviewQuestionSessionScreen(
+                sessionTitle: 'Sesja testowa SM-2',
+                questions: [data.q3Pkt, data.q2Pkt],
+                licenseCode: 'B',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pytanie 1 / 2'), findsOneWidget);
+
+        // Pominięcie 1. pytania wsuwa je na koniec sesji (2 -> 3 pytania w kolejce).
+        await tester.tap(find.byKey(const Key('saved_solver_next_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Pytanie 2 / 3'), findsOneWidget);
+
+        // Odpowiedź na pytanie 2 i przejście do powracającego pytania 3.
+        final String q2AnswerKey =
+            data.q2Pkt.isYesNo ? 'yes_no_option_2' : 'abc_option_1';
+        await tester.ensureVisible(find.byKey(Key(q2AnswerKey)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key(q2AnswerKey)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('saved_solver_next_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Pytanie 3 / 3'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('saved_solver_next_button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('review_session_summary_card')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

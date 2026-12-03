@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/data/repositories/progress_repository.dart';
 import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/learning/exam_traps_screen.dart';
@@ -217,6 +218,120 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('4 / 100 (wymagane min. 80)'), findsOneWidget);
+    });
+
+    testWidgets(
+        'ExamTrapsScreen filtr Nieopanowane, dynamiczne 2 pkt na ExamTrapBadge, podsumowanie sesji i dialog potwierdzenia w Egzaminie 32',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+      });
+
+      final bQuestions =
+          QuestionRepository.instance.getAllQuestionsForLicense('B');
+      final traps = selectTop100ExamTraps(bQuestions);
+
+      await tester.runAsync(() async {
+        for (int i = 0; i < 3; i++) {
+          await ProgressRepository.instance.recordQuestionAnswer(
+            licenseCode: 'B',
+            questionId: traps[i].question.id,
+            isCorrect: true,
+          );
+        }
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ExamTrapsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final int expectedUnmastered = traps
+          .where(
+            (e) =>
+                ProgressRepository.instance
+                    .getQuestionProgress('B', e.question.id)
+                    .status !=
+                QuestionStatus.correct,
+          )
+          .length;
+
+      // Filtr Nieopanowane.
+      expect(find.byKey(const Key('trap_filter_unmastered')), findsOneWidget);
+      expect(find.text('Nieopanowane ($expectedUnmastered)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('trap_filter_unmastered')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Rozpocznij trening pułapek ($expectedUnmastered)'),
+        findsOneWidget,
+      );
+
+      // Dynamiczna punktacja (2 pkt) i podsumowanie sesji w ExamTrapSolverScreen.
+      final twoPointTrap = traps.firstWhere(
+        (e) => e.question.points == 2 && e.question.mediaType.name == 'none',
+        orElse: () => traps.firstWhere((e) => e.question.points == 2),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ExamTrapSolverScreen(
+              entries: [twoPointTrap],
+              initialIndex: 0,
+              licenseCode: 'B',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('⚠️ Pułapka WORD (2 pkt)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('trap_solver_next_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('trap_solver_summary_card')), findsOneWidget);
+
+      // Dialog potwierdzenia przed zakończeniem w ExamTrap32ChallengeScreen.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: ExamTrap32ChallengeScreen(
+              entries: [twoPointTrap],
+              licenseCode: 'B',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('trap_32_next_or_finish_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('trap_32_confirm_finish_dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('trap_32_confirm_finish_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('trap_32_exam_result_card')),
+        findsOneWidget,
+      );
     });
   });
 }

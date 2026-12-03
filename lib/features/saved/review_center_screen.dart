@@ -1950,10 +1950,13 @@ class ReviewQuestionSessionScreen extends StatefulWidget {
 class _ReviewQuestionSessionScreenState
     extends State<ReviewQuestionSessionScreen> {
   late final PageController _pageController;
+  late List<QuestionModel> _sessionQuestions;
   late int _currentIndex;
+  bool _isSessionCompleted = false;
 
   final Map<int, int> _selectedAnswers = <int, int>{};
   final Set<int> _madeMistakes = <int>{};
+  final Set<int> _requeuedIds = <int>{};
   final Map<int, bool> _favoriteOverrides = <int, bool>{};
 
   String get _langCode => switch (T.aktualnyJezyk) {
@@ -1966,9 +1969,10 @@ class _ReviewQuestionSessionScreenState
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.questions.isEmpty
+    _sessionQuestions = List<QuestionModel>.from(widget.questions);
+    _currentIndex = _sessionQuestions.isEmpty
         ? 0
-        : widget.initialIndex.clamp(0, widget.questions.length - 1);
+        : widget.initialIndex.clamp(0, _sessionQuestions.length - 1);
     _pageController = PageController(initialPage: _currentIndex);
   }
 
@@ -2011,7 +2015,7 @@ class _ReviewQuestionSessionScreenState
     if (firstSelection) {
       final bool recordedCorrect =
           !_madeMistakes.contains(question.id) && correctChoice;
-      await ProgressRepository.instance.recordQuestionAnswer(
+      await SpacedRepetitionService.instance.recordAnswer(
         licenseCode: widget.licenseCode,
         questionId: question.id,
         isCorrect: recordedCorrect,
@@ -2063,9 +2067,18 @@ class _ReviewQuestionSessionScreenState
 
   void _goNextOrFinish() {
     HapticService.lightImpact();
-    if (_currentIndex >= widget.questions.length - 1) {
-      Navigator.of(context).pop();
+    if (_sessionQuestions.isEmpty ||
+        _currentIndex >= _sessionQuestions.length - 1) {
+      setState(() => _isSessionCompleted = true);
       return;
+    }
+    final QuestionModel current = _sessionQuestions[_currentIndex];
+    final bool hasAnswered = (_selectedAnswers[current.id] ?? 0) != 0;
+    if (!hasAnswered && !_requeuedIds.contains(current.id)) {
+      setState(() {
+        _requeuedIds.add(current.id);
+        _sessionQuestions.add(current);
+      });
     }
     final Duration dur = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -2077,17 +2090,179 @@ class _ReviewQuestionSessionScreenState
     );
   }
 
+  void _restartWithQuestions(List<QuestionModel> nextQuestions) {
+    if (nextQuestions.isEmpty) return;
+    setState(() {
+      _sessionQuestions = List<QuestionModel>.from(nextQuestions);
+      _currentIndex = 0;
+      _selectedAnswers.clear();
+      _madeMistakes.clear();
+      _requeuedIds.clear();
+      _isSessionCompleted = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final int total = widget.questions.length;
-    final QuestionModel current = widget.questions[_currentIndex];
+    final double rawWidth = MediaQuery.of(context).size.width;
+    final double uiWidth = math.min(rawWidth, 600.0);
+
+    if (_isSessionCompleted) {
+      final List<QuestionModel> uniqueQuestions = <QuestionModel>[];
+      final Set<int> seenIds = <int>{};
+      for (final q in _sessionQuestions) {
+        if (seenIds.add(q.id)) {
+          uniqueQuestions.add(q);
+        }
+      }
+      int masteredCount = 0;
+      final List<QuestionModel> toRepeat = <QuestionModel>[];
+      for (final q in uniqueQuestions) {
+        final bool answered = _selectedAnswers.containsKey(q.id);
+        final bool hadMistake = _madeMistakes.contains(q.id);
+        if (answered && !hadMistake) {
+          masteredCount++;
+        } else {
+          toRepeat.add(q);
+        }
+      }
+      final int totalCount = uniqueQuestions.length;
+      final int repeatCount = toRepeat.length;
+
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leadingWidth: 60,
+          leading: _ReviewBackButton(
+            onPressed: () {
+              HapticService.lightImpact();
+              Navigator.of(context).pop();
+            },
+          ),
+          titleSpacing: 4,
+          centerTitle: false,
+          title: Text(
+            T.t('Podsumowanie powtórki'),
+            style: AppTypography.titleLarge.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: uiWidth,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                AppCard(
+                  key: const Key('review_session_summary_card'),
+                  padding: const EdgeInsets.all(20),
+                  borderColor: repeatCount == 0
+                      ? colors.success.withValues(alpha: 0.45)
+                      : colors.primary.withValues(alpha: 0.45),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(
+                        repeatCount == 0
+                            ? Icons.verified_rounded
+                            : Icons.auto_awesome_rounded,
+                        size: 40,
+                        color: repeatCount == 0 ? colors.success : colors.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        repeatCount == 0
+                            ? T.t('Powtórka SM-2 zaliczona!')
+                            : T.t('Zakończono sesję powtórki'),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        T.tf(
+                          'Opanowano za 1. razem: {mastered} / {total} • Do powtórki: {repeat}',
+                          {
+                            'mastered': masteredCount,
+                            'total': totalCount,
+                            'repeat': repeatCount,
+                          },
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      if (toRepeat.isNotEmpty) ...[
+                        FilledButton.icon(
+                          key: const Key('review_session_retry_button'),
+                          onPressed: () {
+                            HapticService.mediumImpact();
+                            _restartWithQuestions(toRepeat);
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            backgroundColor: colors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(
+                            T.tf(
+                              'Powtórz pominięte i błędne ({count})',
+                              {'count': repeatCount},
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      OutlinedButton(
+                        key: const Key('review_session_done_button'),
+                        onPressed: () {
+                          HapticService.lightImpact();
+                          Navigator.of(context).pop();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(T.t('Wróć do Centrum Powtórek')),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final int total = _sessionQuestions.length;
+    final QuestionModel current = _sessionQuestions[_currentIndex];
     final bool fav = _isFavorite(current);
     final bool hasAnswered = (_selectedAnswers[current.id] ?? 0) != 0;
     final bool isLast = _currentIndex >= total - 1;
-
-    final double rawWidth = MediaQuery.of(context).size.width;
-    final double uiWidth = math.min(rawWidth, 600.0);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -2182,7 +2357,7 @@ class _ReviewQuestionSessionScreenState
           setState(() => _currentIndex = index);
         },
         itemBuilder: (context, index) {
-          final QuestionModel q = widget.questions[index];
+          final QuestionModel q = _sessionQuestions[index];
           final int? selected = _selectedAnswers[q.id];
           final List<String> answers = q.getAnswers(_langCode);
 

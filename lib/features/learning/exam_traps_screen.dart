@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
+import 'package:nauka_jazdy/core/services/spaced_repetition_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -571,6 +572,7 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
   bool _isLoading = true;
   Object? _loadError;
   WordTrapCategory? _selectedCategory;
+  bool _onlyUnmastered = false;
 
   @override
   void initState() {
@@ -705,20 +707,30 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
     final List<ExamTrapEntry> topTraps =
         selectTop100ExamTraps(allLicenseQuestions);
 
-    final List<ExamTrapEntry> filtered = _selectedCategory == null
-        ? topTraps
-        : topTraps
-            .where((e) => e.wordTrapCategory == _selectedCategory)
-            .toList(growable: false);
+    final progressRepo = ProgressRepository.instance;
+    final Map<int, QuestionProgress> progressMap =
+        progressRepo.getProgressMapForLicense(licenseCode);
+
+    bool isUnmastered(ExamTrapEntry e) =>
+        progressMap[e.question.id]?.status != QuestionStatus.correct;
+
+    final int unmasteredCount = topTraps.where(isUnmastered).length;
+
+    final List<ExamTrapEntry> filtered = topTraps.where((e) {
+      if (_selectedCategory != null && e.wordTrapCategory != _selectedCategory) {
+        return false;
+      }
+      if (_onlyUnmastered && !isUnmastered(e)) {
+        return false;
+      }
+      return true;
+    }).toList(growable: false);
 
     final Map<WordTrapCategory, int> categoryCounts = {
       for (final cat in WordTrapCategory.values)
         cat: topTraps.where((e) => e.wordTrapCategory == cat).length,
     };
 
-    final progressRepo = ProgressRepository.instance;
-    final Map<int, QuestionProgress> progressMap =
-        progressRepo.getProgressMapForLicense(licenseCode);
     int masteredCount = 0;
     for (final entry in topTraps) {
       if (progressMap[entry.question.id]?.status == QuestionStatus.correct) {
@@ -988,6 +1000,17 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
                             onTap: () =>
                                 setState(() => _selectedCategory = null),
                           ),
+                          _TrapFilterChip(
+                            key: const Key('trap_filter_unmastered'),
+                            label: T.tf(
+                              'Nieopanowane ({count})',
+                              {'count': unmasteredCount},
+                            ),
+                            selected: _onlyUnmastered,
+                            onTap: () => setState(
+                              () => _onlyUnmastered = !_onlyUnmastered,
+                            ),
+                          ),
                           for (final category in WordTrapCategory.values)
                             Tooltip(
                               message: category.labelPl,
@@ -1009,7 +1032,42 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                sliver: SliverList.separated(
+                sliver: filtered.isEmpty
+                    ? SliverToBoxAdapter(
+                        child: AppCard(
+                          key: const Key('exam_traps_empty_filter_card'),
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 36,
+                                color: colors.success,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                T.t('Brak nieopanowanych pułapek w tym filtrze'),
+                                textAlign: TextAlign.center,
+                                style: AppTypography.titleSmall.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                T.t(
+                                  'Wszystkie pułapki z wybranego zakresu masz już opanowane. Wyłącz filtr „Nieopanowane”, aby przejrzeć całość.',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : SliverList.separated(
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
@@ -1134,11 +1192,16 @@ class _ExamTrapsScreenState extends ConsumerState<ExamTrapsScreen> {
 
 /// Specjalna odznaka `⚠️ Pułapka WORD (3 pkt)` wyświetlana na ekranie pytania treningowego.
 class ExamTrapBadge extends StatelessWidget {
-  const ExamTrapBadge({super.key});
+  final int? points;
+
+  const ExamTrapBadge({super.key, this.points});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final String label = points != null
+        ? T.tf('⚠️ Pułapka WORD ({points} pkt)', {'points': points})
+        : T.t('⚠️ Pułapka WORD (3 i 2 pkt)');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
@@ -1153,7 +1216,7 @@ class ExamTrapBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            T.t('⚠️ Pułapka WORD (3 pkt)'),
+            label,
             style: AppTypography.labelMedium.copyWith(
               color: colors.error,
               fontWeight: FontWeight.w800,
@@ -1185,7 +1248,9 @@ class ExamTrapSolverScreen extends StatefulWidget {
 
 class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
   late final PageController _pageController;
+  late List<ExamTrapEntry> _sessionEntries;
   late int _currentIndex;
+  bool _isSessionCompleted = false;
 
   final Map<int, int> _selectedAnswers = <int, int>{};
   final Set<int> _madeMistakes = <int>{};
@@ -1201,9 +1266,10 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.entries.isEmpty
+    _sessionEntries = List<ExamTrapEntry>.from(widget.entries);
+    _currentIndex = _sessionEntries.isEmpty
         ? 0
-        : widget.initialIndex.clamp(0, widget.entries.length - 1);
+        : widget.initialIndex.clamp(0, _sessionEntries.length - 1);
     _pageController = PageController(initialPage: _currentIndex);
   }
 
@@ -1246,7 +1312,7 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
     if (firstSelection) {
       final bool recordedCorrect =
           !_madeMistakes.contains(question.id) && correctChoice;
-      await ProgressRepository.instance.recordQuestionAnswer(
+      await SpacedRepetitionService.instance.recordAnswer(
         licenseCode: widget.licenseCode,
         questionId: question.id,
         isCorrect: recordedCorrect,
@@ -1283,18 +1349,176 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
     _notifyProgressChanged();
   }
 
+  void _restartWithEntries(List<ExamTrapEntry> nextEntries) {
+    if (nextEntries.isEmpty) return;
+    setState(() {
+      _sessionEntries = List<ExamTrapEntry>.from(nextEntries);
+      _currentIndex = 0;
+      _selectedAnswers.clear();
+      _madeMistakes.clear();
+      _isSessionCompleted = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final int total = widget.entries.length;
-    final ExamTrapEntry currentEntry = widget.entries[_currentIndex];
+    final double rawWidth = MediaQuery.of(context).size.width;
+    final double uiWidth = math.min(rawWidth, 600.0);
+
+    if (_isSessionCompleted) {
+      int masteredInSession = 0;
+      final List<ExamTrapEntry> toRepeatEntries = <ExamTrapEntry>[];
+      for (final entry in _sessionEntries) {
+        final int qId = entry.question.id;
+        final bool answered = _selectedAnswers.containsKey(qId);
+        final bool hadMistake = _madeMistakes.contains(qId);
+        if (answered && !hadMistake) {
+          masteredInSession++;
+        } else {
+          toRepeatEntries.add(entry);
+        }
+      }
+      final int totalCount = _sessionEntries.length;
+      final int repeatCount = toRepeatEntries.length;
+
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.background,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leadingWidth: 60,
+          leading: _TrapsBackButton(
+            onPressed: () {
+              HapticService.lightImpact();
+              Navigator.of(context).pop();
+            },
+          ),
+          titleSpacing: 4,
+          centerTitle: false,
+          title: Text(
+            T.t('Podsumowanie treningu pułapek'),
+            style: AppTypography.titleLarge.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: uiWidth,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                AppCard(
+                  key: const Key('trap_solver_summary_card'),
+                  padding: const EdgeInsets.all(20),
+                  borderColor: repeatCount == 0
+                      ? colors.success.withValues(alpha: 0.45)
+                      : colors.warning.withValues(alpha: 0.45),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(
+                        repeatCount == 0
+                            ? Icons.verified_rounded
+                            : Icons.replay_circle_filled_rounded,
+                        size: 40,
+                        color: repeatCount == 0 ? colors.success : colors.warning,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        repeatCount == 0
+                            ? T.t('Świetnie! Wszystkie pułapki opanowane')
+                            : T.t('Sesja pułapek zakończona'),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        T.tf(
+                          'Opanowano bez błędu: {mastered} / {total} • Do powtórki: {repeat}',
+                          {
+                            'mastered': masteredInSession,
+                            'total': totalCount,
+                            'repeat': repeatCount,
+                          },
+                        ),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      if (toRepeatEntries.isNotEmpty) ...[
+                        FilledButton.icon(
+                          key: const Key('trap_solver_retry_mistakes_button'),
+                          onPressed: () {
+                            HapticService.mediumImpact();
+                            _restartWithEntries(toRepeatEntries);
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            backgroundColor: colors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(
+                            T.tf(
+                              'Powtórz wymagające utrwalenia ({count})',
+                              {'count': repeatCount},
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      OutlinedButton(
+                        key: const Key('trap_solver_done_button'),
+                        onPressed: () {
+                          HapticService.lightImpact();
+                          Navigator.of(context).pop();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(T.t('Wróć do Top 100 Pułapek')),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final int total = _sessionEntries.length;
+    final ExamTrapEntry currentEntry = _sessionEntries[_currentIndex];
     final QuestionModel current = currentEntry.question;
     final bool fav = _isFavorite(current);
     final bool hasAnswered = (_selectedAnswers[current.id] ?? 0) != 0;
     final bool isLast = _currentIndex >= total - 1;
-
-    final double rawWidth = MediaQuery.of(context).size.width;
-    final double uiWidth = math.min(rawWidth, 600.0);
+    final Duration pageAnimDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -1395,7 +1619,7 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
           setState(() => _currentIndex = idx);
         },
         itemBuilder: (context, index) {
-          final entry = widget.entries[index];
+          final entry = _sessionEntries[index];
           final q = entry.question;
           final int? selected = _selectedAnswers[q.id];
           final List<String> answers = q.getAnswers(_langCode);
@@ -1416,6 +1640,7 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
                     Center(
                       child: ExamTrapBadge(
                         key: Key('exam_trap_badge_${q.id}'),
+                        points: q.points,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1511,7 +1736,7 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
                             ? () {
                                 HapticService.lightImpact();
                                 _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 250),
+                                  duration: pageAnimDuration,
                                   curve: Curves.easeOutCubic,
                                 );
                               }
@@ -1535,10 +1760,10 @@ class _ExamTrapSolverScreenState extends State<ExamTrapSolverScreen> {
                           onPressed: () {
                             HapticService.lightImpact();
                             if (isLast) {
-                              Navigator.of(context).pop();
+                              setState(() => _isSessionCompleted = true);
                             } else {
                               _pageController.nextPage(
-                                duration: const Duration(milliseconds: 250),
+                                duration: pageAnimDuration,
                                 curve: Curves.easeOutCubic,
                               );
                             }
@@ -1685,13 +1910,58 @@ class _ExamTrap32ChallengeScreenState extends State<ExamTrap32ChallengeScreen> {
     });
   }
 
+  Future<void> _confirmAndFinishExam() async {
+    final int unansweredCount = widget.entries
+        .where((e) => !_selectedAnswers.containsKey(e.question.id))
+        .length;
+    if (unansweredCount > 0) {
+      final bool? confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          final colors = dialogContext.appColors;
+          return AlertDialog(
+            key: const Key('trap_32_confirm_finish_dialog'),
+            title: Text(T.t('Zakończyć test przed czasem?')),
+            content: Text(
+              T.tf(
+                'Masz {unanswered} z {total} nieodpowiedzianych pytań. Brakujące odpowiedzi zostaną policzone jako błędne.',
+                {'unanswered': unansweredCount, 'total': widget.entries.length},
+              ),
+              style: AppTypography.bodyMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            actions: [
+              TextButton(
+                key: const Key('trap_32_confirm_cancel_btn'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(T.t('Wróć do pytań')),
+              ),
+              FilledButton(
+                key: const Key('trap_32_confirm_finish_btn'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.error,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(T.t('Zakończ i oceń')),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    await _finishExam();
+  }
+
   Future<void> _finishExam() async {
     HapticService.mediumImpact();
     for (final entry in widget.entries) {
       final int? selected = _selectedAnswers[entry.question.id];
       if (selected != null) {
         final bool correct = _isSelectionCorrect(selected, entry.question);
-        await ProgressRepository.instance.recordQuestionAnswer(
+        await SpacedRepetitionService.instance.recordAnswer(
           licenseCode: widget.licenseCode,
           questionId: entry.question.id,
           isCorrect: correct,
@@ -1989,7 +2259,7 @@ class _ExamTrap32ChallengeScreenState extends State<ExamTrap32ChallengeScreen> {
                         key: const Key('trap_32_next_or_finish_btn'),
                         onPressed: () {
                           if (isLast) {
-                            _finishExam();
+                            _confirmAndFinishExam();
                           } else {
                             setState(() => _currentIndex++);
                           }

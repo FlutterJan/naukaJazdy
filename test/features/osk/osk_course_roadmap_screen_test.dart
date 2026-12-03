@@ -503,5 +503,43 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'blokuje Oficjalny Egzamin Wewnętrzny do ukończenia Etapów 1-3 i udostępnia osobny tryb próbny',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          buildTestApp(
+            topTrapsMastered: 10,
+            unresolvedMistakes: 3,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('osk_stage_4_card')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+
+        expect(
+          find.byKey(const Key('osk_stage_4_locked_badge')),
+          findsOneWidget,
+        );
+        final ButtonStyleButton officialBtn = tester.widget<ButtonStyleButton>(
+          find.byKey(const Key('osk_start_internal_exam_button')),
+        );
+        expect(officialBtn.onPressed, isNull);
+
+        final ButtonStyleButton trialBtn = tester.widget<ButtonStyleButton>(
+          find.byKey(const Key('osk_start_trial_exam_button')),
+        );
+        expect(trialBtn.onPressed, isNotNull);
+      },
+    );
   });
 }

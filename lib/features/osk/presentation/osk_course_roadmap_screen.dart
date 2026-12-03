@@ -433,6 +433,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
   }
 
   void _handleStartInternalExam({required bool prerequisitesMet}) {
+    if (!prerequisitesMet) return;
     HapticService.lightImpact();
     if (widget.onStartInternalExam != null) {
       widget.onStartInternalExam!();
@@ -443,6 +444,11 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
         builder: (_) => const OskInternalExamScreen(),
       ),
     );
+  }
+
+  void _handleStartTrialExam() {
+    HapticService.lightImpact();
+    GoRouter.maybeOf(context)?.push('/exam');
   }
 
   static String _formatDateTime(DateTime date) {
@@ -581,6 +587,7 @@ Status: DOPUSZCZONY DO JAZD PRAKTYCZNYCH W AUCIE
                           onStartExam: () => _handleStartInternalExam(
                             prerequisitesMet: stage4PrerequisitesMet,
                           ),
+                          onStartTrialExam: _handleStartTrialExam,
                           formatDateTime: _formatDateTime,
                         ),
                       ),
@@ -1791,6 +1798,7 @@ class _Stage4InternalExamCard extends StatelessWidget {
   final List<OskInternalExamAttemptRecord> attempts;
   final bool hasPassed;
   final VoidCallback onStartExam;
+  final VoidCallback onStartTrialExam;
   final String Function(DateTime) formatDateTime;
 
   const _Stage4InternalExamCard({
@@ -1799,6 +1807,7 @@ class _Stage4InternalExamCard extends StatelessWidget {
     required this.attempts,
     required this.hasPassed,
     required this.onStartExam,
+    required this.onStartTrialExam,
     required this.formatDateTime,
   });
 
@@ -1806,6 +1815,15 @@ class _Stage4InternalExamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
     final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final Color statusColor = hasPassed
+        ? colors.success
+        : (prerequisitesMet ? colors.primary : colors.warning);
+    final Color statusBg = hasPassed
+        ? colors.successSurface
+        : (prerequisitesMet ? colors.primary.withValues(alpha: 0.12) : colors.warningSurface);
+    final String statusLabel = hasPassed
+        ? 'EGZAMIN ZDANY'
+        : (prerequisitesMet ? 'ODBLOKOWANY' : 'ZABLOKOWANY • ETAPY 1–3');
 
     return Container(
       key: const Key('osk_stage_4_card'),
@@ -1823,17 +1841,48 @@ class _Stage4InternalExamCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'ETAP 4: Oficjalny Egzamin Wewnętrzny Teoretyczny OSK (min. 68/74 pkt)',
-            style: AppTypography.titleMedium.copyWith(
-              color: colors.textPrimary,
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'ETAP 4: Oficjalny Egzamin Wewnętrzny Teoretyczny OSK (min. 68/74 pkt)',
+                style: AppTypography.titleMedium.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              Container(
+                key: prerequisitesMet || hasPassed
+                    ? null
+                    : const Key('osk_stage_4_locked_badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: statusColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             prerequisitesMet
-                ? 'Etapy 1–3 ukończone. Rozpocznij egzamin (32 pytania, rygor WORD).'
-                : 'Odblokuje się po Etapach 1–3 ($totalModulesCount modułów, min. 80 pułapek, 0 błędów).',
+                ? 'Etapy 1–3 ukończone. Rozpocznij oficjalny egzamin wewnętrzny (32 pytania, rygor WORD, protokół A4).'
+                : 'Oficjalny Egzamin Wewnętrzny OSK odblokuje się po ukończeniu Etapów 1–3 ($totalModulesCount modułów, min. 80 pułapek, 0 błędów).',
             style: AppTypography.bodySmall.copyWith(
               color: colors.textSecondary,
             ),
@@ -1841,12 +1890,14 @@ class _Stage4InternalExamCard extends StatelessWidget {
           const SizedBox(height: 14),
           FilledButton.icon(
             key: const Key('osk_start_internal_exam_button'),
-            onPressed: onStartExam,
+            onPressed: prerequisitesMet ? onStartExam : null,
             style: FilledButton.styleFrom(
               backgroundColor:
                   prerequisitesMet ? colors.primary : colors.surfaceElevated,
               foregroundColor:
                   prerequisitesMet ? Colors.white : colors.textSecondary,
+              disabledBackgroundColor: colors.surfaceElevated,
+              disabledForegroundColor: colors.textSecondary,
             ),
             icon: Icon(
               prerequisitesMet
@@ -1854,7 +1905,46 @@ class _Stage4InternalExamCard extends StatelessWidget {
                   : Icons.lock_outline_rounded,
               size: 18,
             ),
-            label: const Text('Uruchom Oficjalny Egzamin Wewnętrzny'),
+            label: Text(
+              prerequisitesMet
+                  ? 'Uruchom Oficjalny Egzamin Wewnętrzny'
+                  : 'Oficjalny Egzamin Wewnętrzny zablokowany',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tryb Próbny (Ćwiczebny WORD)',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Możesz trenować symulację WORD w dowolnym momencie — tryb próbny nie zalicza Etapu 4 i nie generuje protokołu A4.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('osk_start_trial_exam_button'),
+                  onPressed: onStartTrialExam,
+                  icon: const Icon(Icons.quiz_outlined, size: 18),
+                  label: const Text('Uruchom Egzamin Próbny WORD'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           Text(
