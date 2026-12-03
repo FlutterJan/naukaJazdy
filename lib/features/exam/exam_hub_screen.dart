@@ -725,7 +725,7 @@ class _ExamHubScreenState extends ConsumerState<ExamHubScreen> {
 
               // STREFA 2: Tryby Specjalne Egzaminu (3 kafelki główne + szybkie formaty & historia)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: KeyedSubtree(
                     key: const Key('exam_hub_zone2_special_modes'),
@@ -990,7 +990,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
     return AppCard(
       key: const Key('word_random_exam_card'),
       borderRadius: 18,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       backgroundColor: colors.card,
       borderColor: heroAccent.withValues(alpha: 0.35),
       borderWidth: 1.3,
@@ -1082,7 +1082,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             T.t('Symulacja Egzaminu Państwowego WORD (Losowy Arkusz)'),
             style: AppTypography.titleLarge.copyWith(
@@ -1104,7 +1104,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             T.t('32 pytania • 20 podst. + 12 spec. • próg 68/74 pkt'),
             key: const Key('exam_hub_hero_rules_summary'),
@@ -1113,7 +1113,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -1132,12 +1132,12 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
           // Zintegrowany przełącznik 3 trybów w Strefie 1
           Container(
             key: const Key('exam_mode_selector_card'),
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: colors.surfaceElevated,
               borderRadius: BorderRadius.circular(14),
@@ -1187,9 +1187,9 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           officialBtn,
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           trainingBtn,
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           suddenDeathBtn,
                         ],
                       );
@@ -1197,15 +1197,15 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                     return Row(
                       children: [
                         Expanded(child: officialBtn),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Expanded(child: trainingBtn),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Expanded(child: suddenDeathBtn),
                       ],
                     );
                   },
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 4),
                 Text(
                   isSuddenDeathSelected
                       ? T.t(
@@ -1298,7 +1298,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
             ),
           ],
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -1307,7 +1307,8 @@ class _WordRandomExamHeroCard extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: heroAccent,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -1387,7 +1388,8 @@ class _ModeToggleOption extends StatelessWidget {
           focusColor: accentColor.withValues(alpha: 0.14),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
@@ -1583,6 +1585,7 @@ class _SpecialModesRow extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
+              minimumSize: const Size(44, 44),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -1697,6 +1700,10 @@ class _SpecialModeTileCard extends StatelessWidget {
       borderRadius: 18,
       padding: const EdgeInsets.all(14),
       borderColor: accentColor.withValues(alpha: 0.30),
+      semanticButton: true,
+      semanticLabel: '$badgeText, $title — $ctaText',
+      semanticHint: description,
+      excludeChildSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1752,25 +1759,26 @@ class _SpecialModeTileCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          OutlinedButton(
-            key: buttonKey,
-            onPressed: onTap,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: textAccent,
-              side: BorderSide(color: accentColor.withValues(alpha: 0.55)),
+          ExcludeSemantics(
+            child: Container(
+              key: buttonKey,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              shape: RoundedRectangleBorder(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.55),
+                ),
               ),
-            ),
-            child: Text(
-              ctaText,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelMedium.copyWith(
-                color: accentColor,
-                fontWeight: FontWeight.w700,
+              child: Text(
+                ctaText,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelMedium.copyWith(
+                  color: textAccent,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -1935,6 +1943,10 @@ class _FormatActionCard extends StatelessWidget {
       onTap: isLoading ? null : onTap,
       padding: const EdgeInsets.all(12),
       borderColor: accentColor.withValues(alpha: 0.30),
+      semanticButton: true,
+      semanticEnabled: !isLoading,
+      semanticLabel: '$title, $subtitle — $ctaText',
+      excludeChildSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1989,19 +2001,16 @@ class _FormatActionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
+          ExcludeSemantics(
+            child: Container(
               key: buttonKey,
-              onPressed: isLoading ? null : onTap,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: textAccent,
-                side: BorderSide(color: accentColor.withValues(alpha: 0.55)),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.55),
                 ),
               ),
               child: Text(

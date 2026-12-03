@@ -1195,66 +1195,76 @@ class _GlobalCommandPaletteTriggerButtonState
               onTap: handleTap,
               onFocusChange: (focused) => setState(() => _focused = focused),
               borderRadius: BorderRadius.circular(widget.expanded ? 12 : 999),
-              child: AnimatedContainer(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.expanded ? 12 : 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? colors.primary.withValues(alpha: 0.08)
-                      : (widget.expanded ? colors.surfaceElevated : colors.card),
-                  borderRadius:
-                      BorderRadius.circular(widget.expanded ? 12 : 999),
-                  border: Border.all(
-                    color: _focused
-                        ? colors.primary
-                        : _hovered
-                            ? colors.primary.withValues(alpha: 0.45)
-                            : colors.border,
-                    width: _focused ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize:
-                      widget.expanded ? MainAxisSize.max : MainAxisSize.min,
-                  children: [
-                    Icon(
-                      CupertinoIcons.search,
-                      size: 15,
-                      color: isActive ? colors.primary : colors.textSecondary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Center(
+                  widthFactor: widget.expanded ? null : 1.0,
+                  heightFactor: 1.0,
+                  child: AnimatedContainer(
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.expanded ? 12 : 10,
+                      vertical: 7,
                     ),
-                    if (widget.expanded) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          labelText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelMedium.copyWith(
-                            color: colors.textSecondary,
-                            fontWeight: FontWeight.w500,
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? colors.primary.withValues(alpha: 0.08)
+                          : (widget.expanded
+                              ? colors.surfaceElevated
+                              : colors.card),
+                      borderRadius:
+                          BorderRadius.circular(widget.expanded ? 12 : 999),
+                      border: Border.all(
+                        color: _focused
+                            ? colors.primary
+                            : _hovered
+                                ? colors.primary.withValues(alpha: 0.45)
+                                : colors.border,
+                        width: _focused ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize:
+                          widget.expanded ? MainAxisSize.max : MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.search,
+                          size: 15,
+                          color:
+                              isActive ? colors.primary : colors.textSecondary,
+                        ),
+                        if (widget.expanded) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              labelText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _KeycapBadge(label: _shortcutBadge),
-                    ] else if (MediaQuery.sizeOf(context).width >= 600) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        T.t('Szukaj'),
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _KeycapBadge(label: _shortcutBadge),
-                    ],
-                  ],
+                          const SizedBox(width: 6),
+                          _KeycapBadge(label: _shortcutBadge),
+                        ] else if (MediaQuery.sizeOf(context).width >= 600) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            T.t('Szukaj'),
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _KeycapBadge(label: _shortcutBadge),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

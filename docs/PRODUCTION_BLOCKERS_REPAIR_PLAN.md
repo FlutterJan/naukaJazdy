@@ -58,7 +58,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 
 ### BLOK P2: Audyt UI/UX, Kontrast WCAG, Mobile-Native & Anti-Slop
 - [x] **PROMPT 14 `[NEON]`:** Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors`/`AppColorExtension` (`primaryText`, `successText`, `warningText`, `secondaryText`, `textCaption`) + podniesienie mikro-typografii `< 12 px` do `>= 12 px`
-- [ ] **PROMPT 15 `[NEON]`:** Cele dotyku `>= 44×44 px`, odstępy `>= 8 px` między chipami oraz usunięcie podwójnych klikalnych obszarów i zagnieżdżonych `InkWell` na wszystkich głównych ekranach
+- [x] **PROMPT 15 `[NEON]`:** Cele dotyku `>= 44×44 px`, odstępy `>= 8 px` między chipami oraz usunięcie podwójnych klikalnych obszarów i zagnieżdżonych `InkWell` na wszystkich głównych ekranach
 - [ ] **PROMPT 16 `[NEON]`:** Spójność kart (`craft-floor.md`) — usunięcie zagnieżdżonych kart w `UnifiedHeroNextStepCard` oraz ujednolicenie 3 stylów kart na `ProfileScreen` do jednego `AppCard`
 - [ ] **PROMPT 17 `[HYDROGEN]`:** Eliminacja *AI slop* (ikony wektorowe zamiast emoji `🛡️`/`🔥`, usunięcie nadmiaru ALL-CAPS eyebrows i numerków `1/2/3` w Profilu) + pełne `Semantics`
 - [ ] **PROMPT 18 `[NEON]`:** `RoadSignsHomeScreen` — przeniesienie wyszukiwarki znaków do wnętrza zakładki `Znaki (418)`, adaptacyjne tła znaków w Dark Mode i natywna fizyka przewijania
@@ -450,7 +450,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 15 `[NEON]`: Cele dotyku `>= 44×44 px`, odstępy `>= 8 px` i usunięcie podwójnych obszarów klikalnych
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`. Awansowano z Hydrogena, ponieważ przebudowa `InkWell` w dużych plikach łatwo powoduje regresje layoutu lub testów.
 - **Wymagane Skille do przeczytania:** `.agents/skills/mobile-native/SKILL.md` (sekcja tap targets).
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

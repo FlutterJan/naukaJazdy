@@ -803,7 +803,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: isTablet ? 920 : 600),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
                   child: DaylightSegmentedTabs(
                     key: const Key('learn_hub_segmented_tabs'),
                     selectedIndex: _selectedTabIndex,
@@ -900,7 +900,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                         child: Column(
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -957,7 +957,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                           : null,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
                                   _ThematicGroupFilterBar(
                                     selected: _selectedGroup,
                                     totalCategoriesCount: items.length,
@@ -967,7 +967,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                       _scrollListToTop();
                                     },
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
                                   _FilterBar(
                                     selected: _selectedFilter,
                                     totalCategoriesCount: items.length,
@@ -1002,7 +1002,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                       controller: _listScrollController,
                                       padding: const EdgeInsets.fromLTRB(
                                         16,
-                                        6,
+                                        2,
                                         16,
                                         28,
                                       ),
@@ -1014,7 +1014,7 @@ class _KategorieState extends ConsumerState<Kategorie> {
                                           case _TrapsBannerEntry():
                                             return Padding(
                                               padding: const EdgeInsets.only(
-                                                bottom: 14,
+                                                bottom: 10,
                                               ),
                                               child: _KategorieExamTrapsBanner(
                                                 licenseCode: settings
@@ -1191,7 +1191,7 @@ class _ThematicGroupFilterBar extends StatelessWidget {
       child: Row(
         children: [
           for (int i = 0; i < groups.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 8),
             _ThematicGroupFilterPill(
               group: groups[i],
               isSelected: selected == groups[i],
@@ -1273,73 +1273,86 @@ class _ThematicGroupFilterPillState extends State<_ThematicGroupFilterPill> {
             key: widget.group.filterKey,
             borderRadius: BorderRadius.circular(999),
             onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 32),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: borderColor,
-                  width: _isFocused && !widget.isSelected ? 1.5 : 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              child: Center(
+                widthFactor: 1.0,
+                heightFactor: 1.0,
+                child: AnimatedContainer(
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  constraints: const BoxConstraints(minHeight: 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: borderColor,
+                      width: _isFocused && !widget.isSelected ? 1.5 : 1.0,
+                    ),
+                    boxShadow: !isDark && widget.isSelected
+                        ? <BoxShadow>[
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.22),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.group.icon,
+                        size: 14,
+                        color: widget.isSelected ? Colors.white : accent,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        widget.group.pillLabel,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: textColor,
+                          fontWeight: widget.isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                      if (widget.group == _ThematicCategoryGroup.all) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: widget.isSelected
+                                ? Colors.white.withValues(alpha: 0.22)
+                                : colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${widget.totalCategoriesCount}',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: widget.isSelected
+                                  ? Colors.white
+                                  : colors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                boxShadow: !isDark && widget.isSelected
-                    ? <BoxShadow>[
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.22),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    widget.group.icon,
-                    size: 14,
-                    color: widget.isSelected ? Colors.white : accent,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    widget.group.pillLabel,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: textColor,
-                      fontWeight:
-                          widget.isSelected ? FontWeight.w700 : FontWeight.w600,
-                    ),
-                  ),
-                  if (widget.group == _ThematicCategoryGroup.all) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: widget.isSelected
-                            ? Colors.white.withValues(alpha: 0.22)
-                            : colors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${widget.totalCategoriesCount}',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: widget.isSelected
-                              ? Colors.white
-                              : colors.textSecondary,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
               ),
             ),
           ),
@@ -1463,15 +1476,18 @@ class _FilterBar extends StatelessWidget {
       child: Row(
         children: [
           for (int i = 0; i < filters.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            ChoiceChip(
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              label: Text(filters[i].$2),
-              selected: selected == filters[i].$1,
-              onSelected: (_) => onSelected(filters[i].$1),
+            if (i > 0) const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              child: ChoiceChip(
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                label: Text(filters[i].$2),
+                selected: selected == filters[i].$1,
+                onSelected: (_) => onSelected(filters[i].$1),
+              ),
             ),
           ],
         ],

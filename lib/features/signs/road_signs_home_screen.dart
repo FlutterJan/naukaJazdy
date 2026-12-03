@@ -2078,159 +2078,211 @@ class _SimulatorToolCard extends StatelessWidget {
         ? (Color.lerp(item.accentColor, Colors.white, 0.30) ?? item.accentColor)
         : _accessibleSignTextAccent(colors, item.accentColor);
 
-    return AppCard(
-      key: item.buttonKey,
-      onTap: item.onTap,
-      borderRadius: 18,
-      pressedScale: reduceMotion ? 1.0 : 0.985,
-      borderColor: colors.border,
-      padding: const EdgeInsets.all(15),
-      semanticButton: true,
-      semanticLabel: '${item.title}, ${item.badgeLabel}',
-      semanticHint: item.subtitle,
-      excludeChildSemantics: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: iconBorderColor),
-              ),
-              child: Icon(
-                item.icon,
-                size: 22,
-                color: item.accentColor,
-              ),
+    final bool hasSecondaryAction = item.secondaryActionKey != null &&
+        item.secondaryActionLabel != null &&
+        item.onSecondaryActionTap != null;
+
+    final Widget mainContent = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconBgColor,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: iconBorderColor),
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: AppTypography.titleSmall.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                          ),
+            child: Icon(
+              item.icon,
+              size: 22,
+              color: item.accentColor,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: badgeBgColor,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          item.badgeLabel,
-                          style: AppTypography.labelMedium.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: badgeTextColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    item.subtitle,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: colors.textCaption,
-                      fontSize: 12.2,
-                      height: 1.35,
                     ),
-                  ),
-                  if (item.secondaryActionKey != null &&
-                      item.secondaryActionLabel != null &&
-                      item.onSecondaryActionTap != null) ...[
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Material(
-                        color: isDark
-                            ? colors.surfaceElevated
-                            : colors.background,
-                        borderRadius: BorderRadius.circular(10),
-                        child: Semantics(
-                          container: true,
-                          button: true,
-                          label: item.secondaryActionLabel!,
-                          excludeSemantics: true,
-                          child: InkWell(
-                            key: item.secondaryActionKey,
-                            borderRadius: BorderRadius.circular(10),
-                            mouseCursor: SystemMouseCursors.click,
-                            hoverColor: colors.primary.withValues(alpha: 0.08),
-                            focusColor: colors.primary.withValues(alpha: 0.14),
-                            onTap: item.onSecondaryActionTap,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: colors.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    item.secondaryActionIcon ??
-                                        Icons.open_in_new_rounded,
-                                    size: 14,
-                                    color: colors.primaryText,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      item.secondaryActionLabel!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.labelMedium.copyWith(
-                                        color: colors.textPrimary,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBgColor,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        item.badgeLabel,
+                        style: AppTypography.labelMedium.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: badgeTextColor,
                         ),
                       ),
                     ),
                   ],
-                ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  item.subtitle,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textCaption,
+                    fontSize: 12.2,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 15,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!hasSecondaryAction) {
+      return AppCard(
+        key: item.buttonKey,
+        onTap: item.onTap,
+        borderRadius: 18,
+        pressedScale: reduceMotion ? 1.0 : 0.985,
+        borderColor: colors.border,
+        padding: const EdgeInsets.all(15),
+        semanticButton: true,
+        semanticLabel: '${item.title}, ${item.badgeLabel}',
+        semanticHint: item.subtitle,
+        excludeChildSemantics: true,
+        child: mainContent,
+      );
+    }
+
+    return AppCard(
+      borderRadius: 18,
+      borderColor: colors.border,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            container: true,
+            button: true,
+            label: '${item.title}, ${item.badgeLabel}',
+            hint: item.subtitle,
+            excludeSemantics: true,
+            child: InkWell(
+              key: item.buttonKey,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
+              hoverColor: isDark
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : AppColors.lightSurfaceHover.withValues(alpha: 0.45),
+              splashColor: colors.primary.withValues(alpha: 0.08),
+              highlightColor: colors.primary.withValues(alpha: 0.04),
+              onTap: () {
+                HapticService.lightImpact();
+                item.onTap();
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 15, 15, 10),
+                child: mainContent,
               ),
             ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 15,
-                color: colors.textSecondary,
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(72, 0, 15, 15),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: isDark ? colors.surfaceElevated : colors.background,
+                borderRadius: BorderRadius.circular(10),
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: item.secondaryActionLabel!,
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: item.secondaryActionKey,
+                    borderRadius: BorderRadius.circular(10),
+                    mouseCursor: SystemMouseCursors.click,
+                    hoverColor: colors.primary.withValues(alpha: 0.08),
+                    focusColor: colors.primary.withValues(alpha: 0.14),
+                    onTap: () {
+                      HapticService.lightImpact();
+                      item.onSecondaryActionTap?.call();
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              item.secondaryActionIcon ??
+                                  Icons.open_in_new_rounded,
+                              size: 14,
+                              color: colors.primaryText,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                item.secondaryActionLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

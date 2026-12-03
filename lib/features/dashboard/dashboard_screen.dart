@@ -891,45 +891,58 @@ class _DashboardTopBar extends StatelessWidget {
               Semantics(
                 button: true,
                 label: T.t('Zmień kategorię prawa jazdy i język'),
-                child: InkWell(
-                  onTap: onLicenseTap,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.card,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: colors.border, width: 1),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          CupertinoIcons.car_detailed,
-                          size: 14,
-                          color: colors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            T.tf('Kat. {code}', <String, Object?>{
-                              'code': licenseCategory.code,
-                            }),
-                            style: AppTypography.labelLarge.copyWith(
-                              color: colors.textPrimary,
-                            ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: onLicenseTap,
+                    borderRadius: BorderRadius.circular(999),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      child: Center(
+                        widthFactor: 1.0,
+                        heightFactor: 1.0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.card,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: colors.border, width: 1),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                CupertinoIcons.car_detailed,
+                                size: 14,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  T.tf('Kat. {code}', <String, Object?>{
+                                    'code': licenseCategory.code,
+                                  }),
+                                  style: AppTypography.labelLarge.copyWith(
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                CupertinoIcons.chevron_down,
+                                size: 13,
+                                color: colors.textSecondary,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          CupertinoIcons.chevron_down,
-                          size: 13,
-                          color: colors.textSecondary,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -938,7 +951,7 @@ class _DashboardTopBar extends StatelessWidget {
           ),
           Wrap(
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
@@ -978,37 +991,50 @@ class _DashboardTopBar extends StatelessWidget {
                 button: true,
                 label: T.t('Nauka Jazdy PRO'),
                 excludeSemantics: true,
-                child: InkWell(
-                  onTap: onProTap,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: colors.proGradient,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isProUser
-                              ? CupertinoIcons.checkmark_seal_fill
-                              : CupertinoIcons.rosette,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'PRO',
-                          style: AppTypography.labelMedium.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: onProTap,
+                    borderRadius: BorderRadius.circular(999),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      child: Center(
+                        widthFactor: 1.0,
+                        heightFactor: 1.0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: colors.proGradient,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isProUser
+                                    ? CupertinoIcons.checkmark_seal_fill
+                                    : CupertinoIcons.rosette,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'PRO',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -2020,7 +2046,7 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
-            runSpacing: 4,
+            runSpacing: 8,
             children: <Widget>[
               InkWell(
                 key: govLinkKey,
@@ -2034,17 +2060,27 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
                   );
                 },
                 borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  child: Text(
-                    DataSourcesDisclaimerScreen.ministrySourceUrl,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.primaryText,
-                      fontWeight: FontWeight.w700,
-                      decoration: TextDecoration.underline,
+                  child: Center(
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        DataSourcesDisclaimerScreen.ministrySourceUrl,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.primaryText,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -2059,17 +2095,27 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
                   );
                 },
                 borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  child: Text(
-                    T.t('Źródła danych i zastrzeżenie prawne'),
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.textCaption,
-                      fontWeight: FontWeight.w700,
-                      decoration: TextDecoration.underline,
+                  child: Center(
+                    widthFactor: 1.0,
+                    heightFactor: 1.0,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        T.t('Źródła danych i zastrzeżenie prawne'),
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textCaption,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
                     ),
                   ),
                 ),

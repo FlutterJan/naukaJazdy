@@ -95,48 +95,55 @@ class _ThemeQuickTogglePillState extends ConsumerState<ThemeQuickTogglePill> {
               borderRadius: BorderRadius.circular(999),
               focusColor: colors.primary.withValues(alpha: 0.14),
               hoverColor: Colors.transparent,
-              child: AnimatedContainer(
-                duration: animDuration,
-                curve: Curves.easeOutCubic,
-                constraints: const BoxConstraints(minHeight: 32, minWidth: 36),
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.showLabel ? 11 : 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: borderColor,
-                    width: _isFocused ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: animDuration,
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeOutCubic,
-                      child: Icon(
-                        iconData,
-                        key: ValueKey<bool>(isDark),
-                        size: 16,
-                        color: iconColor,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Center(
+                  widthFactor: 1.0,
+                  heightFactor: 1.0,
+                  child: AnimatedContainer(
+                    duration: animDuration,
+                    curve: Curves.easeOutCubic,
+                    constraints: const BoxConstraints(minHeight: 32, minWidth: 36),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.showLabel ? 11 : 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: backgroundColor,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: borderColor,
+                        width: _isFocused ? 1.5 : 1.0,
                       ),
                     ),
-                    if (widget.showLabel) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        isDark ? T.t('Ciemny') : T.t('Jasny'),
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w600,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedSwitcher(
+                          duration: animDuration,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeOutCubic,
+                          child: Icon(
+                            iconData,
+                            key: ValueKey<bool>(isDark),
+                            size: 16,
+                            color: iconColor,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
+                        if (widget.showLabel) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            isDark ? T.t('Ciemny') : T.t('Jasny'),
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
