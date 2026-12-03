@@ -9,6 +9,18 @@ import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  double readCardScale(WidgetTester tester) {
+    final Transform transform = tester.widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(AppCard),
+            matching: find.byType(Transform),
+          )
+          .first,
+    );
+    return transform.transform.storage[0];
+  }
+
   group('AppCard', () {
     late List<MethodCall> platformCalls;
 
@@ -68,28 +80,19 @@ void main() {
         Border.all(color: AppColors.lightBorder, width: 1),
       );
 
-      expect(
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-        1.0,
-      );
+      expect(readCardScale(tester), closeTo(1.0, 1e-4));
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Karta nauki')),
       );
-      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
 
-      expect(
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-        0.98,
-      );
+      expect(readCardScale(tester), closeTo(0.98, 1e-4));
 
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-        1.0,
-      );
+      expect(readCardScale(tester), closeTo(1.0, 1e-4));
       expect(tapCount, 1);
       expect(
         platformCalls.any(
@@ -136,11 +139,41 @@ void main() {
         tester.getCenter(find.text('Statyczna karta')),
       );
       await tester.pump(const Duration(milliseconds: 120));
-      expect(
-        tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-        1.0,
-      );
+      expect(readCardScale(tester), closeTo(1.0, 1e-4));
       await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('skips scale animation when disableAnimations is true',
+        (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Center(
+                child: AppCard(
+                  onTap: () {},
+                  child: const Text('Bez animacji'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(readCardScale(tester), 1.0);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Bez animacji')),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(readCardScale(tester), 1.0);
+      await gesture.up();
+      await tester.pump();
+      expect(readCardScale(tester), 1.0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     });
   });

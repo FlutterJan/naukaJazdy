@@ -84,8 +84,21 @@ void main() {
           AppColors.lightBorder,
         );
 
-        // Aktywna zakładka 0: białe tło, lightCardShadows, tekst w700 + primary, ikona primary
+        // Wspólny przesuwny wskaźnik na zakładce 0: białe tło, lightCardShadows i dopasowana geometria
         final Finder tab0Finder = find.byKey(const Key('tab_categories'));
+        final Finder pillFinder = find.descendant(
+          of: rootFinder,
+          matching: find.byKey(const Key('daylight_segmented_tabs_sliding_pill')),
+        );
+        expect(pillFinder, findsOneWidget);
+        final Container pillContainer = tester.widget<Container>(pillFinder);
+        final BoxDecoration pillDecoration =
+            pillContainer.decoration! as BoxDecoration;
+        expect(pillDecoration.color, Colors.white);
+        expect(pillDecoration.boxShadow, AppColors.lightCardShadows);
+        expect(tester.getRect(pillFinder), tester.getRect(tab0Finder));
+
+        // Aktywna zakładka 0 ma przezroczyste tło (wskaźnik pod spodem), tekst w700 + primary, ikona primary
         final AnimatedContainer tab0Container = tester.widget<AnimatedContainer>(
           find
               .descendant(
@@ -96,8 +109,8 @@ void main() {
         );
         final BoxDecoration tab0Decoration =
             tab0Container.decoration! as BoxDecoration;
-        expect(tab0Decoration.color, Colors.white);
-        expect(tab0Decoration.boxShadow, AppColors.lightCardShadows);
+        expect(tab0Decoration.color, Colors.transparent);
+        expect(tab0Decoration.boxShadow, isNull);
 
         final Text tab0Text = tester.widget<Text>(
           find.descendant(
@@ -135,24 +148,17 @@ void main() {
         expect(tab1Decoration.color, Colors.transparent);
         expect(tab1Decoration.boxShadow, isNull);
 
-        // Kliknięcie zakładki 1 przełącza aktywny segment
+        // Kliknięcie zakładki 1 przesuwa wspólny wskaźnik na segment 1
         await tester.tap(tab1Finder);
         await tester.pumpAndSettle();
 
         expect(selectedIndex, 1);
-        final AnimatedContainer tab1ActiveContainer =
-            tester.widget<AnimatedContainer>(
-          find
-              .descendant(
-                of: tab1Finder,
-                matching: find.byType(AnimatedContainer),
-              )
-              .first,
-        );
-        final BoxDecoration tab1ActiveDecoration =
-            tab1ActiveContainer.decoration! as BoxDecoration;
-        expect(tab1ActiveDecoration.color, Colors.white);
-        expect(tab1ActiveDecoration.boxShadow, AppColors.lightCardShadows);
+        expect(tester.getRect(pillFinder), tester.getRect(tab1Finder));
+        final Container pillAfterTap = tester.widget<Container>(pillFinder);
+        final BoxDecoration pillAfterTapDecoration =
+            pillAfterTap.decoration! as BoxDecoration;
+        expect(pillAfterTapDecoration.color, Colors.white);
+        expect(pillAfterTapDecoration.boxShadow, AppColors.lightCardShadows);
       },
     );
 
@@ -193,6 +199,24 @@ void main() {
         expect(outerDecoration.color, AppColors.darkSurfaceElevated);
 
         final Finder activeTabFinder = find.byKey(const Key('tab_osk_course'));
+        final Finder darkPillFinder = find.descendant(
+          of: rootFinder,
+          matching: find.byKey(const Key('daylight_segmented_tabs_sliding_pill')),
+        );
+        expect(darkPillFinder, findsOneWidget);
+        final Container darkPillContainer =
+            tester.widget<Container>(darkPillFinder);
+        final BoxDecoration darkPillDecoration =
+            darkPillContainer.decoration! as BoxDecoration;
+        expect(darkPillDecoration.color, AppColors.darkCard);
+        expect(darkPillDecoration.boxShadow, isNull);
+        expect(darkPillDecoration.border, isA<Border>());
+        expect(
+          (darkPillDecoration.border! as Border).top.color,
+          AppColors.primary.withValues(alpha: 0.45),
+        );
+        expect(tester.getRect(darkPillFinder), tester.getRect(activeTabFinder));
+
         final AnimatedContainer activeContainer =
             tester.widget<AnimatedContainer>(
           find
@@ -204,13 +228,8 @@ void main() {
         );
         final BoxDecoration activeDecoration =
             activeContainer.decoration! as BoxDecoration;
-        expect(activeDecoration.color, AppColors.darkCard);
+        expect(activeDecoration.color, Colors.transparent);
         expect(activeDecoration.boxShadow, isNull);
-        expect(activeDecoration.border, isA<Border>());
-        expect(
-          (activeDecoration.border! as Border).top.color,
-          AppColors.primary.withValues(alpha: 0.45),
-        );
       },
     );
 
@@ -325,6 +344,118 @@ void main() {
         } finally {
           semanticsHandle.dispose();
         }
+      },
+    );
+
+    testWidgets(
+      'przełącza zakładki natychmiastowo przy disableAnimations: true (tap i klawiatura) bez wycieków tickerów',
+      (WidgetTester tester) async {
+        int selectedIndex = 0;
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              themeMode: ThemeMode.light,
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: StatefulBuilder(
+                    builder: (BuildContext context, StateSetter setState) {
+                      return DaylightSegmentedTabs(
+                        key: const Key('segmented_tabs_reduced_motion'),
+                        items: sampleItems,
+                        selectedIndex: selectedIndex,
+                        onChanged: (int index) =>
+                            setState(() => selectedIndex = index),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final Finder rootFinder =
+            find.byKey(const Key('segmented_tabs_reduced_motion'));
+        final Finder pillFinder = find.descendant(
+          of: rootFinder,
+          matching: find.byKey(const Key('daylight_segmented_tabs_sliding_pill')),
+        );
+        final Finder tab0 = find.byKey(const Key('tab_categories'));
+        final Finder tab1 = find.byKey(const Key('tab_osk_course'));
+        final Finder tab2 = find.byKey(const Key('tab_quick_training'));
+
+        expect(tester.getRect(pillFinder), tester.getRect(tab0));
+
+        // Natychmiastowe przełączenie po tapnięciu bez oczekiwania na animację
+        await tester.tap(tab1);
+        await tester.pump();
+        expect(selectedIndex, 1);
+        expect(tester.getRect(pillFinder), tester.getRect(tab1));
+
+        await tester.tap(tab2);
+        await tester.pump();
+        expect(selectedIndex, 2);
+        expect(tester.getRect(pillFinder), tester.getRect(tab2));
+
+        // Natychmiastowe przełączenie klawiaturą
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        expect(selectedIndex, 1);
+        expect(tester.getRect(pillFinder), tester.getRect(tab1));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+        expect(selectedIndex, 0);
+        expect(tester.getRect(pillFinder), tester.getRect(tab0));
+
+        // Usunięcie widżetu bez wycieku tickerów
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'szybkie klikanie z animacją i natychmiastowe usunięcie widżetu nie powoduje wycieku tickerów',
+      (WidgetTester tester) async {
+        int selectedIndex = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: StatefulBuilder(
+                  builder: (BuildContext context, StateSetter setState) {
+                    return DaylightSegmentedTabs(
+                      items: sampleItems,
+                      selectedIndex: selectedIndex,
+                      onChanged: (int index) =>
+                          setState(() => selectedIndex = index),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('tab_osk_course')));
+        await tester.pump(const Duration(milliseconds: 40));
+        await tester.tap(find.byKey(const Key('tab_quick_training')));
+        await tester.pump(const Duration(milliseconds: 30));
+
+        // Dispose w trakcie lotu sprężyny — brak aktywnego Tickera po dispose()
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
       },
     );
 

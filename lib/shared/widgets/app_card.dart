@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 
 /// Reużywalna karta UI klasy premium z zaokrągleniem `20px`, subtelną ramką `1px`,
-/// miękkim cieniem i sprężystym efektem wciśnięcia (`AnimatedScale` -> `0.98`).
+/// miękkim cieniem i sprężystym efektem wciśnięcia (`SpringSimulation` + `Transform.scale` -> `0.98`).
 class AppCard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -67,18 +68,108 @@ class AppCard extends StatefulWidget {
   State<AppCard> createState() => _AppCardState();
 }
 
-class _AppCardState extends State<AppCard> {
-  static const Duration _scaleDuration = Duration(milliseconds: 120);
+class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
+  static final SpringDescription _pressSpring =
+      SpringDescription.withDampingRatio(
+    mass: 1.0,
+    stiffness: 520.0,
+    ratio: 1.0,
+  );
+
+  late final AnimationController _scaleController;
   bool _isPressed = false;
   bool _isHovered = false;
+  bool _disableAnimations = false;
+  double _targetScale = 1.0;
 
   bool get _isInteractive => widget.onTap != null || widget.onLongPress != null;
 
+  @override
+  void initState() {
+    super.initState();
+    _scaleController = AnimationController.unbounded(
+      vsync: this,
+      value: 1.0,
+    )..addStatusListener(_handleScaleStatus);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (_disableAnimations != disableAnimations) {
+      _disableAnimations = disableAnimations;
+      if (_disableAnimations &&
+          (_scaleController.isAnimating || _scaleController.value != 1.0)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _disableAnimations) {
+            _targetScale = 1.0;
+            _scaleController.value = 1.0;
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isInteractive &&
+        (_isPressed ||
+            _isHovered ||
+            _scaleController.isAnimating ||
+            _scaleController.value != 1.0)) {
+      _isPressed = false;
+      _isHovered = false;
+      _targetScale = 1.0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isInteractive) {
+          _scaleController.value = 1.0;
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scaleController.removeStatusListener(_handleScaleStatus);
+    _scaleController.dispose();
+    super.dispose();
+  }
+
+  void _handleScaleStatus(AnimationStatus status) {
+    if (mounted &&
+        status == AnimationStatus.completed &&
+        !_scaleController.isAnimating) {
+      setState(() {});
+    }
+  }
+
   void _setPressed(bool pressed) {
     if (_isPressed == pressed || !mounted) return;
-    setState(() {
-      _isPressed = pressed;
-    });
+    _isPressed = pressed;
+    if (_disableAnimations || !_isInteractive) {
+      _targetScale = 1.0;
+      if (_scaleController.isAnimating || _scaleController.value != 1.0) {
+        _scaleController.value = 1.0;
+      }
+      return;
+    }
+    final double targetScale = pressed ? widget.pressedScale : 1.0;
+    _targetScale = targetScale;
+    final double currentScale = _scaleController.value;
+    if ((currentScale - targetScale).abs() < 1e-4) {
+      _scaleController.value = targetScale;
+      return;
+    }
+    _scaleController.animateWith(
+      SpringSimulation(
+        _pressSpring,
+        currentScale,
+        targetScale,
+        0.0,
+      ),
+    );
   }
 
   void _setHovered(bool hovered) {
@@ -190,6 +281,26 @@ class _AppCardState extends State<AppCard> {
       ),
     );
 
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final Widget scaledCard = (disableAnimations || !_isInteractive)
+        ? Transform.scale(
+            scale: 1.0,
+            child: cardBody,
+          )
+        : AnimatedBuilder(
+            animation: _scaleController,
+            builder: (BuildContext context, Widget? child) {
+              final double effectiveScale = _scaleController.isAnimating
+                  ? _scaleController.value
+                  : _targetScale;
+              return Transform.scale(
+                scale: effectiveScale,
+                child: child,
+              );
+            },
+            child: cardBody,
+          );
+
     return Semantics(
       container: true,
       button: widget.semanticButton ?? _isInteractive,
@@ -201,12 +312,7 @@ class _AppCardState extends State<AppCard> {
       excludeSemantics: widget.excludeChildSemantics,
       child: Padding(
         padding: widget.margin,
-        child: AnimatedScale(
-          scale: (_isInteractive && _isPressed) ? widget.pressedScale : 1.0,
-          duration: _scaleDuration,
-          curve: Curves.easeOutCubic,
-          child: cardBody,
-        ),
+        child: scaledCard,
       ),
     );
   }

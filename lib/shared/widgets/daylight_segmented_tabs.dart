@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
@@ -38,7 +40,7 @@ class DaylightTabItem {
 /// Służy do czystego podziału złożonych ekranów (np. `/learn`, `/knowledge`)
 /// na 2–4 pod-widoki bez zbędnego przewijania, z pełnym wsparciem dla jasnego
 /// i ciemnego motywu OLED, stanów hover/focus, klawiatury oraz dostępności.
-class DaylightSegmentedTabs extends StatelessWidget {
+class DaylightSegmentedTabs extends StatefulWidget {
   /// Lista zakładek wyświetlanych w przełączniku.
   final List<DaylightTabItem> items;
 
@@ -59,27 +61,244 @@ class DaylightSegmentedTabs extends StatelessWidget {
     this.expand = true,
   });
 
+  @override
+  State<DaylightSegmentedTabs> createState() => _DaylightSegmentedTabsState();
+}
+
+class _DaylightSegmentedTabsState extends State<DaylightSegmentedTabs>
+    with SingleTickerProviderStateMixin {
+  static const double _tabGap = 4.0;
+  static final SpringDescription _pillSpring =
+      SpringDescription.withDampingRatio(
+    mass: 1.0,
+    stiffness: 950.0,
+    ratio: 1.0,
+  );
+
+  late final AnimationController _pillController;
+  final List<FocusNode> _focusNodes = <FocusNode>[];
+  final List<GlobalKey> _slotKeys = <GlobalKey>[];
+  final GlobalKey _stackKey = GlobalKey();
+  List<({double start, double width})> _measuredSlots =
+      <({double start, double width})>[];
+  bool _disableAnimations = false;
+  bool _measureScheduled = false;
+
+  int get _clampedSelectedIndex {
+    if (widget.items.isEmpty) return 0;
+    return widget.selectedIndex.clamp(0, widget.items.length - 1);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pillController = AnimationController.unbounded(
+      vsync: this,
+      value: _clampedSelectedIndex.toDouble(),
+    )..addStatusListener(_handlePillStatus);
+    _syncItemsTracking();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (_disableAnimations != disableAnimations) {
+      _disableAnimations = disableAnimations;
+      if (_disableAnimations && _pillController.isAnimating) {
+        final double target = _clampedSelectedIndex.toDouble();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _disableAnimations) {
+            _pillController.value = target;
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant DaylightSegmentedTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncItemsTracking();
+    final int maxIndex = widget.items.isEmpty ? 0 : widget.items.length - 1;
+    final double target = _clampedSelectedIndex.toDouble();
+    if (widget.items.length != oldWidget.items.length) {
+      _measuredSlots = <({double start, double width})>[];
+      final double clamped =
+          _pillController.value.clamp(0.0, maxIndex.toDouble());
+      if (_pillController.value != clamped) {
+        _pillController.value = clamped;
+      }
+    }
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _animatePillTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pillController.removeStatusListener(_handlePillStatus);
+    _pillController.dispose();
+    for (final FocusNode node in _focusNodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _handlePillStatus(AnimationStatus status) {
+    if (mounted &&
+        status == AnimationStatus.completed &&
+        !_pillController.isAnimating) {
+      setState(() {});
+    }
+  }
+
+  void _syncItemsTracking() {
+    final int count = widget.items.length;
+    while (_focusNodes.length < count) {
+      final int i = _focusNodes.length;
+      _focusNodes.add(
+        FocusNode(debugLabel: 'daylight_tab_${widget.items[i].id}'),
+      );
+      _slotKeys.add(GlobalKey());
+    }
+    while (_focusNodes.length > count) {
+      _focusNodes.removeLast().dispose();
+      _slotKeys.removeLast();
+    }
+  }
+
+  void _animatePillTo(double target) {
+    if (_disableAnimations || (_pillController.value - target).abs() < 1e-4) {
+      if (_pillController.isAnimating || _pillController.value != target) {
+        _pillController.value = target;
+      }
+      return;
+    }
+    final SpringSimulation simulation = SpringSimulation(
+      _pillSpring,
+      _pillController.value,
+      target,
+      _pillController.velocity,
+    );
+    _pillController.animateWith(simulation);
+  }
+
   void _selectIndex(int index) {
-    if (index < 0 || index >= items.length || index == selectedIndex) {
+    if (index < 0 ||
+        index >= widget.items.length ||
+        index == widget.selectedIndex) {
       return;
     }
     unawaited(HapticService.selectionClick());
-    onChanged(index);
+    widget.onChanged(index);
+  }
+
+  void _scheduleMeasureSlots(TextDirection textDirection) {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (!mounted) return;
+      final RenderObject? stackRenderObject =
+          _stackKey.currentContext?.findRenderObject();
+      if (stackRenderObject is! RenderBox || !stackRenderObject.hasSize) {
+        return;
+      }
+      final double stackWidth = stackRenderObject.size.width;
+      final List<({double start, double width})> measured =
+          <({double start, double width})>[];
+      for (final GlobalKey key in _slotKeys) {
+        final RenderObject? slotRenderObject =
+            key.currentContext?.findRenderObject();
+        if (slotRenderObject is! RenderBox || !slotRenderObject.hasSize) {
+          return;
+        }
+        final Offset topLeft = slotRenderObject.localToGlobal(
+          Offset.zero,
+          ancestor: stackRenderObject,
+        );
+        final double width = slotRenderObject.size.width;
+        final double start = textDirection == TextDirection.rtl
+            ? (stackWidth - topLeft.dx - width).clamp(0.0, stackWidth)
+            : topLeft.dx.clamp(0.0, stackWidth);
+        measured.add((start: start, width: width));
+      }
+      bool changed = measured.length != _measuredSlots.length;
+      if (!changed) {
+        for (int i = 0; i < measured.length; i++) {
+          if ((measured[i].start - _measuredSlots[i].start).abs() > 0.2 ||
+              (measured[i].width - _measuredSlots[i].width).abs() > 0.2) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (changed) {
+        setState(() {
+          _measuredSlots = measured;
+        });
+      }
+    });
+  }
+
+  ({double start, double width})? _resolveMeasuredGeometry(double pos) {
+    if (_measuredSlots.length != widget.items.length || _measuredSlots.isEmpty) {
+      return null;
+    }
+    final int maxIndex = _measuredSlots.length - 1;
+    final double clamped = pos.clamp(0.0, maxIndex.toDouble());
+    final int low = clamped.floor();
+    final int high = clamped.ceil();
+    if (low == high) {
+      return _measuredSlots[low];
+    }
+    final double t = clamped - low;
+    final ({double start, double width}) a = _measuredSlots[low];
+    final ({double start, double width}) b = _measuredSlots[high];
+    return (
+      start: lerpDouble(a.start, b.start, t) ?? a.start,
+      width: lerpDouble(a.width, b.width, t) ?? a.width,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
+    if (widget.items.isEmpty) {
       return const SizedBox.shrink();
     }
 
     final ThemeData theme = Theme.of(context);
+    final AppColorExtension colors = context.appColors;
     final bool isDark = theme.brightness == Brightness.dark;
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final TextDirection textDirection = Directionality.of(context);
     final Color containerColor = isDark
         ? AppColors.darkSurfaceElevated
         : AppColors.lightSurfaceElevated;
     final Color containerBorderColor =
         isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final int selected = _clampedSelectedIndex;
+    final int maxIndex = widget.items.length - 1;
+
+    final Widget slidingPill = IgnorePointer(
+      child: ExcludeSemantics(
+        child: Container(
+          key: const Key('daylight_segmented_tabs_sliding_pill'),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCard : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: isDark
+                ? Border.all(
+                    color: colors.primary.withValues(alpha: 0.45),
+                    width: 1,
+                  )
+                : null,
+            boxShadow: !isDark ? AppColors.lightCardShadows : null,
+          ),
+        ),
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -92,43 +311,102 @@ class DaylightSegmentedTabs extends StatelessWidget {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool isCompact = constraints.hasBoundedWidth &&
-                constraints.maxWidth < (items.length * 124);
+                constraints.maxWidth < (widget.items.length * 124);
+            final bool useEqualWidths =
+                widget.expand && constraints.hasBoundedWidth;
+            final double segmentWidth = useEqualWidths
+                ? ((constraints.maxWidth -
+                            _tabGap * (widget.items.length - 1)) /
+                        widget.items.length)
+                    .clamp(0.0, double.infinity)
+                : 0.0;
+
+            if (!useEqualWidths) {
+              _scheduleMeasureSlots(textDirection);
+            }
 
             final List<Widget> children = <Widget>[];
-            for (int index = 0; index < items.length; index++) {
+            for (int index = 0; index < widget.items.length; index++) {
               if (index > 0) {
-                children.add(const SizedBox(width: 4));
+                children.add(const SizedBox(width: _tabGap));
               }
 
-              final Widget tabButton = _DaylightSegmentTabButton(
-                key: items[index].tabKey,
-                item: items[index],
-                index: index,
-                totalCount: items.length,
-                isSelected: index == selectedIndex,
-                isCompact: isCompact,
-                onSelect: () => _selectIndex(index),
-                onStepFocusAndSelect: (int delta) {
-                  if (items.length <= 1) return;
-                  final int targetIndex =
-                      (index + delta + items.length) % items.length;
-                  _selectIndex(targetIndex);
-                  if (delta > 0) {
-                    FocusScope.of(context).nextFocus();
-                  } else if (delta < 0) {
-                    FocusScope.of(context).previousFocus();
-                  }
-                },
+              final Widget tabButton = KeyedSubtree(
+                key: _slotKeys[index],
+                child: _DaylightSegmentTabButton(
+                  key: widget.items[index].tabKey,
+                  focusNode: _focusNodes[index],
+                  item: widget.items[index],
+                  index: index,
+                  totalCount: widget.items.length,
+                  isSelected: index == selected,
+                  isCompact: isCompact,
+                  onSelect: () => _selectIndex(index),
+                  onStepFocusAndSelect: (int delta) {
+                    if (widget.items.length <= 1) return;
+                    final int targetIndex =
+                        (index + delta + widget.items.length) %
+                            widget.items.length;
+                    _selectIndex(targetIndex);
+                    _focusNodes[targetIndex].requestFocus();
+                  },
+                ),
               );
 
               children.add(
-                expand ? Expanded(child: tabButton) : tabButton,
+                widget.expand ? Expanded(child: tabButton) : tabButton,
               );
             }
 
-            return Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              children: children,
+            return Stack(
+              key: _stackKey,
+              children: <Widget>[
+                AnimatedBuilder(
+                  animation: _pillController,
+                  builder: (BuildContext context, Widget? child) {
+                    final double pos =
+                        (disableAnimations || !_pillController.isAnimating)
+                            ? selected.toDouble()
+                            : _pillController.value
+                                .clamp(0.0, maxIndex.toDouble());
+                    if (useEqualWidths) {
+                      return Positioned.directional(
+                        textDirection: textDirection,
+                        top: 0,
+                        bottom: 0,
+                        start: pos * (segmentWidth + _tabGap),
+                        width: segmentWidth,
+                        child: child!,
+                      );
+                    }
+                    final ({double start, double width})? geometry =
+                        _resolveMeasuredGeometry(pos);
+                    if (geometry == null) {
+                      return const Positioned(
+                        left: 0,
+                        top: 0,
+                        width: 0,
+                        height: 0,
+                        child: SizedBox.shrink(),
+                      );
+                    }
+                    return Positioned.directional(
+                      textDirection: textDirection,
+                      top: 0,
+                      bottom: 0,
+                      start: geometry.start,
+                      width: geometry.width,
+                      child: child!,
+                    );
+                  },
+                  child: slidingPill,
+                ),
+                Row(
+                  mainAxisSize:
+                      widget.expand ? MainAxisSize.max : MainAxisSize.min,
+                  children: children,
+                ),
+              ],
             );
           },
         ),
@@ -138,6 +416,7 @@ class DaylightSegmentedTabs extends StatelessWidget {
 }
 
 class _DaylightSegmentTabButton extends StatefulWidget {
+  final FocusNode focusNode;
   final DaylightTabItem item;
   final int index;
   final int totalCount;
@@ -148,6 +427,7 @@ class _DaylightSegmentTabButton extends StatefulWidget {
 
   const _DaylightSegmentTabButton({
     super.key,
+    required this.focusNode,
     required this.item,
     required this.index,
     required this.totalCount,
@@ -163,7 +443,6 @@ class _DaylightSegmentTabButton extends StatefulWidget {
 }
 
 class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
-  late final FocusNode _focusNode;
   bool _isHovered = false;
   bool _isFocused = false;
   bool _isPressed = false;
@@ -171,15 +450,25 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode(
-      debugLabel: 'daylight_tab_${widget.item.id}',
-      onKeyEvent: _handleKeyEvent,
-    );
+    widget.focusNode.onKeyEvent = _handleKeyEvent;
+  }
+
+  @override
+  void didUpdateWidget(covariant _DaylightSegmentTabButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      if (oldWidget.focusNode.onKeyEvent == _handleKeyEvent) {
+        oldWidget.focusNode.onKeyEvent = null;
+      }
+      widget.focusNode.onKeyEvent = _handleKeyEvent;
+    }
   }
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    if (widget.focusNode.onKeyEvent == _handleKeyEvent) {
+      widget.focusNode.onKeyEvent = null;
+    }
     super.dispose();
   }
 
@@ -210,7 +499,8 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
 
     final Color backgroundColor;
     if (isSelected) {
-      backgroundColor = isDark ? AppColors.darkCard : Colors.white;
+      // Aktywne tło rysuje wspólny przesuwny wskaźnik pod etykietami.
+      backgroundColor = Colors.transparent;
     } else if (_isPressed) {
       backgroundColor = isDark
           ? AppColors.darkCard.withValues(alpha: 0.78)
@@ -226,11 +516,6 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
     final BoxBorder? border;
     if (_isFocused) {
       border = Border.all(color: colors.primary, width: 1.5);
-    } else if (isSelected && isDark) {
-      border = Border.all(
-        color: colors.primary.withValues(alpha: 0.45),
-        width: 1,
-      );
     } else if (_isHovered && !isSelected) {
       border = Border.all(
         color: (isDark ? AppColors.darkBorder : AppColors.lightBorder)
@@ -241,8 +526,7 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
       border = null;
     }
 
-    final List<BoxShadow>? shadows =
-        isSelected && !isDark ? AppColors.lightCardShadows : null;
+    const List<BoxShadow>? shadows = null;
 
     final Color foregroundColor = isSelected
         ? colors.primary
@@ -274,7 +558,7 @@ class _DaylightSegmentTabButtonState extends State<_DaylightSegmentTabButton> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            focusNode: _focusNode,
+            focusNode: widget.focusNode,
             onTap: widget.onSelect,
             onFocusChange: (bool focused) {
               if (_isFocused != focused) {
