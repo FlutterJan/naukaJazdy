@@ -66,7 +66,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 
 ### BLOK P3: Fizyka Ruchu Apple, Gesty 1:1 i Pętle Edukacyjne SM-2
 - [x] **PROMPT 20 `[CARBON]`:** Fizyka sprężynowa `SpringSimulation` + `reduceMotion` w `AppCard` oraz przesuwny wskaźnik przestrzenny („sliding pill”) w `DaylightSegmentedTabs`
-- [ ] **PROMPT 21 `[CARBON]`:** Fiszki 1:1 bez `setState` na ruch — `SpringSimulation` swipe z przekazaniem prędkości rzutu (*velocity handoff*), przerywalny obrót 3D `<= 260 ms` i stos kart
+- [x] **PROMPT 21 `[CARBON]`:** Fiszki 1:1 bez `setState` na ruch — `SpringSimulation` swipe z przekazaniem prędkości rzutu (*velocity handoff*), przerywalny obrót 3D `<= 260 ms` i stos kart
 - [ ] **PROMPT 22 `[CARBON]`:** Unifikacja pętli SM-2 w `FlashcardsScreen` (`FlashcardProgressStore` ↔ `SpacedRepetitionService`), blokada przedwczesnej oceny przed flipem i progresywny rewers
 - [ ] **PROMPT 23 `[NEON]`:** `RoadSignBadge` — opcjonalny `heroTag` do modalu 1:1, press feedback `scale(0.96)`, `InteractiveViewer` (zoom 1×–3×) i pionowy gest `swipe-to-dismiss`
 - [ ] **PROMPT 24 `[NEON]`:** `QuestionScreen` — pełne wsparcie `reduceMotion` w `PageView`/pasku postępu, płynne wejście sekcji po odpowiedzi oraz animowany `PjmPipOverlay`
@@ -575,7 +575,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 21 `[CARBON]`: Fiszki 1:1 bez `setState` na ruch — `SpringSimulation` swipe z pędem rzutu i obrót 3D `<= 260 ms`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"` (lub `"inherit"`). Fizyka gestów 1:1 bez `setState`, `velocity handoff` i łapanie karty w locie.
 - **Wymagane Skille do przeczytania:**
   - `.agents/skills/gestures/SKILL.md`

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -514,7 +515,20 @@ class FlashcardsScreen extends ConsumerStatefulWidget {
 }
 
 class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  static final SpringDescription _commitSwipeSpring =
+      SpringDescription.withDampingRatio(
+    mass: 1.0,
+    stiffness: 320.0,
+    ratio: 0.85,
+  );
+  static final SpringDescription _snapBackSwipeSpring =
+      SpringDescription.withDampingRatio(
+    mass: 1.0,
+    stiffness: 320.0,
+    ratio: 0.92,
+  );
+
   bool _isLoading = true;
   Object? _loadError;
 
@@ -529,7 +543,11 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   Map<int, FlashcardProgressEntry> _progressMap =
       <int, FlashcardProgressEntry>{};
 
-  double _dragOffsetX = 0.0;
+  late final AnimationController _swipeController;
+  late final AnimationController _flipController;
+  int _swipeGeneration = 0;
+  bool _isCommittingSwipe = false;
+  bool _caughtAnimatingCardOnDown = false;
   String? _loadedDeckKey;
   final FocusNode _keyboardFocusNode =
       FocusNode(debugLabel: 'flashcards_keyboard_focus');
@@ -537,6 +555,15 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   @override
   void initState() {
     super.initState();
+    _swipeController = AnimationController.unbounded(
+      vsync: this,
+      value: 0.0,
+    );
+    _flipController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+      value: 0.0,
+    );
     if (QuestionRepository.instance.isInitialized &&
         ProgressRepository.instance.isInitialized) {
       _isLoading = false;
@@ -556,9 +583,39 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) &&
+        (_flipController.isAnimating || _swipeController.isAnimating)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !MediaQuery.disableAnimationsOf(context)) return;
+        _flipController.stop();
+        _flipController.value = _isFlipped ? 1.0 : 0.0;
+        if (!_isCommittingSwipe) {
+          _swipeController.stop();
+          _swipeController.value = 0.0;
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _swipeGeneration++;
+    _swipeController.dispose();
+    _flipController.dispose();
     _keyboardFocusNode.dispose();
     super.dispose();
+  }
+
+  void _resetCardMotionControllers() {
+    _swipeGeneration++;
+    _isCommittingSwipe = false;
+    _caughtAnimatingCardOnDown = false;
+    _swipeController.stop();
+    _swipeController.value = 0.0;
+    _flipController.stop();
+    _flipController.value = 0.0;
   }
 
   Future<void> _initializeRepos() async {
@@ -623,7 +680,6 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     _knownCount = 0;
     _partialCount = 0;
     _repeatQueue.clear();
-    _dragOffsetX = 0.0;
   }
 
   static int _deckPriorityRank(FlashcardProgressEntry? entry, DateTime now) {
@@ -647,10 +703,146 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
   }
 
   void _flipCard() {
+    if (_caughtAnimatingCardOnDown) {
+      _caughtAnimatingCardOnDown = false;
+      return;
+    }
+    if (_isCommittingSwipe) return;
     HapticService.selectionClick();
+    final bool nextFlipped = !_isFlipped;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     setState(() {
-      _isFlipped = !_isFlipped;
+      _isFlipped = nextFlipped;
     });
+    if (reduceMotion) {
+      _flipController.stop();
+      _flipController.value = nextFlipped ? 1.0 : 0.0;
+    } else if (nextFlipped) {
+      _flipController.forward();
+    } else {
+      _flipController.reverse();
+    }
+  }
+
+  void _handleSwipeDragDown(DragDownDetails details) {
+    if (_swipeController.isAnimating &&
+        (_isCommittingSwipe || _swipeController.value.abs() > 16.0)) {
+      _caughtAnimatingCardOnDown = true;
+      _isCommittingSwipe = false;
+      _swipeGeneration++;
+      _swipeController.stop();
+    } else {
+      _caughtAnimatingCardOnDown = false;
+    }
+  }
+
+  void _handleSwipeDragStart(DragStartDetails details) {
+    _caughtAnimatingCardOnDown = false;
+    _isCommittingSwipe = false;
+    _swipeGeneration++;
+    _swipeController.stop();
+  }
+
+  void _handleSwipeDragUpdate(DragUpdateDetails details) {
+    _swipeController.value += details.delta.dx;
+  }
+
+  void _handleSwipeDragEnd(
+    DragEndDetails details, {
+    required double cardWidth,
+    required String licenseCode,
+    required bool reduceMotion,
+  }) {
+    final double currentX = _swipeController.value;
+    final double vx = details.velocity.pixelsPerSecond.dx;
+    final bool shouldCommit =
+        currentX.abs() > cardWidth * 0.28 || vx.abs() > 650.0;
+
+    if (shouldCommit) {
+      final bool isKnown = vx.abs() > 650.0 ? vx > 0 : currentX > 0;
+      if (reduceMotion) {
+        _isCommittingSwipe = false;
+        unawaited(_submitSwipeDecision(
+          isKnown: isKnown,
+          licenseCode: licenseCode,
+        ));
+        return;
+      }
+      final double targetOffscreenX =
+          (cardWidth + 140.0) * (isKnown ? 1.0 : -1.0);
+      final int gen = ++_swipeGeneration;
+      _isCommittingSwipe = true;
+      final SpringSimulation sim = SpringSimulation(
+        _commitSwipeSpring,
+        currentX,
+        targetOffscreenX,
+        vx,
+        tolerance: const Tolerance(distance: 2.0, velocity: 15.0),
+      );
+      unawaited(_runSwipeCommitSimulation(
+        simulation: sim,
+        generation: gen,
+        isKnown: isKnown,
+        licenseCode: licenseCode,
+      ));
+      return;
+    }
+
+    unawaited(_animateSwipeSnapBack(vx: vx, reduceMotion: reduceMotion));
+  }
+
+  Future<void> _runSwipeCommitSimulation({
+    required SpringSimulation simulation,
+    required int generation,
+    required bool isKnown,
+    required String licenseCode,
+  }) async {
+    try {
+      await _swipeController.animateWith(simulation).orCancel;
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted || _swipeGeneration != generation) return;
+    _isCommittingSwipe = false;
+    await _submitSwipeDecision(
+      isKnown: isKnown,
+      licenseCode: licenseCode,
+    );
+  }
+
+  Future<void> _animateSwipeSnapBack({
+    double vx = 0.0,
+    required bool reduceMotion,
+  }) async {
+    _isCommittingSwipe = false;
+    final double currentX = _swipeController.value;
+    if (reduceMotion || (currentX.abs() < 0.5 && vx.abs() < 10.0)) {
+      _swipeGeneration++;
+      _swipeController.stop();
+      _swipeController.value = 0.0;
+      return;
+    }
+    final int gen = ++_swipeGeneration;
+    final SpringSimulation sim = SpringSimulation(
+      _snapBackSwipeSpring,
+      currentX,
+      0.0,
+      vx,
+      tolerance: const Tolerance(distance: 0.5, velocity: 5.0),
+    );
+    try {
+      await _swipeController.animateWith(sim).orCancel;
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted || _swipeGeneration != gen) return;
+    _swipeController.value = 0.0;
+  }
+
+  void _handleSwipeDragCancel({required bool reduceMotion}) {
+    if (_swipeController.value.abs() > 0.5 || _swipeController.isAnimating) {
+      unawaited(_animateSwipeSnapBack(reduceMotion: reduceMotion));
+    }
   }
 
   Future<void> _submitSwipeDecision({
@@ -681,6 +873,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
         HapticService.heavyImpact();
     }
 
+    _resetCardMotionControllers();
     setState(() {
       switch (level) {
         case FlashcardMasteryLevel.mastered:
@@ -692,7 +885,6 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
       }
       _currentIndex++;
       _isFlipped = false;
-      _dragOffsetX = 0.0;
     });
 
     SharedPreferences? prefs;
@@ -771,6 +963,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
 
   void _restartWithRepeats() {
     HapticService.lightImpact();
+    _resetCardMotionControllers();
     setState(() {
       _activeDeck = List<QuickFlashcardItem>.from(_repeatQueue);
       _repeatQueue.clear();
@@ -778,12 +971,12 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
       _knownCount = 0;
       _partialCount = 0;
       _isFlipped = false;
-      _dragOffsetX = 0.0;
     });
   }
 
   void _resetFullDeck(String licenseCode) {
     HapticService.lightImpact();
+    _resetCardMotionControllers();
     setState(() {
       _loadedDeckKey = null;
       _ensureDeckLoaded(licenseCode);
@@ -896,6 +1089,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                         selected: _selectedTopic == null,
                         onTap: () {
                           HapticService.selectionClick();
+                          _resetCardMotionControllers();
                           setState(() {
                             _selectedTopic = null;
                             _loadedDeckKey = null;
@@ -909,6 +1103,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
                           selected: _selectedTopic == topic,
                           onTap: () {
                             HapticService.selectionClick();
+                            _resetCardMotionControllers();
                             setState(() {
                               _selectedTopic = topic;
                               _loadedDeckKey = null;
@@ -948,11 +1143,51 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
     required String langCode,
     required bool reduceMotion,
   }) {
-    final double swipeProgress = (_dragOffsetX / 110.0).clamp(-1.0, 1.0);
-    final bool draggingRight = _dragOffsetX > 18;
-    final bool draggingLeft = _dragOffsetX < -18;
     final FlashcardProgressEntry? savedProgress =
         _progressMap[item.question.id];
+    final QuickFlashcardItem? nextItem =
+        (_currentIndex + 1 < _activeDeck.length)
+            ? _activeDeck[_currentIndex + 1]
+            : null;
+
+    final Widget flipSurface = GestureDetector(
+      key: const Key('flashcard_flip_surface'),
+      onTap: _flipCard,
+      child: AnimatedBuilder(
+        animation: _flipController,
+        builder: (context, _) {
+          final double rawT = _flipController.value;
+          final double curvedT =
+              reduceMotion ? rawT : Curves.easeInOutCubic.transform(rawT);
+          final bool showBack = curvedT >= 0.5;
+          final double angle = reduceMotion
+              ? 0.0
+              : (showBack ? (curvedT - 1.0) * math.pi : curvedT * math.pi);
+          final Widget face = showBack
+              ? _FlashcardBackFace(
+                  key: ValueKey<String>('back_${item.question.id}'),
+                  item: item,
+                  languageCode: langCode,
+                  savedProgress: savedProgress,
+                )
+              : _FlashcardFrontFace(
+                  key: ValueKey<String>('front_${item.question.id}'),
+                  item: item,
+                  languageCode: langCode,
+                  savedProgress: savedProgress,
+                );
+          if (reduceMotion) return face;
+          final Matrix4 matrix = Matrix4.identity()
+            ..setEntry(3, 2, 0.0012)
+            ..rotateY(angle);
+          return Transform(
+            transform: matrix,
+            alignment: Alignment.center,
+            child: face,
+          );
+        },
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -972,142 +1207,153 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
           ),
           const SizedBox(height: 14),
           Expanded(
-            child: GestureDetector(
-              key: const Key('flashcard_swipe_area'),
-              onHorizontalDragUpdate: (details) {
-                setState(() {
-                  _dragOffsetX += details.delta.dx;
-                });
-              },
-              onHorizontalDragEnd: (details) {
-                final double vx = details.velocity.pixelsPerSecond.dx;
-                if (_dragOffsetX >= 90 || vx >= 450) {
-                  _submitSwipeDecision(
-                    isKnown: true,
-                    licenseCode: licenseCode,
-                  );
-                } else if (_dragOffsetX <= -90 || vx <= -450) {
-                  _submitSwipeDecision(
-                    isKnown: false,
-                    licenseCode: licenseCode,
-                  );
-                } else {
-                  setState(() => _dragOffsetX = 0.0);
-                }
-              },
-              child: Transform.translate(
-                offset: Offset(_dragOffsetX, 0),
-                child: Transform.rotate(
-                  angle: _dragOffsetX * 0.0008,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(
-                        key: const Key('flashcard_flip_surface'),
-                        onTap: _flipCard,
-                        child: AnimatedSwitcher(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 420),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          layoutBuilder: (currentChild, previousChildren) {
-                            return Stack(
-                              fit: StackFit.expand,
-                              children: <Widget>[
-                                ...previousChildren,
-                                if (currentChild != null) currentChild,
-                              ],
-                            );
-                          },
-                          transitionBuilder: (child, animation) {
-                            if (reduceMotion) return child;
-                            return AnimatedBuilder(
-                              animation: animation,
-                              child: child,
-                              builder: (context, animatedChild) {
-                                final bool isIncoming =
-                                    child.key == ValueKey<bool>(_isFlipped);
-                                final double t = animation.value;
-                                final double angle = isIncoming
-                                    ? (1.0 - t) * math.pi
-                                    : -(1.0 - t) * math.pi;
-                                if (angle.abs() > math.pi / 2) {
-                                  return const SizedBox.shrink();
-                                }
-                                final Matrix4 matrix = Matrix4.identity()
-                                  ..setEntry(3, 2, 0.0012)
-                                  ..rotateY(angle);
-                                return Transform(
-                                  transform: matrix,
-                                  alignment: Alignment.center,
-                                  child: animatedChild,
-                                );
-                              },
-                            );
-                          },
-                          child: _isFlipped
-                              ? _FlashcardBackFace(
-                                  key: const ValueKey<bool>(true),
-                                  item: item,
-                                  languageCode: langCode,
-                                  savedProgress: savedProgress,
-                                )
-                              : _FlashcardFrontFace(
-                                  key: const ValueKey<bool>(false),
-                                  item: item,
-                                  languageCode: langCode,
-                                  savedProgress: savedProgress,
-                                ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final double cardWidth =
+                    constraints.maxWidth > 0 ? constraints.maxWidth : 340.0;
+                final Widget? previewCard = nextItem == null
+                    ? null
+                    : IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: _FlashcardNextPreviewCard(
+                            key: ValueKey<String>(
+                              'preview_${nextItem.question.id}',
+                            ),
+                            item: nextItem,
+                            languageCode: langCode,
+                          ),
                         ),
-                      ),
-                      if (draggingRight || draggingLeft)
-                        Positioned(
-                          top: 18,
-                          left: draggingRight ? 18 : null,
-                          right: draggingLeft ? 18 : null,
-                          child: IgnorePointer(
+                      );
+
+                return GestureDetector(
+                  key: const Key('flashcard_swipe_area'),
+                  onHorizontalDragDown: _handleSwipeDragDown,
+                  onHorizontalDragStart: _handleSwipeDragStart,
+                  onHorizontalDragUpdate: _handleSwipeDragUpdate,
+                  onHorizontalDragEnd: (details) => _handleSwipeDragEnd(
+                    details,
+                    cardWidth: cardWidth,
+                    licenseCode: licenseCode,
+                    reduceMotion: reduceMotion,
+                  ),
+                  onHorizontalDragCancel: () => _handleSwipeDragCancel(
+                    reduceMotion: reduceMotion,
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _swipeController,
+                    builder: (context, _) {
+                      final double offsetX = _swipeController.value;
+                      final double dragFraction = reduceMotion
+                          ? 0.0
+                          : (offsetX.abs() / (cardWidth * 0.65))
+                              .clamp(0.0, 1.0);
+                      final double nextScale =
+                          reduceMotion ? 0.95 : (0.95 + 0.05 * dragFraction);
+                      final double swipeProgress =
+                          (offsetX / 110.0).clamp(-1.0, 1.0);
+                      final bool draggingRight = offsetX > 18;
+                      final bool draggingLeft = offsetX < -18;
+                      final double fadeOutOpacity = (!reduceMotion &&
+                              offsetX.abs() > cardWidth * 0.8)
+                          ? (1.0 -
+                                  ((offsetX.abs() - cardWidth * 0.8) /
+                                      (cardWidth * 0.45)))
+                              .clamp(0.0, 1.0)
+                          : 1.0;
+
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        fit: StackFit.expand,
+                        children: [
+                          if (previewCard != null)
+                            Positioned.fill(
+                              child: Transform.scale(
+                                key: const Key('flashcard_next_preview_scale'),
+                                scale: nextScale,
+                                alignment: Alignment.center,
+                                child: previewCard,
+                              ),
+                            ),
+                          Positioned.fill(
                             child: Opacity(
-                              opacity: swipeProgress.abs().clamp(0.25, 1.0),
-                              child: Transform.rotate(
-                                angle: draggingRight ? -0.12 : 0.12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: draggingRight
-                                        ? colors.successSurface
-                                        : colors.errorSurface,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: draggingRight
-                                          ? colors.success
-                                          : colors.error,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    draggingRight
-                                        ? T.t('🟢 Umiem na 100%')
-                                        : T.t('🔴 Powtórz za chwilę'),
-                                    style: AppTypography.titleSmall.copyWith(
-                                      color: draggingRight
-                                          ? colors.success
-                                          : colors.error,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                              opacity: fadeOutOpacity,
+                              child: Transform.translate(
+                                offset: Offset(offsetX, 0),
+                                child: Transform.rotate(
+                                  angle: reduceMotion ? 0.0 : offsetX * 0.0008,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      flipSurface,
+                                      if (draggingRight || draggingLeft)
+                                        Positioned(
+                                          top: 18,
+                                          left: draggingRight ? 18 : null,
+                                          right: draggingLeft ? 18 : null,
+                                          child: IgnorePointer(
+                                            child: Opacity(
+                                              opacity: swipeProgress
+                                                  .abs()
+                                                  .clamp(0.25, 1.0),
+                                              child: Transform.rotate(
+                                                angle: reduceMotion
+                                                    ? 0.0
+                                                    : (draggingRight
+                                                        ? -0.12
+                                                        : 0.12),
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 8,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: draggingRight
+                                                        ? colors.successSurface
+                                                        : colors.errorSurface,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                    border: Border.all(
+                                                      color: draggingRight
+                                                          ? colors.success
+                                                          : colors.error,
+                                                      width: 2,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    draggingRight
+                                                        ? T.t('🟢 Umiem na 100%')
+                                                        : T.t(
+                                                            '🔴 Powtórz za chwilę',
+                                                          ),
+                                                    style: AppTypography
+                                                        .titleSmall
+                                                        .copyWith(
+                                                      color: draggingRight
+                                                          ? colors.success
+                                                          : colors.error,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),
@@ -1254,6 +1500,116 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FlashcardNextPreviewCard extends StatelessWidget {
+  final QuickFlashcardItem item;
+  final String languageCode;
+
+  const _FlashcardNextPreviewCard({
+    super.key,
+    required this.item,
+    required this.languageCode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final QuestionModel q = item.question;
+
+    return AppCard(
+      key: const Key('flashcard_next_preview_card'),
+      padding: const EdgeInsets.all(20),
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(item.topic.icon, size: 15, color: colors.primary),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          T.t(item.topic.labelPl),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '#${q.id} • ${T.tf('{points} pkt', {'points': q.points})}',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      item.topic.icon,
+                      size: 28,
+                      color: colors.primary,
+                    ),
+                  ),
+                  Text(
+                    q.getQuestion(languageCode),
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.titleMedium.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

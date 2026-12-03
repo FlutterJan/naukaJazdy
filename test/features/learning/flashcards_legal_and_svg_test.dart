@@ -268,4 +268,205 @@ void main() {
       expect(synced[87003]?.isMastered, isTrue);
     });
   });
+
+  group('PROMPT 21: Fizyka 1:1 SpringSimulation swipe, łapanie w locie i obrót 3D 250ms', () {
+    Future<(SharedPreferences, List<QuickFlashcardItem>)> prepareDeck(
+      WidgetTester tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+      late SharedPreferences prefs;
+      late List<QuickFlashcardItem> deck;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized();
+        await RoadSignRepository.instance.ensureInitialized();
+
+        final RoadSignModel stopSign =
+            RoadSignRepository.instance.getSignByCode('B-20')!;
+        final RoadSignModel prioritySign =
+            RoadSignRepository.instance.getSignByCode('D-1')!;
+
+        deck = <QuickFlashcardItem>[
+          QuickFlashcardItem(
+            question: const QuestionModel(
+              lp: 1,
+              id: 21001,
+              questionText: <String, String>{
+                'pl': 'Czy przed znakiem B-20 należy zatrzymać pojazd?',
+              },
+              answers: <String, List<String>>{'pl': <String>['TAK', 'NIE']},
+              correctAnswer: 'TAK',
+              mediaFileName: '',
+              mediaType: MediaType.none,
+              points: 3,
+              licenseCategories: <String>['B'],
+              thematicCategory: 'Znaki drogowe',
+              explanationPl: 'Znak B-20 nakazuje bezwzględny stop.',
+            ),
+            topic: FlashcardTopic.roadSigns,
+            relevanceScore: 95,
+            relatedSigns: <RoadSignModel>[stopSign],
+          ),
+          QuickFlashcardItem(
+            question: const QuestionModel(
+              lp: 2,
+              id: 21002,
+              questionText: <String, String>{
+                'pl': 'Czy znak D-1 oznacza drogę z pierwszeństwem?',
+              },
+              answers: <String, List<String>>{'pl': <String>['TAK', 'NIE']},
+              correctAnswer: 'TAK',
+              mediaFileName: '',
+              mediaType: MediaType.none,
+              points: 3,
+              licenseCategories: <String>['B'],
+              thematicCategory: 'Znaki drogowe',
+              explanationPl: 'Znak D-1 oznacza drogę z pierwszeństwem.',
+            ),
+            topic: FlashcardTopic.roadSigns,
+            relevanceScore: 90,
+            relatedSigns: <RoadSignModel>[prioritySign],
+          ),
+        ];
+      });
+      return (prefs, deck);
+    }
+
+    testWidgets(
+        'tracks 1:1 drag, scales preview card 0.95->1.0, catches mid-flight spring, and commits velocity fling',
+        (tester) async {
+      final (prefs, deck) = await prepareDeck(tester);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: FlashcardsScreen(overrideDeck: deck),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Karta podglądu jest widoczna pod spodem w skali 0.95 (bez dublowania RoadSignBadge).
+      expect(find.byKey(const Key('flashcard_next_preview_card')), findsOneWidget);
+      expect(find.byType(RoadSignBadge), findsOneWidget);
+      final Transform initialPreviewTransform = tester.widget<Transform>(
+        find.byKey(const Key('flashcard_next_preview_scale')),
+      );
+      expect(initialPreviewTransform.transform.storage[0],
+          closeTo(0.95, 0.001));
+
+      // 1. Przeciągnięcie 1:1 poniżej progu -> pojawia się stempel i podgląd rośnie > 0.95, a po puszczeniu wraca na Kartę 1.
+      final Offset center =
+          tester.getCenter(find.byKey(const Key('flashcard_swipe_area')));
+      final TestGesture drag1 = await tester.startGesture(center);
+      await drag1.moveBy(const Offset(25, 0));
+      await drag1.moveBy(const Offset(55, 0));
+      await tester.pump();
+
+      expect(find.text('🟢 Umiem na 100%'), findsNWidgets(2));
+      final Transform draggedPreviewTransform = tester.widget<Transform>(
+        find.byKey(const Key('flashcard_next_preview_scale')),
+      );
+      expect(draggedPreviewTransform.transform.storage[0],
+          greaterThan(0.95));
+
+      await drag1.up();
+      await tester.pumpAndSettle();
+      expect(find.text('B-20'), findsOneWidget);
+      expect(find.text('Karta 1 / 2 • Kat. B'), findsOneWidget);
+
+      // 2. Łapanie karty w locie po szybkim rzucie (SpringSimulation -> stop -> powrót).
+      await tester.fling(
+        find.byKey(const Key('flashcard_swipe_area')),
+        const Offset(140, 0),
+        900.0,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final TestGesture catchGesture = await tester.startGesture(center);
+      await catchGesture.moveBy(const Offset(-25, 0));
+      await catchGesture.moveBy(const Offset(-160, 0));
+      await tester.pump();
+      await catchGesture.up();
+      await tester.pumpAndSettle();
+
+      // Karta została złapana w locie i nie została przedwcześnie zaliczona.
+      expect(find.text('B-20'), findsOneWidget);
+      expect(find.text('Karta 1 / 2 • Kat. B'), findsOneWidget);
+
+      // 3. Rzut z prędkością rzutu (velocity handoff) -> zalicza Kartę 1 i przechodzi na Kartę 2 (D-1).
+      await tester.fling(
+        find.byKey(const Key('flashcard_swipe_area')),
+        const Offset(110, 0),
+        950.0,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('D-1'), findsOneWidget);
+      expect(find.text('Karta 2 / 2 • Kat. B'), findsOneWidget);
+      final persisted =
+          FlashcardProgressStore.loadAll(prefs: prefs, licenseCode: 'B');
+      expect(persisted[21001]?.level, FlashcardMasteryLevel.mastered);
+    });
+
+    testWidgets(
+        'supports interruptible 250ms 3D flip and respects MediaQuery.disableAnimations',
+        (tester) async {
+      final (prefs, deck) = await prepareDeck(tester);
+
+      // A. Przerywalny obrót 3D (250 ms): drugi tap w połowie obrotu odwraca kierunek na awers.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: FlashcardsScreen(overrideDeck: deck),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('flashcard_flip_surface')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(const Key('flashcard_flip_surface')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('flashcard_front_face')), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_back_face')), findsNothing);
+
+      // B. Tryb reduceMotion (disableAnimations: true): natychmiastowy obrót i swipe bez wycieków tickerów.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: FlashcardsScreen(overrideDeck: deck),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('flashcard_flip_surface')));
+      await tester.pump();
+      expect(find.byKey(const Key('flashcard_back_face')), findsOneWidget);
+
+      await tester.fling(
+        find.byKey(const Key('flashcard_swipe_area')),
+        const Offset(110, 0),
+        950.0,
+      );
+      await tester.pump();
+      expect(find.text('D-1'), findsOneWidget);
+    });
+  });
 }
