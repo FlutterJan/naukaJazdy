@@ -64,17 +64,24 @@ class _OskLecturePlayerScreenState
     debugLabel: 'osk_lecture_keyboard_focus',
   );
   final ScrollController _contentScrollController = ScrollController();
-  final GlobalKey _inlineCheckSectionKey = GlobalKey();
+  final Map<String, GlobalKey> _inlineCheckSectionKeys =
+      <String, GlobalKey>{};
 
   late int _currentSlideIndex;
+  int _slideTransitionDirection = 1;
   int _initialModuleSeconds = 0;
   int _sessionStartSeconds = 0;
   late bool _bilingualModeEnabled;
   late AppLanguage _bilingualTargetLanguage;
   bool _focusModeEnabled = false;
+  bool _mobileExtrasExpanded = false;
   final Map<String, int> _selectedInlineAnswers = <String, int>{};
+  final Map<String, bool> _inlineFirstAttemptCorrect = <String, bool>{};
   final Set<String> _nudgedInlineSlides = <String>{};
   late final Set<String> _previouslyCompletedSlideIds;
+
+  GlobalKey _inlineCheckKeyForSlide(String slideId) =>
+      _inlineCheckSectionKeys.putIfAbsent(slideId, GlobalKey.new);
 
   @override
   void initState() {
@@ -128,6 +135,8 @@ class _OskLecturePlayerScreenState
       final int maxIndex =
           widget.module.slides.isEmpty ? 0 : widget.module.slides.length - 1;
       _currentSlideIndex = widget.initialSlideIndex.clamp(0, maxIndex);
+      _slideTransitionDirection = 1;
+      _mobileExtrasExpanded = false;
       if (widget.module.slides.isNotEmpty) {
         unawaited(_activateCurrentSlide());
       }
@@ -211,10 +220,13 @@ class _OskLecturePlayerScreenState
         targetIndex.clamp(0, widget.module.slides.length - 1);
     if (clamped == _currentSlideIndex) return;
 
+    final int direction = clamped >= _currentSlideIndex ? 1 : -1;
     HapticService.selectionClick();
     _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
     setState(() {
+      _slideTransitionDirection = direction;
       _currentSlideIndex = clamped;
+      _mobileExtrasExpanded = false;
     });
     await _activateCurrentSlide();
   }
@@ -250,7 +262,8 @@ class _OskLecturePlayerScreenState
         setState(() {
           _nudgedInlineSlides.add(slide.id);
         });
-        final BuildContext? checkCtx = _inlineCheckSectionKey.currentContext;
+        final BuildContext? checkCtx =
+            _inlineCheckKeyForSlide(slide.id).currentContext;
         if (checkCtx != null) {
           final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
           unawaited(
@@ -1099,45 +1112,53 @@ class _OskLecturePlayerScreenState
           _buildKeyRuleCard(colors, slide.keyRuleHighlightPl),
           const SizedBox(height: 16),
           OskScannableTheorySteps(paragraphs: slide.bodyParagraphsPl),
-          if (hasComparison) ...[
-            const SizedBox(height: 20),
-            _buildComparisonTableCard(
-              colors,
-              slide.comparisonRows,
-              isExpandedFocus: isExpandedFocusDesktop,
-            ),
-          ],
-          if (hasMnemonic) ...[
-            const SizedBox(height: 16),
-            _buildMnemonicCard(colors, slide.mnemonicTipPl!.trim()),
-          ],
-          const SizedBox(height: 14),
-          if (isDesktop && hasPracticalExample)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _buildPracticalExampleCard(
-                      colors,
-                      slide.practicalExamplePl!.trim(),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: _buildWordTrapCard(colors, slide.wordTrapWarningPl),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            if (hasPracticalExample) ...[
-              _buildPracticalExampleCard(
+          if (isDesktop) ...[
+            if (hasComparison) ...[
+              const SizedBox(height: 20),
+              _buildComparisonTableCard(
                 colors,
-                slide.practicalExamplePl!.trim(),
+                slide.comparisonRows,
+                isExpandedFocus: isExpandedFocusDesktop,
               ),
-              const SizedBox(height: 14),
             ],
+            if (hasMnemonic) ...[
+              const SizedBox(height: 16),
+              _buildMnemonicCard(colors, slide.mnemonicTipPl!.trim()),
+            ],
+            const SizedBox(height: 14),
+            if (hasPracticalExample)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _buildPracticalExampleCard(
+                        colors,
+                        slide.practicalExamplePl!.trim(),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+                    ),
+                  ],
+                ),
+              )
+            else
+              _buildWordTrapCard(colors, slide.wordTrapWarningPl),
+          ] else ...[
+            if (hasComparison || hasMnemonic || hasPracticalExample) ...[
+              const SizedBox(height: 16),
+              _buildMobileContextExtrasCard(
+                colors: colors,
+                slide: slide,
+                reduceMotion: reduceMotion,
+                hasComparison: hasComparison,
+                hasMnemonic: hasMnemonic,
+                hasPracticalExample: hasPracticalExample,
+              ),
+            ],
+            const SizedBox(height: 14),
             _buildWordTrapCard(colors, slide.wordTrapWarningPl),
           ],
           if (hasInlineCheck) ...[
@@ -1149,10 +1170,37 @@ class _OskLecturePlayerScreenState
               reduceMotion: reduceMotion,
             ),
           ],
-          if (_bilingualModeEnabled) ...[
-            const SizedBox(height: 16),
-            _buildBilingualAssistancePanel(context, colors, slide),
-          ],
+          _buildAnimatedReveal(
+            reduceMotion: reduceMotion,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              reverseDuration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeOutCubic,
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                if (reduceMotion) return child;
+                return FadeTransition(opacity: animation, child: child);
+              },
+              child: _bilingualModeEnabled
+                  ? Padding(
+                      key: ValueKey<String>('bilingual_open_${slide.id}'),
+                      padding: const EdgeInsets.only(top: 16),
+                      child: _buildBilingualAssistancePanel(
+                        context,
+                        colors,
+                        slide,
+                      ),
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey<String>('bilingual_closed'),
+                    ),
+            ),
+          ),
           if (_isLastSlide &&
               pedagogyPack != null &&
               widget.module.slides.length >= 4) ...[
@@ -1160,6 +1208,47 @@ class _OskLecturePlayerScreenState
             OskModulePracticalWorkshopCard(pack: pedagogyPack),
           ],
         ],
+      ),
+    );
+
+    final ValueKey<String> slideTransitionKey =
+        ValueKey<String>('osk_slide_${slide.id}');
+    final Widget animatedMainContentCard = AnimatedSwitcher(
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      reverseDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      layoutBuilder: (Widget? currentChild, List<Widget> previousChildren) {
+        return Stack(
+          alignment: Alignment.topCenter,
+          children: <Widget>[
+            ...previousChildren,
+            if (currentChild != null) currentChild,
+          ],
+        );
+      },
+      transitionBuilder: (Widget child, Animation<double> animation) {
+        if (reduceMotion) return child;
+        final bool isEntering = child.key == slideTransitionKey;
+        final double dx =
+            (isEntering ? 0.04 : -0.04) * _slideTransitionDirection;
+        final Animation<Offset> offsetAnimation = Tween<Offset>(
+          begin: Offset(dx, 0),
+          end: Offset.zero,
+        ).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: offsetAnimation,
+            child: child,
+          ),
+        );
+      },
+      child: KeyedSubtree(
+        key: slideTransitionKey,
+        child: mainContentCard,
       ),
     );
 
@@ -1173,7 +1262,7 @@ class _OskLecturePlayerScreenState
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 7, child: mainContentCard),
+                Expanded(flex: 7, child: animatedMainContentCard),
                 const SizedBox(width: 24),
                 Expanded(
                   flex: 4,
@@ -1201,8 +1290,180 @@ class _OskLecturePlayerScreenState
           constraints: BoxConstraints(
             maxWidth: isExpandedFocusDesktop ? 1040 : 880,
           ),
-          child: mainContentCard,
+          child: animatedMainContentCard,
         ),
+      ),
+    );
+  }
+
+  Widget _buildMobileContextExtrasCard({
+    required AppColorExtension colors,
+    required OskLessonSlide slide,
+    required bool reduceMotion,
+    required bool hasComparison,
+    required bool hasMnemonic,
+    required bool hasPracticalExample,
+  }) {
+    final List<String> sectionNames = <String>[
+      if (hasComparison) 'Zestawienie',
+      if (hasMnemonic) 'Jak zapamiętać',
+      if (hasPracticalExample) 'W praktyce',
+    ];
+
+    return Container(
+      key: const Key('osk_lecture_mobile_context_section'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _mobileExtrasExpanded,
+            label: 'Materiały pomocnicze: ${sectionNames.join(', ')}',
+            child: InkWell(
+              key: const Key('osk_lecture_mobile_context_toggle'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                HapticService.selectionClick();
+                _timerService.registerActivity(
+                  type: OskStudyActivityType.tapOrClick,
+                );
+                setState(() {
+                  _mobileExtrasExpanded = !_mobileExtrasExpanded;
+                });
+              },
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.layers_outlined,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Materiały pomocnicze',
+                            style: AppTypography.titleSmall.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            sectionNames.join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Text(
+                        '${sectionNames.length}',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: _mobileExtrasExpanded ? 0.5 : 0.0,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 22,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: _mobileExtrasExpanded ? 1.0 : 0.0),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            builder: (BuildContext context, double factor, Widget? child) {
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: factor.clamp(0.0, 1.0),
+                  child: IgnorePointer(
+                    ignoring: !_mobileExtrasExpanded,
+                    child: ExcludeSemantics(
+                      excluding: !_mobileExtrasExpanded,
+                      child: Opacity(
+                        opacity: factor.clamp(0.0, 1.0),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Divider(height: 1, color: colors.border),
+                  const SizedBox(height: 12),
+                  if (hasComparison)
+                    _buildComparisonTableCard(
+                      colors,
+                      slide.comparisonRows,
+                    ),
+                  if (hasMnemonic) ...[
+                    if (hasComparison) const SizedBox(height: 12),
+                    _buildMnemonicCard(colors, slide.mnemonicTipPl!.trim()),
+                  ],
+                  if (hasPracticalExample) ...[
+                    if (hasComparison || hasMnemonic)
+                      const SizedBox(height: 12),
+                    _buildPracticalExampleCard(
+                      colors,
+                      slide.practicalExamplePl!.trim(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1769,6 +2030,21 @@ class _OskLecturePlayerScreenState
     );
   }
 
+  Widget _buildAnimatedReveal({
+    required bool reduceMotion,
+    required AlignmentGeometry alignment,
+    required Widget child,
+  }) {
+    if (reduceMotion) return child;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      reverseDuration: const Duration(milliseconds: 150),
+      curve: Curves.easeOutCubic,
+      alignment: alignment,
+      child: child,
+    );
+  }
+
   Widget _buildInlineCheckCard({
     required BuildContext context,
     required AppColorExtension colors,
@@ -1782,7 +2058,7 @@ class _OskLecturePlayerScreenState
     final bool isNudged = _nudgedInlineSlides.contains(slide.id) && !isAnswered;
 
     return AnimatedContainer(
-      key: _inlineCheckSectionKey,
+      key: _inlineCheckKeyForSlide(slide.id),
       duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       width: double.infinity,
@@ -1884,53 +2160,82 @@ class _OskLecturePlayerScreenState
             ),
             if (i < check.optionsPl.length - 1) const SizedBox(height: 8),
           ],
-          if (isAnswered) ...[
-            const SizedBox(height: 14),
-            Container(
-              key: const Key('osk_lecture_inline_explanation'),
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isCorrect ? colors.successSurface : colors.errorSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: (isCorrect ? AppColors.success : colors.error)
-                      .withValues(alpha: 0.45),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isCorrect
-                        ? '✓ Świetnie! Poprawna odpowiedź.'
-                        : '✕ Błędna odpowiedź — zapamiętaj:',
-                    style: AppTypography.titleSmall.copyWith(
-                      color: isCorrect ? AppColors.success : colors.error,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    check.explanationPl,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.textPrimary,
-                      height: 1.45,
-                    ),
-                  ),
-                  if (!isCorrect) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '👉 Kliknij teraz poprawny wariant powyżej, aby utrwalić właściwy odruch w pamięci.',
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w700,
+          _buildAnimatedReveal(
+            reduceMotion: reduceMotion,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              reverseDuration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeOutCubic,
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                if (reduceMotion) return child;
+                return FadeTransition(opacity: animation, child: child);
+              },
+              child: isAnswered
+                  ? Padding(
+                      key: ValueKey<String>(
+                        'inline_exp_${slide.id}_$isCorrect',
                       ),
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Container(
+                        key: const Key('osk_lecture_inline_explanation'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isCorrect
+                              ? colors.successSurface
+                              : colors.errorSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: (isCorrect ? AppColors.success : colors.error)
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isCorrect
+                                  ? '✓ Świetnie! Poprawna odpowiedź.'
+                                  : '✕ Błędna odpowiedź — zapamiętaj:',
+                              style: AppTypography.titleSmall.copyWith(
+                                color: isCorrect
+                                    ? AppColors.success
+                                    : colors.error,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              check.explanationPl,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: colors.textPrimary,
+                                height: 1.45,
+                              ),
+                            ),
+                            if (!isCorrect) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                '👉 Kliknij teraz poprawny wariant powyżej, aby utrwalić właściwy odruch w pamięci.',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey<String>('inline_exp_hidden'),
                     ),
-                  ],
-                ],
-              ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -1978,6 +2283,10 @@ class _OskLecturePlayerScreenState
           _timerService.registerActivity(type: OskStudyActivityType.tapOrClick);
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           setState(() {
+            if (!_inlineFirstAttemptCorrect.containsKey(slideId)) {
+              _inlineFirstAttemptCorrect[slideId] =
+                  optionIndex == correctOptionIndex;
+            }
             _selectedInlineAnswers[slideId] = optionIndex;
             _nudgedInlineSlides.remove(slideId);
           });
@@ -2228,11 +2537,72 @@ class _OskLecturePlayerScreenState
     );
   }
 
+  Widget _buildFirstAttemptFeedbackPill(
+    AppColorExtension colors, {
+    required bool firstAttemptCorrect,
+    required bool currentlyCorrect,
+  }) {
+    final Color bgColor =
+        firstAttemptCorrect ? colors.successSurface : colors.warningSurface;
+    final Color borderColor = (firstAttemptCorrect
+            ? AppColors.success
+            : AppColors.warning)
+        .withValues(alpha: 0.45);
+    final IconData icon = firstAttemptCorrect
+        ? Icons.check_circle_rounded
+        : (currentlyCorrect
+            ? Icons.replay_rounded
+            : Icons.error_outline_rounded);
+    final Color iconColor =
+        firstAttemptCorrect ? AppColors.success : AppColors.warning;
+    final String label = firstAttemptCorrect
+        ? '✓ Za 1. razem poprawnie'
+        : (currentlyCorrect
+            ? '↺ 1. próba błędna — poprawiono'
+            : '! 1. próba błędna — wybierz poprawną');
+
+    return Container(
+      key: const Key('osk_lecture_inline_first_attempt_feedback'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: iconColor),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBottomControlBar(
     BuildContext context,
     AppColorExtension colors,
     OskStudyTimerState timerState,
   ) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final OskLessonSlide? slide = _currentSlide;
+    final bool? firstAttemptCorrect =
+        slide == null ? null : _inlineFirstAttemptCorrect[slide.id];
+    final bool currentlyCorrect = slide?.inlineCheck != null &&
+        _selectedInlineAnswers[slide!.id] ==
+            slide.inlineCheck!.correctOptionIndex;
+
     final bool canAdvance = timerState.canAdvanceSlide;
     final String desktopNextLabel = canAdvance
         ? (_isLastSlide
@@ -2254,81 +2624,120 @@ class _OskLecturePlayerScreenState
               color: colors.card,
               border: Border(top: BorderSide(color: colors.border)),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Tooltip(
-                  message: 'Poprzedni slajd',
-                  child: Semantics(
-                    button: true,
-                    label: 'Poprzedni slajd',
-                    child: OutlinedButton(
-                      key: const Key('osk_lecture_prev_slide_button'),
-                      onPressed: _isFirstSlide ? null : _goToPreviousSlide,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        fixedSize: const Size(44, 44),
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Icon(Icons.arrow_back_rounded, size: 20),
-                    ),
+                _buildAnimatedReveal(
+                  reduceMotion: reduceMotion,
+                  alignment: Alignment.topRight,
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    transitionBuilder:
+                        (Widget child, Animation<double> animation) {
+                      if (reduceMotion) return child;
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                    child: firstAttemptCorrect != null
+                        ? Padding(
+                            key: ValueKey<String>(
+                              'compact_attempt_${slide!.id}_${firstAttemptCorrect}_$currentlyCorrect',
+                            ),
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: _buildFirstAttemptFeedbackPill(
+                                colors,
+                                firstAttemptCorrect: firstAttemptCorrect,
+                                currentlyCorrect: currentlyCorrect,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey<String>('compact_attempt_none'),
+                          ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: 'Dopytaj AI Instruktora o ten slajd',
-                  child: Semantics(
-                    button: true,
-                    label: 'Dopytaj AI Instruktora o ten slajd',
-                    child: OutlinedButton(
-                      key: const Key('osk_lecture_ai_instructor_button'),
-                      onPressed:
-                          _currentSlide == null ? null : _openAiInstructorForSlide,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(44, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                Row(
+                  children: [
+                    Tooltip(
+                      message: 'Poprzedni slajd',
+                      child: Semantics(
+                        button: true,
+                        label: 'Poprzedni slajd',
+                        child: OutlinedButton(
+                          key: const Key('osk_lecture_prev_slide_button'),
+                          onPressed: _isFirstSlide ? null : _goToPreviousSlide,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            fixedSize: const Size(44, 44),
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Icon(Icons.arrow_back_rounded, size: 20),
                         ),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.auto_awesome_rounded, size: 17),
-                          SizedBox(width: 4),
-                          Text('AI'),
-                        ],
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: 'Dopytaj AI Instruktora o ten slajd',
+                      child: Semantics(
+                        button: true,
+                        label: 'Dopytaj AI Instruktora o ten slajd',
+                        child: OutlinedButton(
+                          key: const Key('osk_lecture_ai_instructor_button'),
+                          onPressed: _currentSlide == null
+                              ? null
+                              : _openAiInstructorForSlide,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.auto_awesome_rounded, size: 17),
+                              SizedBox(width: 4),
+                              Text('AI'),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('osk_lecture_next_slide_button'),
-                    onPressed: canAdvance ? _handlePrimaryNextAction : null,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      backgroundColor: _isLastSlide && canAdvance
-                          ? AppColors.success
-                          : colors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('osk_lecture_next_slide_button'),
+                        onPressed: canAdvance ? _handlePrimaryNextAction : null,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          backgroundColor: _isLastSlide && canAdvance
+                              ? AppColors.success
+                              : colors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          compactNextLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      compactNextLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -2393,6 +2802,34 @@ class _OskLecturePlayerScreenState
                   const SizedBox(width: 12),
                   const Spacer(),
                   prevButton,
+                  if (firstAttemptCorrect != null) ...[
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: AnimatedSwitcher(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        transitionBuilder:
+                            (Widget child, Animation<double> animation) {
+                          if (reduceMotion) return child;
+                          return FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          );
+                        },
+                        child: KeyedSubtree(
+                          key: ValueKey<String>(
+                            'desktop_attempt_${slide!.id}_${firstAttemptCorrect}_$currentlyCorrect',
+                          ),
+                          child: _buildFirstAttemptFeedbackPill(
+                            colors,
+                            firstAttemptCorrect: firstAttemptCorrect,
+                            currentlyCorrect: currentlyCorrect,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 12),
                   Flexible(child: nextButton),
                 ],

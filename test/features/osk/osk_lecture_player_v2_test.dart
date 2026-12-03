@@ -130,10 +130,14 @@ void main() {
   Widget buildHarness({
     Size size = const Size(1280, 720),
     OskModule module = testModuleV2,
+    bool disableAnimations = false,
   }) {
     return ProviderScope(
       child: MediaQuery(
-        data: MediaQueryData(size: size),
+        data: MediaQueryData(
+          size: size,
+          disableAnimations: disableAnimations,
+        ),
         child: MaterialApp(
           theme: AppTheme.lightTheme,
           home: OskLecturePlayerScreen(
@@ -390,6 +394,132 @@ void main() {
       );
       final BoxDecoration badgePadDeco = badgePad.decoration! as BoxDecoration;
       expect(badgePadDeco.color, Colors.white);
+    },
+  );
+
+  testWidgets(
+    'mobile grupuje bloki poboczne w zwijaną sekcję kontekstową, a desktop zachowuje pełną widoczność',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pumpAndSettle();
+
+      // Desktop nie używa zwijanej karty mobilnej
+      expect(
+        find.byKey(const Key('osk_lecture_mobile_context_section')),
+        findsNothing,
+      );
+
+      // Mobile grupuje Zestawienie, Jak zapamiętać i W praktyce w zwijaną kartę
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(buildHarness(size: const Size(390, 844)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_lecture_mobile_context_section')),
+        findsOneWidget,
+      );
+      final Finder toggleFinder =
+          find.byKey(const Key('osk_lecture_mobile_context_toggle'));
+      expect(toggleFinder, findsOneWidget);
+
+      // Domyślnie zwinięte (ClipRect + Align heightFactor == 0)
+      final Align collapsedAlign = tester.widget<Align>(
+        find.ancestor(
+          of: find.byKey(const Key('osk_lecture_comparison_table')),
+          matching: find.byType(Align),
+        ).first,
+      );
+      expect(collapsedAlign.heightFactor, 0.0);
+
+      // Rozwiń sekcję kontekstową
+      await tester.ensureVisible(toggleFinder);
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+
+      final Align expandedAlign = tester.widget<Align>(
+        find.ancestor(
+          of: find.byKey(const Key('osk_lecture_comparison_table')),
+          matching: find.byType(Align),
+        ).first,
+      );
+      expect(expandedAlign.heightFactor, 1.0);
+    },
+  );
+
+  testWidgets(
+    'rejestruje wynik 1. próby w inlineCheck i pokazuje informację zwrotną przy Następny slajd',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_lecture_inline_first_attempt_feedback')),
+        findsNothing,
+      );
+
+      // Najpierw błędna odpowiedź (indeks 0), potem poprawna (indeks 1)
+      await tester.ensureVisible(
+        find.byKey(const Key('osk_lecture_inline_option_0')),
+      );
+      await tester.tap(find.byKey(const Key('osk_lecture_inline_option_0')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_lecture_inline_first_attempt_feedback')),
+        findsOneWidget,
+      );
+      expect(find.text('! 1. próba błędna — wybierz poprawną'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('osk_lecture_inline_option_1')),
+      );
+      await tester.tap(find.byKey(const Key('osk_lecture_inline_option_1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('↺ 1. próba błędna — poprawiono'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'poprawna 1. próba w inlineCheck pokazuje pozytywny feedback przy Następny slajd oraz respektuje disableAnimations',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildHarness(disableAnimations: true));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('osk_lecture_inline_option_1')),
+      );
+      await tester.tap(find.byKey(const Key('osk_lecture_inline_option_1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_lecture_inline_first_attempt_feedback')),
+        findsOneWidget,
+      );
+      expect(find.text('✓ Za 1. razem poprawnie'), findsOneWidget);
+
+      // Przejście między slajdami przy disableAnimations: true
+      timerService.tick(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('osk_lecture_next_slide_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Slajd 2 z 2'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Slajd 1 z 2'), findsOneWidget);
     },
   );
 }
