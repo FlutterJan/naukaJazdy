@@ -272,6 +272,7 @@ class ProfileScreen extends ConsumerWidget {
                 // Passa dni nauki + kalendarz Pn-Nd + Dzienny cel
                 AppCard(
                   key: const Key('profile_streak_card'),
+                  borderRadius: 18,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -739,21 +740,15 @@ class _LegalAndDataCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final colors = context.appColors;
 
-    return Card(
+    return AppCard(
       key: const Key('profile_legal_section_card'),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      borderRadius: 18,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             Row(
               children: [
                 Icon(
@@ -827,7 +822,7 @@ class _LegalAndDataCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.border),
             ListTile(
               key: const Key('profile_privacy_policy_tile'),
               contentPadding: EdgeInsets.zero,
@@ -852,7 +847,7 @@ class _LegalAndDataCard extends StatelessWidget {
               trailing: const Icon(CupertinoIcons.chevron_forward),
               onTap: onOpenDisclaimer,
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.border),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
@@ -872,7 +867,6 @@ class _LegalAndDataCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -910,20 +904,13 @@ class _NotificationsSettingsCard extends StatelessWidget {
     final bool streakActive = masterEnabled && settings.streakSaverEnabled;
     final bool countdownActive = masterEnabled && settings.wordCountdownEnabled;
 
-    return Card(
+    return AppCard(
       key: const Key('profile_notifications_section_card'),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      borderRadius: 18,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
             Row(
               children: [
                 Icon(
@@ -978,9 +965,6 @@ class _NotificationsSettingsCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colorScheme.primary.withValues(alpha: 0.25),
-                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1015,7 +999,7 @@ class _NotificationsSettingsCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 8),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.border),
             SwitchListTile(
               key: const Key('settings_daily_reminder_switch'),
               contentPadding: EdgeInsets.zero,
@@ -1071,7 +1055,7 @@ class _NotificationsSettingsCard extends StatelessWidget {
               ),
               onTap: onPickDailyReminderTime,
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.border),
             SwitchListTile(
               key: const Key('settings_streak_saver_switch'),
               contentPadding: EdgeInsets.zero,
@@ -1088,7 +1072,7 @@ class _NotificationsSettingsCard extends StatelessWidget {
               value: streakActive,
               onChanged: onToggleStreakSaver,
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.border),
             SwitchListTile(
               key: const Key('settings_word_countdown_switch'),
               contentPadding: EdgeInsets.zero,
@@ -1112,7 +1096,6 @@ class _NotificationsSettingsCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -1163,16 +1146,10 @@ class _DiagnosticsCardState extends State<_DiagnosticsCard> {
     final colorScheme = theme.colorScheme;
     final int logCount = AppLogger.instance.length;
 
-    return Card(
+    return AppCard(
       key: const Key('profile_diagnostics_section_card'),
-      elevation: 0,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
+      borderRadius: 18,
+      padding: EdgeInsets.zero,
       child: Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
@@ -1388,24 +1365,12 @@ class _ProfileIosGroupedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor ?? colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor ?? colors.border),
-        boxShadow: isDark ? null : AppColors.lightCardShadows,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: padding,
-          child: child,
-        ),
-      ),
+    return AppCard(
+      borderRadius: 18,
+      padding: padding,
+      backgroundColor: backgroundColor,
+      borderColor: borderColor,
+      child: child,
     );
   }
 }

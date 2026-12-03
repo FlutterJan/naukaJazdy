@@ -1318,7 +1318,6 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
             decoration: BoxDecoration(
               color: colors.surfaceElevated,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: colors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1408,7 +1407,9 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: colors.border),
+          const SizedBox(height: 10),
           Semantics(
             container: true,
             button: true,
@@ -1426,7 +1427,10 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                   onTap: _toggleExpanded,
                   onFocusChange: (focused) =>
                       setState(() => _toggleFocused = focused),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
+                  hoverColor: colors.surfaceElevated,
+                  focusColor: colors.primary.withValues(alpha: 0.08),
+                  highlightColor: colors.primary.withValues(alpha: 0.06),
                   child: AnimatedContainer(
                     duration: animDuration,
                     curve: Curves.easeOutCubic,
@@ -1436,18 +1440,12 @@ class _UnifiedHeroNextStepCardState extends State<UnifiedHeroNextStepCard> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: (_toggleHovered || _isExpanded)
-                          ? colors.surfaceElevated
-                          : colors.card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: _toggleFocused
-                            ? colors.primary
-                            : (_isExpanded
-                                ? colors.primary.withValues(alpha: 0.35)
-                                : colors.border),
-                        width: _toggleFocused ? 1.5 : 1.0,
-                      ),
+                      color: _toggleFocused
+                          ? colors.primary.withValues(alpha: 0.08)
+                          : (_toggleHovered || _isExpanded)
+                              ? colors.surfaceElevated
+                              : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
