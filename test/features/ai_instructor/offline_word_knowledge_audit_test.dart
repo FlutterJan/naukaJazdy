@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/models/ai_instructor_models.dart';
 import 'package:nauka_jazdy/features/ai_instructor/services/ai_instructor_service.dart';
@@ -535,6 +536,74 @@ void main() {
           );
         }
       }
+    });
+  });
+
+  group('CloudProxyAiInstructorService — proxy & offline fallback', () {
+    tearDown(FirebaseBootstrap.resetForTesting);
+
+    const AiQuestionContext sampleCtx = AiQuestionContext(
+      questionId: 10,
+      questionText: 'Czy znak A-7 nakazuje ustąpić pierwszeństwa?',
+      isYesNo: true,
+      answerOptions: <String>['Tak', 'Nie'],
+      correctAnswer: 'Tak',
+      points: 3,
+      thematicCategory: 'Pierwszeństwo przejazdu',
+      explanationPl: 'Znak A-7 nakazuje ustąpienie pierwszeństwa.',
+      questionTextPl: 'Czy znak A-7 nakazuje ustąpić pierwszeństwa?',
+    );
+
+    test('automatycznie przełącza na fallback offline gdy Firebase niedostępny lub sieć zawiedzie', () async {
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(false);
+      final CloudProxyAiInstructorService offlineProxy =
+          CloudProxyAiInstructorService(fallbackService: service);
+
+      final AiInstructorReply offlineReply = await offlineProxy.ask(
+        context: sampleCtx,
+        userMessage: AiQuickPrompt.simpleExplanation.keyPl,
+        quickPrompt: AiQuickPrompt.simpleExplanation,
+      );
+      expect(offlineReply.source, AiResponseSource.offlineRuleEngine);
+      expect(offlineReply.text, contains('Poprawna odpowiedź: Tak'));
+
+      // Błąd sieci / limitu zapytań również uruchamia fallback bez crasha.
+      final CloudProxyAiInstructorService failingProxy =
+          CloudProxyAiInstructorService(
+        fallbackService: service,
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          expect(fn, 'askAiInstructor');
+          throw Exception('resource-exhausted');
+        },
+      );
+      final AiInstructorReply fallbackReply = await failingProxy.ask(
+        context: sampleCtx,
+        userMessage: 'Dlaczego?',
+      );
+      expect(fallbackReply.source, AiResponseSource.offlineRuleEngine);
+      expect(fallbackReply.detectedSignCodes, contains('A-7'));
+    });
+
+    test('zwraca odpowiedź geminiOnline z poprawnym cytowaniem znaków i prawa', () async {
+      final CloudProxyAiInstructorService workingProxy =
+          CloudProxyAiInstructorService(
+        fallbackService: service,
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          expect(fn, 'askAiInstructor');
+          return <String, dynamic>{
+            'text': 'Zgodnie z **Art. 25 PRD** i znakiem **A-7** ustępujesz pierwszeństwa.',
+          };
+        },
+      );
+
+      final AiInstructorReply onlineReply = await workingProxy.ask(
+        context: sampleCtx,
+        userMessage: 'Jaki artykuł o tym mówi?',
+        quickPrompt: AiQuickPrompt.trafficCodeArticle,
+      );
+      expect(onlineReply.source, AiResponseSource.geminiOnline);
+      expect(onlineReply.detectedSignCodes, contains('A-7'));
+      expect(onlineReply.citedLaw, contains('Art. 25'));
     });
   });
 }

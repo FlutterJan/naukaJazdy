@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nauka_jazdy/core/localization/multilingual_question_explanation_service.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/explanation_translator_service.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
 import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/ai_instructor/models/ai_instructor_models.dart';
@@ -15,14 +19,14 @@ import 'package:nauka_jazdy/tlumaczenia.dart';
 
 /// Provider udostępniający aktywną implementację [AiInstructorService].
 ///
-/// Jeśli aplikacja została uruchomiona z `--dart-define=GEMINI_API_KEY=...`
-/// (lub niestandardowym endpointem `--dart-define=GEMINI_API_ENDPOINT=...`),
-/// domyślnie używa konektora Gemini z płynnym fallbackiem do silnika offline WORD.
+/// Gdy Firebase jest zainicjalizowany ([FirebaseBootstrap.isAvailable]), używa
+/// serwerowego proxy [CloudProxyAiInstructorService] (`askAiInstructor`)
+/// z automatycznym fallbackiem do [OfflineRuleBasedAiInstructorService].
 final aiInstructorServiceProvider = Provider<AiInstructorService>((ref) {
   final RoadSignRepository signRepo = ref.watch(roadSignRepositoryProvider);
   final offline = OfflineRuleBasedAiInstructorService(signRepository: signRepo);
-  if (GeminiAiInstructorService.hasConfiguredCredentials) {
-    return GeminiAiInstructorService(fallbackService: offline);
+  if (FirebaseBootstrap.isAvailable) {
+    return CloudProxyAiInstructorService(fallbackService: offline);
   }
   return offline;
 });
@@ -551,8 +555,191 @@ class OfflineRuleBasedAiInstructorService implements AiInstructorService {
 ///
 /// Gdy podany jest [fallbackService], błędy sieciowe, timeout lub brak klucza
 /// płynnie przełączają odpowiedź na lokalny silnik offline WORD bez blokowania kursanta.
+/// Konektor AI Instruktora korzystający z serwerowego proxy Cloud Functions (`askAiInstructor`).
+///
+/// Klucz API Gemini pozostaje wyłącznie po stronie serwera (`GEMINI_API_KEY` Secret).
+/// Gdy Firebase jest niedostępny, użytkownik jest offline, niezalogowany lub przekroczy
+/// dzienny limit zapytań, serwis automatycznie deleguje odpowiedź do [fallbackService].
+class CloudProxyAiInstructorService implements AiInstructorService {
+  static const int maxPromptLength = 2000;
+
+  final FirebaseFunctions? _functions;
+  final FirebaseAuth? _auth;
+  final AiInstructorService fallbackService;
+  final Duration timeout;
+
+  @visibleForTesting
+  final Future<Map<String, dynamic>> Function(
+    String functionName,
+    Map<String, dynamic> parameters,
+  )? callOverride;
+
+  CloudProxyAiInstructorService({
+    FirebaseFunctions? functions,
+    FirebaseAuth? auth,
+    AiInstructorService? fallbackService,
+    this.timeout = const Duration(seconds: 20),
+    @visibleForTesting this.callOverride,
+  })  : _functions = functions,
+        _auth = auth,
+        fallbackService = fallbackService ??
+            OfflineRuleBasedAiInstructorService(
+              signRepository: RoadSignRepository.instance.isInitialized
+                  ? RoadSignRepository.instance
+                  : null,
+            );
+
+  @override
+  String get engineName => 'Gemini AI (Cloud Proxy)';
+
+  @override
+  Future<AiInstructorReply> ask({
+    required AiQuestionContext context,
+    required String userMessage,
+    AiQuickPrompt? quickPrompt,
+    List<AiChatMessage> history = const <AiChatMessage>[],
+  }) async {
+    if (callOverride == null && !FirebaseBootstrap.isAvailable) {
+      return fallbackService.ask(
+        context: context,
+        userMessage: userMessage,
+        quickPrompt: quickPrompt,
+        history: history,
+      );
+    }
+
+    if (callOverride == null) {
+      try {
+        final User? currentUser = (_auth ?? FirebaseAuth.instance).currentUser;
+        if (currentUser == null) {
+          return await fallbackService.ask(
+            context: context,
+            userMessage: userMessage,
+            quickPrompt: quickPrompt,
+            history: history,
+          );
+        }
+      } catch (_) {
+        return fallbackService.ask(
+          context: context,
+          userMessage: userMessage,
+          quickPrompt: quickPrompt,
+          history: history,
+        );
+      }
+    }
+
+    final String rawPrompt = userMessage.trim().isNotEmpty
+        ? userMessage.trim()
+        : (quickPrompt?.keyPl ?? 'Wyjaśnij to pytanie');
+    final String boundedPrompt = rawPrompt.length > maxPromptLength
+        ? rawPrompt.substring(0, maxPromptLength)
+        : rawPrompt;
+
+    final Map<String, dynamic> payload = buildCallablePayload(
+      context: context,
+      userMessage: boundedPrompt,
+      quickPrompt: quickPrompt,
+      history: history,
+    );
+
+    try {
+      final Map<String, dynamic> data;
+      if (callOverride != null) {
+        data = await callOverride!('askAiInstructor', payload).timeout(timeout);
+      } else {
+        final HttpsCallable callable =
+            (_functions ?? FirebaseFunctions.instance)
+                .httpsCallable('askAiInstructor');
+        final HttpsCallableResult<dynamic> result =
+            await callable.call<dynamic>(payload).timeout(timeout);
+        final Object? rawData = result.data;
+        if (rawData is Map) {
+          data = rawData.map<String, dynamic>(
+            (Object? key, Object? value) =>
+                MapEntry<String, dynamic>(key.toString(), value),
+          );
+        } else {
+          data = <String, dynamic>{};
+        }
+      }
+
+      final String replyText = ((data['text'] as String?) ?? '').trim();
+      if (replyText.isEmpty) {
+        throw const AiInstructorException(
+          'Pusta odpowiedź z proxy Cloud Functions askAiInstructor.',
+        );
+      }
+
+      final List<String> detectedSigns = OfflineWordKnowledge.extractSignCodes(
+        '${context.questionTextPl ?? context.questionText} ${context.explanationPl} $replyText',
+        includeSemantic: false,
+      );
+      final String? citedLaw =
+          OfflineWordKnowledge.extractLawCitation(replyText);
+
+      return AiInstructorReply(
+        text: replyText,
+        source: AiResponseSource.geminiOnline,
+        citedLaw: citedLaw,
+        detectedSignCodes: detectedSigns,
+        createdAt: DateTime.now(),
+      );
+    } catch (error) {
+      AppLogger.instance.info(
+        'CloudProxyAiInstructorService',
+        'Fallback do silnika offline PoRD 2026: $error',
+      );
+      return fallbackService.ask(
+        context: context,
+        userMessage: userMessage,
+        quickPrompt: quickPrompt,
+        history: history,
+      );
+    }
+  }
+
+  /// Buduje ładunek JSON dla Cloud Function `askAiInstructor`.
+  @visibleForTesting
+  static Map<String, dynamic> buildCallablePayload({
+    required AiQuestionContext context,
+    required String userMessage,
+    AiQuickPrompt? quickPrompt,
+    List<AiChatMessage> history = const <AiChatMessage>[],
+  }) {
+    final List<AiChatMessage> recentHistory = history.length > 8
+        ? history.sublist(history.length - 8)
+        : history;
+
+    return <String, dynamic>{
+      'prompt': userMessage,
+      'languageCode': context.languageCode,
+      if (quickPrompt != null) 'quickPrompt': quickPrompt.name,
+      'context': <String, dynamic>{
+        'questionId': context.questionId,
+        'questionText': context.questionText,
+        'correctAnswer': context.correctAnswerDisplay,
+        'userAnswer': context.userAnswerDisplay,
+        'points': context.points,
+        'thematicCategory': context.thematicCategory,
+        'explanationPl': context.explanationPl,
+        'licenseCode': context.licenseCode ?? 'B',
+        'options': context.labeledOptions
+            .map((opt) => '${opt.label}: ${opt.text}')
+            .toList(growable: false),
+      },
+      'history': <Map<String, dynamic>>[
+        for (final AiChatMessage msg in recentHistory)
+          <String, dynamic>{
+            'isUser': msg.isUser,
+            'text': msg.text,
+          },
+      ],
+    };
+  }
+}
+
 class GeminiAiInstructorService implements AiInstructorService {
-  static const String envApiKey = String.fromEnvironment('GEMINI_API_KEY');
   static const String envEndpointUrl = String.fromEnvironment(
     'GEMINI_API_ENDPOINT',
     defaultValue:
@@ -560,10 +747,6 @@ class GeminiAiInstructorService implements AiInstructorService {
   );
   static const String defaultEndpointUrl =
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-
-  static bool get hasConfiguredApiKey => envApiKey.trim().isNotEmpty;
-  static bool get hasConfiguredCredentials =>
-      hasConfiguredApiKey || envEndpointUrl.trim() != defaultEndpointUrl;
 
   final String _apiKey;
   final Uri _endpointUri;
@@ -577,7 +760,7 @@ class GeminiAiInstructorService implements AiInstructorService {
     http.Client? httpClient,
     this.fallbackService,
     this.timeout = const Duration(seconds: 15),
-  })  : _apiKey = (apiKey ?? envApiKey).trim(),
+  })  : _apiKey = (apiKey ?? '').trim(),
         _endpointUri = Uri.parse(
           (endpointUrl ?? envEndpointUrl).trim().isNotEmpty
               ? (endpointUrl ?? envEndpointUrl).trim()

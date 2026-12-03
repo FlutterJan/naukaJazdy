@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
@@ -11,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeCloudAdapter implements OskVoucherCloudAdapter {
   bool shouldThrow = false;
+  bool shouldRejectAlreadyUsedOnVerify = false;
+  bool shouldRejectOnRegister = false;
   bool wasRedemptionRegistered = false;
   String? registeredStudentName;
 
@@ -20,6 +23,13 @@ class _FakeCloudAdapter implements OskVoucherCloudAdapter {
   ) async {
     if (shouldThrow) {
       throw Exception('Brak połączenia z internetem');
+    }
+    if (shouldRejectAlreadyUsedOnVerify) {
+      return const OskVoucherValidationResult(
+        status: OskVoucherValidationStatus.alreadyRedeemed,
+        errorMessagePl: 'already-used: Ten kod został już użyty w chmurze.',
+        verifiedOnline: true,
+      );
     }
     return null;
   }
@@ -33,6 +43,9 @@ class _FakeCloudAdapter implements OskVoucherCloudAdapter {
   }) async {
     if (shouldThrow) {
       throw Exception('Offline');
+    }
+    if (shouldRejectOnRegister) {
+      return false;
     }
     wasRedemptionRegistered = true;
     registeredStudentName = studentFullName;
@@ -275,5 +288,158 @@ void main() {
         );
       },
     );
+  });
+
+  group('OskVoucherCloudAdapter — mock already-used, sukces i Cloud Functions', () {
+    tearDown(FirebaseBootstrap.resetForTesting);
+
+    test('wstrzyknięty mock OskVoucherCloudAdapter zwraca already-used i blokuje PRO', () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final _FakeCloudAdapter mockCloud = _FakeCloudAdapter()
+        ..shouldRejectAlreadyUsedOnVerify = true;
+      OskVoucherService.instance.configure(
+        prefs: prefs,
+        cloudAdapter: mockCloud,
+        clock: () => DateTime(2026, 6, 15, 12, 0),
+      );
+
+      final String code = OskVoucherService.generateVoucherCode(
+        schoolId: 'AUTOSTART',
+        category: LicenseCategory.b,
+        durationDays: 90,
+      );
+
+      final OskVoucherRedemptionResult verifyRejected =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: code,
+        studentFullName: 'Jan Kowalski',
+        subscriptionService: SubscriptionService.instance,
+        courseRepository: OskCourseRepository.instance,
+      );
+
+      expect(verifyRejected.success, isFalse);
+      expect(
+        verifyRejected.validation.status,
+        OskVoucherValidationStatus.alreadyRedeemed,
+      );
+      expect(verifyRejected.errorMessagePl, contains('already-used'));
+      expect(SubscriptionService.instance.state.isProUser, isFalse);
+
+      // Przypadek odrzucenia na etapie registerRedemption również blokuje PRO.
+      mockCloud
+        ..shouldRejectAlreadyUsedOnVerify = false
+        ..shouldRejectOnRegister = true;
+
+      final OskVoucherRedemptionResult registerRejected =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: code,
+        studentFullName: 'Jan Kowalski',
+        subscriptionService: SubscriptionService.instance,
+        courseRepository: OskCourseRepository.instance,
+      );
+      expect(registerRejected.success, isFalse);
+      expect(
+        registerRejected.validation.status,
+        OskVoucherValidationStatus.alreadyRedeemed,
+      );
+      expect(SubscriptionService.instance.state.isProUser, isFalse);
+
+      // Sukces po stronie adaptera odblokowuje PRO i zapisuje aktywację.
+      mockCloud.shouldRejectOnRegister = false;
+      final OskVoucherRedemptionResult accepted =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: code,
+        studentFullName: 'Jan Kowalski',
+        subscriptionService: SubscriptionService.instance,
+        courseRepository: OskCourseRepository.instance,
+      );
+      expect(accepted.success, isTrue);
+      expect(mockCloud.wasRedemptionRegistered, isTrue);
+      expect(SubscriptionService.instance.state.isProUser, isTrue);
+    });
+
+    test('FirebaseFunctionsOskVoucherCloudAdapter obsługuje sukces i mapowanie błędów', () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+
+      final FirebaseFunctionsOskVoucherCloudAdapter adapter =
+          FirebaseFunctionsOskVoucherCloudAdapter(
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          expect(fn, 'redeemOskVoucher');
+          expect(params['code'], 'OSK-EXPERT-A180-SRV99');
+          return <String, dynamic>{
+            'schoolId': 'EXPERT',
+            'schoolName': 'OSK Expert Kraków',
+            'licenseCategory': 'A',
+            'durationDays': 180,
+            'expiresAtIso': '2026-12-12T12:00:00.000Z',
+          };
+        },
+      );
+
+      OskVoucherService.instance.configure(
+        prefs: prefs,
+        cloudAdapter: adapter,
+        clock: () => DateTime(2026, 6, 15, 12, 0),
+      );
+
+      final OskVoucherRedemptionResult result =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: 'OSK-EXPERT-A180-SRV99',
+        studentFullName: 'Anna Nowak',
+        subscriptionService: SubscriptionService.instance,
+        courseRepository: OskCourseRepository.instance,
+      );
+
+      expect(result.success, isTrue);
+      expect(result.record?.payload.schoolName, 'OSK Expert Kraków');
+      expect(result.record?.payload.licenseCategory, LicenseCategory.a);
+      expect(SubscriptionService.instance.state.isProUser, isTrue);
+
+      // Weryfikacja mapowania błędów Cloud Functions
+      expect(
+        FirebaseFunctionsOskVoucherCloudAdapter.mapFirebaseFunctionsError(
+          'already-exists',
+        ).status,
+        OskVoucherValidationStatus.alreadyRedeemed,
+      );
+      expect(
+        FirebaseFunctionsOskVoucherCloudAdapter.mapFirebaseFunctionsError(
+          'not-found',
+        ).status,
+        OskVoucherValidationStatus.notFound,
+      );
+      expect(
+        FirebaseFunctionsOskVoucherCloudAdapter.mapFirebaseFunctionsError(
+          'failed-precondition',
+        ).status,
+        OskVoucherValidationStatus.expired,
+      );
+      expect(
+        FirebaseFunctionsOskVoucherCloudAdapter.mapFirebaseFunctionsError(
+          'unauthenticated',
+        ).status,
+        OskVoucherValidationStatus.unauthenticated,
+      );
+
+      // Brak Firebase zwraca kontrolowany wynik błędu bez nieobsłużonego wyjątku.
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(false);
+      final FirebaseFunctionsOskVoucherCloudAdapter offlineAdapter =
+          FirebaseFunctionsOskVoucherCloudAdapter();
+      OskVoucherService.instance.configure(
+        prefs: prefs,
+        cloudAdapter: offlineAdapter,
+      );
+      final OskVoucherRedemptionResult offlineRes =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: 'OSK-EXPERT-B90-OFFLINE1',
+        studentFullName: 'Anna Nowak',
+      );
+      expect(offlineRes.success, isFalse);
+      expect(
+        offlineRes.validation.status,
+        OskVoucherValidationStatus.networkError,
+      );
+    });
   });
 }

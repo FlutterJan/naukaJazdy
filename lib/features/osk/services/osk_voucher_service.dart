@@ -1,22 +1,28 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Status kryptograficznej oraz chmurowej weryfikacji Vouchera OSK.
+/// Status lokalnej oraz chmurowej weryfikacji Vouchera OSK.
 enum OskVoucherValidationStatus {
   valid,
   invalidFormat,
   invalidChecksum,
   expired,
   alreadyRedeemed,
+  notFound,
+  unauthenticated,
+  networkError,
 }
 
 /// Funkcje odblokowywane przez Voucher OSK (PRO + E-Kurs OSK).
@@ -237,6 +243,33 @@ class OskVoucherRedemptionResult {
   });
 }
 
+/// Wyjątek zgłaszany przez chmurowy adapter voucherów OSK przy błędzie weryfikacji.
+@immutable
+class OskVoucherCloudException implements Exception {
+  final OskVoucherValidationStatus status;
+  final String messagePl;
+
+  const OskVoucherCloudException({
+    required this.status,
+    required this.messagePl,
+  });
+
+  @override
+  String toString() => 'OskVoucherCloudException($status): $messagePl';
+}
+
+/// Odpowiedź serwera Cloud Functions po pomyślnej, jednorazowej realizacji vouchera.
+@immutable
+class OskVoucherRemoteRedeemResult {
+  final OskVoucherPayload payload;
+  final DateTime? proExpiresAt;
+
+  const OskVoucherRemoteRedeemResult({
+    required this.payload,
+    this.proExpiresAt,
+  });
+}
+
 /// Interfejs adaptera chmurowego do weryfikacji online i rejestracji aktywacji w Panelu OSK.
 abstract interface class OskVoucherCloudAdapter {
   Future<OskVoucherValidationResult?> verifyVoucherOnline(
@@ -251,9 +284,37 @@ abstract interface class OskVoucherCloudAdapter {
   });
 }
 
-/// Domyślny adapter offline-first (działa deterministycznie bez sieci).
-class LocalOfflineOskVoucherCloudAdapter implements OskVoucherCloudAdapter {
-  const LocalOfflineOskVoucherCloudAdapter();
+/// Adapter trybu offline / demo / testowego dla voucherów OSK.
+///
+/// UWAGA BEZPIECZEŃSTWA: Ten adapter działa wyłącznie lokalnie (offline/demo)
+/// i NIE zapewnia kryptograficznej weryfikacji jednorazowości kodów ani ochrony
+/// przed ponownym użyciem. W środowisku produkcyjnym używaj
+/// [FirebaseFunctionsOskVoucherCloudAdapter], który weryfikuje kody po stronie serwera.
+class LocalDemoOskVoucherCloudAdapter implements OskVoucherCloudAdapter {
+  const LocalDemoOskVoucherCloudAdapter();
+
+  static const String _demoFormatDomainTag = 'OSK-DEMO-OFFLINE-FORMAT-V2';
+
+  /// Wylicza deterministyczny znacznik kontrolny formatu wyłącznie dla podglądu
+  /// offline/demo oraz wykrywania literówek (bez sekretu kryptograficznego w kliencie).
+  static String computeDemoFormatTag(String input, {required int length}) {
+    final List<int> digest = sha256
+        .convert(utf8.encode('$_demoFormatDomainTag:$input'))
+        .bytes;
+    final StringBuffer buffer = StringBuffer();
+    for (int i = 0; i < length; i++) {
+      final int idx = digest[i] % OskVoucherService.checksumAlphabet.length;
+      buffer.write(OskVoucherService.checksumAlphabet[idx]);
+    }
+    return buffer.toString();
+  }
+
+  /// Pomocnicza walidacja formatu i lokalnego znacznika demo do testów jednostkowych
+  /// (bez gwarancji kryptograficznych).
+  @visibleForTesting
+  OskVoucherValidationResult validateDemoFormat(String rawCode) {
+    return OskVoucherService.instance.validateCodeOffline(rawCode);
+  }
 
   @override
   Future<OskVoucherValidationResult?> verifyVoucherOnline(
@@ -273,6 +334,235 @@ class LocalOfflineOskVoucherCloudAdapter implements OskVoucherCloudAdapter {
   }
 }
 
+/// Alias wstecznej kompatybilności dla trybu offline/demo (bez gwarancji kryptograficznych).
+class LocalOfflineOskVoucherCloudAdapter
+    extends LocalDemoOskVoucherCloudAdapter {
+  const LocalOfflineOskVoucherCloudAdapter();
+}
+
+/// Produkcyjny adapter voucherów OSK wywołujący Cloud Function `redeemOskVoucher`.
+class FirebaseFunctionsOskVoucherCloudAdapter
+    implements OskVoucherCloudAdapter {
+  final FirebaseFunctions? _functions;
+  final Duration timeout;
+
+  @visibleForTesting
+  final Future<Map<String, dynamic>> Function(
+    String functionName,
+    Map<String, dynamic> parameters,
+  )? callOverride;
+
+  FirebaseFunctionsOskVoucherCloudAdapter({
+    FirebaseFunctions? functions,
+    this.timeout = const Duration(seconds: 15),
+    @visibleForTesting this.callOverride,
+  }) : _functions = functions;
+
+  /// Mapuje kody błędów Firebase Cloud Functions na czytelne statusy i komunikaty PL.
+  @visibleForTesting
+  static OskVoucherValidationResult mapFirebaseFunctionsError(
+    String code, {
+    String? serverMessage,
+  }) {
+    final String trimmedServer = serverMessage?.trim() ?? '';
+    return switch (code.trim().toLowerCase()) {
+      'already-exists' || 'already-used' => const OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.alreadyRedeemed,
+          errorMessagePl:
+              'Ten kod OSK został już wykorzystany na innym koncie lub urządzeniu.',
+          verifiedOnline: true,
+        ),
+      'not-found' => const OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.notFound,
+          errorMessagePl:
+              'Nie znaleziono takiego kodu OSK w bazie szkoły jazdy.',
+          verifiedOnline: true,
+        ),
+      'failed-precondition' => OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.expired,
+          errorMessagePl: trimmedServer.isNotEmpty
+              ? trimmedServer
+              : 'Ten kod OSK stracił ważność lub został unieważniony przez szkołę.',
+          verifiedOnline: true,
+        ),
+      'unauthenticated' => const OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.unauthenticated,
+          errorMessagePl:
+              'Zaloguj się do swojego konta, aby aktywować kod OSK online.',
+          verifiedOnline: true,
+        ),
+      'invalid-argument' => OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.invalidFormat,
+          errorMessagePl: trimmedServer.isNotEmpty
+              ? trimmedServer
+              : 'Nieprawidłowy format kodu OSK lub numeru PKK.',
+          verifiedOnline: true,
+        ),
+      'unavailable' || 'deadline-exceeded' => const OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.networkError,
+          errorMessagePl:
+              'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
+        ),
+      _ => const OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.networkError,
+          errorMessagePl:
+              'Nie udało się zweryfikować kodu OSK na serwerze. Spróbuj ponownie.',
+        ),
+    };
+  }
+
+  @override
+  Future<OskVoucherValidationResult?> verifyVoucherOnline(
+    String normalizedCode,
+  ) async {
+    // Jednorazowy voucher nie może być zużyty na etapie podglądu — właściwa
+    // transakcja serwerowa wykonuje się w `redeemVoucherOnServer`.
+    return null;
+  }
+
+  /// Wykonuje atomową transakcję realizacji jednorazowego vouchera po stronie serwera.
+  Future<OskVoucherRemoteRedeemResult> redeemVoucherOnServer({
+    required OskVoucherPayload payload,
+    required String studentFullName,
+    String? pkkNumber,
+  }) async {
+    if (callOverride == null && !FirebaseBootstrap.isAvailable) {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.networkError,
+        messagePl:
+            'Usługa chmurowa Firebase jest niedostępna. Sprawdź połączenie z internetem.',
+      );
+    }
+
+    final Map<String, dynamic> requestParams = <String, dynamic>{
+      'code': payload.normalizedCode,
+      'studentFullName': studentFullName,
+      if (pkkNumber != null && pkkNumber.trim().isNotEmpty)
+        'pkkNumber': pkkNumber.trim(),
+    };
+
+    try {
+      final Map<String, dynamic> data;
+      if (callOverride != null) {
+        data = await callOverride!('redeemOskVoucher', requestParams)
+            .timeout(timeout);
+      } else {
+        final HttpsCallable callable =
+            (_functions ?? FirebaseFunctions.instance)
+                .httpsCallable('redeemOskVoucher');
+        final HttpsCallableResult<dynamic> result =
+            await callable.call<dynamic>(requestParams).timeout(timeout);
+        final Object? rawData = result.data;
+        if (rawData is Map) {
+          data = rawData.map<String, dynamic>(
+            (Object? key, Object? value) =>
+                MapEntry<String, dynamic>(key.toString(), value),
+          );
+        } else {
+          data = <String, dynamic>{};
+        }
+      }
+
+      final String schoolId =
+          ((data['schoolId'] as String?) ?? payload.schoolId).trim();
+      final String resolvedSchoolId =
+          schoolId.isNotEmpty ? schoolId : payload.schoolId;
+      final String schoolName =
+          ((data['schoolName'] as String?) ?? payload.schoolName).trim();
+      final String resolvedSchoolName =
+          schoolName.isNotEmpty ? schoolName : payload.schoolName;
+
+      final String rawCat =
+          ((data['licenseCategory'] as String?) ?? payload.licenseCategory.code)
+              .trim()
+              .toUpperCase();
+      final LicenseCategory category = LicenseCategory.values.firstWhere(
+        (LicenseCategory c) => c.code == rawCat,
+        orElse: () => payload.licenseCategory,
+      );
+
+      final String? expiresAtIso = data['expiresAtIso'] as String?;
+      final DateTime? proExpiresAt =
+          expiresAtIso != null ? DateTime.tryParse(expiresAtIso) : null;
+      final int? serverDurationDays = (data['durationDays'] as num?)?.toInt();
+      final int durationDays = serverDurationDays != null &&
+              serverDurationDays > 0
+          ? serverDurationDays
+          : (proExpiresAt != null
+              ? proExpiresAt.difference(DateTime.now()).inDays.clamp(1, 1095)
+              : payload.durationDays);
+
+      final OskSchoolMetadata baseMeta =
+          OskVoucherService.resolveSchoolMetadata(resolvedSchoolId);
+      final OskSchoolMetadata resolvedMeta = OskSchoolMetadata(
+        schoolId: resolvedSchoolId,
+        schoolName: resolvedSchoolName,
+        city: baseMeta.city,
+        badgeText: baseMeta.badgeText,
+        accentColorHex: payload.schoolBranding?.accentColorHex ??
+            baseMeta.accentColorHex,
+      );
+
+      final OskVoucherPayload resolvedPayload = OskVoucherPayload(
+        normalizedCode: payload.normalizedCode,
+        schoolId: resolvedSchoolId,
+        schoolName: resolvedSchoolName,
+        licenseCategory: category,
+        durationDays: durationDays,
+        expiresAt: proExpiresAt ?? payload.expiresAt,
+        unlockedFeatures: payload.unlockedFeatures,
+        schoolMetadata: resolvedMeta,
+        schoolBranding: payload.schoolBranding,
+        isShortFormat: payload.isShortFormat,
+      );
+
+      return OskVoucherRemoteRedeemResult(
+        payload: resolvedPayload,
+        proExpiresAt: proExpiresAt,
+      );
+    } on OskVoucherCloudException {
+      rethrow;
+    } on FirebaseFunctionsException catch (error) {
+      final OskVoucherValidationResult mapped = mapFirebaseFunctionsError(
+        error.code,
+        serverMessage: error.message,
+      );
+      throw OskVoucherCloudException(
+        status: mapped.status,
+        messagePl: mapped.errorMessagePl ??
+            'Nie udało się aktywować kodu OSK na serwerze.',
+      );
+    } on TimeoutException {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.networkError,
+        messagePl:
+            'Przekroczono czas oczekiwania na serwer. Sprawdź połączenie z internetem.',
+      );
+    } catch (_) {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.networkError,
+        messagePl:
+            'Brak połączenia z serwerem. Aktywacja kodu OSK wymaga dostępu do internetu.',
+      );
+    }
+  }
+
+  @override
+  Future<bool> registerRedemption({
+    required OskVoucherPayload payload,
+    required String studentFullName,
+    String? pkkNumber,
+    required DateTime redeemedAt,
+  }) async {
+    await redeemVoucherOnServer(
+      payload: payload,
+      studentFullName: studentFullName,
+      pkkNumber: pkkNumber,
+    );
+    return true;
+  }
+}
+
 /// Zegar systemowy wstrzykiwalny w testach.
 typedef OskVoucherClock = DateTime Function();
 
@@ -287,8 +577,6 @@ class OskVoucherService extends ChangeNotifier {
 
   /// Obsługiwane okresy ważności voucherów OSK (dni).
   static const List<int> supportedDurations = <int>[30, 90, 180, 365];
-
-  static const String _hmacSecret = 'NJ_OSK_VOUCHER_2026_PL_HMAC_V1';
 
   static final Map<String, OskSchoolMetadata> _knownSchools =
       <String, OskSchoolMetadata>{
@@ -348,15 +636,29 @@ class OskVoucherService extends ChangeNotifier {
   OskVoucherService._internal();
 
   SharedPreferences? _prefs;
-  OskVoucherCloudAdapter _cloudAdapter =
-      const LocalOfflineOskVoucherCloudAdapter();
+  OskVoucherCloudAdapter? _customCloudAdapter;
   OskVoucherClock _clock = DateTime.now;
 
   OskActiveVoucherRecord? _activeVoucher;
   Set<String> _redeemedCodes = <String>{};
 
+  OskVoucherCloudAdapter get _cloudAdapter {
+    final OskVoucherCloudAdapter? custom = _customCloudAdapter;
+    if (custom != null) return custom;
+    if (FirebaseBootstrap.isAvailable) {
+      return FirebaseFunctionsOskVoucherCloudAdapter();
+    }
+    return const LocalDemoOskVoucherCloudAdapter();
+  }
+
   OskActiveVoucherRecord? get activeVoucher => _activeVoucher;
   Set<String> get redeemedCodes => Set<String>.unmodifiable(_redeemedCodes);
+
+  /// Resetuje wstrzyknięty w testach adapter chmurowy do domyślnego wyboru.
+  @visibleForTesting
+  void resetCloudAdapterForTesting() {
+    _customCloudAdapter = null;
+  }
 
   /// Konfiguruje zależności (wstrzykiwane w `main.dart` lub testach).
   void configure({
@@ -365,7 +667,7 @@ class OskVoucherService extends ChangeNotifier {
     OskVoucherClock? clock,
   }) {
     if (cloudAdapter != null) {
-      _cloudAdapter = cloudAdapter;
+      _customCloudAdapter = cloudAdapter;
     }
     if (clock != null) {
       _clock = clock;
@@ -453,7 +755,8 @@ class OskVoucherService extends ChangeNotifier {
       );
     }
     final String body = 'OSK-$cleanSchool-${category.code}$durationDays';
-    final String checksum = _computeHmacTag(body, length: 4);
+    final String checksum =
+        LocalDemoOskVoucherCloudAdapter.computeDemoFormatTag(body, length: 4);
     return '$body-$checksum';
   }
 
@@ -485,7 +788,8 @@ class OskVoucherService extends ChangeNotifier {
     final int effectiveSalt = salt ?? DateTime.now().microsecondsSinceEpoch;
     final String nonce = _encodeNonce4(sequenceIndex, effectiveSalt);
     final String body = 'OSK-$cleanSchool-${category.code}$durationDays-$nonce';
-    final String checksum = _computeHmacTag(body, length: 4);
+    final String checksum =
+        LocalDemoOskVoucherCloudAdapter.computeDemoFormatTag(body, length: 4);
     return '$body$checksum';
   }
 
@@ -531,22 +835,12 @@ class OskVoucherService extends ChangeNotifier {
     }
     final int packedMeta = category.index * 4 + durIndex;
     final String metaChar = checksumAlphabet[packedMeta];
-    final String checksum3 = _computeHmacTag(
+    final String checksum3 =
+        LocalDemoOskVoucherCloudAdapter.computeDemoFormatTag(
       'OSK-$year-$metaChar',
       length: 3,
     );
     return 'OSK-$year-$metaChar$checksum3';
-  }
-
-  static String _computeHmacTag(String input, {required int length}) {
-    final Hmac hmac = Hmac(sha256, utf8.encode(_hmacSecret));
-    final List<int> digest = hmac.convert(utf8.encode(input)).bytes;
-    final StringBuffer buffer = StringBuffer();
-    for (int i = 0; i < length; i++) {
-      final int idx = digest[i] % checksumAlphabet.length;
-      buffer.write(checksumAlphabet[idx]);
-    }
-    return buffer.toString();
   }
 
   static OskSchoolMetadata resolveSchoolMetadata(String schoolId) {
@@ -617,7 +911,8 @@ class OskVoucherService extends ChangeNotifier {
         providedChecksum = providedTag;
         body = 'OSK-$schoolId-$catCode$durationDays';
       }
-      final String expectedChecksum = _computeHmacTag(body, length: 4);
+      final String expectedChecksum =
+          LocalDemoOskVoucherCloudAdapter.computeDemoFormatTag(body, length: 4);
       if (providedChecksum != expectedChecksum) {
         return const OskVoucherValidationResult(
           status: OskVoucherValidationStatus.invalidChecksum,
@@ -666,7 +961,8 @@ class OskVoucherService extends ChangeNotifier {
       final String metaChar = tag[0];
       final String providedChecksum3 = tag.substring(1);
 
-      final String expectedChecksum3 = _computeHmacTag(
+      final String expectedChecksum3 =
+          LocalDemoOskVoucherCloudAdapter.computeDemoFormatTag(
         'OSK-$year-$metaChar',
         length: 3,
       );
@@ -722,7 +1018,7 @@ class OskVoucherService extends ChangeNotifier {
     );
   }
 
-  /// Weryfikuje kod najpierw offline, a opcjonalnie także przez adapter chmurowy.
+  /// Weryfikuje kod lokalnie (podgląd/demo), a opcjonalnie także przez adapter chmurowy.
   Future<OskVoucherValidationResult> validateCode(
     String rawCode, {
     bool tryCloud = true,
@@ -738,10 +1034,62 @@ class OskVoucherService extends ChangeNotifier {
       if (cloudResult != null) {
         return cloudResult;
       }
+    } on OskVoucherCloudException catch (error) {
+      return OskVoucherValidationResult(
+        status: error.status,
+        errorMessagePl: error.messagePl,
+        verifiedOnline: error.status != OskVoucherValidationStatus.networkError,
+      );
     } catch (_) {
-      // Brak internetu nie blokuje zweryfikowanego kryptograficznie kodu offline.
+      // Brak internetu nie blokuje lokalnego podglądu offline/demo.
     }
     return offlineResult;
+  }
+
+  OskVoucherPayload _buildPreliminaryServerPayload(String rawCode) {
+    final String trimmedRaw = rawCode.trim();
+    OskSchoolBrandingModel? embeddedBranding;
+    String codePart = trimmedRaw;
+    if (trimmedRaw.contains('~')) {
+      final int tildeIdx = trimmedRaw.indexOf('~');
+      codePart = trimmedRaw.substring(0, tildeIdx);
+      embeddedBranding = OskSchoolBrandingModel.tryDecodeVoucherMetadataToken(
+        trimmedRaw.substring(tildeIdx + 1),
+      );
+    }
+    final String normalized = formatVoucherInput(codePart).trim();
+    final Match? fullMatch = _fullFormatRegex.firstMatch(normalized);
+    if (fullMatch != null) {
+      final String schoolId = fullMatch.group(1)!;
+      final String catCode = fullMatch.group(2)!;
+      final int durationDays = int.parse(fullMatch.group(3)!);
+      final LicenseCategory category = LicenseCategory.values.firstWhere(
+        (LicenseCategory c) => c.code == catCode,
+        orElse: () => LicenseCategory.b,
+      );
+      final OskSchoolMetadata meta = resolveSchoolMetadata(schoolId);
+      return OskVoucherPayload(
+        normalizedCode: normalized,
+        schoolId: schoolId,
+        schoolName: embeddedBranding?.schoolName ?? meta.schoolName,
+        licenseCategory: category,
+        durationDays: durationDays,
+        schoolMetadata: meta,
+        schoolBranding: embeddedBranding,
+      );
+    }
+    return OskVoucherPayload(
+      normalizedCode: normalized,
+      schoolId: 'OSK',
+      schoolName: embeddedBranding?.schoolName ?? 'Szkoła Jazdy OSK',
+      licenseCategory: LicenseCategory.b,
+      durationDays: 90,
+      schoolMetadata: const OskSchoolMetadata(
+        schoolId: 'OSK',
+        schoolName: 'Szkoła Jazdy OSK',
+      ),
+      schoolBranding: embeddedBranding,
+    );
   }
 
   /// Aktywuje zweryfikowany Voucher OSK:
@@ -782,27 +1130,142 @@ class OskVoucherService extends ChangeNotifier {
       );
     }
 
-    final OskVoucherValidationResult validation = await validateCode(
-      rawCode,
-      tryCloud: tryCloud,
-    );
-    if (!validation.isValid) {
-      return OskVoucherRedemptionResult(
-        success: false,
-        validation: validation,
-        errorMessagePl: validation.errorMessagePl,
-      );
+    await _resolvePrefs();
+    final String? normalizedPkk = normalizePkk(pkkNumber);
+    final OskVoucherCloudAdapter activeAdapter = _cloudAdapter;
+
+    late OskVoucherValidationResult validation;
+    late OskVoucherPayload payload;
+    DateTime? serverProExpiresAt;
+
+    if (tryCloud && activeAdapter is FirebaseFunctionsOskVoucherCloudAdapter) {
+      final OskVoucherPayload preliminary =
+          _buildPreliminaryServerPayload(rawCode);
+      if (preliminary.normalizedCode.length < 8) {
+        const OskVoucherValidationResult badFormat = OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.invalidFormat,
+          errorMessagePl: 'Wpisz poprawny kod aktywacyjny ze szkoły jazdy OSK.',
+        );
+        return const OskVoucherRedemptionResult(
+          success: false,
+          validation: badFormat,
+          errorMessagePl: 'Wpisz poprawny kod aktywacyjny ze szkoły jazdy OSK.',
+        );
+      }
+      if (_redeemedCodes.contains(preliminary.normalizedCode)) {
+        const OskVoucherValidationResult alreadyLocal =
+            OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.alreadyRedeemed,
+          errorMessagePl:
+              'Ten kod OSK został już aktywowany na tym urządzeniu.',
+        );
+        return const OskVoucherRedemptionResult(
+          success: false,
+          validation: alreadyLocal,
+          errorMessagePl:
+              'Ten kod OSK został już aktywowany na tym urządzeniu.',
+        );
+      }
+      try {
+        final OskVoucherRemoteRedeemResult remoteResult =
+            await activeAdapter.redeemVoucherOnServer(
+          payload: preliminary,
+          studentFullName: trimmedName,
+          pkkNumber: normalizedPkk,
+        );
+        payload = remoteResult.payload;
+        serverProExpiresAt = remoteResult.proExpiresAt;
+        validation = OskVoucherValidationResult(
+          status: OskVoucherValidationStatus.valid,
+          payload: payload,
+          verifiedOnline: true,
+        );
+      } on OskVoucherCloudException catch (error) {
+        final OskVoucherValidationResult failedValidation =
+            OskVoucherValidationResult(
+          status: error.status,
+          errorMessagePl: error.messagePl,
+          verifiedOnline: error.status != OskVoucherValidationStatus.networkError,
+        );
+        return OskVoucherRedemptionResult(
+          success: false,
+          validation: failedValidation,
+          errorMessagePl: error.messagePl,
+        );
+      }
+    } else {
+      validation = await validateCode(rawCode, tryCloud: tryCloud);
+      if (!validation.isValid) {
+        return OskVoucherRedemptionResult(
+          success: false,
+          validation: validation,
+          errorMessagePl: validation.errorMessagePl,
+        );
+      }
+      payload = validation.payload!;
+
+      if (tryCloud) {
+        try {
+          final bool accepted = await activeAdapter.registerRedemption(
+            payload: payload,
+            studentFullName: trimmedName,
+            pkkNumber: normalizedPkk,
+            redeemedAt: _clock(),
+          );
+          if (!accepted) {
+            const OskVoucherValidationResult rejected =
+                OskVoucherValidationResult(
+              status: OskVoucherValidationStatus.alreadyRedeemed,
+              errorMessagePl:
+                  'Ten kod OSK został już wykorzystany lub odrzucony przez serwer.',
+              verifiedOnline: true,
+            );
+            return const OskVoucherRedemptionResult(
+              success: false,
+              validation: rejected,
+              errorMessagePl:
+                  'Ten kod OSK został już wykorzystany lub odrzucony przez serwer.',
+            );
+          }
+        } on OskVoucherCloudException catch (error) {
+          final OskVoucherValidationResult failed = OskVoucherValidationResult(
+            status: error.status,
+            errorMessagePl: error.messagePl,
+            verifiedOnline:
+                error.status != OskVoucherValidationStatus.networkError,
+          );
+          return OskVoucherRedemptionResult(
+            success: false,
+            validation: failed,
+            errorMessagePl: error.messagePl,
+          );
+        } catch (_) {
+          const OskVoucherValidationResult networkFailure =
+              OskVoucherValidationResult(
+            status: OskVoucherValidationStatus.networkError,
+            errorMessagePl:
+                'Brak połączenia z serwerem podczas aktywacji kodu OSK.',
+          );
+          return const OskVoucherRedemptionResult(
+            success: false,
+            validation: networkFailure,
+            errorMessagePl:
+                'Brak połączenia z serwerem podczas aktywacji kodu OSK.',
+          );
+        }
+      }
     }
 
-    final OskVoucherPayload payload = validation.payload!;
     final DateTime now = _clock();
     final SubscriptionService subService =
         subscriptionService ?? SubscriptionService.instance;
-    final DateTime proExpiresAt = await subService.activateOskVoucherEntitlement(
+    final DateTime computedExpiresAt = await subService
+        .activateOskVoucherEntitlement(
       durationDays: payload.durationDays,
       schoolName: payload.schoolName,
       now: now,
     );
+    final DateTime proExpiresAt = serverProExpiresAt ?? computedExpiresAt;
 
     if (settingsNotifier != null) {
       await settingsNotifier.setLicenseCategory(payload.licenseCategory);
@@ -811,7 +1274,6 @@ class OskVoucherService extends ChangeNotifier {
       await prefs?.setInt('license_category', payload.licenseCategory.index);
     }
 
-    final String? normalizedPkk = normalizePkk(pkkNumber);
     final OskCourseRepository repo =
         courseRepository ?? OskCourseRepository.instance;
     await repo.ensureInitialized(prefs: _prefs);
@@ -844,17 +1306,6 @@ class OskVoucherService extends ChangeNotifier {
       await prefs.setString(keyActiveVoucherJson, jsonEncode(record.toJson()));
       await prefs.setStringList(keyRedeemedCodes, _redeemedCodes.toList());
       await prefs.setString(keyOskPartnerCode, payload.schoolName);
-    }
-
-    if (tryCloud) {
-      try {
-        await _cloudAdapter.registerRedemption(
-          payload: payload,
-          studentFullName: trimmedName,
-          pkkNumber: normalizedPkk,
-          redeemedAt: now,
-        );
-      } catch (_) {}
     }
 
     notifyListeners();

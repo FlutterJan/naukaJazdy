@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
@@ -38,8 +39,8 @@ Future<void> showAiInstructorSheet(
             ? RoadSignRepository.instance
             : null,
       );
-      resolvedService = GeminiAiInstructorService.hasConfiguredCredentials
-          ? GeminiAiInstructorService(fallbackService: offline)
+      resolvedService = FirebaseBootstrap.isAvailable
+          ? CloudProxyAiInstructorService(fallbackService: offline)
           : offline;
     }
   }
@@ -296,7 +297,9 @@ class _AiInstructorSheetState extends State<AiInstructorSheet> {
     T.syncFromLanguage(lang);
     final double bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final bool isKeyboardOpen = bottomInset > 80;
-    final bool isGeminiConfigured = widget.service is GeminiAiInstructorService;
+    final bool isGeminiConfigured =
+        widget.service is CloudProxyAiInstructorService ||
+            widget.service is GeminiAiInstructorService;
 
     return Focus(
       autofocus: true,

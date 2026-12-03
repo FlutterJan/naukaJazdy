@@ -42,7 +42,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ### BLOK P0: Fundamenty B2B OSK, Firebase, PDF A4 i Bezpieczeństwo
 - [x] **PROMPT 01 `[CARBON]`:** Konfiguracja Firebase (`firebase_core`, `firebase_auth`, `cloud_firestore`, `cloud_functions`) i `FirebaseOskCloudBackendAdapter` w `OskCloudSyncService` (hybryda Offline-First + Chmura)
 - [x] **PROMPT 02 `[CARBON]`:** Reguły bezpieczeństwa Cloud Firestore (`firestore.rules` przez subagenta `firestore-rules-author`) — izolacja `schoolId`, role RBAC i niezmienne logi czasu nauki art. 23 PoRD
-- [ ] **PROMPT 03 `[CARBON]`:** Cloud Functions (TypeScript/Node): jednorazowa serwerowa aktywacja voucherów OSK (usunięcie `_hmacSecret` z klienta) oraz proxy Gemini API dla `AiInstructorService`
+- [x] **PROMPT 03 `[CARBON]`:** Cloud Functions (TypeScript/Node): jednorazowa serwerowa aktywacja voucherów OSK (usunięcie `_hmacSecret` z klienta) oraz proxy Gemini API dla `AiInstructorService`
 - [ ] **PROMPT 04 `[CARBON]`:** Real-time Panel OSK (`OskAdminStateService` ↔ Firestore) + podział ról RBAC (Właściciel vs Instruktor) + serwerowe znaczniki czasu art. 23 PoRD
 - [ ] **PROMPT 05 `[CARBON]`:** Prawdziwy generator **PDF A4** (`pdf` + `printing` z polską czcionką `Inter.ttf`) dla Protokołu Egzaminu Wewnętrznego, Karty Zajęć 30h+30h i Teczki Kontrolnej Starostwa
 - [ ] **PROMPT 06 `[NEON]`:** Masowy import kursantów z pliku CSV / listy numerów PKK w `OskAdminStudentsRosterView` (walidacja 20 cyfr PKK, wykrywanie duplikatów, przypisanie grupy i kodów startowych)
@@ -148,7 +148,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 03 `[CARBON]`: Cloud Functions — jednorazowe vouchery OSK i proxy Gemini API dla AI Instruktora
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"` (lub `"inherit"`). Logika transakcyjna po stronie serwera i usunięcie zaszytego sekretu z klienta.
 - **Wymagane Skille do przeczytania:** Brak skilli UI.
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**
