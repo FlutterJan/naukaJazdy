@@ -1026,7 +1026,7 @@ class _WordRandomExamHeroCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           T.tf(
-                            'TRYB GŁÓWNY • KAT. {code}',
+                            'Tryb główny, kat. {code}',
                             {'code': licenseCode},
                           ),
                           style: AppTypography.labelMedium.copyWith(
@@ -1510,7 +1510,7 @@ class _SpecialModesRow extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'HARDCORE WORD • KAT. $licenseCode',
+                      'Hardcore WORD, kat. $licenseCode',
                       style: AppTypography.labelMedium.copyWith(
                         color: AppColors.error,
                         fontWeight: FontWeight.w800,
@@ -1528,29 +1528,62 @@ class _SpecialModesRow extends StatelessWidget {
                           : colors.surfaceElevated,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
-                      hasPassedHardcore
-                          ? '🛡️ Odporny na Stres WORD'
-                          : T.t('Próg 68/74 pkt'),
-                      style: AppTypography.labelMedium.copyWith(
-                        color: hasPassedHardcore
-                            ? colors.successText
-                            : colors.textCaption,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: hasPassedHardcore
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.verified_user_outlined,
+                                size: 13,
+                                color: colors.successText,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                T.t('Odporny na stres WORD'),
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: colors.successText,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            T.t('Próg 68/74 pkt'),
+                            style: AppTypography.labelMedium.copyWith(
+                              color: colors.textCaption,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                '🔥 Tryb Stresu Egzaminacyjnego WORD (Najtrudniejszy Zestaw 32 Pytań)',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleSmall.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 18,
+                      color: colors.warning,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      T.t(
+                        'Tryb stresu egzaminacyjnego WORD (Najtrudniejszy zestaw 32 pytań)',
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSmall.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(

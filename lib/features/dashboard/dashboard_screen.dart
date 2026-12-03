@@ -954,36 +954,40 @@ class _DashboardTopBar extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.warningSurface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: colors.warning.withValues(alpha: 0.4),
-                    width: 1,
+              Semantics(
+                excludeSemantics: true,
+                label: 'Aktualna passa nauki: $streakDays $dayWord',
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      CupertinoIcons.flame_fill,
-                      size: 14,
-                      color: colors.warning,
+                  decoration: BoxDecoration(
+                    color: colors.warningSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: colors.warning.withValues(alpha: 0.4),
+                      width: 1,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$streakDays $dayWord',
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        CupertinoIcons.flame_fill,
+                        size: 14,
+                        color: colors.warning,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        '$streakDays $dayWord',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Semantics(
@@ -2046,72 +2050,78 @@ class _GovernmentDisclaimerBanner extends StatelessWidget {
             spacing: 12,
             runSpacing: 8,
             children: <Widget>[
-              InkWell(
-                key: govLinkKey,
-                onTap: () async {
-                  final uri = Uri.parse(
-                    DataSourcesDisclaimerScreen.ministrySourceUrl,
-                  );
-                  await launchUrl(
-                    uri,
-                    mode: LaunchMode.externalApplication,
-                  );
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  child: Center(
-                    widthFactor: 1.0,
-                    heightFactor: 1.0,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        DataSourcesDisclaimerScreen.ministrySourceUrl,
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.primaryText,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
+              Semantics(
+                link: true,
+                child: InkWell(
+                  key: govLinkKey,
+                  onTap: () async {
+                    final uri = Uri.parse(
+                      DataSourcesDisclaimerScreen.ministrySourceUrl,
+                    );
+                    await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    child: Center(
+                      widthFactor: 1.0,
+                      heightFactor: 1.0,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          DataSourcesDisclaimerScreen.ministrySourceUrl,
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.primaryText,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              InkWell(
-                key: detailsLinkKey,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DataSourcesDisclaimerScreen(),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  child: Center(
-                    widthFactor: 1.0,
-                    heightFactor: 1.0,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
+              Semantics(
+                link: true,
+                child: InkWell(
+                  key: detailsLinkKey,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DataSourcesDisclaimerScreen(),
                       ),
-                      child: Text(
-                        T.t('Źródła danych i zastrzeżenie prawne'),
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.textCaption,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    child: Center(
+                      widthFactor: 1.0,
+                      heightFactor: 1.0,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          T.t('Źródła danych i zastrzeżenie prawne'),
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.textCaption,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ),
@@ -2145,48 +2155,54 @@ class _SheetOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colors.primary.withValues(alpha: 0.12)
-              : colors.surfaceElevated,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? colors.primary : colors.border,
-            width: isSelected ? 1.5 : 1,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      excludeSemantics: true,
+      label: title,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? colors.primary.withValues(alpha: 0.12)
+                : colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? colors.primary : colors.border,
+              width: isSelected ? 1.5 : 1,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            leading,
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.labelLarge.copyWith(
-                    color: isSelected ? colors.primaryText : colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (subtitle != null)
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              leading,
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    subtitle!,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: colors.textCaption,
+                    title,
+                    style: AppTypography.labelLarge.copyWith(
+                      color: isSelected ? colors.primaryText : colors.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-              ],
-            ),
-          ],
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textCaption,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -60,7 +60,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 14 `[NEON]`:** Tokeny tekstowe WCAG AA (`>= 4.5:1`) w `AppColors`/`AppColorExtension` (`primaryText`, `successText`, `warningText`, `secondaryText`, `textCaption`) + podniesienie mikro-typografii `< 12 px` do `>= 12 px`
 - [x] **PROMPT 15 `[NEON]`:** Cele dotyku `>= 44×44 px`, odstępy `>= 8 px` między chipami oraz usunięcie podwójnych klikalnych obszarów i zagnieżdżonych `InkWell` na wszystkich głównych ekranach
 - [x] **PROMPT 16 `[NEON]`:** Spójność kart (`craft-floor.md`) — usunięcie zagnieżdżonych kart w `UnifiedHeroNextStepCard` oraz ujednolicenie 3 stylów kart na `ProfileScreen` do jednego `AppCard`
-- [ ] **PROMPT 17 `[HYDROGEN]`:** Eliminacja *AI slop* (ikony wektorowe zamiast emoji `🛡️`/`🔥`, usunięcie nadmiaru ALL-CAPS eyebrows i numerków `1/2/3` w Profilu) + pełne `Semantics`
+- [x] **PROMPT 17 `[HYDROGEN]`:** Eliminacja *AI slop* (ikony wektorowe zamiast emoji `🛡️`/`🔥`, usunięcie nadmiaru ALL-CAPS eyebrows i numerków `1/2/3` w Profilu) + pełne `Semantics`
 - [ ] **PROMPT 18 `[NEON]`:** `RoadSignsHomeScreen` — przeniesienie wyszukiwarki znaków do wnętrza zakładki `Znaki (418)`, adaptacyjne tła znaków w Dark Mode i natywna fizyka przewijania
 - [ ] **PROMPT 19 `[HYDROGEN]`:** Ergonomia strefy kciuka (Thumb Zone) w `DashboardScreen` i `ExamHubScreen` na telefonach
 
@@ -495,7 +495,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 17 `[HYDROGEN]`: Eliminacja *AI slop* (emoji, ALL-CAPS eyebrows, numerki `1/2/3`) i naprawa `Semantics`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`. Precyzyjne, punktowe podmiany tekstu/ikon/Semantics w 3 plikach.
 - **Wymagane Skille do przeczytania:** Brak.
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

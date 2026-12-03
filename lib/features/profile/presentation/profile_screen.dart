@@ -113,7 +113,7 @@ class ProfileScreen extends ConsumerWidget {
                 // =============================================================
                 _ProfileSectionGroupHeader(
                   key: const Key('profile_section_student_osk'),
-                  stepNumber: '1',
+                  icon: Icons.folder_shared_outlined,
                   title: 'Teczka Kursanta OSK',
                   subtitle:
                       'Dokumenty kursu, przepustka QR do auta, grafik jazd i postępy WORD',
@@ -322,7 +322,7 @@ class ProfileScreen extends ConsumerWidget {
                 // =============================================================
                 _ProfileSectionGroupHeader(
                   key: const Key('profile_section_appearance_accessibility'),
-                  stepNumber: '2',
+                  icon: Icons.tune_rounded,
                   title: 'Wygląd, Język i Dostępność',
                   subtitle:
                       'Kategoria, motyw, lektor PJM/TTS, powiadomienia i kopia danych',
@@ -637,7 +637,7 @@ class ProfileScreen extends ConsumerWidget {
                 // =============================================================
                 _ProfileSectionGroupHeader(
                   key: const Key('profile_section_instructor_osk'),
-                  stepNumber: '3',
+                  icon: Icons.school_outlined,
                   title: 'Strefa Instruktora i Szkoły OSK',
                   subtitle:
                       'Narzędzia na salę wykładową, kiosk biurowy, panel OSK i ofertę B2B',
@@ -1281,14 +1281,14 @@ class _StatTile extends StatelessWidget {
 }
 
 class _ProfileSectionGroupHeader extends StatelessWidget {
-  final String stepNumber;
+  final IconData icon;
   final String title;
   final String subtitle;
   final Color accentColor;
 
   const _ProfileSectionGroupHeader({
     super.key,
-    required this.stepNumber,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.accentColor,
@@ -1303,22 +1303,17 @@ class _ProfileSectionGroupHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 26,
-            height: 26,
+            width: 28,
+            height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.14),
+              color: accentColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.35),
-              ),
             ),
-            child: Text(
-              stepNumber,
-              style: AppTypography.labelMedium.copyWith(
-                color: accentColor,
-                fontWeight: FontWeight.w800,
-              ),
+            child: Icon(
+              icon,
+              size: 16,
+              color: accentColor,
             ),
           ),
           const SizedBox(width: 10),
