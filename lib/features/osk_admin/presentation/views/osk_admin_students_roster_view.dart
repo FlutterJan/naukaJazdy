@@ -1,9 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/shared/widgets/app_card.dart';
 
 /// Szybkie filtry pigułkowe w Centrum Dowodzenia Kursantami OSK.
 enum OskRosterQuickFilter {
@@ -58,6 +64,11 @@ class OskAdminStudentsRosterView extends StatefulWidget {
   final void Function(OskAdminStudentRecord student, String taskDescription)
       onSendTask;
   final void Function(OskAdminNewStudentInput input) onAddStudent;
+  final void Function(
+    List<BulkStudentImportRow> rows, {
+    String? targetGroupName,
+    required bool generateVouchers,
+  })? onBulkImportStudents;
 
   const OskAdminStudentsRosterView({
     super.key,
@@ -69,6 +80,7 @@ class OskAdminStudentsRosterView extends StatefulWidget {
     required this.onOpenProtocol,
     required this.onSendTask,
     required this.onAddStudent,
+    this.onBulkImportStudents,
   });
 
   @override
@@ -189,6 +201,61 @@ class _OskAdminStudentsRosterViewState
     );
     if (result != null && mounted) {
       widget.onAddStudent(result);
+    }
+  }
+
+  Future<void> _openBulkImportDialog() async {
+    final List<String> availableGroups = widget.adminState.students
+        .map((OskAdminStudentRecord s) => s.groupName.trim())
+        .where((String g) => g.isNotEmpty)
+        .toSet()
+        .toList(growable: false)
+      ..sort();
+
+    final _BulkImportStudentsResult? result =
+        await showDialog<_BulkImportStudentsResult>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return _BulkImportStudentsDialog(
+          existingStudents: widget.adminState.students,
+          existingGroups: availableGroups,
+          defaultGroup: availableGroups.isNotEmpty
+              ? availableGroups.first
+              : 'B-2026/11 Dzienna',
+        );
+      },
+    );
+    if (result == null || !mounted || result.validRows.isEmpty) {
+      return;
+    }
+
+    final void Function(
+      List<BulkStudentImportRow> rows, {
+      String? targetGroupName,
+      required bool generateVouchers,
+    })? bulkHandler = widget.onBulkImportStudents;
+
+    if (bulkHandler != null) {
+      bulkHandler(
+        result.validRows,
+        targetGroupName: result.targetGroupName,
+        generateVouchers: result.generateVouchers,
+      );
+      return;
+    }
+
+    for (final BulkStudentImportRow row in result.validRows) {
+      widget.onAddStudent(
+        OskAdminNewStudentInput(
+          fullName: row.fullName,
+          pkkNumber: row.pkkNumber,
+          category: row.category,
+          languageCode: row.languageCode,
+          groupName: result.targetGroupName ?? row.groupName,
+          phone: row.phone,
+          email: row.email,
+        ),
+      );
     }
   }
 
@@ -362,6 +429,12 @@ class _OskAdminStudentsRosterViewState
                   ),
                 ),
               ),
+            ),
+            OutlinedButton.icon(
+              key: const Key('osk_admin_bulk_import_button'),
+              onPressed: _openBulkImportDialog,
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: const Text('Importuj CSV / PKK'),
             ),
             FilledButton.icon(
               key: const Key('osk_roster_add_student_button'),
@@ -1319,6 +1392,602 @@ class _AddStudentDialogState extends State<_AddStudentDialog> {
           label: const Text('Dodaj i przypisz kod'),
         ),
       ],
+    );
+  }
+}
+
+@immutable
+class _BulkImportStudentsResult {
+  final List<BulkStudentImportRow> validRows;
+  final String? targetGroupName;
+  final bool generateVouchers;
+
+  const _BulkImportStudentsResult({
+    required this.validRows,
+    required this.targetGroupName,
+    required this.generateVouchers,
+  });
+}
+
+class _BulkImportStudentsDialog extends StatefulWidget {
+  final List<OskAdminStudentRecord> existingStudents;
+  final List<String> existingGroups;
+  final String defaultGroup;
+
+  const _BulkImportStudentsDialog({
+    required this.existingStudents,
+    required this.existingGroups,
+    required this.defaultGroup,
+  });
+
+  @override
+  State<_BulkImportStudentsDialog> createState() =>
+      _BulkImportStudentsDialogState();
+}
+
+class _BulkImportStudentsDialogState extends State<_BulkImportStudentsDialog> {
+  static const String _useFileGroupSentinel = '__USE_FILE_GROUP__';
+  static const String _customGroupSentinel = '__CUSTOM_GROUP__';
+
+  final TextEditingController _inputController = TextEditingController();
+  final TextEditingController _customGroupController = TextEditingController();
+
+  BulkStudentImportReport _report = const BulkStudentImportReport.empty();
+  String _selectedGroupOption = _useFileGroupSentinel;
+  bool _generateVouchers = true;
+  bool _isPickingFile = false;
+  String? _loadedFileName;
+  String? _fileError;
+
+  @override
+  void initState() {
+    super.initState();
+    _customGroupController.text = widget.defaultGroup;
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _customGroupController.dispose();
+    super.dispose();
+  }
+
+  String? get _resolvedOverrideGroup {
+    if (_selectedGroupOption == _useFileGroupSentinel) {
+      return null;
+    }
+    if (_selectedGroupOption == _customGroupSentinel) {
+      final String custom = _customGroupController.text.trim();
+      return custom.isEmpty ? widget.defaultGroup : custom;
+    }
+    return _selectedGroupOption;
+  }
+
+  void _recomputeReport(String text) {
+    final BulkStudentImportReport nextReport =
+        OskAdminBulkImportService.parseAndValidate(
+      rawText: text,
+      existingStudents: widget.existingStudents,
+      defaultGroup: _resolvedOverrideGroup ?? widget.defaultGroup,
+    );
+    setState(() {
+      _report = nextReport;
+      _fileError = null;
+    });
+  }
+
+  Future<void> _pickCsvFile() async {
+    if (_isPickingFile) return;
+    setState(() {
+      _isPickingFile = true;
+      _fileError = null;
+    });
+
+    try {
+      final FilePickerResult? picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const <String>['csv', 'tsv', 'txt'],
+        withData: true,
+      );
+      if (!mounted) return;
+      if (picked == null || picked.files.isEmpty) {
+        setState(() => _isPickingFile = false);
+        return;
+      }
+
+      final PlatformFile file = picked.files.first;
+      final Uint8List? bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        setState(() {
+          _isPickingFile = false;
+          _fileError =
+              'Wybrany plik jest pusty lub przeglądarka nie przekazała jego zawartości.';
+        });
+        return;
+      }
+
+      final BulkStudentImportReport parsed =
+          OskAdminBulkImportService.parseBytes(
+        bytes,
+        existingStudents: widget.existingStudents,
+        defaultGroup: _resolvedOverrideGroup ?? widget.defaultGroup,
+      );
+
+      _inputController.text =
+          OskAdminBulkImportService.normalizeTabularInput(utf8.decode(bytes));
+
+      setState(() {
+        _isPickingFile = false;
+        _loadedFileName = file.name;
+        _report = parsed;
+      });
+    } on FormatException catch (err) {
+      if (!mounted) return;
+      setState(() {
+        _isPickingFile = false;
+        _fileError = err.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isPickingFile = false;
+        _fileError =
+            'Nie udało się wczytać pliku CSV/TSV. Wklej tabelę bezpośrednio z Excela poniżej.';
+      });
+    }
+  }
+
+  void _insertSampleTemplate() {
+    _inputController.text = OskAdminBulkImportService.sampleCsvTemplate;
+    _loadedFileName = null;
+    _recomputeReport(_inputController.text);
+  }
+
+  void _submit() {
+    if (_report.validRows.isEmpty) {
+      return;
+    }
+    Navigator.of(context).pop(
+      _BulkImportStudentsResult(
+        validRows: _report.validRows,
+        targetGroupName: _resolvedOverrideGroup,
+        generateVouchers: _generateVouchers,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final bool isLight = Theme.of(context).brightness == Brightness.light;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final List<String> groupOptions = <String>{
+      ...widget.existingGroups,
+      widget.defaultGroup,
+    }.where((String g) => g.trim().isNotEmpty).toList(growable: false)
+      ..sort();
+
+    final String delimiterLabel = switch (_report.detectedDelimiter) {
+      '\t' => 'Tab (Excel TSV)',
+      ',' => 'Przecinek (,)',
+      _ => 'Średnik (;)',
+    };
+
+    return AlertDialog(
+      key: const Key('osk_bulk_import_dialog'),
+      title: Row(
+        children: <Widget>[
+          Icon(Icons.upload_file_rounded, color: colors.primary, size: 22),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text('Masowy import kursantów (CSV / Excel PKK)'),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 720,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Wklej tabelę prosto z Excela (Tab) lub wybierz plik .csv / .tsv z kolumnami: '
+                'Imię i Nazwisko, PKK (dokładnie 20 cyfr), Kategoria, Kontakt, Grupa.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    key: const Key('osk_bulk_import_pick_file_button'),
+                    onPressed: _isPickingFile ? null : _pickCsvFile,
+                    icon: _isPickingFile
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.folder_open_rounded, size: 18),
+                    label: Text(
+                      _isPickingFile
+                          ? 'Wczytywanie...'
+                          : 'Wybierz plik .csv / .tsv',
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('osk_bulk_import_sample_button'),
+                    onPressed: _insertSampleTemplate,
+                    icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
+                    label: const Text('Wstaw szablon CSV'),
+                  ),
+                  if (_loadedFileName != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Text(
+                        'Plik: $_loadedFileName',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (_fileError != null) ...<Widget>[
+                const SizedBox(height: 10),
+                AppCard(
+                  padding: const EdgeInsets.all(12),
+                  borderRadius: 12,
+                  showShadow: false,
+                  backgroundColor: isLight
+                      ? AppColors.errorSurfaceLight
+                      : AppColors.errorSurfaceDark,
+                  borderColor: colors.error,
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.error_outline_rounded,
+                          color: colors.error, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _fileError!,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: colors.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('osk_bulk_import_text_field'),
+                controller: _inputController,
+                minLines: 4,
+                maxLines: 7,
+                onChanged: _recomputeReport,
+                decoration: InputDecoration(
+                  labelText: 'Dane CSV / wklejona tabela z Excela',
+                  hintText:
+                      'Imię i Nazwisko;PKK;Kategoria;Kontakt;Grupa\nJan Kowalski;02611088899911122233;B;501222333;B-2026/11 Dzienna',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const Key('osk_bulk_import_group_dropdown'),
+                isExpanded: true,
+                initialValue: _selectedGroupOption,
+                decoration: InputDecoration(
+                  labelText: 'Docelowa grupa kursowa',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                items: <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(
+                    value: _useFileGroupSentinel,
+                    child: Text(
+                      'Użyj kolumny "Grupa" z pliku (domyślnie: ${widget.defaultGroup})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ...groupOptions.map(
+                    (String group) => DropdownMenuItem<String>(
+                      value: group,
+                      child: Text(
+                        'Przypisz wszystkich do: $group',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const DropdownMenuItem<String>(
+                    value: _customGroupSentinel,
+                    child: Text(
+                      'Wpisz własną nazwę nowej grupy...',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                onChanged: (String? value) {
+                  if (value == null) return;
+                  setState(() {
+                    _selectedGroupOption = value;
+                  });
+                  _recomputeReport(_inputController.text);
+                },
+              ),
+              if (_selectedGroupOption == _customGroupSentinel) ...<Widget>[
+                const SizedBox(height: 10),
+                TextField(
+                  key: const Key('osk_bulk_import_custom_group_field'),
+                  controller: _customGroupController,
+                  onChanged: (_) => _recomputeReport(_inputController.text),
+                  decoration: InputDecoration(
+                    labelText: 'Nazwa docelowej grupy',
+                    hintText: 'np. B-2026/12 Wieczorowa',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              CheckboxListTile(
+                key: const Key('osk_bulk_import_vouchers_checkbox'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _generateVouchers,
+                onChanged: (bool? value) {
+                  if (value == null) return;
+                  setState(() => _generateVouchers = value);
+                },
+                title: const Text(
+                  'Automatycznie wygeneruj kody voucherów OSK dla zaimportowanych kursantów',
+                ),
+                subtitle: Text(
+                  _generateVouchers
+                      ? 'Każdy poprawny kursant otrzyma unikalny aktywny kod dostępu PRO (180 dni).'
+                      : 'Kursanci zostaną dodani bez automatycznego przydziału kodu vouchera.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              if (_report.totalDataRows > 0) ...<Widget>[
+                const SizedBox(height: 10),
+                AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: AppCard(
+                    padding: const EdgeInsets.all(14),
+                    borderRadius: 14,
+                    showShadow: false,
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            _ImportSummaryPill(
+                              key: const Key('osk_bulk_import_valid_count'),
+                              label: 'Poprawne: ${_report.validRows.length}',
+                              color: colors.success,
+                              surfaceColor: isLight
+                                  ? AppColors.successSurfaceLight
+                                  : AppColors.successSurfaceDark,
+                              icon: Icons.check_circle_rounded,
+                            ),
+                            _ImportSummaryPill(
+                              key: const Key('osk_bulk_import_invalid_count'),
+                              label: 'Błędne: ${_report.invalidRows.length}',
+                              color: colors.error,
+                              surfaceColor: isLight
+                                  ? AppColors.errorSurfaceLight
+                                  : AppColors.errorSurfaceDark,
+                              icon: Icons.error_rounded,
+                            ),
+                            _ImportSummaryPill(
+                              key: const Key('osk_bulk_import_duplicate_count'),
+                              label:
+                                  'Duplikaty PKK: ${_report.duplicatePkkRows.length}',
+                              color: colors.warning,
+                              surfaceColor: isLight
+                                  ? AppColors.warningSurfaceLight
+                                  : AppColors.warningSurfaceDark,
+                              icon: Icons.content_copy_rounded,
+                            ),
+                            Text(
+                              'Separator: $delimiterLabel',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_report.hasErrors) ...<Widget>[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Wiersze z błędnym PKK lub duplikatem są zablokowane i nie zostaną zaimportowane.',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colors.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 220),
+                          child: ListView.separated(
+                            key: const Key('osk_bulk_import_preview_list'),
+                            shrinkWrap: true,
+                            itemCount: _report.allRows.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 6),
+                            itemBuilder: (BuildContext context, int index) {
+                              final BulkStudentImportRow row =
+                                  _report.allRows[index];
+                              final bool valid = row.isValid;
+                              final Color accent =
+                                  valid ? colors.success : colors.error;
+                              final Color surface = valid
+                                  ? (isLight
+                                      ? AppColors.successSurfaceLight
+                                      : AppColors.successSurfaceDark)
+                                  : (isLight
+                                      ? AppColors.errorSurfaceLight
+                                      : AppColors.errorSurfaceDark);
+                              final String effectiveGroup =
+                                  _resolvedOverrideGroup ?? row.groupName;
+
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Icon(
+                                      valid
+                                          ? Icons.check_circle_rounded
+                                          : Icons.cancel_rounded,
+                                      color: accent,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            '#${row.rowNumber} • ${row.fullName} • PKK: ${row.pkkNumber}',
+                                            style: AppTypography.labelMedium
+                                                .copyWith(
+                                              color: colors.textPrimary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            valid
+                                                ? 'Kat. ${row.category} • Grupa: $effectiveGroup'
+                                                    '${row.contact.isNotEmpty ? ' • ${row.contact}' : ''}'
+                                                : row.errorReason ??
+                                                    'Błąd walidacji wiersza.',
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                              color: valid
+                                                  ? colors.textSecondary
+                                                  : colors.error,
+                                              fontWeight: valid
+                                                  ? FontWeight.w400
+                                                  : FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton.icon(
+          key: const Key('osk_bulk_import_submit_button'),
+          onPressed: _report.validRows.isEmpty ? null : _submit,
+          icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
+          label: Text('Importuj (${_report.validRows.length})'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ImportSummaryPill extends StatelessWidget {
+  final String label;
+  final Color color;
+  final Color surfaceColor;
+  final IconData icon;
+
+  const _ImportSummaryPill({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.surfaceColor,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -16,6 +16,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_stud
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_instructor_schedule_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_school_database_backup_service.dart';
 import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
@@ -783,6 +784,17 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                   phone: input.phone,
                   email: input.email,
                   customAccessCode: input.customAccessCode,
+                );
+          },
+          onBulkImportStudents: (
+            List<BulkStudentImportRow> rows, {
+            String? targetGroupName,
+            required bool generateVouchers,
+          }) {
+            ref.read(oskAdminStateProvider.notifier).addStudentsBulk(
+                  rows: rows,
+                  overrideGroupName: targetGroupName,
+                  generateVouchers: generateVouchers,
                 );
           },
         );

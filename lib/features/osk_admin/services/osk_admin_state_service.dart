@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/models/osk_practical_skills_checklist.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
@@ -2313,6 +2314,187 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           'Dodano kursanta $cleanName (PKK: $cleanPkk) i przypisano kod $assignedCode.',
     );
     return created;
+  }
+
+  /// Masowo importuje zwalidowanych kursantów z CSV / TSV z opcjonalnym generowaniem voucherów.
+  List<OskAdminStudentRecord> addStudentsBulk({
+    required List<BulkStudentImportRow> rows,
+    String? overrideGroupName,
+    bool generateVouchers = true,
+  }) {
+    if (rows.isEmpty) {
+      return const <OskAdminStudentRecord>[];
+    }
+
+    final Set<String> existingPkks = state.students
+        .map(
+          (OskAdminStudentRecord s) =>
+              OskAdminBulkImportService.normalizePkk(s.pkkNumber),
+        )
+        .where((String pkk) => pkk.isNotEmpty)
+        .toSet();
+
+    final Set<String> existingCodes = state.voucherRecords
+        .map((OskAdminVoucherRecord r) => r.code)
+        .toSet()
+      ..addAll(state.generatedVoucherCodes);
+
+    final String schoolShort =
+        OskAdminStateService.normalizeSchoolShortCode(state.school.schoolCode);
+    final String resolvedInstructorName =
+        (state.currentRole == OskStaffRole.instructor &&
+                state.currentInstructorId != null)
+            ? (OskAdminStateService
+                    .defaultDemoInstructors[state.currentInstructorId!] ??
+                state.school.leadInstructorName)
+            : state.school.leadInstructorName;
+    final String resolvedInstructorId =
+        (state.currentRole == OskStaffRole.instructor &&
+                (state.currentInstructorId?.trim().isNotEmpty ?? false))
+            ? state.currentInstructorId!.trim()
+            : OskAdminStateService.normalizeInstructorId(
+                resolvedInstructorName,
+              );
+
+    final DateTime now = DateTime.now();
+    final List<OskAdminStudentRecord> createdStudents =
+        <OskAdminStudentRecord>[];
+    final List<OskAdminVoucherRecord> createdVouchers =
+        <OskAdminVoucherRecord>[];
+    final List<String> createdCodes = <String>[];
+
+    int nextSeq = state.students.length;
+    final String? cleanOverrideGroup =
+        (overrideGroupName != null && overrideGroupName.trim().isNotEmpty)
+            ? overrideGroupName.trim()
+            : null;
+
+    for (final BulkStudentImportRow row in rows) {
+      final String cleanPkk =
+          OskAdminBulkImportService.normalizePkk(row.pkkNumber);
+      if (!row.isValid ||
+          !OskAdminBulkImportService.pkkRegex.hasMatch(cleanPkk) ||
+          existingPkks.contains(cleanPkk)) {
+        continue;
+      }
+      existingPkks.add(cleanPkk);
+
+      final String cleanName = row.fullName.trim();
+      if (cleanName.length < 3) {
+        continue;
+      }
+
+      final String cleanCat = OskAdminBulkImportService.supportedCategories
+              .contains(row.category.trim().toUpperCase())
+          ? row.category.trim().toUpperCase()
+          : 'B';
+      final String cleanLang = OskAdminBulkImportService.supportedLanguages
+              .contains(row.languageCode.trim().toUpperCase())
+          ? row.languageCode.trim().toUpperCase()
+          : 'PL';
+      final String cleanGroup = cleanOverrideGroup ??
+          (row.groupName.trim().isEmpty
+              ? '$cleanCat-2026/11 Dzienna'
+              : row.groupName.trim());
+
+      String? assignedCode;
+      if (generateVouchers) {
+        final LicenseCategory licenseCategory = LicenseCategory.values.firstWhere(
+          (LicenseCategory c) => c.code == cleanCat,
+          orElse: () => LicenseCategory.b,
+        );
+        String code;
+        do {
+          _voucherSequence++;
+          code = OskVoucherService.generateBatchVoucherCode(
+            schoolId: schoolShort,
+            sequenceIndex: _voucherSequence,
+            category: licenseCategory,
+            durationDays: 180,
+          );
+        } while (existingCodes.contains(code));
+        existingCodes.add(code);
+        assignedCode = code;
+        createdCodes.add(code);
+        createdVouchers.add(
+          OskAdminVoucherRecord(
+            code: code,
+            category: cleanCat,
+            durationDays: 180,
+            groupName: cleanGroup,
+            status: OskAdminVoucherStatus.active,
+            createdAt: now,
+            activatedAt: now,
+            expiresAt: now.add(const Duration(days: 180)),
+            assignedStudentName: cleanName,
+            assignedStudentPkk: cleanPkk,
+          ),
+        );
+      } else {
+        _voucherSequence++;
+      }
+
+      nextSeq++;
+      createdStudents.add(
+        OskAdminStudentRecord(
+          id: 'STU-${nextSeq.toString().padLeft(3, '0')}-$_voucherSequence',
+          fullName: cleanName,
+          pkkNumber: cleanPkk,
+          phone: row.phone.trim().isEmpty ? '+48 500 000 000' : row.phone.trim(),
+          email: row.email.trim().isEmpty
+              ? '${cleanName.toLowerCase().replaceAll(' ', '.')}@kursant.osk.pl'
+              : row.email.trim(),
+          languageCode: cleanLang,
+          category: cleanCat,
+          groupName: cleanGroup,
+          completedModules: 0,
+          studyHoursCompleted: 0.0,
+          internalExamScore: null,
+          internalExamAttempts: 0,
+          lastActivityDaysAgo: 0,
+          weakestTopic: 'Nowy kursant – Moduł 1 (Start)',
+          assignedInstructor: resolvedInstructorName,
+          assignedInstructorId: resolvedInstructorId,
+          enrolledAt: now,
+          accessCode: assignedCode,
+          topTrapsMastered: 0,
+        ),
+      );
+    }
+
+    if (createdStudents.isEmpty) {
+      state = state.copyWith(
+        statusFeedback:
+            'Nie zaimportowano żadnego kursanta (brak poprawnych lub unikalnych numerów PKK).',
+      );
+      return const <OskAdminStudentRecord>[];
+    }
+
+    final int updatedAvailable = generateVouchers
+        ? (state.school.availableVouchersCount - createdStudents.length)
+            .clamp(0, state.school.totalVouchersPool + createdStudents.length)
+        : state.school.availableVouchersCount;
+
+    state = state.copyWith(
+      students: <OskAdminStudentRecord>[
+        ...createdStudents,
+        ...state.students,
+      ],
+      generatedVoucherCodes: generateVouchers
+          ? <String>[...createdCodes, ...state.generatedVoucherCodes]
+          : state.generatedVoucherCodes,
+      voucherRecords: generateVouchers
+          ? <OskAdminVoucherRecord>[...createdVouchers, ...state.voucherRecords]
+          : state.voucherRecords,
+      school: state.school.copyWith(
+        availableVouchersCount: updatedAvailable,
+      ),
+      statusFeedback: generateVouchers
+          ? 'Zaimportowano ${createdStudents.length} kursantów i wygenerowano ${createdCodes.length} kodów voucherów OSK.'
+          : 'Zaimportowano ${createdStudents.length} kursantów z CSV / PKK.',
+    );
+
+    return List<OskAdminStudentRecord>.unmodifiable(createdStudents);
   }
 
   /// Wysyła zadanie powtórkowe do wskazanego kursanta.

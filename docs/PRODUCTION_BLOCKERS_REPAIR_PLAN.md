@@ -45,7 +45,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 03 `[CARBON]`:** Cloud Functions (TypeScript/Node): jednorazowa serwerowa aktywacja voucherów OSK (usunięcie `_hmacSecret` z klienta) oraz proxy Gemini API dla `AiInstructorService`
 - [x] **PROMPT 04 `[CARBON]`:** Real-time Panel OSK (`OskAdminStateService` ↔ Firestore) + podział ról RBAC (Właściciel vs Instruktor) + serwerowe znaczniki czasu art. 23 PoRD
 - [x] **PROMPT 05 `[CARBON]`:** Prawdziwy generator **PDF A4** (`pdf` + `printing` z polską czcionką `Inter.ttf`) dla Protokołu Egzaminu Wewnętrznego, Karty Zajęć 30h+30h i Teczki Kontrolnej Starostwa
-- [ ] **PROMPT 06 `[NEON]`:** Masowy import kursantów z pliku CSV / listy numerów PKK w `OskAdminStudentsRosterView` (walidacja 20 cyfr PKK, wykrywanie duplikatów, przypisanie grupy i kodów startowych)
+- [x] **PROMPT 06 `[NEON]`:** Masowy import kursantów z pliku CSV / listy numerów PKK w `OskAdminStudentsRosterView` (walidacja 20 cyfr PKK, wykrywanie duplikatów, przypisanie grupy i kodów startowych)
 - [ ] **PROMPT 07 `[NEON]`:** Wyraźne rozdzielenie trybu „Live Demo (25 kursantów)” od „Produkcyjna Szkoła (Firebase)” w `OskAdminPortalScreen` z bezpiecznym czyszczeniem danych testowych
 - [ ] **PROMPT 08 `[HYDROGEN]`:** Gotowy pakiet prawny B2B w Panelu OSK (podgląd i eksport PDF Umowy Powierzenia RODO oraz Regulaminu E-learningu OSK dla kursantów)
 
@@ -233,7 +233,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 06 `[NEON]`: Masowy import kursantów CSV / PKK w `OskAdminStudentsRosterView`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`. Logika parsowania CSV/TSV + modal podglądu z walidacją.
 - **Wymagane Skille do przeczytania:** Brak (użyj istniejących komponentów Daylight Precision `AppCard`, `FilledButton`, `TextField`).
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

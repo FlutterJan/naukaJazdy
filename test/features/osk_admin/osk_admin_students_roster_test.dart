@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpAuthenticatedLiveDemoPortal(
@@ -164,5 +169,115 @@ void main() {
         expect(find.text('Krzysztof Testowy'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'masowy import CSV/PKK waliduje 19-cyfrowy PKK oraz duplikat PKK i importuje wyłącznie poprawne rekordy',
+      (WidgetTester tester) async {
+        await _pumpAuthenticatedLiveDemoPortal(tester);
+
+        final Finder bulkButton = find.byKey(
+          const Key('osk_admin_bulk_import_button'),
+        );
+        await tester.ensureVisible(bulkButton);
+        await tester.tap(bulkButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_bulk_import_dialog')),
+          findsOneWidget,
+        );
+
+        const String mixedCsv =
+            'Imię i Nazwisko;PKK;Kategoria;Kontakt;Grupa\n'
+            'Alicja Masowa;02611088899911122233;B;501 222 333;B-2026/11 Dzienna\n'
+            'Błędny Dziewiętnastocyfrowy;0261108889991112223;B;502333444;B-2026/11 Dzienna\n'
+            'Duplikat Tarasa;0261109201928374655;B;503444555;B-2026/11 Dzienna';
+
+        await tester.enterText(
+          find.byKey(const Key('osk_bulk_import_text_field')),
+          mixedCsv,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Poprawne: 1'), findsOneWidget);
+        expect(find.text('Błędne: 1'), findsOneWidget);
+        expect(find.text('Duplikaty PKK: 1'), findsOneWidget);
+        expect(
+          find.textContaining('wymagane dokładnie 20 cyfr'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Duplikat numeru PKK'),
+          findsWidgets,
+        );
+
+        await tester.tap(
+          find.byKey(const Key('osk_bulk_import_submit_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Kursanci: 26'), findsOneWidget);
+        expect(find.text('Alicja Masowa'), findsOneWidget);
+        expect(find.text('Błędny Dziewiętnastocyfrowy'), findsNothing);
+        expect(find.text('Duplikat Tarasa'), findsNothing);
+      },
+    );
+  });
+
+  group('OskAdminBulkImportService', () {
+    test('parsuje poprawny CSV (;) oraz TSV z Excela (\\t) z zachowaniem wiodącego zera PKK', () {
+      const String tsvFromExcel =
+          'Imię i Nazwisko\tPKK\tKategoria\tKontakt\tGrupa\n'
+          'Janina Wzorcowa\t0261 1088-8999 1112 2233\tKat. B\tjanina@osk.pl\tB-2026/11 Dzienna\n'
+          'Marek Dwudziestocyfrowy\t02611088899911122244\tA\t600 700 800\tA-2026/11';
+
+      final BulkStudentImportReport report =
+          OskAdminBulkImportService.parseAndValidate(
+        rawText: tsvFromExcel,
+        existingStudents: const <OskAdminStudentRecord>[],
+      );
+
+      expect(report.detectedDelimiter, '\t');
+      expect(report.hasHeaderRow, isTrue);
+      expect(report.validRows.length, 2);
+      expect(report.invalidRows, isEmpty);
+      expect(report.duplicatePkkRows, isEmpty);
+      expect(report.validRows[0].pkkNumber, '02611088899911122233');
+      expect(report.validRows[0].category, 'B');
+      expect(report.validRows[0].email, 'janina@osk.pl');
+      expect(report.validRows[1].pkkNumber, '02611088899911122244');
+      expect(report.validRows[1].category, 'A');
+      expect(report.validRows[1].phone, '600 700 800');
+    });
+
+    test('odrzuca błędny 19-cyfrowy PKK i duplikaty PKK (z listy OSK oraz wewnątrz pliku)', () {
+      final List<OskAdminStudentRecord> existing =
+          OskAdminStateService.buildLiveDemo25Students();
+
+      const String csvWithBomAndErrors =
+          '\uFEFFImię i Nazwisko,PKK,Kategoria,Kontakt,Grupa\n'
+          'Poprawny Kursant,02611055566677788899,B,500111222,B-2026/11\n'
+          'Za Krótki PKK,0261105556667778889,B,500111333,B-2026/11\n'
+          'Duplikat W Pliku,02611055566677788899,B,500111444,B-2026/11\n'
+          'Duplikat Z Listy,0261109201928374655,B,500111555,B-2026/11';
+
+      final BulkStudentImportReport report =
+          OskAdminBulkImportService.parseBytes(
+        Uint8List.fromList(utf8.encode(csvWithBomAndErrors)),
+        existingStudents: existing,
+      );
+
+      expect(report.detectedDelimiter, ',');
+      expect(report.validRows.length, 1);
+      expect(report.validRows.first.fullName, 'Poprawny Kursant');
+      expect(report.invalidRows.length, 1);
+      expect(report.invalidRows.first.fullName, 'Za Krótki PKK');
+      expect(report.invalidRows.first.errorReason, contains('20 cyfr'));
+      expect(report.duplicatePkkRows.length, 2);
+      expect(
+        report.duplicatePkkRows.map((BulkStudentImportRow r) => r.fullName),
+        containsAll(<String>['Duplikat W Pliku', 'Duplikat Z Listy']),
+      );
+    });
   });
 }
