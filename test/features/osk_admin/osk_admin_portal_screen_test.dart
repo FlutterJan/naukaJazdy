@@ -1,11 +1,69 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
+  final StreamController<List<OskAdminStudentRecord>> studentsController =
+      StreamController<List<OskAdminStudentRecord>>.broadcast(
+    onCancel: () {
+      cancelCount++;
+    },
+  );
+  static int cancelCount = 0;
+  final List<String> watchedSchoolIds = <String>[];
+  final List<String?> watchedInstructorIds = <String?>[];
+  final List<String> assignedHomeworks = <String>[];
+  final List<String> signedLessons = <String>[];
+
+  void resetCounts() {
+    cancelCount = 0;
+    watchedSchoolIds.clear();
+    watchedInstructorIds.clear();
+    assignedHomeworks.clear();
+    signedLessons.clear();
+  }
+
+  @override
+  Stream<List<OskAdminStudentRecord>> watchSchoolStudents(
+    String schoolId, {
+    String? instructorId,
+  }) {
+    watchedSchoolIds.add(schoolId);
+    watchedInstructorIds.add(instructorId);
+    return studentsController.stream;
+  }
+
+  @override
+  Future<void> assignHomeworkRemote({
+    required String schoolId,
+    required String studentId,
+    required String instructorId,
+    required String taskDescription,
+    String? assignmentId,
+    List<int> categoryIndices = const <int>[],
+    int targetQuestionCount = 20,
+  }) async {
+    assignedHomeworks.add('$schoolId/$studentId/$instructorId:$taskDescription');
+  }
+
+  @override
+  Future<void> signPracticalLessonRemote({
+    required String schoolId,
+    required OskInstructorScheduleSlot completedSlot,
+    required String studentId,
+    required double addedHours,
+  }) async {
+    signedLessons.add('$schoolId/$studentId/${completedSlot.id}:$addedHours');
+  }
+}
 
 Future<void> _pumpAdminPortal(
   WidgetTester tester, {
@@ -263,6 +321,155 @@ void main() {
           container.read(appSettingsProvider).themeMode,
           ThemeMode.light,
         );
+      },
+    );
+
+    testWidgets(
+      'RBAC: rola instructor ukrywa zakładki właścicielskie i pokazuje tylko przypisanych kursantów',
+      (WidgetTester tester) async {
+        await _pumpAdminPortal(tester);
+
+        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        await tester.pumpAndSettle();
+
+        // Domyślnie Właściciel widzi wszystkich 25 kursantów i zakładki właścicielskie.
+        expect(find.text('Kursanci: 25'), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_tab_vouchers')), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_tab_analytics')), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_tab_branding')), findsOneWidget);
+
+        // Przełączenie roli na Instruktor (domyślnie inst_marek: Marek Kowalczyk).
+        await tester.tap(
+          find.byKey(const Key('osk_admin_role_instructor_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('osk_admin_tab_vouchers')), findsNothing);
+        expect(find.byKey(const Key('osk_admin_tab_analytics')), findsNothing);
+        expect(find.byKey(const Key('osk_admin_tab_branding')), findsNothing);
+        expect(
+          find.byKey(const Key('osk_admin_generate_codes_button')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('osk_admin_tab_students')), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_tab_schedule')), findsOneWidget);
+
+        // Widzi kursantów Marka Kowalczyka (10 z 25), ale nie Anny Nowak ani Tomasza Mazura.
+        expect(find.text('Kursanci: 10'), findsOneWidget);
+        expect(find.text('Zuzanna Kowalczyk'), findsOneWidget);
+        expect(find.text('Olena Kovalenko'), findsNothing);
+        expect(find.text('Michał Wiśniewski'), findsNothing);
+
+        // Przełączenie na innego instruktora (Anna Nowak -> inst_anna).
+        await tester.tap(find.byKey(const Key('osk_admin_instructor_switcher')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Anna Nowak').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Kursanci: 7'), findsOneWidget);
+        expect(find.text('Olena Kovalenko'), findsOneWidget);
+        expect(find.text('Zuzanna Kowalczyk'), findsNothing);
+      },
+    );
+
+    test(
+      'OskAdminRemoteAdapter subskrybuje strumień w trybie produkcyjnym i anuluje StreamSubscription w dispose/logout',
+      () async {
+        FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+        addTearDown(FirebaseBootstrap.resetForTesting);
+
+        final _FakeOskAdminRemoteAdapter fakeAdapter =
+            _FakeOskAdminRemoteAdapter()..resetCounts();
+        addTearDown(() => fakeAdapter.studentsController.close());
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            oskAdminRemoteAdapterProvider.overrideWithValue(fakeAdapter),
+          ],
+        );
+
+        final OskInstructorAuthController controller =
+            container.read(oskAdminStateProvider.notifier);
+
+        // Logowanie w trybie produkcyjnym (!isDemoMode) z rolą instruktora.
+        final bool loggedIn = controller.loginWithCredentials(
+          schoolCode: OskAdminStateService.defaultDemoSchoolCode,
+          pinOrPassword: OskAdminStateService.defaultDemoPin,
+          role: OskStaffRole.instructor,
+          instructorId: 'inst_anna',
+        );
+        expect(loggedIn, isTrue);
+        expect(controller.hasActiveRemoteSubscription, isTrue);
+        expect(fakeAdapter.watchedSchoolIds, <String>['OSK-EXPERT-WAW']);
+        expect(fakeAdapter.watchedInstructorIds, <String?>['inst_anna']);
+
+        // Próba przełączenia na zablokowaną zakładkę jest odrzucana przez RBAC.
+        controller.selectTab(OskAdminTab.branding);
+        expect(
+          container.read(oskAdminStateProvider).activeTab,
+          OskAdminTab.students,
+        );
+        expect(
+          container.read(oskAdminStateProvider).canAccessTab(OskAdminTab.vouchers),
+          isFalse,
+        );
+
+        // Zdalny strumień aktualizuje listę kursantów w czasie rzeczywistym.
+        final OskAdminStudentRecord annaStudent = OskAdminStudentRecord(
+          id: 'STU-REMOTE-1',
+          fullName: 'Remote Anna Student',
+          pkkNumber: '0261100000000000001',
+          phone: '+48 500 100 100',
+          email: 'remote@example.pl',
+          languageCode: 'PL',
+          category: 'B',
+          groupName: 'B-2026',
+          completedModules: 10,
+          studyHoursCompleted: 20.0,
+          lastActivityDaysAgo: 0,
+          weakestTopic: 'Ronda',
+          assignedInstructor: 'Anna Nowak',
+          assignedInstructorId: 'inst_anna',
+          enrolledAt: DateTime(2026, 11, 1),
+        );
+        fakeAdapter.studentsController.add(<OskAdminStudentRecord>[
+          annaStudent,
+        ]);
+        await pumpEventQueue();
+
+        expect(
+          container.read(oskAdminStateProvider).visibleStudents.length,
+          1,
+        );
+        expect(
+          container.read(oskAdminStateProvider).visibleStudents.first.fullName,
+          'Remote Anna Student',
+        );
+
+        // Wysłanie zadania domowego wywołuje assignHomeworkRemote.
+        controller.sendTaskToStudent(
+          student: annaStudent,
+          taskDescription: 'Powtórz ronda',
+        );
+        await pumpEventQueue();
+        expect(
+          fakeAdapter.assignedHomeworks,
+          contains('OSK-EXPERT-WAW/STU-REMOTE-1/inst_anna:Powtórz ronda'),
+        );
+
+        // Wylogowanie i dispose kontenera muszą anulować StreamSubscription.
+        controller.logout();
+        expect(controller.hasActiveRemoteSubscription, isFalse);
+        expect(_FakeOskAdminRemoteAdapter.cancelCount, 1);
+
+        // Ponowne zalogowanie i dispose kontenera.
+        controller.loginWithCredentials(
+          schoolCode: OskAdminStateService.defaultDemoSchoolCode,
+          pinOrPassword: OskAdminStateService.defaultDemoPin,
+        );
+        expect(controller.hasActiveRemoteSubscription, isTrue);
+        container.dispose();
+        expect(_FakeOskAdminRemoteAdapter.cancelCount, 2);
       },
     );
   });

@@ -37,6 +37,8 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   bool _obscurePin = true;
+  OskStaffRole _selectedLoginRole = OskStaffRole.owner;
+  String _selectedLoginInstructorId = 'inst_marek';
 
   @override
   void dispose() {
@@ -70,6 +72,10 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     ref.read(oskAdminStateProvider.notifier).loginWithCredentials(
           schoolCode: _schoolCodeController.text,
           pinOrPassword: _pinController.text,
+          role: _selectedLoginRole,
+          instructorId: _selectedLoginRole == OskStaffRole.instructor
+              ? _selectedLoginInstructorId
+              : null,
         );
   }
 
@@ -403,7 +409,66 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                   color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              Text(
+                'Rola dostępu (RBAC)',
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                key: const Key('osk_admin_login_role_selector'),
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  ChoiceChip(
+                    key: const Key('osk_admin_login_role_owner'),
+                    label: const Text('Właściciel OSK'),
+                    selected: _selectedLoginRole == OskStaffRole.owner,
+                    onSelected: (_) => setState(
+                      () => _selectedLoginRole = OskStaffRole.owner,
+                    ),
+                  ),
+                  ChoiceChip(
+                    key: const Key('osk_admin_login_role_instructor'),
+                    label: const Text('Instruktor'),
+                    selected: _selectedLoginRole == OskStaffRole.instructor,
+                    onSelected: (_) => setState(
+                      () => _selectedLoginRole = OskStaffRole.instructor,
+                    ),
+                  ),
+                ],
+              ),
+              if (_selectedLoginRole == OskStaffRole.instructor) ...<Widget>[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: const Key('osk_admin_login_instructor_dropdown'),
+                  initialValue: _selectedLoginInstructorId,
+                  decoration: InputDecoration(
+                    labelText: 'Profil instruktora',
+                    prefixIcon: const Icon(Icons.badge_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  items: OskAdminStateService.defaultDemoInstructors.entries
+                      .map(
+                        (MapEntry<String, String> entry) =>
+                            DropdownMenuItem<String>(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: (String? value) {
+                    if (value != null) {
+                      setState(() => _selectedLoginInstructorId = value);
+                    }
+                  },
+                ),
+              ],
+              const SizedBox(height: 16),
               TextField(
                 key: const Key('osk_admin_school_code_field'),
                 controller: _schoolCodeController,
@@ -564,6 +629,23 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           activeBranchId: adminState.activeBranchId,
           activeStudentsCount: kpi.totalActiveStudents,
           isDemoMode: adminState.isDemoMode,
+          currentRole: adminState.currentRole,
+          currentInstructorId: adminState.currentInstructorId,
+          canAccessVouchers: adminState.canAccessTab(OskAdminTab.vouchers),
+          onRoleChanged: (OskStaffRole nextRole) {
+            ref.read(oskAdminStateProvider.notifier).setStaffRole(
+                  role: nextRole,
+                  instructorId: nextRole == OskStaffRole.instructor
+                      ? (adminState.currentInstructorId ?? 'inst_marek')
+                      : null,
+                );
+          },
+          onInstructorChanged: (String instructorId) {
+            ref.read(oskAdminStateProvider.notifier).setStaffRole(
+                  role: OskStaffRole.instructor,
+                  instructorId: instructorId,
+                );
+          },
           onBackPressed: _navigateBack,
           onBranchSelected: (String branchId) {
             final OskAdminBranchOption? selected = adminState.availableBranches
@@ -603,37 +685,41 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                           .toggleStatusFilter(status);
                     },
                   ),
-                  const SizedBox(height: 12),
-                  _OskAdminMarketingStatsStrip(
-                    schoolCode: adminState.school.schoolCode,
-                    schoolName: adminState.school.schoolName,
-                    referralService: ref.watch(oskSchoolReferralServiceProvider),
-                    onConfigurePressed: () async {
-                      final OskSchoolBrandingModel initial =
-                          OskSchoolBrandingRegistry.instance.resolveBranding(
-                                schoolId: adminState.school.schoolCode,
-                                schoolName: adminState.school.schoolName,
-                              ) ??
-                              OskSchoolBrandingModel(
-                                schoolId: adminState.school.schoolCode,
-                                schoolName: adminState.school.schoolName,
-                                city: adminState.school.city,
-                                oskRegistryNumber:
-                                    adminState.school.registryNumber,
-                                leadInstructorName:
-                                    adminState.school.leadInstructorName,
-                                accentColorHex:
-                                    adminState.school.accentColorHex,
-                              );
-                      await OskSchoolBrandingEditorDialog.show(
-                        context,
-                        initialBranding: initial,
-                      );
-                    },
-                  ),
+                  if (adminState.canAccessTab(OskAdminTab.branding)) ...<Widget>[
+                    const SizedBox(height: 12),
+                    _OskAdminMarketingStatsStrip(
+                      schoolCode: adminState.school.schoolCode,
+                      schoolName: adminState.school.schoolName,
+                      referralService:
+                          ref.watch(oskSchoolReferralServiceProvider),
+                      onConfigurePressed: () async {
+                        final OskSchoolBrandingModel initial =
+                            OskSchoolBrandingRegistry.instance.resolveBranding(
+                                  schoolId: adminState.school.schoolCode,
+                                  schoolName: adminState.school.schoolName,
+                                ) ??
+                                OskSchoolBrandingModel(
+                                  schoolId: adminState.school.schoolCode,
+                                  schoolName: adminState.school.schoolName,
+                                  city: adminState.school.city,
+                                  oskRegistryNumber:
+                                      adminState.school.registryNumber,
+                                  leadInstructorName:
+                                      adminState.school.leadInstructorName,
+                                  accentColorHex:
+                                      adminState.school.accentColorHex,
+                                );
+                        await OskSchoolBrandingEditorDialog.show(
+                          context,
+                          initialBranding: initial,
+                        );
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   _OskAdminTabBar(
                     activeTab: adminState.activeTab,
+                    canAccessTab: adminState.canAccessTab,
                     animDuration: animDuration,
                     onTabSelected: (OskAdminTab tab) {
                       ref
@@ -664,7 +750,10 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     required OskAdminState adminState,
     required AppColorExtension colors,
   }) {
-    switch (adminState.activeTab) {
+    final OskAdminTab effectiveTab = adminState.canAccessTab(adminState.activeTab)
+        ? adminState.activeTab
+        : OskAdminTab.students;
+    switch (effectiveTab) {
       case OskAdminTab.students:
         return OskAdminStudentsRosterView(
           key: const ValueKey<String>('tab_students'),
@@ -718,7 +807,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
       case OskAdminTab.groups:
         return OskAdminCourseGroupsView(
           key: const ValueKey<String>('tab_groups'),
-          students: adminState.students,
+          students: adminState.visibleStudents,
           school: adminState.school,
           onStudentTap: _showStudentDetailsDialog,
           onGenerateGroupVouchers: (OskCourseGroupModel group) {
@@ -860,6 +949,11 @@ class _OskAdminTopBar extends StatelessWidget {
   final String? activeBranchId;
   final int activeStudentsCount;
   final bool isDemoMode;
+  final OskStaffRole currentRole;
+  final String? currentInstructorId;
+  final bool canAccessVouchers;
+  final ValueChanged<OskStaffRole> onRoleChanged;
+  final ValueChanged<String> onInstructorChanged;
   final VoidCallback onBackPressed;
   final ValueChanged<String>? onBranchSelected;
   final VoidCallback onGenerateCodesPressed;
@@ -872,6 +966,11 @@ class _OskAdminTopBar extends StatelessWidget {
     this.activeBranchId,
     required this.activeStudentsCount,
     required this.isDemoMode,
+    required this.currentRole,
+    required this.currentInstructorId,
+    required this.canAccessVouchers,
+    required this.onRoleChanged,
+    required this.onInstructorChanged,
     required this.onBackPressed,
     this.onBranchSelected,
     required this.onGenerateCodesPressed,
@@ -1030,20 +1129,96 @@ class _OskAdminTopBar extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
+                  Container(
+                    key: const Key('osk_admin_role_switcher'),
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        ChoiceChip(
+                          key: const Key('osk_admin_role_owner_button'),
+                          label: const Text('Właściciel'),
+                          selected: currentRole == OskStaffRole.owner,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => onRoleChanged(OskStaffRole.owner),
+                        ),
+                        const SizedBox(width: 4),
+                        ChoiceChip(
+                          key: const Key('osk_admin_role_instructor_button'),
+                          label: const Text('Instruktor'),
+                          selected: currentRole == OskStaffRole.instructor,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) =>
+                              onRoleChanged(OskStaffRole.instructor),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (currentRole == OskStaffRole.instructor)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          key: const Key('osk_admin_instructor_switcher'),
+                          isDense: true,
+                          value: OskAdminStateService
+                                  .defaultDemoInstructors
+                                  .containsKey(currentInstructorId)
+                              ? currentInstructorId
+                              : OskAdminStateService
+                                  .defaultDemoInstructors.keys.first,
+                          items: OskAdminStateService
+                              .defaultDemoInstructors.entries
+                              .map(
+                                (MapEntry<String, String> entry) =>
+                                    DropdownMenuItem<String>(
+                                  value: entry.key,
+                                  child: Text(
+                                    entry.value,
+                                    style: AppTypography.labelMedium.copyWith(
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(growable: false),
+                          onChanged: (String? value) {
+                            if (value != null) {
+                              onInstructorChanged(value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
                   _TopMetricPill(
                     icon: CupertinoIcons.person_2_fill,
                     label: 'Kursanci: $activeStudentsCount',
                   ),
-                  _TopMetricPill(
-                    icon: CupertinoIcons.qrcode,
-                    label: 'Wolne kody: ${school.availableVouchersCount}',
-                  ),
-                  FilledButton.icon(
-                    key: const Key('osk_admin_generate_codes_button'),
-                    onPressed: onGenerateCodesPressed,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('+ Wygeneruj Kody dla Kursantów'),
-                  ),
+                  if (canAccessVouchers) ...<Widget>[
+                    _TopMetricPill(
+                      icon: CupertinoIcons.qrcode,
+                      label: 'Wolne kody: ${school.availableVouchersCount}',
+                    ),
+                    FilledButton.icon(
+                      key: const Key('osk_admin_generate_codes_button'),
+                      onPressed: onGenerateCodesPressed,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('+ Wygeneruj Kody dla Kursantów'),
+                    ),
+                  ],
                   OutlinedButton.icon(
                     key: const Key('osk_admin_export_starostwo_button'),
                     onPressed: onExportStarostwoPressed,
@@ -1324,11 +1499,13 @@ class _KpiCard extends StatelessWidget {
 
 class _OskAdminTabBar extends StatelessWidget {
   final OskAdminTab activeTab;
+  final bool Function(OskAdminTab tab) canAccessTab;
   final Duration animDuration;
   final ValueChanged<OskAdminTab> onTabSelected;
 
   const _OskAdminTabBar({
     required this.activeTab,
+    required this.canAccessTab,
     required this.animDuration,
     required this.onTabSelected,
   });
@@ -1364,7 +1541,9 @@ class _OskAdminTabBar extends StatelessWidget {
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
-        children: OskAdminTab.values.map((OskAdminTab tab) {
+        children: OskAdminTab.values
+            .where(canAccessTab)
+            .map((OskAdminTab tab) {
           final bool selected = tab == activeTab;
           return InkWell(
             key: _keyForTab(tab),

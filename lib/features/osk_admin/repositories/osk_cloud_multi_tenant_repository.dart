@@ -925,6 +925,7 @@ class _TenantJsonCodec {
       'firstDriveTomorrow': s.firstDriveTomorrow,
       'weakestTopic': s.weakestTopic,
       'assignedInstructor': s.assignedInstructor,
+      'assignedInstructorId': s.assignedInstructorId,
       'enrolledAt': s.enrolledAt.toIso8601String(),
       'accessCode': s.accessCode,
       'topTrapsMastered': s.topTrapsMastered,
@@ -955,6 +956,7 @@ class _TenantJsonCodec {
       firstDriveTomorrow: (m['firstDriveTomorrow'] as bool?) ?? false,
       weakestTopic: (m['weakestTopic'] as String?) ?? '',
       assignedInstructor: (m['assignedInstructor'] as String?) ?? '',
+      assignedInstructorId: m['assignedInstructorId'] as String?,
       enrolledAt: DateTime.tryParse((m['enrolledAt'] as String?) ?? '') ??
           DateTime.now(),
       accessCode: m['accessCode'] as String?,

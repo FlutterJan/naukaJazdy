@@ -18,7 +18,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// i przed każdym zapisem wykonuje bezstratne scalanie [OskProgressMerger.merge]
 /// z aktualnym stanem zdalnym. Przy błędach sieciowych kolejkuje zapisy w
 /// [pendingSyncQueue] bez utraty danych.
-class FirebaseOskCloudBackendAdapter implements OskCloudBackendAdapter {
+class FirebaseOskCloudBackendAdapter
+    implements OskCloudBackendAdapter, OskStudyIntervalCloudAdapter {
   static const String pendingQueueStorageKey =
       'osk_firebase_pending_sync_queue_v1';
 
@@ -195,6 +196,53 @@ class FirebaseOskCloudBackendAdapter implements OskCloudBackendAdapter {
       ..addAll(remaining);
     await _saveQueueToPrefs();
     return flushedCount;
+  }
+
+  @override
+  Future<void> pushStudyTimeIntervals({
+    required OskAuthSession session,
+    required List<StudyTimeIntervalRecord> intervals,
+  }) async {
+    if (!session.isAuthenticatedB2b2c || intervals.isEmpty) {
+      return;
+    }
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    if (_writeDocumentOverride == null && firestore == null) {
+      return;
+    }
+
+    final _ResolvedDocTarget target = await _resolveDocTarget(session: session);
+    int seq = 0;
+
+    for (final StudyTimeIntervalRecord interval in intervals) {
+      int remainingSeconds = interval.activeSeconds;
+      while (remainingSeconds > 0) {
+        final int chunkSeconds =
+            remainingSeconds > 120 ? 120 : remainingSeconds;
+        remainingSeconds -= chunkSeconds;
+        seq++;
+
+        final String logId =
+            'log_${DateTime.now().microsecondsSinceEpoch}_m${interval.moduleId}_s${interval.slideIndex}_$seq';
+        final String docPath =
+            'schools/${target.schoolId}/study_logs/$logId';
+        final Map<String, dynamic> payload = <String, dynamic>{
+          'studentUid': target.studentUid,
+          'moduleId': interval.moduleId.clamp(1, 50),
+          'activeSeconds': chunkSeconds,
+          'recordedAt': FieldValue.serverTimestamp(),
+        };
+
+        if (_writeDocumentOverride != null) {
+          await _writeDocumentOverride(docPath, payload);
+        } else {
+          await firestore!
+              .doc(docPath)
+              .set(payload)
+              .timeout(requestTimeout);
+        }
+      }
+    }
   }
 
   Future<bool> _mergeAndWriteSnapshot({

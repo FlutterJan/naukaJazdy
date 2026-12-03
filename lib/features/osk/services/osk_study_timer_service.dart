@@ -5,6 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
+
+export 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart'
+    show StudyTimeIntervalRecord;
 
 /// Funkcja dostarczająca bieżący czas (wstrzykiwalna w testach).
 typedef OskStudyClock = DateTime Function();
@@ -44,6 +48,7 @@ class OskStudyTimerState {
   final bool isAppInBackground;
   final OskStudyPauseReason? pauseReason;
   final DateTime? lastActivityAt;
+  final int rejectedClockJumpCount;
 
   const OskStudyTimerState({
     this.activeModuleNumber,
@@ -59,6 +64,7 @@ class OskStudyTimerState {
     this.isAppInBackground = false,
     this.pauseReason,
     this.lastActivityAt,
+    this.rejectedClockJumpCount = 0,
   });
 
   /// Czy naliczanie czasu jest obecnie wstrzymane.
@@ -134,6 +140,7 @@ class OskStudyTimerState {
     bool clearPauseReason = false,
     DateTime? lastActivityAt,
     bool clearLastActivityAt = false,
+    int? rejectedClockJumpCount,
   }) {
     return OskStudyTimerState(
       activeModuleNumber: clearActiveModuleNumber
@@ -157,6 +164,8 @@ class OskStudyTimerState {
           clearPauseReason ? null : (pauseReason ?? this.pauseReason),
       lastActivityAt:
           clearLastActivityAt ? null : (lastActivityAt ?? this.lastActivityAt),
+      rejectedClockJumpCount:
+          rejectedClockJumpCount ?? this.rejectedClockJumpCount,
     );
   }
 }
@@ -172,31 +181,60 @@ class OskStudyTimerState {
 class OskStudyTimerService extends ChangeNotifier {
   static const Duration defaultIdleTimeout = Duration(seconds: 90);
   static const int defaultFlushIntervalSeconds = 5;
+  static const int defaultCloudIntervalFlushSeconds = 60;
+  static const Duration defaultMaxWallClockJumpWithoutActivity =
+      Duration(seconds: 120);
   static const String inactivityBannerTextPl =
       'Nauka wstrzymana z powodu braku aktywności – kliknij, aby kontynuować';
 
   final OskCourseRepository _repository;
+  final OskCloudSyncService _cloudSyncService;
   final OskStudyClock _clock;
+  final Stopwatch _stopwatch;
+  final bool _hasInjectedStopwatch;
   final Duration idleTimeout;
   final int flushIntervalSeconds;
+  final int cloudIntervalFlushSeconds;
+  final Duration maxWallClockJumpWithoutActivity;
 
   OskStudyTimerState _state;
   Timer? _autoTickTimer;
   int _unflushedModuleSeconds = 0;
+  int _activeSlideIndex = 0;
+  int _intervalActiveSeconds = 0;
+  int _intervalMonotonicElapsedMs = 0;
+  Duration _lastStopwatchElapsed = Duration.zero;
+  DateTime? _lastTickWallClock;
+  final List<StudyTimeIntervalRecord> _bufferedStudyIntervals =
+      <StudyTimeIntervalRecord>[];
+  final List<StudyTimeIntervalRecord> _dispatchedStudyIntervals =
+      <StudyTimeIntervalRecord>[];
   bool _isDisposed = false;
 
   OskStudyTimerService({
     OskCourseRepository? repository,
+    OskCloudSyncService? cloudSyncService,
     OskStudyClock? clock,
+    Stopwatch? stopwatch,
     this.idleTimeout = defaultIdleTimeout,
     this.flushIntervalSeconds = defaultFlushIntervalSeconds,
+    this.cloudIntervalFlushSeconds = defaultCloudIntervalFlushSeconds,
+    this.maxWallClockJumpWithoutActivity =
+        defaultMaxWallClockJumpWithoutActivity,
   })  : assert(idleTimeout > Duration.zero, 'idleTimeout musi być dodatni'),
         assert(
           flushIntervalSeconds > 0,
           'flushIntervalSeconds musi być dodatni',
         ),
+        assert(
+          cloudIntervalFlushSeconds > 0,
+          'cloudIntervalFlushSeconds musi być dodatni',
+        ),
         _repository = repository ?? OskCourseRepository.instance,
+        _cloudSyncService = cloudSyncService ?? OskCloudSyncService.instance,
         _clock = clock ?? DateTime.now,
+        _hasInjectedStopwatch = stopwatch != null,
+        _stopwatch = stopwatch ?? Stopwatch(),
         _state = OskStudyTimerState(idleTimeout: idleTimeout);
 
   /// Aktualny niezmienny stan zegara nauki.
@@ -220,19 +258,47 @@ class OskStudyTimerService extends ChangeNotifier {
   /// Czas aktywnej nauki w bieżącej sesji w sekundach.
   int get activeSessionSeconds => _state.activeSessionSeconds;
 
+  /// Liczba odrzuconych skoków zegara systemowego (> 120 s bez aktywności lub wstecz).
+  int get rejectedClockJumpCount => _state.rejectedClockJumpCount;
+
+  /// Zbuforowane interwały oczekujące na wysyłkę do chmury.
+  List<StudyTimeIntervalRecord> get bufferedStudyIntervals =>
+      List<StudyTimeIntervalRecord>.unmodifiable(_bufferedStudyIntervals);
+
+  /// Interwały już wysłane do [OskCloudSyncService].
+  List<StudyTimeIntervalRecord> get dispatchedStudyIntervals =>
+      List<StudyTimeIntervalRecord>.unmodifiable(_dispatchedStudyIntervals);
+
+  /// Bieżąca nieopublikowana liczba aktywnych sekund w aktualnym interwale slajdu.
+  int get pendingIntervalActiveSeconds => _intervalActiveSeconds;
+
   /// Rozpoczyna lub przełącza śledzenie dla wskazanego modułu i slajdu.
   Future<void> startSlide({
     required int moduleNumber,
     required OskLessonSlide slide,
+    int slideIndex = 0,
     bool? alreadyCompletedOverride,
   }) async {
     await flushPendingStudySeconds();
+    await flushStudyIntervals();
 
     final bool alreadyCompleted = alreadyCompletedOverride ??
         _repository.progress.completedSlideIds.contains(slide.id);
     final int minimumSeconds = math.max(0, slide.minimumReadSeconds);
     final bool immediatelyCompleted =
         alreadyCompleted || minimumSeconds == 0;
+
+    final DateTime now = _clock();
+    _activeSlideIndex = slideIndex;
+    _intervalActiveSeconds = 0;
+    _intervalMonotonicElapsedMs = 0;
+    _lastTickWallClock = now;
+    if (_state.isAppInBackground) {
+      _stopwatch.stop();
+    } else {
+      _stopwatch.start();
+    }
+    _lastStopwatchElapsed = _stopwatch.elapsed;
 
     _state = _state.copyWith(
       activeModuleNumber: moduleNumber,
@@ -246,7 +312,7 @@ class OskStudyTimerService extends ChangeNotifier {
       pauseReason: _state.isAppInBackground
           ? OskStudyPauseReason.appBackgrounded
           : null,
-      lastActivityAt: _clock(),
+      lastActivityAt: now,
     );
 
     if (!alreadyCompleted && immediatelyCompleted) {
@@ -256,11 +322,11 @@ class OskStudyTimerService extends ChangeNotifier {
     _notifySafe();
   }
 
-  /// Uruchamia automatyczne tykanie co 1 sekundę w środowisku UI.
+  /// Uruchamia automatyczne tykanie co 1 sekundę w środowisku UI (zegar monotoniczny).
   void startAutoTick({Duration interval = const Duration(seconds: 1)}) {
     stopAutoTick();
     _autoTickTimer = Timer.periodic(interval, (_) {
-      tick(interval);
+      tick();
     });
   }
 
@@ -287,10 +353,15 @@ class OskStudyTimerService extends ChangeNotifier {
       return;
     }
 
+    final DateTime now = _clock();
+    _lastTickWallClock = now;
+    _stopwatch.start();
+    _lastStopwatchElapsed = _stopwatch.elapsed;
+
     _state = _state.copyWith(
       idleElapsed: Duration.zero,
       clearPauseReason: true,
-      lastActivityAt: _clock(),
+      lastActivityAt: now,
     );
     _notifySafe();
   }
@@ -298,10 +369,14 @@ class OskStudyTimerService extends ChangeNotifier {
   /// Ustawia stan odtwarzania lektora (TTS). Aktywny lektor podtrzymuje sesję.
   void setTtsPlaying(bool isPlaying) {
     if (_isDisposed || _state.isTtsPlaying == isPlaying) return;
+    final DateTime now = _clock();
+    if (isPlaying) {
+      _lastTickWallClock = now;
+    }
     _state = _state.copyWith(
       isTtsPlaying: isPlaying,
       idleElapsed: isPlaying ? Duration.zero : _state.idleElapsed,
-      lastActivityAt: isPlaying ? _clock() : _state.lastActivityAt,
+      lastActivityAt: isPlaying ? now : _state.lastActivityAt,
     );
     _notifySafe();
   }
@@ -309,10 +384,14 @@ class OskStudyTimerService extends ChangeNotifier {
   /// Wznawia naukę po kliknięciu banera pauzy.
   void resumeStudy() {
     if (_isDisposed || _state.isAppInBackground) return;
+    final DateTime now = _clock();
+    _lastTickWallClock = now;
+    _stopwatch.start();
+    _lastStopwatchElapsed = _stopwatch.elapsed;
     _state = _state.copyWith(
       idleElapsed: Duration.zero,
       clearPauseReason: true,
-      lastActivityAt: _clock(),
+      lastActivityAt: now,
     );
     _notifySafe();
   }
@@ -325,13 +404,18 @@ class OskStudyTimerService extends ChangeNotifier {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
+        _stopwatch.stop();
+        _lastStopwatchElapsed = _stopwatch.elapsed;
         _state = _state.copyWith(
           isAppInBackground: true,
           pauseReason: OskStudyPauseReason.appBackgrounded,
         );
         unawaited(flushPendingStudySeconds());
+        unawaited(flushStudyIntervals());
         _notifySafe();
       case AppLifecycleState.resumed:
+        _lastTickWallClock = _clock();
+        _lastStopwatchElapsed = _stopwatch.elapsed;
         _state = _state.copyWith(isAppInBackground: false);
         _notifySafe();
       case AppLifecycleState.inactive:
@@ -339,19 +423,69 @@ class OskStudyTimerService extends ChangeNotifier {
     }
   }
 
-  /// Wstrzykuje przyrost czasu (`Duration`) — wykorzystywane zarówno przez
-  /// wewnętrzny `Timer.periodic`, jak i bezpośrednio w testach jednostkowych.
-  void tick(Duration elapsed) {
-    if (_isDisposed || elapsed <= Duration.zero) return;
+  /// Mierzy przyrost czasu przez zegar monotoniczny [Stopwatch] i odrzuca skoki
+  /// `DateTime.now()` > 120 s bez aktywności. Parametr [elapsed] służy testom synchronicznym.
+  void tick([Duration? elapsed]) {
+    if (_isDisposed) return;
     if (!_state.hasActiveSlide) return;
     if (_state.isPaused || _state.isAppInBackground) return;
 
-    Duration effectiveElapsed = elapsed;
+    final Duration currentMonotonic = _stopwatch.elapsed;
+    final Duration monotonicDelta = currentMonotonic >= _lastStopwatchElapsed
+        ? currentMonotonic - _lastStopwatchElapsed
+        : Duration.zero;
+    _lastStopwatchElapsed = currentMonotonic;
+
+    final DateTime nowWall = _clock();
+    final DateTime? prevWall = _lastTickWallClock ?? _state.lastActivityAt;
+    final Duration wallDelta =
+        prevWall != null ? nowWall.difference(prevWall) : Duration.zero;
+    _lastTickWallClock = nowWall;
+
+    final bool wallJumpedForward = wallDelta > maxWallClockJumpWithoutActivity;
+    final bool wallMovedBackwards = wallDelta < const Duration(seconds: -5);
+
+    int nextRejectedJumps = _state.rejectedClockJumpCount;
+    if (wallMovedBackwards ||
+        (wallJumpedForward && monotonicDelta <= const Duration(seconds: 1))) {
+      nextRejectedJumps++;
+    }
+
+    // Jeśli zegar systemowy przeskoczył > 120 s bez aktywności i bez pokrycia w zegarze
+    // monotonicznym Stopwatch, odrzucamy skok i wstrzymujemy sesję.
+    if (wallJumpedForward && monotonicDelta <= const Duration(seconds: 1)) {
+      _stopwatch.stop();
+      _state = _state.copyWith(
+        pauseReason: OskStudyPauseReason.inactivity,
+        rejectedClockJumpCount: nextRejectedJumps,
+      );
+      unawaited(flushPendingStudySeconds());
+      unawaited(flushStudyIntervals());
+      _notifySafe();
+      return;
+    }
+
+    final Duration rawElapsed;
+    if (elapsed == null || _hasInjectedStopwatch) {
+      rawElapsed = monotonicDelta;
+    } else {
+      rawElapsed = elapsed;
+    }
+
+    if (rawElapsed <= Duration.zero) {
+      if (nextRejectedJumps != _state.rejectedClockJumpCount) {
+        _state = _state.copyWith(rejectedClockJumpCount: nextRejectedJumps);
+        _notifySafe();
+      }
+      return;
+    }
+
+    Duration effectiveElapsed = rawElapsed;
     bool enteredInactivityPause = false;
     Duration nextIdleElapsed = Duration.zero;
 
     if (!_state.isTtsPlaying) {
-      final Duration candidateIdle = _state.idleElapsed + elapsed;
+      final Duration candidateIdle = _state.idleElapsed + rawElapsed;
       if (candidateIdle >= idleTimeout) {
         final Duration remainingBeforeIdle = idleTimeout - _state.idleElapsed;
         effectiveElapsed = remainingBeforeIdle > Duration.zero
@@ -362,6 +496,10 @@ class OskStudyTimerService extends ChangeNotifier {
       } else {
         nextIdleElapsed = candidateIdle;
       }
+    }
+
+    if (enteredInactivityPause) {
+      _stopwatch.stop();
     }
 
     final int prevActiveWholeSeconds = _state.activeSessionDuration.inSeconds;
@@ -384,7 +522,8 @@ class OskStudyTimerService extends ChangeNotifier {
       isSlideCompleted: reachedMinimum,
       pauseReason:
           enteredInactivityPause ? OskStudyPauseReason.inactivity : null,
-      lastActivityAt: _state.isTtsPlaying ? _clock() : _state.lastActivityAt,
+      lastActivityAt: _state.isTtsPlaying ? nowWall : _state.lastActivityAt,
+      rejectedClockJumpCount: nextRejectedJumps,
     );
 
     if (newlyCompleted && _state.activeSlideId != null) {
@@ -393,15 +532,56 @@ class OskStudyTimerService extends ChangeNotifier {
 
     if (deltaWholeSeconds > 0) {
       _unflushedModuleSeconds += deltaWholeSeconds;
+      _intervalActiveSeconds += deltaWholeSeconds;
+      _intervalMonotonicElapsedMs += (_hasInjectedStopwatch || elapsed == null)
+          ? monotonicDelta.inMilliseconds
+          : effectiveElapsed.inMilliseconds;
+
+      if (_intervalActiveSeconds >= cloudIntervalFlushSeconds) {
+        _enqueueCurrentIntervalRecord();
+        unawaited(flushStudyIntervals());
+      }
       if (_unflushedModuleSeconds >= flushIntervalSeconds ||
           enteredInactivityPause) {
         unawaited(flushPendingStudySeconds());
       }
-    } else if (enteredInactivityPause) {
+    }
+
+    if (enteredInactivityPause) {
       unawaited(flushPendingStudySeconds());
+      unawaited(flushStudyIntervals());
     }
 
     _notifySafe();
+  }
+
+  void _enqueueCurrentIntervalRecord() {
+    final int? moduleNumber = _state.activeModuleNumber;
+    if (moduleNumber == null || _intervalActiveSeconds <= 0) {
+      return;
+    }
+    final int totalSeconds = _intervalActiveSeconds;
+    final int totalMs = _intervalMonotonicElapsedMs > 0
+        ? _intervalMonotonicElapsedMs
+        : totalSeconds * 1000;
+    _intervalActiveSeconds = 0;
+    _intervalMonotonicElapsedMs = 0;
+
+    int remaining = totalSeconds;
+    while (remaining > 0) {
+      final int chunk = remaining > 120 ? 120 : remaining;
+      remaining -= chunk;
+      final int chunkMs = ((totalMs * chunk) / totalSeconds).round();
+      _bufferedStudyIntervals.add(
+        StudyTimeIntervalRecord(
+          moduleId: moduleNumber,
+          slideIndex: _activeSlideIndex,
+          activeSeconds: chunk,
+          monotonicElapsedMs: chunkMs,
+          slideId: _state.activeSlideId,
+        ),
+      );
+    }
   }
 
   /// Zapisuje dotychczas zgromadzone sekundy aktywnej nauki do repozytorium.
@@ -415,10 +595,25 @@ class OskStudyTimerService extends ChangeNotifier {
     await _repository.addActiveStudySeconds(moduleNumber, toFlush);
   }
 
+  /// Pakuje bieżący interwał slajdu i wysyła bufor do [OskCloudSyncService].
+  Future<void> flushStudyIntervals() async {
+    _enqueueCurrentIntervalRecord();
+    if (_bufferedStudyIntervals.isEmpty) {
+      return;
+    }
+    final List<StudyTimeIntervalRecord> batch =
+        List<StudyTimeIntervalRecord>.of(_bufferedStudyIntervals);
+    _bufferedStudyIntervals.clear();
+    _dispatchedStudyIntervals.addAll(batch);
+    await _cloudSyncService.recordStudyTimeIntervals(batch);
+  }
+
   /// Kończy bieżącą sesję slajdu i zapisuje zgromadzony czas.
   Future<void> stopSession() async {
     stopAutoTick();
+    _stopwatch.stop();
     await flushPendingStudySeconds();
+    await flushStudyIntervals();
     _state = OskStudyTimerState(idleTimeout: idleTimeout);
     _notifySafe();
   }
@@ -433,7 +628,9 @@ class OskStudyTimerService extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     stopAutoTick();
+    _stopwatch.stop();
     unawaited(flushPendingStudySeconds());
+    unawaited(flushStudyIntervals());
     super.dispose();
   }
 }
@@ -441,8 +638,10 @@ class OskStudyTimerService extends ChangeNotifier {
 /// Provider Riverpod dostarczający instancję [OskStudyTimerService].
 final Provider<OskStudyTimerService> oskStudyTimerServiceProvider =
     Provider.autoDispose<OskStudyTimerService>((Ref ref) {
+  final OskCloudSyncService cloudSync = ref.watch(oskCloudSyncServiceProvider);
   final OskStudyTimerService service = OskStudyTimerService(
     repository: OskCourseRepository.instance,
+    cloudSyncService: cloudSync,
   );
   ref.onDispose(service.dispose);
   return service;

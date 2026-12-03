@@ -86,7 +86,7 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
 
   double _studentPracticalHours(String? studentId) {
     if (studentId == null) return 0.0;
-    for (final OskAdminStudentRecord s in widget.adminState.students) {
+    for (final OskAdminStudentRecord s in widget.adminState.visibleStudents) {
       if (s.id == studentId) {
         return s.practicalHoursCompleted;
       }
@@ -102,7 +102,8 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
   }
 
   List<OskInstructorScheduleSlot> _filteredSlots() {
-    return widget.adminState.scheduleSlots.where((OskInstructorScheduleSlot s) {
+    return widget.adminState.visibleScheduleSlots
+        .where((OskInstructorScheduleSlot s) {
       if (_selectedInstructorId != null &&
           s.instructorId != _selectedInstructorId) {
         return false;

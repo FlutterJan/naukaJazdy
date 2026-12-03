@@ -198,6 +198,7 @@ class _OskLecturePlayerScreenState
     await _timerService.startSlide(
       moduleNumber: widget.module.moduleNumber,
       slide: slide,
+      slideIndex: _currentSlideIndex,
     );
     if (_contentScrollController.hasClients) {
       _contentScrollController.jumpTo(0);

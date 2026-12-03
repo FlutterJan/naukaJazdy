@@ -43,7 +43,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 01 `[CARBON]`:** Konfiguracja Firebase (`firebase_core`, `firebase_auth`, `cloud_firestore`, `cloud_functions`) i `FirebaseOskCloudBackendAdapter` w `OskCloudSyncService` (hybryda Offline-First + Chmura)
 - [x] **PROMPT 02 `[CARBON]`:** Reguły bezpieczeństwa Cloud Firestore (`firestore.rules` przez subagenta `firestore-rules-author`) — izolacja `schoolId`, role RBAC i niezmienne logi czasu nauki art. 23 PoRD
 - [x] **PROMPT 03 `[CARBON]`:** Cloud Functions (TypeScript/Node): jednorazowa serwerowa aktywacja voucherów OSK (usunięcie `_hmacSecret` z klienta) oraz proxy Gemini API dla `AiInstructorService`
-- [ ] **PROMPT 04 `[CARBON]`:** Real-time Panel OSK (`OskAdminStateService` ↔ Firestore) + podział ról RBAC (Właściciel vs Instruktor) + serwerowe znaczniki czasu art. 23 PoRD
+- [x] **PROMPT 04 `[CARBON]`:** Real-time Panel OSK (`OskAdminStateService` ↔ Firestore) + podział ról RBAC (Właściciel vs Instruktor) + serwerowe znaczniki czasu art. 23 PoRD
 - [ ] **PROMPT 05 `[CARBON]`:** Prawdziwy generator **PDF A4** (`pdf` + `printing` z polską czcionką `Inter.ttf`) dla Protokołu Egzaminu Wewnętrznego, Karty Zajęć 30h+30h i Teczki Kontrolnej Starostwa
 - [ ] **PROMPT 06 `[NEON]`:** Masowy import kursantów z pliku CSV / listy numerów PKK w `OskAdminStudentsRosterView` (walidacja 20 cyfr PKK, wykrywanie duplikatów, przypisanie grupy i kodów startowych)
 - [ ] **PROMPT 07 `[NEON]`:** Wyraźne rozdzielenie trybu „Live Demo (25 kursantów)” od „Produkcyjna Szkoła (Firebase)” w `OskAdminPortalScreen` z bezpiecznym czyszczeniem danych testowych
@@ -175,7 +175,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 04 `[CARBON]`: Real-time Panel OSK, podział ról RBAC i serwerowy zegar art. 23 PoRD
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"` (lub `"inherit"`). Złożony stan `OskAdminStateService` (2137 linii) i bezpieczeństwo czasu nauki PoRD.
 - **Wymagane Skille do przeczytania:** Brak skilli UI.
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

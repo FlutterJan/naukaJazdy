@@ -119,7 +119,7 @@ class _OskAdminStudentsRosterViewState
     final List<OskAdminStudentRecord> baseList =
         widget.adminState.statusFilter != null
             ? widget.adminState.filteredStudents
-            : widget.adminState.students.where((OskAdminStudentRecord s) {
+            : widget.adminState.visibleStudents.where((OskAdminStudentRecord s) {
                 final String query =
                     widget.adminState.searchQuery.trim().toLowerCase();
                 if (query.isEmpty) return true;
@@ -208,7 +208,8 @@ class _OskAdminStudentsRosterViewState
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
     final bool isLight = Theme.of(context).brightness == Brightness.light;
-    final List<OskAdminStudentRecord> allStudents = widget.adminState.students;
+    final List<OskAdminStudentRecord> allStudents =
+        widget.adminState.visibleStudents;
     final List<OskAdminStudentRecord> visibleStudents = _computeVisibleStudents();
 
     final int theoryPassedCount =

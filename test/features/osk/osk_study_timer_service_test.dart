@@ -1,9 +1,57 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/firebase_osk_cloud_backend_adapter.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_study_timer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeStopwatch implements Stopwatch {
+  Duration _elapsed = Duration.zero;
+  bool _running = false;
+
+  void advance(Duration delta) {
+    if (_running) {
+      _elapsed += delta;
+    }
+  }
+
+  @override
+  Duration get elapsed => _elapsed;
+
+  @override
+  int get elapsedMicroseconds => _elapsed.inMicroseconds;
+
+  @override
+  int get elapsedMilliseconds => _elapsed.inMilliseconds;
+
+  @override
+  int get elapsedTicks => _elapsed.inMicroseconds;
+
+  @override
+  int get frequency => 1000000;
+
+  @override
+  bool get isRunning => _running;
+
+  @override
+  void reset() {
+    _elapsed = Duration.zero;
+  }
+
+  @override
+  void start() {
+    _running = true;
+  }
+
+  @override
+  void stop() {
+    _running = false;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -189,5 +237,144 @@ void main() {
 
       expect(repository.progress.activeStudySecondsPerModule[3], 12);
     });
+  });
+
+  group('OskStudyTimerService — Monotonic Stopwatch & Server Interval Sync',
+      () {
+    test(
+      'rejects >120s DateTime.now() clock jumps without activity and tracks solely via Stopwatch',
+      () async {
+        final _FakeStopwatch fakeStopwatch = _FakeStopwatch();
+        DateTime systemClock = DateTime(2026, 6, 1, 10, 0, 0);
+        final OskStudyTimerService secureTimer = OskStudyTimerService(
+          repository: repository,
+          clock: () => systemClock,
+          stopwatch: fakeStopwatch,
+        );
+        addTearDown(secureTimer.dispose);
+
+        await secureTimer.startSlide(
+          moduleNumber: 1,
+          slide: testSlideLong120s,
+          slideIndex: 0,
+        );
+
+        // 1. Zegar monotoniczny mierzy realne 15 s mimo skoku DateTime.now() o +15 min.
+        fakeStopwatch.advance(const Duration(seconds: 15));
+        systemClock = systemClock.add(const Duration(minutes: 15));
+        secureTimer.tick();
+        expect(secureTimer.activeSessionSeconds, 15);
+
+        // 2. Zegar systemowy przestawiony wstecz o 1 h nie cofa czasu nauki.
+        fakeStopwatch.advance(const Duration(seconds: 20));
+        systemClock = systemClock.subtract(const Duration(hours: 1));
+        secureTimer.tick();
+        expect(secureTimer.activeSessionSeconds, 35);
+        expect(secureTimer.rejectedClockJumpCount, 1);
+
+        // 3. Skok DateTime.now() > 120 s bez aktywności i bez ruchu Stopwatch wstrzymuje naukę.
+        systemClock = systemClock.add(const Duration(seconds: 180));
+        secureTimer.tick(const Duration(seconds: 180));
+        expect(secureTimer.isPaused, isTrue);
+        expect(secureTimer.state.pauseReason, OskStudyPauseReason.inactivity);
+        expect(secureTimer.activeSessionSeconds, 35);
+        expect(secureTimer.rejectedClockJumpCount, 2);
+      },
+    );
+
+    test(
+      'buffers StudyTimeIntervalRecord and flushes every 60s and on slide change to OskCloudSyncService with FieldValue.serverTimestamp()',
+      () async {
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        final OskCloudAuthService authService = OskCloudAuthService.detached();
+        await authService.ensureInitialized(prefs: prefs);
+        final OskAuthResult authResult = await authService.signInWithSchoolCode(
+          schoolCode: 'OSK-EXPE-2026',
+          studentName: 'Jan Testowy',
+          pkkNumber: '0261104892103456712',
+        );
+        expect(authResult.success, isTrue);
+
+        final List<Map<String, dynamic>> writtenDocs =
+            <Map<String, dynamic>>[];
+        final List<String> writtenPaths = <String>[];
+        final FirebaseOskCloudBackendAdapter adapter =
+            FirebaseOskCloudBackendAdapter(
+          prefs: prefs,
+          writeDocumentOverride: (
+            String documentPath,
+            Map<String, dynamic> payload,
+          ) async {
+            writtenPaths.add(documentPath);
+            writtenDocs.add(payload);
+          },
+        );
+        final OskCloudSyncService cloudSync = OskCloudSyncService.detached(
+          authService: authService,
+          courseRepository: repository,
+          adapter: adapter,
+        );
+
+        final _FakeStopwatch fakeStopwatch = _FakeStopwatch();
+        DateTime clock = DateTime(2026, 6, 1, 12, 0, 0);
+        final OskStudyTimerService intervalTimer = OskStudyTimerService(
+          repository: repository,
+          cloudSyncService: cloudSync,
+          clock: () => clock,
+          stopwatch: fakeStopwatch,
+        );
+        addTearDown(intervalTimer.dispose);
+
+        await intervalTimer.startSlide(
+          moduleNumber: 2,
+          slide: testSlideLong120s,
+          slideIndex: 1,
+        );
+
+        // Po 30 s interwał pozostaje w buforze lokalnym (jeszcze nie wysłany).
+        fakeStopwatch.advance(const Duration(seconds: 30));
+        clock = clock.add(const Duration(seconds: 30));
+        intervalTimer.tick();
+        expect(intervalTimer.pendingIntervalActiveSeconds, 30);
+        expect(cloudSync.recordedStudyIntervals, isEmpty);
+
+        // Po kolejnych 30 s (łącznie 60 s) następuje automatyczna wysyłka do chmury.
+        fakeStopwatch.advance(const Duration(seconds: 30));
+        clock = clock.add(const Duration(seconds: 30));
+        intervalTimer.tick();
+        await pumpEventQueue();
+
+        expect(cloudSync.recordedStudyIntervals.length, 1);
+        final StudyTimeIntervalRecord first =
+            cloudSync.recordedStudyIntervals.first;
+        expect(first.moduleId, 2);
+        expect(first.slideIndex, 1);
+        expect(first.activeSeconds, 60);
+        expect(first.monotonicElapsedMs, 60000);
+
+        expect(writtenPaths.length, 1);
+        expect(writtenPaths.first, startsWith('schools/OSK-EXPE-2026/study_logs/'));
+        expect(writtenDocs.first['moduleId'], 2);
+        expect(writtenDocs.first['activeSeconds'], 60);
+        expect(writtenDocs.first['recordedAt'], isA<FieldValue>());
+
+        // Kolejne 25 s na tym slajdzie + zmiana slajdu wypychają bufor natychmiast.
+        fakeStopwatch.advance(const Duration(seconds: 25));
+        clock = clock.add(const Duration(seconds: 25));
+        intervalTimer.tick();
+        await intervalTimer.startSlide(
+          moduleNumber: 2,
+          slide: testSlide25s,
+          slideIndex: 2,
+        );
+        await pumpEventQueue();
+
+        expect(cloudSync.recordedStudyIntervals.length, 2);
+        expect(cloudSync.recordedStudyIntervals.last.activeSeconds, 25);
+        expect(cloudSync.recordedStudyIntervals.last.slideIndex, 1);
+        expect(writtenDocs.length, 2);
+        expect(writtenDocs.last['recordedAt'], isA<FieldValue>());
+      },
+    );
   });
 }

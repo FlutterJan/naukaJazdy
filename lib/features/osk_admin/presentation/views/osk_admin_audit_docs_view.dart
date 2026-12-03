@@ -38,7 +38,7 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
   String? _localFeedback;
 
   List<String> get _availableGroups {
-    final Set<String> groups = widget.adminState.students
+    final Set<String> groups = widget.adminState.visibleStudents
         .map((OskAdminStudentRecord s) => s.groupName)
         .where((String g) => g.trim().isNotEmpty)
         .toSet();
@@ -49,7 +49,7 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
   OskStarostwoAuditPackage _buildPackage() {
     return OskStarostwoAuditExportService.buildAuditPackage(
       school: widget.adminState.school,
-      students: widget.adminState.students,
+      students: widget.adminState.visibleStudents,
       dateRangePreset: _selectedPreset,
       selectedGroupName: _selectedGroupName,
       onlyWithInternalExam: _onlyWithInternalExam,

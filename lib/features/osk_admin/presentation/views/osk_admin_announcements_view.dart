@@ -45,7 +45,8 @@ class _OskAdminAnnouncementsViewState extends State<OskAdminAnnouncementsView> {
 
   List<String> _availableGroups() {
     final Set<String> groups = <String>{};
-    for (final OskAdminStudentRecord student in widget.adminState.students) {
+    for (final OskAdminStudentRecord student
+        in widget.adminState.visibleStudents) {
       final String g = student.groupName.trim();
       if (g.isNotEmpty) {
         groups.add(g);
@@ -56,7 +57,8 @@ class _OskAdminAnnouncementsViewState extends State<OskAdminAnnouncementsView> {
   }
 
   int _targetStudentCountFor(String targetGroup) {
-    final List<OskAdminStudentRecord> students = widget.adminState.students;
+    final List<OskAdminStudentRecord> students =
+        widget.adminState.visibleStudents;
     if (targetGroup == 'ALL') return students.length;
     return students
         .where(

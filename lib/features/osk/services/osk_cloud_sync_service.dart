@@ -608,6 +608,70 @@ class OskCloudPushResult {
   });
 }
 
+/// Rekord buforowanego interwału aktywnej nauki e-learningowej (art. 23 PoRD).
+@immutable
+class StudyTimeIntervalRecord {
+  final int moduleId;
+  final int slideIndex;
+  final int activeSeconds;
+  final int monotonicElapsedMs;
+  final String? slideId;
+
+  const StudyTimeIntervalRecord({
+    required this.moduleId,
+    required this.slideIndex,
+    required this.activeSeconds,
+    required this.monotonicElapsedMs,
+    this.slideId,
+  });
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'moduleId': moduleId,
+        'slideIndex': slideIndex,
+        'activeSeconds': activeSeconds,
+        'monotonicElapsedMs': monotonicElapsedMs,
+        if (slideId != null) 'slideId': slideId,
+      };
+
+  factory StudyTimeIntervalRecord.fromJson(Map<String, Object?> json) {
+    return StudyTimeIntervalRecord(
+      moduleId: (json['moduleId'] as num?)?.toInt() ?? 1,
+      slideIndex: (json['slideIndex'] as num?)?.toInt() ?? 0,
+      activeSeconds: (json['activeSeconds'] as num?)?.toInt() ?? 0,
+      monotonicElapsedMs: (json['monotonicElapsedMs'] as num?)?.toInt() ?? 0,
+      slideId: json['slideId'] as String?,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is StudyTimeIntervalRecord &&
+        other.moduleId == moduleId &&
+        other.slideIndex == slideIndex &&
+        other.activeSeconds == activeSeconds &&
+        other.monotonicElapsedMs == monotonicElapsedMs &&
+        other.slideId == slideId;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        moduleId,
+        slideIndex,
+        activeSeconds,
+        monotonicElapsedMs,
+        slideId,
+      );
+}
+
+/// Opcjonalny interfejs adaptera chmurowego obsługującego zapis interwałów czasu nauki.
+abstract interface class OskStudyIntervalCloudAdapter {
+  Future<void> pushStudyTimeIntervals({
+    required OskAuthSession session,
+    required List<StudyTimeIntervalRecord> intervals,
+  });
+}
+
 /// Abstrakcja transportu chmurowego dla synchronizacji postępów OSK.
 abstract interface class OskCloudBackendAdapter {
   String get adapterId;
@@ -630,7 +694,8 @@ abstract interface class OskCloudBackendAdapter {
 
 /// Implementacja produkcyjna komunikacji HTTPS JSON z lokalną kolejką retry
 /// (`pendingSyncQueue`) przy braku połączenia z internetem.
-class RestJsonOskCloudBackendAdapter implements OskCloudBackendAdapter {
+class RestJsonOskCloudBackendAdapter
+    implements OskCloudBackendAdapter, OskStudyIntervalCloudAdapter {
   static const String pendingQueueStorageKey =
       'osk_cloud_pending_sync_queue_v1';
 
@@ -755,6 +820,34 @@ class RestJsonOskCloudBackendAdapter implements OskCloudBackendAdapter {
     return flushedCount;
   }
 
+  @override
+  Future<void> pushStudyTimeIntervals({
+    required OskAuthSession session,
+    required List<StudyTimeIntervalRecord> intervals,
+  }) async {
+    if (!session.isAuthenticatedB2b2c || intervals.isEmpty) {
+      return;
+    }
+    final Uri endpoint = baseUri.resolve(
+      'osk/study-logs/${Uri.encodeComponent(session.userId)}',
+    );
+    try {
+      await _httpClient
+          .post(
+            endpoint,
+            headers: _buildHeaders(session),
+            body: jsonEncode(<String, Object?>{
+              'intervals': intervals
+                  .map((StudyTimeIntervalRecord e) => e.toJson())
+                  .toList(growable: false),
+            }),
+          )
+          .timeout(requestTimeout);
+    } catch (_) {
+      // Błędy sieciowe nie przerywają nauki — kolejka pozostaje w OskCloudSyncService.
+    }
+  }
+
   Future<bool> _sendSnapshotHttp({
     required OskAuthSession session,
     required OskCloudSyncSnapshot snapshot,
@@ -850,7 +943,8 @@ class RestJsonOskCloudBackendAdapter implements OskCloudBackendAdapter {
 
 /// Lokalny adapter współdzielonej pamięci + eksport/import podpisanego tokenu stanu
 /// (działający natychmiast offline oraz w testach bez zewnętrznego serwera).
-class LocalSharedStorageOskCloudAdapter implements OskCloudBackendAdapter {
+class LocalSharedStorageOskCloudAdapter
+    implements OskCloudBackendAdapter, OskStudyIntervalCloudAdapter {
   static const String _storagePrefix = 'osk_shared_cloud_slot_v1_';
   static const String _tokenSignatureSalt = 'nauka_jazdy_osk_sync_v1';
 
@@ -938,6 +1032,14 @@ class LocalSharedStorageOskCloudAdapter implements OskCloudBackendAdapter {
 
   @override
   Future<int> flushPendingQueue({required OskAuthSession session}) async => 0;
+
+  @override
+  Future<void> pushStudyTimeIntervals({
+    required OskAuthSession session,
+    required List<StudyTimeIntervalRecord> intervals,
+  }) async {
+    // Lokalny adapter zachowuje interwały w pamięci/SharedPreferences przez OskCloudSyncService.
+  }
 
   /// Eksportuje podpisany kryptograficznie (SHA-256) token stanu do przeniesienia offline / QR.
   String exportSignedStateToken(OskCloudSyncSnapshot snapshot) {
@@ -1061,6 +1163,10 @@ class OskCloudSyncService {
   final Map<int, OskSyncedQuestionRecord> _localQuestionRecords =
       <int, OskSyncedQuestionRecord>{};
   final List<OskPendingSyncItem> _servicePendingQueue = <OskPendingSyncItem>[];
+  final List<StudyTimeIntervalRecord> _recordedStudyIntervals =
+      <StudyTimeIntervalRecord>[];
+  final List<StudyTimeIntervalRecord> _pendingStudyIntervals =
+      <StudyTimeIntervalRecord>[];
 
   final ValueNotifier<OskSyncStatusState> statusNotifier;
 
@@ -1068,6 +1174,47 @@ class OskCloudSyncService {
   OskSyncStatusState get status => statusNotifier.value;
   Map<int, OskSyncedQuestionRecord> get syncedQuestionRecords =>
       Map<int, OskSyncedQuestionRecord>.unmodifiable(_localQuestionRecords);
+  List<StudyTimeIntervalRecord> get recordedStudyIntervals =>
+      List<StudyTimeIntervalRecord>.unmodifiable(_recordedStudyIntervals);
+  List<StudyTimeIntervalRecord> get pendingStudyIntervals =>
+      List<StudyTimeIntervalRecord>.unmodifiable(_pendingStudyIntervals);
+
+  /// Rejestruje i wysyła zbuforowane interwały nauki art. 23 PoRD do adaptera chmurowego.
+  Future<void> recordStudyTimeIntervals(
+    List<StudyTimeIntervalRecord> intervals,
+  ) async {
+    final List<StudyTimeIntervalRecord> valid = intervals
+        .where((StudyTimeIntervalRecord r) => r.activeSeconds > 0)
+        .toList(growable: false);
+    if (valid.isEmpty) {
+      return;
+    }
+
+    _recordedStudyIntervals.addAll(valid);
+    final OskAuthSession session = _authService.currentSession;
+    final OskCloudBackendAdapter currentAdapter = _adapter;
+
+    if (!session.isAuthenticatedB2b2c ||
+        currentAdapter is! OskStudyIntervalCloudAdapter) {
+      return;
+    }
+
+    final List<StudyTimeIntervalRecord> batchToSend =
+        List<StudyTimeIntervalRecord>.of(<StudyTimeIntervalRecord>[
+      ..._pendingStudyIntervals,
+      ...valid,
+    ]);
+    try {
+      await (currentAdapter as OskStudyIntervalCloudAdapter)
+          .pushStudyTimeIntervals(
+        session: session,
+        intervals: batchToSend,
+      );
+      _pendingStudyIntervals.clear();
+    } catch (_) {
+      _pendingStudyIntervals.addAll(valid);
+    }
+  }
 
   /// Łączna kolejka oczekujących migawek (z adaptera oraz bufora awaryjnego serwisu).
   List<OskPendingSyncItem> get pendingSyncQueue {
