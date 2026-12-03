@@ -12,6 +12,9 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_exam_protocol_generator.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Ekran podglądu i eksportu Oficjalnego Protokołu Egzaminu Wewnętrznego OSK (A4)
@@ -24,6 +27,9 @@ class OskExamProtocolScreen extends ConsumerStatefulWidget {
   final Map<int, QuestionModel>? questionsById;
   final Future<void> Function(String text, String subject)? onShareText;
   final Future<void> Function(String html, String fileName)? onExportHtml;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onExportPdf;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onSharePdf;
+  final OskPdfDocumentGenerator? pdfGenerator;
 
   const OskExamProtocolScreen({
     super.key,
@@ -34,6 +40,9 @@ class OskExamProtocolScreen extends ConsumerStatefulWidget {
     this.questionsById,
     this.onShareText,
     this.onExportHtml,
+    this.onExportPdf,
+    this.onSharePdf,
+    this.pdfGenerator,
   });
 
   @override
@@ -134,6 +143,63 @@ class _OskExamProtocolScreenState extends ConsumerState<OskExamProtocolScreen> {
     }
   }
 
+  OskPdfDocumentGenerator get _pdfGenerator =>
+      widget.pdfGenerator ?? const OskPdfDocumentGenerator();
+
+  Future<void> _exportPdfA4(OskExamProtocolDocument doc) async {
+    if (_isBusy) return;
+    setState(() => _isBusy = true);
+    try {
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateExamProtocolPdf(doc);
+      final String fileName = '${doc.protocolId}_protokol_A4.pdf';
+      if (widget.onExportPdf != null) {
+        await widget.onExportPdf!(pdfBytes, fileName);
+      } else {
+        await Printing.layoutPdf(
+          name: fileName,
+          format: PdfPageFormat.a4,
+          onLayout: (PdfPageFormat _) async => pdfBytes,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Przygotowano protokół PDF A4 ($fileName).'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się wygenerować PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _sharePdfA4(OskExamProtocolDocument doc) async {
+    if (_isBusy) return;
+    setState(() => _isBusy = true);
+    try {
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateExamProtocolPdf(doc);
+      final String fileName = '${doc.protocolId}_protokol_A4.pdf';
+      if (widget.onSharePdf != null) {
+        await widget.onSharePdf!(pdfBytes, fileName);
+      } else {
+        await Printing.sharePdf(bytes: pdfBytes, filename: fileName);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się udostępnić PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
   Future<void> _exportHtmlA4(OskExamProtocolDocument doc) async {
     if (_isBusy) return;
     setState(() => _isBusy = true);
@@ -210,13 +276,32 @@ class _OskExamProtocolScreenState extends ConsumerState<OskExamProtocolScreen> {
                     onPressed: _isBusy ? null : () => _shareProtocol(doc),
                     icon: const Icon(Icons.share_rounded),
                   ),
+                  if (isDesktop)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: OutlinedButton.icon(
+                        key: const Key('protocol_export_html_button'),
+                        onPressed: _isBusy ? null : () => _exportHtmlA4(doc),
+                        icon: const Icon(Icons.code_rounded, size: 18),
+                        label: const Text('HTML A4'),
+                      ),
+                    )
+                  else
+                    IconButton(
+                      key: const Key('protocol_export_html_button'),
+                      tooltip: 'Eksportuj HTML A4',
+                      onPressed: _isBusy ? null : () => _exportHtmlA4(doc),
+                      icon: const Icon(Icons.code_rounded),
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
                     child: FilledButton.icon(
-                      key: const Key('protocol_export_html_button'),
-                      onPressed: _isBusy ? null : () => _exportHtmlA4(doc),
-                      icon: const Icon(Icons.print_rounded, size: 18),
-                      label: Text(isDesktop ? 'Drukuj / HTML A4' : 'HTML A4'),
+                      key: const Key('protocol_print_pdf_button'),
+                      onPressed: _isBusy ? null : () => _exportPdfA4(doc),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                      label: Text(
+                        isDesktop ? 'Drukuj / Zapisz PDF A4' : 'PDF A4',
+                      ),
                     ),
                   ),
                 ],
@@ -236,7 +321,32 @@ class _OskExamProtocolScreenState extends ConsumerState<OskExamProtocolScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           _buildProtocolA4Sheet(context, colors, doc, isDesktop),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 10,
+                            alignment: WrapAlignment.end,
+                            children: <Widget>[
+                              OutlinedButton.icon(
+                                key: const Key('protocol_share_pdf_button'),
+                                onPressed:
+                                    _isBusy ? null : () => _sharePdfA4(doc),
+                                icon: const Icon(Icons.share_outlined, size: 18),
+                                label: const Text('Udostępnij PDF A4'),
+                              ),
+                              FilledButton.icon(
+                                key: const Key('protocol_sheet_print_pdf_button'),
+                                onPressed:
+                                    _isBusy ? null : () => _exportPdfA4(doc),
+                                icon: const Icon(
+                                  Icons.picture_as_pdf_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Drukuj / Zapisz PDF A4'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
                           _buildInstructorDiagnosticCard(colors, doc),
                         ],
                       ),

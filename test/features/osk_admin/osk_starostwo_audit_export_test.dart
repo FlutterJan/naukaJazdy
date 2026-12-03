@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
@@ -168,6 +171,25 @@ void main() {
       expect(csv, contains('"POZYTYWNY"'));
       expect(csv, contains('"NEGATYWNY"'));
     });
+
+    test('generuje wielostronicową Teczkę Kontrolną Starostwa PDF A4 (%PDF-)', () async {
+      final OskStarostwoAuditPackage pkg =
+          OskStarostwoAuditExportService.buildAuditPackage(
+        school: testSchool,
+        students: testStudents,
+        dateRangePreset: OskAuditDateRangePreset.year2026,
+        referenceDate: refDate,
+      );
+
+      const OskPdfDocumentGenerator pdfGenerator = OskPdfDocumentGenerator();
+      final Uint8List pdfBytes =
+          await pdfGenerator.generateStarostwoAuditPackPdf(pkg);
+      expect(pdfBytes.length, greaterThan(1024));
+      expect(
+        pdfBytes.sublist(0, 5),
+        orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
+      );
+    });
   });
 
   group('OskAdminAuditDocsView — testy widżetowe', () {
@@ -189,6 +211,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       String? feedbackMessage;
+      Uint8List? exportedPdf;
       final OskAdminState adminState = OskAdminState(
         isAuthenticated: true,
         school: testSchool,
@@ -203,6 +226,9 @@ void main() {
             onOpenProtocol: () {},
             onOpenTrainingCard: () {},
             onExportFeedback: (String msg) => feedbackMessage = msg,
+            onExportPdf: (Uint8List pdfBytes, String fileName) async {
+              exportedPdf = pdfBytes;
+            },
             referenceDate: refDate,
           ),
         ),
@@ -243,6 +269,16 @@ void main() {
       );
       await tester.tap(find.text('Zamknij'));
       await tester.pumpAndSettle();
+
+      // Eksport PDF A4
+      await tester.tap(find.byKey(const Key('osk_audit_export_pdf_button')));
+      await tester.pumpAndSettle();
+      expect(exportedPdf, isNotNull);
+      expect(exportedPdf!.length, greaterThan(1024));
+      expect(
+        exportedPdf!.sublist(0, 5),
+        orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
+      );
 
       // Podgląd pojedynczego protokołu 32 pytań
       final Finder protocolItemFinder =

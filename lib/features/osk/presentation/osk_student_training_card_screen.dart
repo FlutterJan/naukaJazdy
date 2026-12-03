@@ -12,9 +12,12 @@ import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Elektroniczna Karta Przeprowadzonych Zajęć Teoretycznych i Praktycznych Kursanta.
@@ -32,6 +35,9 @@ class OskStudentTrainingCardScreen extends ConsumerStatefulWidget {
   final LicenseCategory? category;
   final Future<void> Function(String html, String fileName)? onExportHtml;
   final Future<void> Function(String text, String subject)? onShareText;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onExportPdf;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onSharePdf;
+  final OskPdfDocumentGenerator? pdfGenerator;
 
   const OskStudentTrainingCardScreen({
     super.key,
@@ -41,6 +47,9 @@ class OskStudentTrainingCardScreen extends ConsumerStatefulWidget {
     this.category,
     this.onExportHtml,
     this.onShareText,
+    this.onExportPdf,
+    this.onSharePdf,
+    this.pdfGenerator,
   });
 
   @override
@@ -53,6 +62,7 @@ class _OskStudentTrainingCardScreenState
   late final OskCourseRepository _oskRepository;
   late final DrivingLessonsRepository _drivingRepository;
   late final OskCourseCurriculumModel _curriculum;
+  late final OskPdfDocumentGenerator _pdfGenerator;
   bool _isExporting = false;
 
   @override
@@ -63,6 +73,7 @@ class _OskStudentTrainingCardScreenState
         widget.drivingRepository ?? DrivingLessonsRepository.instance;
     _curriculum =
         widget.curriculum ?? OskCourseCurriculumCatalog.fullCategoryBCurriculum;
+    _pdfGenerator = widget.pdfGenerator ?? const OskPdfDocumentGenerator();
     _oskRepository.setCurriculum(_curriculum);
     _initRepositories();
   }
@@ -263,6 +274,124 @@ class _OskStudentTrainingCardScreenState
     return best;
   }
 
+  OskTrainingCardPdfData _buildPdfData(_TrainingCardSnapshot s) {
+    final OskSchoolBrandingModel? branding = OskSchoolBrandingRegistry.instance
+        .resolveBranding(accessCode: s.oskAccessCode);
+    final OskInternalExamAttemptRecord? exam = s.internalExamAttempt;
+
+    return OskTrainingCardPdfData(
+      studentFullName: s.studentFullName,
+      pkkNumber: s.pkkNumber,
+      categoryCode: s.categoryCode,
+      oskSchoolName: s.oskSchoolName,
+      oskAccessCode: s.oskAccessCode,
+      oskRegistryNumber: branding?.oskRegistryNumber ?? '',
+      oskAddress: branding?.address ?? '',
+      startedAt: s.startedAt,
+      moduleRows: s.moduleRows
+          .map(
+            (_ModuleRowData m) => OskTrainingCardModuleEntry(
+              moduleNumber: m.moduleNumber,
+              title: m.title,
+              legalHours: m.legalHours,
+              activeStudySeconds: m.activeStudySeconds,
+              quizScorePercent: m.quizScorePercent,
+              isPassed: m.isPassed,
+              completionDate: m.completionDate,
+            ),
+          )
+          .toList(growable: false),
+      completedTheoryHours: s.completedTheoryHours,
+      totalTheoryHours: s.totalTheoryHours,
+      totalActiveStudySeconds: s.totalActiveStudySeconds,
+      firstAidTheoryPassed: s.firstAidTheoryPassed,
+      firstAidPracticalRkoPassed: s.firstAidPracticalRkoPassed,
+      firstAidQuizScore: s.firstAidQuizScore,
+      practicalCourseHours: s.practicalCourseHours,
+      practicalExtraHours: s.practicalExtraHours,
+      practicalTargetHours: s.practicalTargetHours,
+      yardHours: s.yardHours,
+      cityHours: s.cityHours,
+      extraUrbanHours: s.extraUrbanHours,
+      practicalLessonsCount: s.practicalLessonsCount,
+      practicalLessons: _drivingRepository.entries,
+      internalExamScore: exam?.score,
+      internalExamMaxScore: exam?.maxScore ?? 74,
+      internalExamDate: exam?.attemptedAt,
+      internalExamPassed: exam?.passed ?? false,
+      practicalInternalExamPassed: s.practicalInternalExamPassed,
+    );
+  }
+
+  Future<void> _exportPdfA4(_TrainingCardSnapshot snapshot) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final OskTrainingCardPdfData pdfData = _buildPdfData(snapshot);
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateTrainingCardPdf(pdfData);
+      final String sanitizedPkk =
+          snapshot.pkkNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final String fileName = 'karta_zajec_OSK_$sanitizedPkk.pdf';
+
+      if (widget.onExportPdf != null) {
+        await widget.onExportPdf!(pdfBytes, fileName);
+      } else {
+        await Printing.layoutPdf(
+          name: fileName,
+          format: PdfPageFormat.a4,
+          onLayout: (PdfPageFormat _) async => pdfBytes,
+        );
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Przygotowano Kartę Przeprowadzonych Zajęć PDF A4 ($fileName).',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się wygenerować PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  Future<void> _sharePdfA4(_TrainingCardSnapshot snapshot) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final OskTrainingCardPdfData pdfData = _buildPdfData(snapshot);
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateTrainingCardPdf(pdfData);
+      final String sanitizedPkk =
+          snapshot.pkkNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final String fileName = 'karta_zajec_OSK_$sanitizedPkk.pdf';
+
+      if (widget.onSharePdf != null) {
+        await widget.onSharePdf!(pdfBytes, fileName);
+      } else {
+        await Printing.sharePdf(bytes: pdfBytes, filename: fileName);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się udostępnić PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
   Future<void> _exportA4Html(_TrainingCardSnapshot snapshot) async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
@@ -335,9 +464,9 @@ class _OskStudentTrainingCardScreenState
               }
             },
             const SingleActivator(LogicalKeyboardKey.keyP, control: true):
-                () => _exportA4Html(snapshot),
+                () => _exportPdfA4(snapshot),
             const SingleActivator(LogicalKeyboardKey.keyP, meta: true): () =>
-                _exportA4Html(snapshot),
+                _exportPdfA4(snapshot),
           },
           child: Scaffold(
             backgroundColor: colors.background,
@@ -353,12 +482,31 @@ class _OskStudentTrainingCardScreenState
                   onPressed: () => _copyPlainText(snapshot),
                   icon: const Icon(Icons.copy_all_outlined),
                 ),
+                if (isDesktop)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: OutlinedButton.icon(
+                      key: const Key('osk_training_card_export_a4_button'),
+                      onPressed:
+                          _isExporting ? null : () => _exportA4Html(snapshot),
+                      icon: const Icon(Icons.code_outlined, size: 18),
+                      label: const Text('HTML A4'),
+                    ),
+                  )
+                else
+                  IconButton(
+                    key: const Key('osk_training_card_export_a4_button'),
+                    tooltip: 'Eksportuj HTML A4',
+                    onPressed:
+                        _isExporting ? null : () => _exportA4Html(snapshot),
+                    icon: const Icon(Icons.code_outlined),
+                  ),
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: FilledButton.icon(
-                    key: const Key('osk_training_card_export_a4_button'),
+                    key: const Key('osk_training_card_print_pdf_button'),
                     onPressed:
-                        _isExporting ? null : () => _exportA4Html(snapshot),
+                        _isExporting ? null : () => _exportPdfA4(snapshot),
                     icon: _isExporting
                         ? const SizedBox(
                             width: 16,
@@ -368,8 +516,10 @@ class _OskStudentTrainingCardScreenState
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.print_outlined, size: 18),
-                    label: const Text('Eksport A4'),
+                        : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: Text(
+                      isDesktop ? 'Drukuj / Zapisz PDF A4' : 'PDF A4',
+                    ),
                   ),
                 ),
               ],
@@ -841,11 +991,30 @@ class _OskStudentTrainingCardScreenState
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              key: const Key('osk_training_card_footer_export_a4_button'),
-              onPressed: _isExporting ? null : () => _exportA4Html(snapshot),
-              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-              label: const Text('Eksportuj pełną kartę do wydruku A4'),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              alignment: WrapAlignment.end,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  key: const Key('osk_training_card_footer_export_a4_button'),
+                  onPressed: _isExporting ? null : () => _exportA4Html(snapshot),
+                  icon: const Icon(Icons.code_outlined, size: 18),
+                  label: const Text('Eksportuj HTML A4'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('osk_training_card_share_pdf_button'),
+                  onPressed: _isExporting ? null : () => _sharePdfA4(snapshot),
+                  icon: const Icon(Icons.share_outlined, size: 18),
+                  label: const Text('Udostępnij PDF A4'),
+                ),
+                FilledButton.icon(
+                  key: const Key('osk_training_card_footer_print_pdf_button'),
+                  onPressed: _isExporting ? null : () => _exportPdfA4(snapshot),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: const Text('Drukuj / Zapisz PDF A4'),
+                ),
+              ],
             ),
           ),
         ],

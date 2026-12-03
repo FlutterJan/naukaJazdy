@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 
 /// Widok „Dokumentacja i Protokoły dla Starostwa” w Panelu OSK Admin.
 /// Pozwala wyfiltrować kursantów po zakresie dat lub grupie kursowej,
@@ -16,6 +19,9 @@ class OskAdminAuditDocsView extends StatefulWidget {
   final VoidCallback onOpenProtocol;
   final VoidCallback onOpenTrainingCard;
   final ValueChanged<String>? onExportFeedback;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onExportPdf;
+  final Future<void> Function(Uint8List pdfBytes, String fileName)? onSharePdf;
+  final OskPdfDocumentGenerator? pdfGenerator;
   final DateTime? referenceDate;
 
   const OskAdminAuditDocsView({
@@ -24,6 +30,9 @@ class OskAdminAuditDocsView extends StatefulWidget {
     required this.onOpenProtocol,
     required this.onOpenTrainingCard,
     this.onExportFeedback,
+    this.onExportPdf,
+    this.onSharePdf,
+    this.pdfGenerator,
     this.referenceDate,
   });
 
@@ -35,7 +44,11 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
   OskAuditDateRangePreset _selectedPreset = OskAuditDateRangePreset.year2026;
   String? _selectedGroupName;
   bool _onlyWithInternalExam = false;
+  bool _isExportingPdf = false;
   String? _localFeedback;
+
+  OskPdfDocumentGenerator get _pdfGenerator =>
+      widget.pdfGenerator ?? const OskPdfDocumentGenerator();
 
   List<String> get _availableGroups {
     final Set<String> groups = widget.adminState.visibleStudents
@@ -77,6 +90,98 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
       SnackBar(content: Text(message)),
     );
     unawaited(_copyToClipboardSafe(csv));
+  }
+
+  Future<void> _handleExportPdf(OskStarostwoAuditPackage package) async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+    try {
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateStarostwoAuditPackPdf(package);
+      final String sanitizedCode = package.school.registryNumber
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final String fileName = 'teczka_starostwa_$sanitizedCode.pdf';
+      if (widget.onExportPdf != null) {
+        await widget.onExportPdf!(pdfBytes, fileName);
+      } else {
+        await Printing.layoutPdf(
+          name: fileName,
+          format: PdfPageFormat.a4,
+          onLayout: (PdfPageFormat _) async => pdfBytes,
+        );
+      }
+      if (!mounted) return;
+      final String message =
+          'Wygenerowano Teczkę Kontrolną PDF A4 ($fileName: '
+          '${package.rows.length} osób, ${package.protocols.length} protokołów).';
+      setState(() => _localFeedback = message);
+      widget.onExportFeedback?.call(message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się wygenerować PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
+  Future<void> _handleSharePdf(OskStarostwoAuditPackage package) async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+    try {
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateStarostwoAuditPackPdf(package);
+      final String sanitizedCode = package.school.registryNumber
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final String fileName = 'teczka_starostwa_$sanitizedCode.pdf';
+      if (widget.onSharePdf != null) {
+        await widget.onSharePdf!(pdfBytes, fileName);
+      } else {
+        await Printing.sharePdf(bytes: pdfBytes, filename: fileName);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się udostępnić PDF A4: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
+  Future<void> _handleSingleProtocolPdf(OskAuditStudentProtocol protocol) async {
+    try {
+      final Uint8List pdfBytes =
+          await _pdfGenerator.generateAuditSingleProtocolPdf(
+        protocol: protocol,
+        school: widget.adminState.school,
+      );
+      final String sanitizedNumber = protocol.protocolNumber
+          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final String fileName = 'protokol_$sanitizedNumber.pdf';
+      if (widget.onExportPdf != null) {
+        await widget.onExportPdf!(pdfBytes, fileName);
+      } else {
+        await Printing.layoutPdf(
+          name: fileName,
+          format: PdfPageFormat.a4,
+          onLayout: (PdfPageFormat _) async => pdfBytes,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się wygenerować PDF protokołu: $e')),
+      );
+    }
   }
 
   Future<void> _handleOpenHtmlA4Dialog(
@@ -182,6 +287,12 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Zamknij'),
+            ),
+            FilledButton.icon(
+              key: const Key('osk_audit_single_protocol_pdf_button'),
+              onPressed: () => _handleSingleProtocolPdf(protocol),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('Drukuj / Zapisz PDF A4'),
             ),
           ],
         );
@@ -290,13 +401,41 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
             children: <Widget>[
               Semantics(
                 button: true,
-                label: 'Generuj Teczkę Kontrolną HTML A4 do druku',
+                label: 'Drukuj lub zapisz Teczkę Kontrolną PDF A4',
                 child: FilledButton.icon(
+                  key: const Key('osk_audit_export_pdf_button'),
+                  onPressed:
+                      _isExportingPdf ? null : () => _handleExportPdf(package),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: const Text('Drukuj / Zapisz PDF A4'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Udostępnij Teczkę Kontrolną PDF A4',
+                child: OutlinedButton.icon(
+                  key: const Key('osk_audit_share_pdf_button'),
+                  onPressed:
+                      _isExportingPdf ? null : () => _handleSharePdf(package),
+                  icon: const Icon(Icons.share_outlined, size: 18),
+                  label: const Text('Udostępnij Teczkę PDF'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Generuj Teczkę Kontrolną HTML A4 do druku',
+                child: OutlinedButton.icon(
                   key: const Key('osk_audit_export_html_button'),
                   onPressed: () => _handleOpenHtmlA4Dialog(package),
                   icon: const Icon(Icons.print_outlined, size: 18),
-                  label: const Text('Generuj Raport HTML / A4 (Druk)'),
-                  style: FilledButton.styleFrom(
+                  label: const Text('Podgląd HTML / A4'),
+                  style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 48),
                   ),
                 ),

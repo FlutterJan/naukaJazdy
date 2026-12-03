@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_course_roadmap_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_student_training_card_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,6 +114,8 @@ void main() {
 
       String? exportedHtml;
       String? exportedFileName;
+      Uint8List? exportedPdf;
+      String? exportedPdfName;
 
       await tester.pumpWidget(
         wrapWithApp(
@@ -122,6 +127,10 @@ void main() {
             onExportHtml: (String html, String fileName) async {
               exportedHtml = html;
               exportedFileName = fileName;
+            },
+            onExportPdf: (Uint8List pdfBytes, String fileName) async {
+              exportedPdf = pdfBytes;
+              exportedPdfName = fileName;
             },
           ),
           prefs,
@@ -167,8 +176,66 @@ void main() {
       expect(exportedHtml, contains('Jan Kowalski'));
       expect(exportedHtml, contains('71 / 74 pkt'));
       expect(exportedHtml, contains('14 / 30 h'));
+
+      await tester.tap(find.byKey(const Key('osk_training_card_print_pdf_button')));
+      await tester.pumpAndSettle();
+      expect(exportedPdfName, contains('karta_zajec_OSK_12345678901234567890.pdf'));
+      expect(exportedPdf, isNotNull);
+      expect(exportedPdf!.length, greaterThan(1024));
+      expect(
+        exportedPdf!.sublist(0, 5),
+        orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
+      );
     },
   );
+
+  test('generateTrainingCardPdf generuje binarny PDF A4 (%PDF-) z polskimi znakami', () async {
+    const OskPdfDocumentGenerator pdfGenerator = OskPdfDocumentGenerator();
+    final Uint8List pdfBytes = await pdfGenerator.generateTrainingCardPdf(
+      OskTrainingCardPdfData(
+        studentFullName: 'Łukasz Żółć-Gęślą',
+        pkkNumber: '12345678901234567890',
+        categoryCode: 'B',
+        oskSchoolName: 'OSK Świetlisty Kraków',
+        oskRegistryNumber: '00991122K',
+        oskAddress: 'ul. Królewska 10, Kraków',
+        startedAt: DateTime(2026, 5, 1),
+        moduleRows: <OskTrainingCardModuleEntry>[
+          OskTrainingCardModuleEntry(
+            moduleNumber: 1,
+            title: 'Zasady ogólne i hierarchia znaków',
+            legalHours: 2,
+            activeStudySeconds: 3600,
+            quizScorePercent: 95,
+            isPassed: true,
+            completionDate: DateTime(2026, 5, 2),
+          ),
+        ],
+        completedTheoryHours: 30,
+        totalTheoryHours: 30,
+        totalActiveStudySeconds: 54000,
+        firstAidTheoryPassed: true,
+        firstAidPracticalRkoPassed: true,
+        firstAidQuizScore: 100,
+        practicalCourseHours: 30,
+        practicalExtraHours: 2,
+        practicalTargetHours: 30,
+        yardHours: 4,
+        cityHours: 22,
+        extraUrbanHours: 4,
+        practicalLessonsCount: 15,
+        internalExamScore: 72,
+        internalExamDate: DateTime(2026, 5, 20),
+        internalExamPassed: true,
+        practicalInternalExamPassed: true,
+      ),
+    );
+    expect(pdfBytes.length, greaterThan(1024));
+    expect(
+      pdfBytes.sublist(0, 5),
+      orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
+    );
+  });
 
   testWidgets(
     'renderuje poprawnie na telefonie (390x844) bez błędów układu',

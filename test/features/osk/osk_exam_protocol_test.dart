@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_exam_protocol_generator.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -212,6 +215,41 @@ void main() {
       expect(html, contains('Q-1032'));
       expect(html, contains('Raport Diagnostyczny AI dla Instruktora'));
     });
+
+    test('generuje prawdziwy binarny dokument PDF A4 (%PDF-) z czcionką Inter.ttf i polskimi znakami', () async {
+      const OskPdfDocumentGenerator pdfGenerator = OskPdfDocumentGenerator();
+      final OskPdfFontBundle fonts = await pdfGenerator.loadInterFonts();
+      expect(fonts.usesEmbeddedInter, isTrue);
+
+      final OskStudentCourseProgress progress = OskStudentCourseProgress(
+        studentFullName: 'Żółć ĄĆĘŁŃÓŚŹŻ Jan Kowalski',
+        pkkNumber: '12345678901234567890',
+        oskSchoolName: 'OSK Światło Łódź',
+        oskAccessCode: 'LDZ-2026-01',
+        moduleQuizBestScores: buildSampleProgress().moduleQuizBestScores,
+        activeStudySecondsPerModule:
+            buildSampleProgress().activeStudySecondsPerModule,
+      );
+      final sample = buildSampleExam(passed: true);
+      final OskExamProtocolDocument doc = generator.generate(
+        progress: progress,
+        attempt: sample.attempt,
+        category: LicenseCategory.b,
+        questionsById: sample.questionsById,
+      );
+
+      final Uint8List pdfBytes = await pdfGenerator.generateExamProtocolPdf(
+        doc,
+        schoolRegistryNumber: '00421464P',
+        schoolAddress: 'ul. Piotrkowska 100, 90-001 Łódź',
+      );
+
+      expect(pdfBytes.length, greaterThan(1024));
+      expect(
+        pdfBytes.sublist(0, 5),
+        orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]), // %PDF-
+      );
+    });
   });
 
   group('OskExamProtocolScreen', () {
@@ -220,6 +258,8 @@ void main() {
       OskExamProtocolDocument? document,
       Future<void> Function(String text, String subject)? onShareText,
       Future<void> Function(String html, String fileName)? onExportHtml,
+      Future<void> Function(Uint8List pdfBytes, String fileName)? onExportPdf,
+      Future<void> Function(Uint8List pdfBytes, String fileName)? onSharePdf,
     }) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -238,6 +278,8 @@ void main() {
               document: document,
               onShareText: onShareText,
               onExportHtml: onExportHtml,
+              onExportPdf: onExportPdf,
+              onSharePdf: onSharePdf,
             ),
           ),
         ),
@@ -258,6 +300,8 @@ void main() {
 
       String? sharedSubject;
       String? exportedHtml;
+      Uint8List? exportedPdf;
+      Uint8List? sharedPdf;
 
       await pumpProtocolScreen(
         tester,
@@ -267,6 +311,12 @@ void main() {
         },
         onExportHtml: (String html, String fileName) async {
           exportedHtml = html;
+        },
+        onExportPdf: (Uint8List pdfBytes, String fileName) async {
+          exportedPdf = pdfBytes;
+        },
+        onSharePdf: (Uint8List pdfBytes, String fileName) async {
+          sharedPdf = pdfBytes;
         },
       );
 
@@ -292,6 +342,22 @@ void main() {
       await tester.tap(find.byKey(const Key('protocol_export_html_button')));
       await tester.pumpAndSettle();
       expect(exportedHtml, contains('@page { size: A4;'));
+
+      await tester.tap(find.byKey(const Key('protocol_print_pdf_button')));
+      await tester.pumpAndSettle();
+      expect(exportedPdf, isNotNull);
+      expect(exportedPdf!.length, greaterThan(1024));
+      expect(
+        exportedPdf!.sublist(0, 5),
+        orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
+      );
+
+      final Finder sharePdfBtn = find.byKey(const Key('protocol_share_pdf_button'));
+      await tester.ensureVisible(sharePdfBtn);
+      await tester.tap(sharePdfBtn);
+      await tester.pumpAndSettle();
+      expect(sharedPdf, isNotNull);
+      expect(sharedPdf!.length, greaterThan(1024));
     });
 
     testWidgets('wyświetla stan pusty gdy brak egzaminu wewnętrznego',
