@@ -47,7 +47,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 05 `[CARBON]`:** Prawdziwy generator **PDF A4** (`pdf` + `printing` z polską czcionką `Inter.ttf`) dla Protokołu Egzaminu Wewnętrznego, Karty Zajęć 30h+30h i Teczki Kontrolnej Starostwa
 - [x] **PROMPT 06 `[NEON]`:** Masowy import kursantów z pliku CSV / listy numerów PKK w `OskAdminStudentsRosterView` (walidacja 20 cyfr PKK, wykrywanie duplikatów, przypisanie grupy i kodów startowych)
 - [x] **PROMPT 07 `[NEON]`:** Wyraźne rozdzielenie trybu „Live Demo (25 kursantów)” od „Produkcyjna Szkoła (Firebase)” w `OskAdminPortalScreen` z bezpiecznym czyszczeniem danych testowych
-- [ ] **PROMPT 08 `[HYDROGEN]`:** Gotowy pakiet prawny B2B w Panelu OSK (podgląd i eksport PDF Umowy Powierzenia RODO oraz Regulaminu E-learningu OSK dla kursantów)
+- [x] **PROMPT 08 `[HYDROGEN]`:** Gotowy pakiet prawny B2B w Panelu OSK (podgląd i eksport PDF Umowy Powierzenia RODO oraz Regulaminu E-learningu OSK dla kursantów)
 
 ### BLOK P1: Konwersja B2C, Pierwsze 60 Sekund i Odchudzenie Paczki (-14 MB)
 - [ ] **PROMPT 09 `[NEON]`:** Rozwidlenie w 1. kroku `OnboardingScreen` (`AppUserJourneyMode`: `selfStudyB2c` vs `oskSchoolStudent`) — czysty ekran główny dla kursanta z App Store bez banerów OSK
@@ -278,7 +278,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 08 `[HYDROGEN]`: Dokumentacja prawna B2B w Panelu OSK (Umowa Powierzenia RODO + Regulamin OSK)
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`. Ściśle izolowane zadanie: 1 nowy serwis szablonów + 1 karta w istniejącym widoku.
 - **Wymagane Skille do przeczytania:** Brak.
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

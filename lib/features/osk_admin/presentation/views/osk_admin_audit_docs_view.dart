@@ -6,6 +6,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_legal_templates_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
@@ -212,6 +213,26 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
     );
   }
 
+  Future<void> _handleOpenB2bLegalDialog({
+    required String title,
+    required String description,
+    required String htmlContent,
+    required String pdfFileName,
+  }) async {
+    unawaited(_copyToClipboardSafe(htmlContent));
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return _AuditHtmlPreviewDialog(
+          title: title,
+          description: description,
+          htmlContent: htmlContent,
+          pdfFileName: pdfFileName,
+        );
+      },
+    );
+  }
+
   Future<void> _showSingleProtocolDialog(
     OskAuditStudentProtocol protocol,
   ) async {
@@ -323,6 +344,8 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
         _buildRegisterCard(colors, package),
         const SizedBox(height: 16),
         _buildProtocolsCard(colors, package),
+        const SizedBox(height: 16),
+        _buildB2bLegalCard(colors),
       ],
     );
   }
@@ -889,20 +912,115 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
       ),
     );
   }
+
+  Widget _buildB2bLegalCard(AppColorExtension colors) {
+    final OskAdminSchoolProfile school = widget.adminState.school;
+    return Container(
+      key: const Key('osk_admin_b2b_legal_card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '4. Dokumenty RODO i Umowy OSK',
+            style: AppTypography.titleMedium.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Gotowe wzory dokumentów B2B (art. 28 RODO oraz Regulamin e-learningu PoRD) '
+            'z automatycznie podstawionymi danymi szkoły: ${school.schoolName}.',
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: <Widget>[
+              OutlinedButton.icon(
+                key: const Key('osk_admin_rodo_preview_btn'),
+                onPressed: () {
+                  final String html =
+                      OskB2bLegalTemplatesService.buildRodoDpaHtml(
+                    schoolName: school.schoolName,
+                    nip: '',
+                    address: school.address,
+                  );
+                  _handleOpenB2bLegalDialog(
+                    title: 'Umowa Powierzenia RODO (art. 28)',
+                    description:
+                        'Wzór umowy powierzenia przetwarzania danych osobowych (art. 28 RODO) '
+                        'dla ${school.schoolName}. Kod HTML został skopiowany do schowka.',
+                    htmlContent: html,
+                    pdfFileName: 'umowa_powierzenia_rodo_art28.pdf',
+                  );
+                },
+                icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                label: const Text('Podgląd Umowy RODO (art. 28)'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('osk_admin_regulations_preview_btn'),
+                onPressed: () {
+                  final String html =
+                      OskB2bLegalTemplatesService.buildOskElearningRegulationsHtml(
+                    schoolName: school.schoolName,
+                    address: school.address,
+                  );
+                  _handleOpenB2bLegalDialog(
+                    title: 'Regulamin Szkolenia E-learningowego OSK',
+                    description:
+                        'Regulamin kursu teoretycznego (30h teorii, art. 23 PoRD, egzamin wewnętrzny) '
+                        'dla ${school.schoolName}. Kod HTML został skopiowany do schowka.',
+                    htmlContent: html,
+                    pdfFileName: 'regulamin_szkolenia_elearning_osk.pdf',
+                  );
+                },
+                icon: const Icon(Icons.gavel_outlined, size: 18),
+                label: const Text('Podgląd Regulaminu OSK'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AuditHtmlPreviewDialog extends StatelessWidget {
-  final OskStarostwoAuditPackage package;
+  final OskStarostwoAuditPackage? package;
   final String htmlContent;
+  final String? title;
+  final String? description;
+  final String? pdfFileName;
 
   const _AuditHtmlPreviewDialog({
-    required this.package,
+    this.package,
     required this.htmlContent,
+    this.title,
+    this.description,
+    this.pdfFileName,
   });
 
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
+    final String dialogTitle =
+        title ?? 'Teczka Kontrolna Starostwa (HTML / A4)';
+    final String dialogDescription = description ??
+        (package != null
+            ? 'Dokument zawiera: (1) Kartę Tytułową Ewidencji, '
+                '(2) Zbiorczy Rejestr (${package!.rows.length} osób), '
+                '(3) ${package!.protocols.length} protokołów po 32 pytania. '
+                'Kod HTML został skopiowany do schowka.'
+            : 'Podgląd dokumentu HTML / A4. Kod HTML został skopiowany do schowka.');
     return AlertDialog(
       backgroundColor: colors.card,
       shape: RoundedRectangleBorder(
@@ -910,7 +1028,7 @@ class _AuditHtmlPreviewDialog extends StatelessWidget {
         side: BorderSide(color: colors.border),
       ),
       title: Text(
-        'Teczka Kontrolna Starostwa (HTML / A4)',
+        dialogTitle,
         style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
       ),
       content: SizedBox(
@@ -920,10 +1038,7 @@ class _AuditHtmlPreviewDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Dokument zawiera: (1) Kartę Tytułową Ewidencji, '
-              '(2) Zbiorczy Rejestr (${package.rows.length} osób), '
-              '(3) ${package.protocols.length} protokołów po 32 pytania. '
-              'Kod HTML został skopiowany do schowka.',
+              dialogDescription,
               style: AppTypography.bodySmall.copyWith(
                 color: colors.textSecondary,
               ),
@@ -966,6 +1081,33 @@ class _AuditHtmlPreviewDialog extends StatelessWidget {
           },
           child: const Text('Kopiuj HTML A4'),
         ),
+        if (pdfFileName != null)
+          OutlinedButton.icon(
+            onPressed: () async {
+              try {
+                final Uint8List pdfBytes =
+                    await OskB2bLegalTemplatesService.buildPdfFromHtml(
+                  title: dialogTitle,
+                  htmlContent: htmlContent,
+                );
+                await Printing.layoutPdf(
+                  name: pdfFileName!,
+                  format: PdfPageFormat.a4,
+                  onLayout: (PdfPageFormat _) async => pdfBytes,
+                );
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Nie udało się wygenerować PDF: $e'),
+                    ),
+                  );
+                }
+              }
+            },
+            icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+            label: const Text('Drukuj / Zapisz PDF'),
+          ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Zamknij'),

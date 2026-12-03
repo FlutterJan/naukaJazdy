@@ -6,6 +6,7 @@ import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_legal_templates_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
 
 void main() {
@@ -190,6 +191,38 @@ void main() {
         orderedEquals(const <int>[0x25, 0x50, 0x44, 0x46, 0x2D]),
       );
     });
+
+    test('OskB2bLegalTemplatesService podstawia nazwę szkoły, NIP i art. 28 RODO',
+        () {
+      final String rodoHtml = OskB2bLegalTemplatesService.buildRodoDpaHtml(
+        schoolName: testSchool.schoolName,
+        nip: '525-000-11-22',
+        address: testSchool.address,
+      );
+      expect(rodoHtml, contains(testSchool.schoolName));
+      expect(rodoHtml, contains('525-000-11-22'));
+      expect(rodoHtml, contains('art. 28'));
+      expect(rodoHtml, contains('RODO'));
+      expect(rodoHtml, contains('numer PKK'));
+      expect(rodoHtml, contains('art. 23'));
+
+      final String rodoMissingFieldsHtml =
+          OskB2bLegalTemplatesService.buildRodoDpaHtml(
+        schoolName: testSchool.schoolName,
+        nip: '',
+        address: '   ',
+      );
+      expect(rodoMissingFieldsHtml, contains('........................'));
+
+      final String regulationsHtml =
+          OskB2bLegalTemplatesService.buildOskElearningRegulationsHtml(
+        schoolName: testSchool.schoolName,
+        address: testSchool.address,
+      );
+      expect(regulationsHtml, contains(testSchool.schoolName));
+      expect(regulationsHtml, contains('30 godzin lekcyjnych'));
+      expect(regulationsHtml, contains('egzaminu wewnętrznego'));
+    });
   });
 
   group('OskAdminAuditDocsView — testy widżetowe', () {
@@ -288,6 +321,43 @@ void main() {
       await tester.tap(protocolItemFinder);
       await tester.pumpAndSettle();
       expect(find.textContaining('WORD-B-'), findsWidgets);
+      await tester.tap(find.text('Zamknij'));
+      await tester.pumpAndSettle();
+
+      // Karta Dokumenty RODO i Umowy OSK
+      ScaffoldMessenger.of(
+        tester.element(find.byType(OskAdminAuditDocsView)),
+      ).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      final Finder b2bCardFinder =
+          find.byKey(const Key('osk_admin_b2b_legal_card'));
+      await tester.ensureVisible(b2bCardFinder);
+      await tester.pumpAndSettle();
+      expect(b2bCardFinder, findsOneWidget);
+
+      final Finder rodoBtnFinder =
+          find.byKey(const Key('osk_admin_rodo_preview_btn'));
+      await tester.ensureVisible(rodoBtnFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(rodoBtnFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('Umowa Powierzenia RODO (art. 28)'), findsOneWidget);
+      await tester.tap(find.text('Zamknij'));
+      await tester.pumpAndSettle();
+
+      final Finder regBtnFinder =
+          find.byKey(const Key('osk_admin_regulations_preview_btn'));
+      await tester.ensureVisible(regBtnFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(regBtnFinder);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Regulamin Szkolenia E-learningowego OSK'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Zamknij'));
+      await tester.pumpAndSettle();
     });
   });
 }
