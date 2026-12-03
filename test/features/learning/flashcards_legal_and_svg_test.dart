@@ -229,14 +229,29 @@ void main() {
       await tester.tap(find.byKey(const Key('flashcard_level_dont_remember')));
       await tester.pumpAndSettle();
 
-      // Karta 2 (skrzyżowanie D-1 + A-7) -> 🟡 Kojarzę – powtórz jutro
+      // Karta 2 (skrzyżowanie D-1 + A-7) -> najpierw przycisk odwrócenia, po flipie 🟡 Kojarzę – powtórz jutro
       expect(find.text('D-1'), findsOneWidget);
       expect(find.text('A-7'), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_reveal_answer_button')),
+          findsOneWidget);
+      expect(find.byKey(const Key('flashcard_level_remember_partial')),
+          findsNothing);
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('flashcard_level_remember_partial')));
       await tester.pumpAndSettle();
 
-      // Karta 3 -> skrót klawiaturowy '3' (🟢 Umiem na 100%)
+      // Karta 3 -> flip, a potem skrót klawiaturowy '3' (🟢 Umiem na 100%)
+      await tester.tap(find.byKey(const Key('flashcard_flip_surface')));
+      await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+      await tester.pumpAndSettle();
+
+      // Karta 1 (87001) została wsunięta ponownie w tej samej sesji na koniec krótkiej talii.
+      expect(find.text('B-20'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('flashcard_level_dont_remember')));
       await tester.pumpAndSettle();
 
       // Podsumowanie sesji
@@ -369,7 +384,7 @@ void main() {
       await drag1.moveBy(const Offset(55, 0));
       await tester.pump();
 
-      expect(find.text('🟢 Umiem na 100%'), findsNWidgets(2));
+      expect(find.text('🟢 Umiem na 100%'), findsOneWidget);
       final Transform draggedPreviewTransform = tester.widget<Transform>(
         find.byKey(const Key('flashcard_next_preview_scale')),
       );
@@ -467,6 +482,216 @@ void main() {
       );
       await tester.pump();
       expect(find.text('D-1'), findsOneWidget);
+    });
+  });
+
+  group('PROMPT 22: Blokada przedwczesnej oceny, SM-2 i progresywny rewers', () {
+    List<QuickFlashcardItem> buildDeck(int count) {
+      return List<QuickFlashcardItem>.generate(count, (index) {
+        final int id = 22001 + index;
+        return QuickFlashcardItem(
+          question: QuestionModel(
+            lp: index + 1,
+            id: id,
+            questionText: <String, String>{
+              'pl': 'Pytanie fiszkowe numer ${index + 1}?',
+            },
+            answers: const <String, List<String>>{'pl': <String>['TAK', 'NIE']},
+            correctAnswer: 'TAK',
+            mediaFileName: '',
+            mediaType: MediaType.none,
+            points: 3,
+            licenseCategories: const <String>['B'],
+            thematicCategory: 'Prędkość',
+            explanationPl: 'Krótkie uzasadnienie zasady numer ${index + 1}.',
+          ),
+          topic: FlashcardTopic.speedLimits,
+          relevanceScore: 90 - index,
+        );
+      });
+    }
+
+    testWidgets(
+        'shows primary reveal button before flip, blocks 1/2/3 keys before flip, and progressively discloses legal/WORD pills on back',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized(prefs: prefs);
+        await RoadSignRepository.instance.ensureInitialized();
+      });
+
+      final List<QuickFlashcardItem> deck = buildDeck(2);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: FlashcardsScreen(overrideDeck: deck),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Przed flipem widoczny wyłącznie główny przycisk odwrócenia, brak przycisków samooceny.
+      expect(find.byKey(const Key('flashcard_reveal_answer_button')),
+          findsOneWidget);
+      expect(find.text('Odwróć kartę i sprawdź odpowiedź'), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_level_dont_remember')),
+          findsNothing);
+      expect(find.byKey(const Key('flashcard_level_remember_partial')),
+          findsNothing);
+      expect(find.byKey(const Key('flashcard_level_mastered')), findsNothing);
+
+      // 2. Klawisze 1/2/3 przed odwróceniem nie oceniają ani nie zmieniają karty.
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+      await tester.pumpAndSettle();
+      expect(find.text('Karta 1 / 2 • Kat. B'), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_front_face')), findsOneWidget);
+
+      // 3. Kliknięcie przycisku odwrócenia ujawnia rewers, 3 przyciski oceny i zwinięty panel szczegółów.
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('flashcard_back_face')), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_level_dont_remember')),
+          findsOneWidget);
+      expect(find.byKey(const Key('flashcard_level_remember_partial')),
+          findsOneWidget);
+      expect(find.byKey(const Key('flashcard_level_mastered')), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_details_toggle')), findsOneWidget);
+      expect(
+          find.byKey(const Key('flashcard_legal_basis_pill')), findsOneWidget);
+      expect(find.byKey(const Key('flashcard_word_trap_pill')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('flashcard_details_collapsible'))).height,
+        0.0,
+      );
+
+      // 4. Rozwinięcie panelu szczegółów pokazuje pigułki bez odwracania karty na awers.
+      await tester.tap(find.byKey(const Key('flashcard_details_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('flashcard_back_face')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('flashcard_details_collapsible'))).height,
+        greaterThan(0.0),
+      );
+    });
+
+    testWidgets(
+        'reinserts dontRemember card in the same session with 3..5 positions delay',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'kategoriaIndex': LicenseCategory.b.legacyIndex,
+        'jezykIndex': AppLanguage.pl.legacyIndex,
+      });
+      late SharedPreferences prefs;
+      await tester.runAsync(() async {
+        prefs = await SharedPreferences.getInstance();
+        await QuestionRepository.instance.ensureInitialized();
+        await ProgressRepository.instance.ensureInitialized(prefs: prefs);
+        await RoadSignRepository.instance.ensureInitialized();
+      });
+
+      final List<QuickFlashcardItem> deck = buildDeck(6);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: FlashcardsScreen(overrideDeck: deck),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Karta 1 -> "Nie pamiętam" (zostanie wsunięta o 4 pozycje dalej, po kartach 2..5).
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('flashcard_level_dont_remember')));
+      await tester.pumpAndSettle();
+
+      // Przechodzimy karty 2, 3, 4, 5 jako opanowane.
+      for (int i = 2; i <= 5; i++) {
+        expect(find.text('Pytanie fiszkowe numer $i?'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('flashcard_level_mastered')));
+        await tester.pumpAndSettle();
+      }
+
+      // Zaraz po karcie 5 w tej samej sesji pojawia się ponownie Karta 1 z etykietą "🔴 Za chwilę".
+      expect(find.text('Pytanie fiszkowe numer 1?'), findsOneWidget);
+      expect(find.text('🔴 Za chwilę'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('flashcard_level_mastered')));
+      await tester.pumpAndSettle();
+
+      // Na końcu pojawia się Karta 6 i po jej ocenie talia kończy się bez zaległych powtórek.
+      expect(find.text('Pytanie fiszkowe numer 6?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('flashcard_reveal_answer_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('flashcard_level_mastered')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Talia fiszek ukończona!'), findsOneWidget);
+      expect(find.text('Powtórz ✗: 0'), findsOneWidget);
+    });
+
+    test(
+        'FlashcardProgressStore.saveDecision delegates to SpacedRepetitionService.instance.recordAnswer and persists SM-2 nextReviewAt in SharedPreferences',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final ProgressRepository detachedRepo = ProgressRepository.detached();
+      final DateTime day1 = DateTime(2026, 6, 1, 12, 30);
+
+      final FlashcardProgressEntry firstSave =
+          await FlashcardProgressStore.saveDecision(
+        prefs: prefs,
+        licenseCode: 'B',
+        questionId: 22999,
+        level: FlashcardMasteryLevel.mastered,
+        now: day1,
+        progressRepo: detachedRepo,
+      );
+      expect(firstSave.nextReviewAt, DateTime(2026, 6, 2));
+
+      final FlashcardProgressEntry secondSave =
+          await FlashcardProgressStore.saveDecision(
+        prefs: prefs,
+        licenseCode: 'B',
+        questionId: 22999,
+        level: FlashcardMasteryLevel.mastered,
+        now: day1,
+        progressRepo: detachedRepo,
+      );
+      expect(secondSave.nextReviewAt, DateTime(2026, 6, 4));
+
+      final Map<int, FlashcardProgressEntry> loaded =
+          FlashcardProgressStore.loadAll(prefs: prefs, licenseCode: 'B');
+      expect(loaded[22999]?.nextReviewAt, DateTime(2026, 6, 4));
+
+      final SpacedRepetitionState sm2State =
+          SpacedRepetitionService.getStateForQuestion(
+        licenseCode: 'B',
+        questionId: 22999,
+        progressRepo: detachedRepo,
+      );
+      expect(sm2State.repetitions, 2);
+      expect(sm2State.intervalDays, 3);
+      expect(sm2State.nextReviewDate, DateTime(2026, 6, 4));
     });
   });
 }

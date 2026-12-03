@@ -86,8 +86,33 @@ final spacedRepetitionSummaryProvider = Provider<SpacedRepetitionSummary>((ref) 
   );
 });
 
+/// Fasada instancyjna [SpacedRepetitionService] delegująca do metod statycznych.
+class SpacedRepetitionServiceClient {
+  const SpacedRepetitionServiceClient._();
+
+  /// Zapisuje odpowiedź w [ProgressRepository] i zwraca zaktualizowany stan SM-2.
+  Future<SpacedRepetitionState> recordAnswer({
+    required String licenseCode,
+    required int questionId,
+    required bool isCorrect,
+    ProgressRepository? progressRepo,
+    DateTime? answeredAt,
+    int? quality,
+  }) =>
+      SpacedRepetitionService.recordAnswer(
+        licenseCode: licenseCode,
+        questionId: questionId,
+        isCorrect: isCorrect,
+        progressRepo: progressRepo,
+        answeredAt: answeredAt,
+        quality: quality,
+      );
+}
+
 /// Inteligentny serwis powtórek oparty o algorytm SuperMemo SM-2.
 abstract final class SpacedRepetitionService {
+  static const SpacedRepetitionServiceClient instance =
+      SpacedRepetitionServiceClient._();
   static const double initialEaseFactor = SpacedRepetitionState.initialEaseFactor;
   static const double minEaseFactor = SpacedRepetitionState.minEaseFactor;
   static const int masteryRepetitionsThreshold =
