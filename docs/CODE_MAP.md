@@ -61,7 +61,7 @@
 * `lib/core/services/review_prompt_service.dart` — wyzwalanie oceny w App Store / Google Play po udanym egzaminie.
 * `lib/core/services/spaced_repetition_service.dart` — algorytm powtórek SM-2 dla trudnych pytań.
 * `lib/core/accessibility/pjm_and_dyslexia_support.dart` & `test/core/pjm_and_accessibility_support_test.dart` — moduł PJM (kolumny `9..12` CSV, `PjmInterpreterVideoPanel`, `PjmTranslationAvailabilityBadge`) i tryb dysleksji + TTS (`DyslexiaReadAloudButton`, `AccessibilityModeQuickToggles`, `AccessibilitySettingsCard`).
-* `test/core/asset_bundle_manifest_test.dart` & `tool/reference_data/*.xlsx` — weryfikacja manifestu zasobów `pubspec.yaml`, braku `.xlsx` w `assets/` oraz przeniesienie surowych arkuszy referencyjnych do `tool/reference_data/`.
+* `test/core/asset_bundle_manifest_test.dart`, `tool/reference_data/*.xlsx`, `tool/archive_signs_svg/` & `tool/archive_pogrupowaneBazy/` — weryfikacja odchudzonego manifestu `pubspec.yaml` (`assets/DANE1.csv`, `assets/signs_png/` 418 PNG, `RoadSignBadge` PNG + `PolishOfficialSignCanvas`, grupowanie 22 działów z `DANE1.csv` w `QuestionRepository`, archiwizacja 11 MB SVG i duplikatów CSV poza bundlem).
 * `.agents/skills/` (10 skilli: `apple-design`, `emil-design-eng`, `animate`, `gestures`, `find-animation-opportunities`, `mobile-native`, `ui-ux-pro-max`, `impeccable`, `frontend-design`, `academy-guide`) & `docs/SKILLS_UI_UX_MOTION_AUDIT_AND_PLAN.md` — zainstalowane skille UI/UX/animacji/edukacji oraz 15-promptowy plan naprawy aplikacji.
 * `docs/PRODUCTION_BLOCKERS_REPAIR_PLAN.md` — wspólny master-plan naprawy B2C, B2B OSK, UI/UX i animacji (28 promptów z routingiem `CARBON`/`NEON`/`HYDROGEN` + uniwersalny prompt `/run-workflow`).
 

@@ -22,8 +22,7 @@ fi
 
 BUILD_DIR="$PROJECT_ROOT/build/web"
 SIGNS_JSON="$PROJECT_ROOT/assets/road_signs_pl.json"
-SIGNS_SVG_DIR="$PROJECT_ROOT/assets/signs_svg"
-SIGNS_MANIFEST="$SIGNS_SVG_DIR/manifest.json"
+SIGNS_PNG_DIR="$PROJECT_ROOT/assets/signs_png"
 
 echo "========================================================================"
 echo "🚀 OSK Flutter Web Release Builder — $(date '+%Y-%m-%d %H:%M:%S')"
@@ -35,27 +34,27 @@ flutter analyze
 echo "✅ flutter analyze zakończony bez błędów."
 
 echo ""
-echo "[2/4] Weryfikacja kompletności bazy znaków i wektorów SVG..."
+echo "[2/4] Weryfikacja kompletności bazy znaków i grafik PNG..."
 if [ ! -s "$SIGNS_JSON" ]; then
   echo "❌ BŁĄD: Brak lub pusty plik $SIGNS_JSON" >&2
   exit 1
 fi
 
-if [ ! -d "$SIGNS_SVG_DIR" ] || [ ! -s "$SIGNS_MANIFEST" ]; then
-  echo "❌ BŁĄD: Brak katalogu $SIGNS_SVG_DIR lub pliku $SIGNS_MANIFEST" >&2
+if [ ! -d "$SIGNS_PNG_DIR" ]; then
+  echo "❌ BŁĄD: Brak katalogu $SIGNS_PNG_DIR" >&2
   exit 1
 fi
 
-SVG_COUNT="$(find "$SIGNS_SVG_DIR" -maxdepth 1 -type f -name '*.svg' | wc -l | tr -d ' ')"
-if [ "$SVG_COUNT" -lt 359 ]; then
-  echo "❌ BŁĄD: Niekompletna baza wektorów w assets/signs_svg/ ($SVG_COUNT < 359)." >&2
+PNG_COUNT="$(find "$SIGNS_PNG_DIR" -maxdepth 1 -type f -name '*.png' | wc -l | tr -d ' ')"
+if [ "$PNG_COUNT" -lt 418 ]; then
+  echo "❌ BŁĄD: Niekompletna baza grafik w assets/signs_png/ ($PNG_COUNT < 418)." >&2
   exit 1
 fi
 
 if [ -f "$PROJECT_ROOT/tool/validate_road_signs_db.dart" ] && command -v dart >/dev/null 2>&1; then
   dart run "$PROJECT_ROOT/tool/validate_road_signs_db.dart"
 fi
-echo "✅ Baza assets/road_signs_pl.json oraz $SVG_COUNT plików SVG w assets/signs_svg/ kompletna."
+echo "✅ Baza assets/road_signs_pl.json oraz $PNG_COUNT plików PNG w assets/signs_png/ kompletna."
 
 echo ""
 echo "[3/4] Budowanie zoptymalizowanej paczki produkcyjnej (flutter build web --release)..."
@@ -82,15 +81,15 @@ if [ ! -s "$BUILD_DIR/assets/assets/road_signs_pl.json" ] && [ ! -s "$BUILD_DIR/
   exit 1
 fi
 
-BUILT_SVG_COUNT=0
-if [ -d "$BUILD_DIR/assets/assets/signs_svg" ]; then
-  BUILT_SVG_COUNT="$(find "$BUILD_DIR/assets/assets/signs_svg" -maxdepth 1 -type f -name '*.svg' | wc -l | tr -d ' ')"
-elif [ -d "$BUILD_DIR/assets/signs_svg" ]; then
-  BUILT_SVG_COUNT="$(find "$BUILD_DIR/assets/signs_svg" -maxdepth 1 -type f -name '*.svg' | wc -l | tr -d ' ')"
+BUILT_PNG_COUNT=0
+if [ -d "$BUILD_DIR/assets/assets/signs_png" ]; then
+  BUILT_PNG_COUNT="$(find "$BUILD_DIR/assets/assets/signs_png" -maxdepth 1 -type f -name '*.png' | wc -l | tr -d ' ')"
+elif [ -d "$BUILD_DIR/assets/signs_png" ]; then
+  BUILT_PNG_COUNT="$(find "$BUILD_DIR/assets/signs_png" -maxdepth 1 -type f -name '*.png' | wc -l | tr -d ' ')"
 fi
 
-if [ "$BUILT_SVG_COUNT" -lt 359 ]; then
-  echo "❌ BŁĄD: Niekompletny zestaw wektorów assets/signs_svg/ w build/web/ ($BUILT_SVG_COUNT < 359)." >&2
+if [ "$BUILT_PNG_COUNT" -lt 418 ]; then
+  echo "❌ BŁĄD: Niekompletny zestaw grafik assets/signs_png/ w build/web/ ($BUILT_PNG_COUNT < 418)." >&2
   exit 1
 fi
 

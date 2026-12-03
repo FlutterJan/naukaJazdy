@@ -99,11 +99,6 @@ flutter:
     # Dane (CSV / JSON)
     - assets/DANE1.csv
     - assets/road_signs_pl.json
-
-    # Import całego folderu z bazami (zamiast wpisywać pliki 1-22 ręcznie)
-    # Upewnij się, że w tym folderze są tylko pliki, a nie kolejne foldery.
-    - assets/pogrupowaneBazy/
-    - assets/signs_svg/
     - assets/signs_png/
 
   fonts:

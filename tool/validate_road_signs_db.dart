@@ -88,7 +88,7 @@ void main(List<String> args) {
 
     final String assetPath = (item['officialAssetPath'] as String? ?? '').trim();
     if (assetPath.isNotEmpty &&
-        (!assetPath.startsWith('assets/signs_svg/') || !assetPath.endsWith('.svg'))) {
+        (!assetPath.startsWith('assets/signs_png/') || !assetPath.endsWith('.png'))) {
       errors.add('Znak "$code" ma nieprawidłową ścieżkę officialAssetPath="$assetPath".');
     }
   }

@@ -9,9 +9,9 @@ String _normalizeInlineWhitespace(String value) =>
     value.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ').trim();
 
 void main() {
-  group('Synchronizacja 22 plików działowych 1..22.csv z DANE1.csv (PROMPT 80)', () {
+  group('Synchronizacja 22 działów tematycznych z DANE1.csv (PROMPT 80 + PROMPT 10)', () {
     late String mainCsvContent;
-    late List<String> thematicCsvContents;
+    late List<String> archivedThematicCsvContents;
     late QuestionRepository repository;
 
     setUpAll(() async {
@@ -19,17 +19,19 @@ void main() {
       expect(mainFile.existsSync(), isTrue);
       mainCsvContent = mainFile.readAsStringSync();
 
-      thematicCsvContents = <String>[];
-      for (var i = 1; i <= QuestionRepository.thematicCategoryCount; i++) {
-        final file = File('assets/pogrupowaneBazy/$i.csv');
-        expect(file.existsSync(), isTrue, reason: 'Brak pliku $i.csv');
-        thematicCsvContents.add(file.readAsStringSync());
+      archivedThematicCsvContents = <String>[];
+      final archiveDir = Directory('tool/archive_pogrupowaneBazy');
+      if (archiveDir.existsSync()) {
+        for (var i = 1; i <= QuestionRepository.thematicCategoryCount; i++) {
+          final file = File('tool/archive_pogrupowaneBazy/$i.csv');
+          expect(file.existsSync(), isTrue, reason: 'Brak pliku $i.csv');
+          archivedThematicCsvContents.add(file.readAsStringSync());
+        }
       }
 
       repository = QuestionRepository.detached();
       await repository.initializeFromCsvStrings(
         mainCsv: mainCsvContent,
-        thematicCsvs: thematicCsvContents,
       );
     });
 
@@ -72,16 +74,18 @@ void main() {
       expect(thematicIds, equals(mainIds));
     });
 
-    test('każde pytanie w 1..22.csv ma identyczne dane i Podpowiedz jak w DANE1.csv', () {
+    test('każde pytanie w zarchiwizowanych 1..22.csv ma identyczne dane i Podpowiedz jak w DANE1.csv', () {
+      if (archivedThematicCsvContents.isEmpty) return;
       final Map<int, QuestionModel> mainById = <int, QuestionModel>{
         for (final q in repository.allQuestions) q.id: q,
       };
 
       for (var categoryIndex = 0;
-          categoryIndex < thematicCsvContents.length;
+          categoryIndex < archivedThematicCsvContents.length;
           categoryIndex++) {
-        final rows =
-            QuestionRepository.parseCsvRows(thematicCsvContents[categoryIndex]);
+        final rows = QuestionRepository.parseCsvRows(
+          archivedThematicCsvContents[categoryIndex],
+        );
         for (var r = 1; r < rows.length; r++) {
           final thematicQ = QuestionRepository.buildNormalizedQuestion(rows[r]);
           final mainQ = mainById[thematicQ.id];
@@ -146,9 +150,21 @@ void main() {
       );
     });
 
-    test('żaden z 22 plików CSV nie zawiera złamanych wierszy ani pustych wyjaśnień', () {
-      for (var i = 0; i < thematicCsvContents.length; i++) {
-        final content = thematicCsvContents[i];
+    test('DANE1.csv i zarchiwizowane 22 pliki CSV nie zawierają złamanych wierszy ani pustych wyjaśnień', () {
+      final mainPhysicalLines = mainCsvContent
+          .split('\n')
+          .where((line) => line.trim().isNotEmpty)
+          .toList(growable: false);
+      final mainParsedRows = QuestionRepository.parseCsvRows(mainCsvContent);
+      expect(mainPhysicalLines.length, mainParsedRows.length);
+      for (var r = 1; r < mainParsedRows.length; r++) {
+        final row = mainParsedRows[r];
+        expect(row.length, 28);
+        expect(row[27].toString().trim(), isNotEmpty);
+      }
+
+      for (var i = 0; i < archivedThematicCsvContents.length; i++) {
+        final content = archivedThematicCsvContents[i];
         final physicalLines = content
             .split('\n')
             .where((line) => line.trim().isNotEmpty)

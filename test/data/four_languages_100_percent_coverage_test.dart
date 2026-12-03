@@ -13,17 +13,9 @@ void main() {
       expect(mainFile.existsSync(), isTrue, reason: 'Brak pliku assets/DANE1.csv');
       final mainCsv = mainFile.readAsStringSync();
 
-      final thematicCsvs = <String>[];
-      for (var i = 1; i <= QuestionRepository.thematicCategoryCount; i++) {
-        final file = File('assets/pogrupowaneBazy/$i.csv');
-        expect(file.existsSync(), isTrue, reason: 'Brak pliku $i.csv');
-        thematicCsvs.add(file.readAsStringSync());
-      }
-
       repository = QuestionRepository.detached();
       await repository.initializeFromCsvStrings(
         mainCsv: mainCsv,
-        thematicCsvs: thematicCsvs,
       );
     });
 
@@ -71,7 +63,7 @@ void main() {
       expect(missingUa, 0, reason: 'Brakujące tłumaczenia UA');
     });
 
-    test('pliki działowe assets/pogrupowaneBazy/1..22.csv mają 100% pokrycia UA', () {
+    test('wszystkie 22 działy tematyczne z DANE1.csv mają 100% pokrycia UA', () {
       var missingThematicUa = 0;
       for (var categoryIndex = 0;
           categoryIndex < QuestionRepository.thematicCategoryCount;

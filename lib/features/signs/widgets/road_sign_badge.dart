@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/road_sign_model.dart';
@@ -8,11 +7,11 @@ import 'package:nauka_jazdy/data/repositories/road_sign_repository.dart';
 import 'package:nauka_jazdy/features/signs/widgets/polish_official_sign_canvas.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 
-/// Wektorowy widżet tarczy polskiego znaku drogowego w architekturze 1:1.
+/// Widżet tarczy polskiego znaku drogowego w architekturze 1:1.
 ///
-/// Warstwa 1: oficjalny plik SVG (`assets/signs_svg/<normalized_code>.svg`)
-/// wspierany przez synchroniczny silnik [PolishOfficialSignCanvas] (60 FPS na
-/// mobile i Flutter Web, zero migotania i zero zmyślonych ikon Material).
+/// Warstwa 1: oficjalny plik PNG (`assets/signs_png/<normalized_code>.png`)
+/// wspierany przez synchroniczny silnik [PolishOfficialSignCanvas] jako fallback
+/// oraz dla znaków parametrycznych (`customValue`).
 /// Warstwa 2 (opcjonalna): zewnętrzny `imageUrl` (`http`/`https` przez
 /// `CachedNetworkImage` lub lokalny asset) z automatycznym fallbackiem do
 /// warstwy 1.
@@ -147,6 +146,10 @@ class RoadSignBadge extends StatelessWidget {
       size: size,
     );
 
+    if (customValue != null && customValue!.trim().isNotEmpty) {
+      return layer1;
+    }
+
     final String url = (imageUrl?.trim().isNotEmpty ?? false)
         ? imageUrl!.trim()
         : RoadSignModel.defaultPngAssetPath(code);
@@ -156,15 +159,9 @@ class RoadSignBadge extends StatelessWidget {
 
     if (url.startsWith('assets/')) {
       if (url.toLowerCase().endsWith('.svg')) {
-        return SvgPicture.asset(
-          url,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          placeholderBuilder: (_) => layer1,
-          errorBuilder: (_, __, ___) => layer1,
-        );
+        return layer1;
       }
+      final String defaultPng = RoadSignModel.defaultPngAssetPath(code);
       return Image.asset(
         url,
         width: size,
@@ -172,7 +169,13 @@ class RoadSignBadge extends StatelessWidget {
         cacheWidth: decodeWidthPx,
         filterQuality: FilterQuality.high,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => layer1,
+        errorBuilder: (_, __, ___) => url == defaultPng
+            ? PolishOfficialSignCanvas(
+                code: code,
+                size: size,
+                customValue: customValue,
+              )
+            : layer1,
       );
     }
 
@@ -247,8 +250,8 @@ class RoadSignBadge extends StatelessWidget {
   }
 }
 
-/// Warstwa 1: oficjalny plik SVG (`assets/signs_svg/<normalized_code>.svg`)
-/// z natychmiastowym renderowaniem 1:1 przez [PolishOfficialSignCanvas].
+/// Warstwa 1: oficjalny plik PNG (`assets/signs_png/<normalized_code>.png`)
+/// z natychmiastowym fallbackiem 1:1 przez [PolishOfficialSignCanvas].
 class _OfficialSignVectorLayer extends StatelessWidget {
   final String code;
   final String? officialAssetPath;
@@ -276,34 +279,28 @@ class _OfficialSignVectorLayer extends StatelessWidget {
       return canvasShield;
     }
 
-    final String resolvedPngPath = RoadSignModel.defaultPngAssetPath(code);
-    final String resolvedSvgPath = (officialAssetPath?.trim().isNotEmpty ?? false)
-        ? officialAssetPath!.trim()
-        : RoadSignModel.defaultOfficialAssetPath(code);
-
-    final Widget svgFallback = (resolvedSvgPath.isNotEmpty &&
-            resolvedSvgPath.toLowerCase().endsWith('.svg'))
-        ? SvgPicture.asset(
-            resolvedSvgPath,
-            width: size,
-            height: size,
-            fit: BoxFit.contain,
-            placeholderBuilder: (_) => canvasShield,
-            errorBuilder: (_, __, ___) => canvasShield,
-          )
-        : canvasShield;
+    final String rawOfficialPath = officialAssetPath?.trim() ?? '';
+    final String resolvedPngPath = (rawOfficialPath.isNotEmpty &&
+            !rawOfficialPath.startsWith('assets/signs_svg/') &&
+            !rawOfficialPath.toLowerCase().endsWith('.svg'))
+        ? rawOfficialPath
+        : RoadSignModel.defaultPngAssetPath(code);
 
     if (resolvedPngPath.isEmpty) {
-      return svgFallback;
+      return canvasShield;
     }
+
+    final int decodeWidthPx =
+        (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(64, 512);
 
     return Image.asset(
       resolvedPngPath,
       width: size,
       height: size,
+      cacheWidth: decodeWidthPx,
       filterQuality: FilterQuality.high,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => svgFallback,
+      errorBuilder: (_, __, ___) => canvasShield,
     );
   }
 }

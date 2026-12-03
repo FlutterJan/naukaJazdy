@@ -37,12 +37,9 @@ class RoadSignModel {
     this.confusedWithCodes = const <String>[],
   });
 
-  /// Buduje domyślną ścieżkę lokalnego pliku SVG dla podanego kodu znaku.
-  static String defaultOfficialAssetPath(String code) {
-    final String normalized = code.trim().replaceAll('/', '_').replaceAll(' ', '_');
-    if (normalized.isEmpty) return '';
-    return 'assets/signs_svg/$normalized.svg';
-  }
+  /// Buduje domyślną ścieżkę lokalnego pliku PNG dla podanego kodu znaku.
+  static String defaultOfficialAssetPath(String code) =>
+      defaultPngAssetPath(code);
 
   /// Buduje domyślną ścieżkę lokalnego pliku PNG pobranego ze znaki-drogowe.pl.
   static String defaultPngAssetPath(String code) {
@@ -55,6 +52,11 @@ class RoadSignModel {
     final String parsedCode = (json['code'] as String? ?? '').trim();
     final String rawAssetPath = (json['officialAssetPath'] as String? ?? '').trim();
     final String rawImageUrl = (json['imageUrl'] as String? ?? '').trim();
+    final String normalizedOfficialAssetPath = (rawAssetPath.isEmpty ||
+            rawAssetPath.startsWith('assets/signs_svg/') ||
+            rawAssetPath.toLowerCase().endsWith('.svg'))
+        ? defaultPngAssetPath(parsedCode)
+        : rawAssetPath;
     final List<dynamic>? rawConfused = json['confusedWithCodes'] as List<dynamic>?;
     final List<String> parsedConfused = rawConfused == null
         ? const <String>[]
@@ -78,9 +80,7 @@ class RoadSignModel {
       imageUrl: rawImageUrl.isNotEmpty
           ? rawImageUrl
           : defaultPngAssetPath(parsedCode),
-      officialAssetPath: rawAssetPath.isNotEmpty
-          ? rawAssetPath
-          : defaultOfficialAssetPath(parsedCode),
+      officialAssetPath: normalizedOfficialAssetPath,
       signShape: (json['signShape'] as String? ?? '').trim(),
       wordTrapNotePl: (json['wordTrapNotePl'] as String? ?? '').trim(),
       penaltyInfoPl: (json['penaltyInfoPl'] as String? ?? '').trim(),

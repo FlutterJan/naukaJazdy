@@ -23,31 +23,21 @@ void main() {
   };
 
   late String mainCsvRaw;
-  late List<String> thematicCsvRaws;
   late List<List<dynamic>> mainParsedRows;
   late QuestionRepository repository;
 
   setUpAll(() async {
     mainCsvRaw = await rootBundle.loadString(QuestionRepository.mainCsvAssetPath);
-    thematicCsvRaws = await Future.wait<String>(
-      List<Future<String>>.generate(
-        QuestionRepository.thematicCategoryCount,
-        (index) => rootBundle.loadString(
-          'assets/pogrupowaneBazy/${index + 1}.csv',
-        ),
-      ),
-    );
 
     mainParsedRows = QuestionRepository.parseCsvRows(mainCsvRaw);
 
     repository = QuestionRepository.detached();
     await repository.initializeFromCsvStrings(
       mainCsv: mainCsvRaw,
-      thematicCsvs: thematicCsvRaws,
     );
   });
 
-  group('Real CSV assets integrity (DANE1.csv & pogrupowaneBazy/1..22.csv)', () {
+  group('Real CSV assets integrity (DANE1.csv & 22 thematic categories)', () {
     test('parses all 3549 rows in DANE1.csv without column errors', () {
       expect(mainParsedRows, hasLength(expectedQuestionCount + 1));
       expect(mainParsedRows.first, hasLength(expectedColumnCount));
@@ -88,47 +78,31 @@ void main() {
       expect(repository.allQuestions, hasLength(expectedQuestionCount));
     });
 
-    test('parses all pogrupowaneBazy/1..22.csv files cleanly and matches DANE1.csv',
+    test('groups all 22 thematic categories cleanly from DANE1.csv',
         () {
       int totalThematicQuestions = 0;
 
       for (int index = 0;
           index < QuestionRepository.thematicCategoryCount;
           index++) {
-        final List<List<dynamic>> rows =
-            QuestionRepository.parseCsvRows(thematicCsvRaws[index]);
-        expect(
-          rows.length,
-          greaterThan(1),
-          reason: 'Plik ${index + 1}.csv nie zawiera wierszy pytań',
-        );
-        expect(
-          rows.first.length,
-          expectedColumnCount,
-          reason: 'Nagłówek ${index + 1}.csv powinien mieć 28 kolumn',
-        );
-
-        for (int rowIndex = 1; rowIndex < rows.length; rowIndex++) {
-          final List<dynamic> row = rows[rowIndex];
-          expect(
-            row.length,
-            expectedColumnCount,
-            reason:
-                'Wiersz $rowIndex w ${index + 1}.csv powinien mieć 28 kolumn',
-          );
-
-          final int? id = int.tryParse(row[1].toString().trim());
-          expect(id, isNotNull);
-          expect(
-            repository.getQuestionById(id!),
-            isNotNull,
-            reason: 'Pytanie ID $id z ${index + 1}.csv brakuje w DANE1.csv',
-          );
-        }
-
         final loadedCategory =
             repository.getAllQuestionsForThematicCategory(index);
-        expect(loadedCategory.length, rows.length - 1);
+        expect(
+          loadedCategory,
+          isNotEmpty,
+          reason: 'Dział ${index + 1} nie zawiera żadnych pytań',
+        );
+        for (final q in loadedCategory) {
+          expect(
+            repository.getQuestionById(q.id),
+            isNotNull,
+            reason: 'Pytanie ID ${q.id} z działu ${index + 1} brakuje w DANE1.csv',
+          );
+          expect(
+            q.thematicCategory,
+            dashboardThematicCategories[index],
+          );
+        }
         totalThematicQuestions += loadedCategory.length;
       }
 

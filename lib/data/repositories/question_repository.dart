@@ -30,6 +30,32 @@ class QuestionRepository {
   static const String canonicalManeuversCategory =
       'Manewry na drodze (wyprzedzanie, omijanie, zmiana pasa, cofanie, zawracanie)';
 
+  /// Kanoniczna lista 22 działów tematycznych (`0..21`) z `assets/DANE1.csv`.
+  static const List<String> canonicalThematicCategories = <String>[
+    'Znaki ostrzegawcze',
+    'Znaki zakazu',
+    'Znaki nakazu',
+    'Znaki informacyjne',
+    'Znaki poziome',
+    'Sygnalizacja świetlna',
+    'Sygnały dawane przez osoby uprawnione',
+    'Pierwszeństwo przejazdu',
+    'Prędkość i hamowanie',
+    canonicalManeuversCategory,
+    'Zatrzymanie i postój',
+    'Zachowanie wobec pieszych i rowerzystów',
+    'Włączanie się do ruchu',
+    'Używanie świateł i sygnałów dźwiękowych',
+    'Ruch na drogach specjalnych (autostrady, ekspresowe, strefy ruchu)',
+    'Technika kierowania i obsługa pojazdu',
+    'Obowiązki kierowcy i dokumenty',
+    'Bezpieczeństwo i wyposażenie pojazdu',
+    'Wpływ stanu psychofizycznego na jazdę',
+    'Postępowanie w razie wypadku',
+    'Pierwsza pomoc',
+    'Holowanie i awarie',
+  ];
+
   /// Normalizuje znaki końca linii (`\r\n`, `\r` -> `\n`) przed parsowaniem CSV.
   static String normalizeCsvLineEndings(String input) =>
       input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -104,7 +130,7 @@ class QuestionRepository {
   /// Niemodyfikowalna lista pytań w kolejności wierszy z `assets/DANE1.csv`.
   List<QuestionModel> get allQuestions => _questionsByRowOrder;
 
-  /// Jednorazowo ładuje i parsuje `assets/DANE1.csv` oraz `assets/pogrupowaneBazy/1..22.csv`.
+  /// Jednorazowo ładuje i parsuje `assets/DANE1.csv` wraz z grupowaniem 22 działów.
   /// Wielokrotne równoległe wywołania współdzielą to samo `Future`.
   Future<void> ensureInitialized() {
     if (_isInitialized) {
@@ -117,20 +143,20 @@ class QuestionRepository {
   @visibleForTesting
   Future<void> initializeFromCsvStrings({
     required String mainCsv,
-    required List<String> thematicCsvs,
+    List<String>? thematicCsvs,
     @visibleForTesting bool? simulateWeb,
   }) async {
     final parsed = await _runParseDatabase(
       mainCsv,
-      thematicCsvs,
+      thematicCsvs: thematicCsvs,
       simulateWeb: simulateWeb,
     );
     _applyParsedDatabase(parsed);
   }
 
   Future<_ParsedQuestionDatabase> _runParseDatabase(
-    String mainCsv,
-    List<String> thematicCsvs, {
+    String mainCsv, {
+    List<String>? thematicCsvs,
     bool? simulateWeb,
   }) async {
     final bool runOnMainThread = simulateWeb ?? kIsWeb;
@@ -145,24 +171,8 @@ class QuestionRepository {
 
   Future<void> _loadAndParseAssets() async {
     try {
-      final mainCsvFuture = rootBundle.loadString(mainCsvAssetPath);
-      final thematicCsvFutures = List<Future<String>>.generate(
-        thematicCategoryCount,
-        (index) => rootBundle.loadString(
-          'assets/pogrupowaneBazy/${index + 1}.csv',
-        ),
-      );
-
-      final loaded = await Future.wait<String>([
-        mainCsvFuture,
-        ...thematicCsvFutures,
-      ]);
-
-      final String mainCsv = loaded.first;
-      final List<String> thematicCsvs = loaded.sublist(1);
-
-      final parsed = await _runParseDatabase(mainCsv, thematicCsvs);
-
+      final String mainCsv = await rootBundle.loadString(mainCsvAssetPath);
+      final parsed = await _runParseDatabase(mainCsv);
       _applyParsedDatabase(parsed);
     } catch (_) {
       _initFuture = null;
@@ -346,11 +356,16 @@ final RegExp _signCodeRegex = RegExp(
 
 final RegExp _tokenSplitRegex = RegExp(r'[^\p{L}\p{N}-]+', unicode: true);
 
+final Map<String, int> _canonicalCategoryIndexByName = <String, int>{
+  for (int i = 0; i < QuestionRepository.canonicalThematicCategories.length; i++)
+    QuestionRepository.canonicalThematicCategories[i]: i,
+};
+
 /// Top-level funkcja uruchamiana w osobnym izolacie przez `Isolate.run`.
 _ParsedQuestionDatabase _parseDatabaseInIsolate(
-  String mainCsv,
-  List<String> thematicCsvs,
-) {
+  String mainCsv, [
+  List<String>? thematicCsvs,
+]) {
   final Map<int, QuestionModel> byId = <int, QuestionModel>{};
   final List<QuestionModel> byRowOrder = <QuestionModel>[];
 
@@ -368,43 +383,90 @@ _ParsedQuestionDatabase _parseDatabaseInIsolate(
   final Map<int, Map<String, List<QuestionModel>>> byCategoryAndLicense =
       <int, Map<String, List<QuestionModel>>>{};
 
-  for (int categoryIndex = 0;
-      categoryIndex < thematicCsvs.length;
-      categoryIndex++) {
-    final List<List<dynamic>> rows =
-        QuestionRepository.parseCsvRows(thematicCsvs[categoryIndex]);
+  if (thematicCsvs != null && thematicCsvs.isNotEmpty) {
+    for (int categoryIndex = 0;
+        categoryIndex < thematicCsvs.length;
+        categoryIndex++) {
+      final List<List<dynamic>> rows =
+          QuestionRepository.parseCsvRows(thematicCsvs[categoryIndex]);
 
-    final List<QuestionModel> categoryQuestions = <QuestionModel>[];
-    final Map<String, List<QuestionModel>> licenseBuckets =
-        <String, List<QuestionModel>>{};
-    final Set<int> seenIdsInCategory = <int>{};
+      final List<QuestionModel> categoryQuestions = <QuestionModel>[];
+      final Map<String, List<QuestionModel>> licenseBuckets =
+          <String, List<QuestionModel>>{};
+      final Set<int> seenIdsInCategory = <int>{};
 
-    for (int i = 1; i < rows.length; i++) {
-      final row = rows[i];
-      if (!_isValidQuestionRow(row)) continue;
+      for (int i = 1; i < rows.length; i++) {
+        final row = rows[i];
+        if (!_isValidQuestionRow(row)) continue;
 
-      final int id = int.parse(row[1].toString().trim());
-      if (!seenIdsInCategory.add(id)) continue;
+        final int id = int.parse(row[1].toString().trim());
+        if (!seenIdsInCategory.add(id)) continue;
 
-      final question =
-          byId[id] ?? QuestionRepository.buildNormalizedQuestion(row);
-      byId.putIfAbsent(id, () => question);
-      categoryQuestions.add(question);
+        final question =
+            byId[id] ?? QuestionRepository.buildNormalizedQuestion(row);
+        byId.putIfAbsent(id, () => question);
+        categoryQuestions.add(question);
 
+        for (final license in question.licenseCategories) {
+          final key = license.trim().toUpperCase();
+          if (key.isEmpty) continue;
+          (licenseBuckets[key] ??= <QuestionModel>[]).add(question);
+        }
+      }
+
+      byCategory[categoryIndex] =
+          List<QuestionModel>.unmodifiable(categoryQuestions);
+      byCategoryAndLicense[categoryIndex] =
+          Map<String, List<QuestionModel>>.unmodifiable({
+        for (final entry in licenseBuckets.entries)
+          entry.key: List<QuestionModel>.unmodifiable(entry.value),
+      });
+    }
+  } else {
+    final List<List<QuestionModel>> categoryBuckets =
+        List<List<QuestionModel>>.generate(
+      QuestionRepository.thematicCategoryCount,
+      (_) => <QuestionModel>[],
+    );
+    final List<Map<String, List<QuestionModel>>> categoryLicenseBuckets =
+        List<Map<String, List<QuestionModel>>>.generate(
+      QuestionRepository.thematicCategoryCount,
+      (_) => <String, List<QuestionModel>>{},
+    );
+    final List<Set<int>> seenIdsPerCategory = List<Set<int>>.generate(
+      QuestionRepository.thematicCategoryCount,
+      (_) => <int>{},
+    );
+
+    for (final QuestionModel question in byRowOrder) {
+      final String normalizedCategory =
+          QuestionRepository.normalizeThematicCategory(
+        question.thematicCategory,
+      );
+      final int? categoryIndex = _canonicalCategoryIndexByName[normalizedCategory];
+      if (categoryIndex == null) continue;
+      if (!seenIdsPerCategory[categoryIndex].add(question.id)) continue;
+
+      categoryBuckets[categoryIndex].add(question);
       for (final license in question.licenseCategories) {
         final key = license.trim().toUpperCase();
         if (key.isEmpty) continue;
-        (licenseBuckets[key] ??= <QuestionModel>[]).add(question);
+        (categoryLicenseBuckets[categoryIndex][key] ??= <QuestionModel>[])
+            .add(question);
       }
     }
 
-    byCategory[categoryIndex] =
-        List<QuestionModel>.unmodifiable(categoryQuestions);
-    byCategoryAndLicense[categoryIndex] =
-        Map<String, List<QuestionModel>>.unmodifiable({
-      for (final entry in licenseBuckets.entries)
-        entry.key: List<QuestionModel>.unmodifiable(entry.value),
-    });
+    for (int categoryIndex = 0;
+        categoryIndex < QuestionRepository.thematicCategoryCount;
+        categoryIndex++) {
+      byCategory[categoryIndex] =
+          List<QuestionModel>.unmodifiable(categoryBuckets[categoryIndex]);
+      byCategoryAndLicense[categoryIndex] =
+          Map<String, List<QuestionModel>>.unmodifiable({
+        for (final entry in categoryLicenseBuckets[categoryIndex].entries)
+          entry.key: List<QuestionModel>.unmodifiable(entry.value),
+      });
+    }
   }
 
   final Map<String, List<QuestionModel>> licenseBuckets =

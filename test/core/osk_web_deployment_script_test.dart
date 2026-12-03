@@ -25,7 +25,7 @@ void main() {
       expect(content, contains('set -euo pipefail'));
       expect(content, contains('flutter analyze'));
       expect(content, contains('assets/road_signs_pl.json'));
-      expect(content, contains('assets/signs_svg'));
+      expect(content, contains('assets/signs_png'));
       expect(content, contains('flutter build web --release'));
       expect(content, contains('index.html'));
       expect(content, contains('manifest.json'));

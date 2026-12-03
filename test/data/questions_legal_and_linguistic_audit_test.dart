@@ -22,21 +22,9 @@ void main() {
         );
         final String mainCsv = mainFile.readAsStringSync();
 
-        final List<String> thematicCsvs = <String>[];
-        for (var i = 1; i <= QuestionRepository.thematicCategoryCount; i++) {
-          final File thematicFile = File('assets/pogrupowaneBazy/$i.csv');
-          expect(
-            thematicFile.existsSync(),
-            isTrue,
-            reason: 'Brak pliku działowego: assets/pogrupowaneBazy/$i.csv',
-          );
-          thematicCsvs.add(thematicFile.readAsStringSync());
-        }
-
         repository = QuestionRepository.detached();
         await repository.initializeFromCsvStrings(
           mainCsv: mainCsv,
-          thematicCsvs: thematicCsvs,
         );
 
         final File signsFile = File('assets/road_signs_pl.json');
@@ -170,7 +158,7 @@ void main() {
       );
 
       test(
-        'Wszystkie 22 działy CSV (assets/pogrupowaneBazy/1..22.csv) są kompletne i spójne z bazą główną',
+        'Wszystkie 22 działy tematyczne zgrupowane z DANE1.csv są kompletne i spójne z bazą główną',
         () {
           expect(QuestionRepository.thematicCategoryCount, 22);
           final Set<int> mainIds =
@@ -221,7 +209,7 @@ void main() {
       );
 
       test(
-        '6. Wszystkie 359 znaków w assets/road_signs_pl.json mają plik .svg w assets/signs_svg/ oraz niepuste nazwy PL/EN/DE/UA',
+        '6. Wszystkie znaki w assets/road_signs_pl.json mają plik .png w assets/signs_png/ oraz niepuste nazwy PL/EN/DE/UA',
         () {
           expect(roadSigns.length, greaterThanOrEqualTo(359));
 
@@ -246,27 +234,31 @@ void main() {
               signViolations.add('Znak ${sign.code}: pusta nazwa UA.');
             }
 
-            final String svgPath = sign.officialAssetPath;
-            if (!svgPath.startsWith('assets/signs_svg/') ||
-                !svgPath.endsWith('.svg')) {
+            final String pngPath = sign.officialAssetPath;
+            if (!pngPath.startsWith('assets/signs_png/') ||
+                !pngPath.endsWith('.png')) {
               signViolations.add(
-                'Znak ${sign.code}: nieprawidłowa ścieżka SVG "$svgPath".',
+                'Znak ${sign.code}: nieprawidłowa ścieżka PNG "$pngPath".',
               );
               continue;
             }
 
-            final File svgFile = File(svgPath);
-            if (!svgFile.existsSync()) {
+            final File pngFile = File(pngPath);
+            if (!pngFile.existsSync()) {
               signViolations.add(
-                'Znak ${sign.code}: brak pliku wektorowego "$svgPath".',
+                'Znak ${sign.code}: brak pliku graficznego "$pngPath".',
               );
               continue;
             }
 
-            final String svgContent = svgFile.readAsStringSync().trim();
-            if (svgContent.isEmpty || !svgContent.contains('<svg')) {
+            final List<int> bytes = pngFile.readAsBytesSync();
+            if (bytes.length < 8 ||
+                bytes[0] != 0x89 ||
+                bytes[1] != 0x50 ||
+                bytes[2] != 0x4E ||
+                bytes[3] != 0x47) {
               signViolations.add(
-                'Znak ${sign.code}: plik "$svgPath" jest pusty lub uszkodzony.',
+                'Znak ${sign.code}: plik "$pngPath" jest pusty lub uszkodzony.',
               );
             }
           }

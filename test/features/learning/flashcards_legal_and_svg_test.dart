@@ -55,7 +55,7 @@ void main() {
               reason:
                   'Fiszka znakowa #${item.question.id} musi mieć powiązany znak SVG');
           for (final RoadSignModel sign in item.relatedSigns) {
-            expect(sign.officialAssetPath, startsWith('assets/signs_svg/'));
+            expect(sign.officialAssetPath, startsWith('assets/signs_png/'));
           }
         }
       }

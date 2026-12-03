@@ -74,11 +74,14 @@ void main() {
         );
       }
 
-      // Weryfikacja obowiązkowych plików i folderów
+      // Weryfikacja obowiązkowych plików i folderów (bez ciężkich SVG i duplikatów CSV)
       expect(declaredAssets, contains('assets/DANE1.csv'));
       expect(declaredAssets, contains('assets/road_signs_pl.json'));
-      expect(declaredAssets, contains('assets/pogrupowaneBazy/'));
-      expect(declaredAssets, contains('assets/signs_svg/'));
+      expect(declaredAssets, contains('assets/signs_png/'));
+      expect(declaredAssets, isNot(contains('assets/pogrupowaneBazy/')));
+      expect(declaredAssets, isNot(contains('assets/signs_svg/')));
+      expect(declaredAssets.any((a) => a.contains('signs_svg')), isFalse);
+      expect(declaredAssets.any((a) => a.contains('pogrupowaneBazy')), isFalse);
       expect(declaredAssets, contains('assets/flagPL.png'));
       expect(declaredAssets, contains('assets/flagGER.png'));
       expect(declaredAssets, contains('assets/flagENG.png'));
@@ -115,36 +118,39 @@ void main() {
         }
       }
 
-      // Weryfikacja wszystkich 22 działowych plików CSV
-      for (var i = 1; i <= 22; i++) {
-        final csvFile = File('assets/pogrupowaneBazy/$i.csv');
-        expect(
-          csvFile.existsSync(),
-          isTrue,
-          reason: 'Brak pliku działowego CSV: ${csvFile.path}',
-        );
-        expect(csvFile.lengthSync(), greaterThan(0));
-      }
+      // Weryfikacja 418 plików PNG znaków drogowych
+      final signsPngDir = Directory('assets/signs_png');
+      expect(signsPngDir.existsSync(), isTrue);
+      final pngFiles = signsPngDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.toLowerCase().endsWith('.png'))
+          .toList();
+      expect(pngFiles, hasLength(418));
 
-      // Weryfikacja manifestu SVG znaków drogowych
-      expect(File('assets/signs_svg/manifest.json').existsSync(), isTrue);
+      // Brak ciężkich zduplikowanych katalogów w assets/
+      expect(Directory('assets/signs_svg').existsSync(), isFalse);
+      expect(Directory('assets/pogrupowaneBazy').existsSync(), isFalse);
     });
 
-    test('katalog assets/ nie zawiera żadnych plików .xlsx', () {
+    test('katalog assets/ nie zawiera żadnych plików .xlsx ani .svg', () {
       final assetsDir = Directory('assets');
       expect(assetsDir.existsSync(), isTrue);
 
-      final xlsxFiles = assetsDir
+      final forbiddenFiles = assetsDir
           .listSync(recursive: true)
           .whereType<File>()
-          .where((f) => f.path.toLowerCase().endsWith('.xlsx'))
+          .where((f) {
+            final lower = f.path.toLowerCase();
+            return lower.endsWith('.xlsx') || lower.endsWith('.svg');
+          })
           .toList();
 
       expect(
-        xlsxFiles,
+        forbiddenFiles,
         isEmpty,
         reason:
-            'Katalog assets/ nie może zawierać plików .xlsx: ${xlsxFiles.map((f) => f.path).join(', ')}',
+            'Katalog assets/ nie może zawierać plików .xlsx ani .svg: ${forbiddenFiles.map((f) => f.path).join(', ')}',
       );
     });
 

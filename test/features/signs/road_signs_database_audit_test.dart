@@ -71,17 +71,28 @@ void main() {
 
     test('wszystkie znaki mają oficjalne pola Czerwonej Księgi i poprawne referencje confusedWithCodes', () {
       final Set<String> allCodes = repository.allSigns.map((s) => s.code).toSet();
+      final List<File> pngFiles = Directory('assets/signs_png')
+          .listSync()
+          .whereType<File>()
+          .where((File f) => f.path.toLowerCase().endsWith('.png'))
+          .toList(growable: false);
+      expect(pngFiles, hasLength(418));
 
       for (final sign in repository.allSigns) {
         expect(
           sign.officialAssetPath,
-          startsWith('assets/signs_svg/'),
+          startsWith('assets/signs_png/'),
           reason: '${sign.code}: niepoprawne officialAssetPath',
         );
         expect(
           sign.officialAssetPath,
-          endsWith('.svg'),
-          reason: '${sign.code}: officialAssetPath nie kończy się na .svg',
+          endsWith('.png'),
+          reason: '${sign.code}: officialAssetPath nie kończy się na .png',
+        );
+        expect(
+          File(sign.officialAssetPath).existsSync(),
+          isTrue,
+          reason: '${sign.code}: brak pliku PNG ${sign.officialAssetPath}',
         );
         expect(
           _validSignShapes.contains(sign.signShape),
@@ -136,8 +147,24 @@ void main() {
         'legalRule': 'Reguła',
         'svgOrIconType': 'shared',
       });
-      expect(legacySign.officialAssetPath, 'assets/signs_svg/C-13_16.svg');
+      expect(legacySign.officialAssetPath, 'assets/signs_png/C-13_16.png');
       expect(legacySign.confusedWithCodes, isEmpty);
+
+      final RoadSignModel legacySvgJsonSign = RoadSignModel.fromJson(
+        const <String, dynamic>{
+          'code': 'B-20',
+          'category': 'prohibition',
+          'namePl': 'STOP',
+          'nameEn': 'STOP',
+          'nameDe': 'Halt',
+          'nameUk': 'STOP',
+          'descriptionPl': 'Opis',
+          'legalRule': 'Reguła',
+          'svgOrIconType': 'stop',
+          'officialAssetPath': 'assets/signs_svg/B-20.svg',
+        },
+      );
+      expect(legacySvgJsonSign.officialAssetPath, 'assets/signs_png/B-20.png');
     });
   });
 }
