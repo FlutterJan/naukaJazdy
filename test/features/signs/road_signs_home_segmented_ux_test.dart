@@ -62,7 +62,7 @@ void main() {
 
   group('RoadSignsHomeScreen 3-segment DaylightSegmentedTabs UX', () {
     testWidgets(
-      'renders 3 tabs below search field, isolates cards per tab and shows 10 categories by default on mobile (375x812)',
+      'renders 3 tabs above Tab 0 search field, isolates cards per tab and shows 10 categories by default on mobile (375x812)',
       (WidgetTester tester) async {
         final prefs = await prepareRepositories(tester);
         await pumpKnowledgeHub(
@@ -79,10 +79,10 @@ void main() {
         expect(tabsFinder, findsOneWidget);
         expect(find.byType(DaylightSegmentedTabs), findsOneWidget);
 
-        // Pasek segmentowy znajduje się bezpośrednio pod polem wyszukiwarki.
+        // Pole wyszukiwarki znajduje się wewnątrz zakładki 0 (Znaki), bezpośrednio pod paskiem segmentowym.
         expect(
-          tester.getTopLeft(tabsFinder).dy,
-          greaterThan(tester.getBottomLeft(searchFinder).dy - 1),
+          tester.getTopLeft(searchFinder).dy,
+          greaterThan(tester.getBottomLeft(tabsFinder).dy - 1),
         );
 
         // 3 wymagane zakładki z odpowiednimi kluczami i etykietami.
@@ -142,6 +142,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
+          find.byKey(const Key('signs_global_search_field')),
+          findsNothing,
+        );
+        expect(
           find.byKey(const Key('knowledge_broken_priority_simulator_button')),
           findsOneWidget,
         );
@@ -164,6 +168,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
+          find.byKey(const Key('signs_global_search_field')),
+          findsNothing,
+        );
+
+        expect(
           find.byKey(const Key('knowledge_practical_button')),
           findsOneWidget,
         );
@@ -183,7 +192,7 @@ void main() {
     );
 
     testWidgets(
-      'global search displays matching signs immediately regardless of active tab (Tab 1 & Tab 2) and restores active tab on clear',
+      'search inside Tab 0 (Znaki) filters signs immediately, restores categories on clear, and hides on Tab 1 & Tab 2',
       (WidgetTester tester) async {
         final prefs = await prepareRepositories(tester);
         await pumpKnowledgeHub(
@@ -192,14 +201,7 @@ void main() {
           surfaceSize: const Size(375, 812),
         );
 
-        // Przejście do Tab 1 (Symulatory & Ściąga) i wpisanie kodu B-36.
-        await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('knowledge_cheatsheet_button')),
-          findsOneWidget,
-        );
-
+        // Wyszukiwanie B-36 w zakładce 0 (Znaki).
         await tester.enterText(
           find.byKey(const Key('signs_global_search_field')),
           'B-36',
@@ -207,28 +209,23 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
+          find.byKey(const Key('signs_global_search_field')),
+          findsOneWidget,
+        );
+        expect(
           find.byKey(const ValueKey('sign_search_row_B-36')),
           findsOneWidget,
         );
         expect(find.text('Zakaz zatrzymywania się'), findsOneWidget);
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsNothing);
 
-        // Wyczyszczenie wyszukiwarki przywraca aktywną zakładkę 1.
+        // Wyczyszczenie wyszukiwarki przywraca siatkę 10 kategorii w zakładce 0.
         await tester
             .tap(find.byKey(const Key('signs_global_search_clear_button')));
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('knowledge_cheatsheet_button')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsOneWidget);
 
-        // Przejście do Tab 2 (Plac WORD & Auto) i wpisanie kodu A-7.
-        await tester.tap(find.byKey(const Key('knowledge_tab_practical')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('knowledge_practical_button')),
-          findsOneWidget,
-        );
-
+        // Wyszukanie A-7 i przełączenie na Tab 1 ukrywa wyszukiwarkę i czyści filtr.
         await tester.enterText(
           find.byKey(const Key('signs_global_search_field')),
           'A-7',
@@ -241,14 +238,25 @@ void main() {
         );
         expect(find.text('Ustąp pierwszeństwa'), findsOneWidget);
 
-        // Wyczyszczenie przywraca Tab 2.
-        await tester
-            .tap(find.byKey(const Key('signs_global_search_clear_button')));
+        await tester.tap(find.byKey(const Key('knowledge_tab_simulators')));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const Key('knowledge_practical_button')),
+          find.byKey(const Key('signs_global_search_field')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('knowledge_cheatsheet_button')),
           findsOneWidget,
         );
+
+        // Powrót na Tab 0 przywraca czysty katalog znaków z wyszukiwarką.
+        await tester.tap(find.byKey(const Key('knowledge_tab_signs')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('signs_global_search_field')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('sign_cat_warning')), findsOneWidget);
       },
     );
 

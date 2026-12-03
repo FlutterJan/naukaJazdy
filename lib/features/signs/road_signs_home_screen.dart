@@ -441,7 +441,7 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
       backgroundColor: colors.background,
       appBar: AppBar(
         toolbarHeight: rawWidth < 600 ? 50 : kToolbarHeight,
-        surfaceTintColor: colors.background,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: colors.background,
         title: Text(
           T.t('Znaki drogowe'),
@@ -474,67 +474,9 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
           width: uiWidth,
           child: Column(
             children: [
-              // 1. Globalna wyszukiwarka wszystkich znaków po kodzie (B-36, A-7, D-1) lub nazwie.
+              // 1. Nawigacja segmentowa 3 logicznych widoków (/knowledge)
               Padding(
                 padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 8),
-                child: TextField(
-                  key: const Key('signs_global_search_field'),
-                  controller: _searchController,
-                  onChanged: (value) {
-                    setState(() => _searchQuery = value);
-                  },
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: T.t(
-                      'Szukaj znaku po kodzie (np. B-36, A-7, D-1) lub nazwie...',
-                    ),
-                    hintStyle: AppTypography.bodyMedium.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                    prefixIcon: Icon(
-                      CupertinoIcons.search,
-                      size: 19,
-                      color: colors.textSecondary,
-                    ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            key: const Key('signs_global_search_clear_button'),
-                            tooltip: T.t('Wyczyść wyszukiwanie'),
-                            icon: Icon(
-                              Icons.clear_rounded,
-                              size: 19,
-                              color: colors.textSecondary,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: colors.card,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: colors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: colors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: colors.primary, width: 1.5),
-                    ),
-                  ),
-                ),
-              ),
-              // 2. Nawigacja segmentowa 3 logicznych widoków (/knowledge)
-              Padding(
-                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 8),
                 child: DaylightSegmentedTabs(
                   key: const Key('knowledge_hub_segmented_tabs'),
                   selectedIndex: _selectedTabIndex,
@@ -588,34 +530,115 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                 ),
               ),
               Expanded(
-                child: isSearching
-                    ? _buildSearchResultsList(
-                        colors: colors,
-                        uiWidth: math.min(uiWidth, 760.0),
-                        results: searchResults,
-                      )
-                    : switch (_selectedTabIndex) {
-                        1 => _buildSimulatorsTabBody(
-                            colors: colors,
-                            rawWidth: rawWidth,
-                            horizontalPadding: hPad,
-                          ),
-                        2 => _buildPracticalTabBody(
-                            colors: colors,
-                            rawWidth: rawWidth,
-                            horizontalPadding: hPad,
-                          ),
-                        _ => _buildSignsCatalogTabBody(
-                            colors: colors,
-                            rawWidth: rawWidth,
-                            horizontalPadding: hPad,
-                          ),
-                      },
+                child: switch (_selectedTabIndex) {
+                  1 => _buildSimulatorsTabBody(
+                      colors: colors,
+                      rawWidth: rawWidth,
+                      horizontalPadding: hPad,
+                    ),
+                  2 => _buildPracticalTabBody(
+                      colors: colors,
+                      rawWidth: rawWidth,
+                      horizontalPadding: hPad,
+                    ),
+                  _ => _buildSignsTabBody(
+                      colors: colors,
+                      rawWidth: rawWidth,
+                      uiWidth: uiWidth,
+                      horizontalPadding: hPad,
+                      isSearching: isSearching,
+                      searchResults: searchResults,
+                    ),
+                },
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSignsTabBody({
+    required AppColorExtension colors,
+    required double rawWidth,
+    required double uiWidth,
+    required double horizontalPadding,
+    required bool isSearching,
+    required List<RoadSignModel> searchResults,
+  }) {
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 8),
+          child: TextField(
+            key: const Key('signs_global_search_field'),
+            controller: _searchController,
+            onChanged: (value) {
+              setState(() => _searchQuery = value);
+            },
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: T.t(
+                'Szukaj znaku po kodzie (np. B-36, A-7, D-1) lub nazwie...',
+              ),
+              hintStyle: AppTypography.bodyMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+              prefixIcon: Icon(
+                CupertinoIcons.search,
+                size: 19,
+                color: colors.textSecondary,
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      key: const Key('signs_global_search_clear_button'),
+                      tooltip: T.t('Wyczyść wyszukiwanie'),
+                      icon: Icon(
+                        Icons.clear_rounded,
+                        size: 19,
+                        color: colors.textSecondary,
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: colors.card,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide(color: colors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide(color: colors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide(color: colors.primary, width: 1.5),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: isSearching
+              ? _buildSearchResultsList(
+                  colors: colors,
+                  uiWidth: math.min(uiWidth, 760.0),
+                  results: searchResults,
+                )
+              : _buildSignsCatalogTabBody(
+                  colors: colors,
+                  rawWidth: rawWidth,
+                  horizontalPadding: horizontalPadding,
+                ),
+        ),
+      ],
     );
   }
 
@@ -709,13 +732,14 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
         ),
         Expanded(
           child: ListView.builder(
-            physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),
             itemCount: results.length,
             itemBuilder: (context, index) {
               final sign = results[index];
               final categoryMeta = getCategoryMeta(sign.category);
               final displayName = sign.getLocalizedName(_languageIndex);
+              final bool isDark =
+                  Theme.of(context).brightness == Brightness.dark;
 
               return Container(
                 key: ValueKey('sign_search_row_${sign.code}'),
@@ -756,7 +780,9 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
                             Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: isDark
+                                    ? colors.surfaceElevated
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: colors.border),
                               ),
@@ -851,7 +877,6 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
     return SingleChildScrollView(
       key: const Key('knowledge_signs_tab_scroll'),
-      physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
         2,
@@ -1183,7 +1208,6 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
     return SingleChildScrollView(
       key: const Key('knowledge_simulators_tab_scroll'),
-      physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
         4,
@@ -1412,7 +1436,6 @@ class _RoadSignsHomeScreenState extends State<RoadSignsHomeScreen> {
 
     return SingleChildScrollView(
       key: const Key('knowledge_practical_tab_scroll'),
-      physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
         4,
@@ -1560,7 +1583,7 @@ class _SignCategoryGridCard extends StatelessWidget {
                       height: previewBoxSize,
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isLight ? Colors.white : colors.surfaceElevated,
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: colors.border.withValues(alpha: 0.65),
