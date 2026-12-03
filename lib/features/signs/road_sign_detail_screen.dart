@@ -52,6 +52,7 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
   String _resolvedLanguageCode = 'pl';
   int _resolvedLanguageIndex = 0;
   bool _didResolveContextSettings = false;
+  final Object _heroTag = Object();
 
   @override
   void initState() {
@@ -388,6 +389,7 @@ class _RoadSignDetailScreenState extends State<RoadSignDetailScreen> {
                         localizedName: localizedName,
                         languageIndex: _resolvedLanguageIndex,
                         categoryMeta: categoryMeta,
+                        heroTag: _heroTag,
                       ),
                       const SizedBox(height: 12),
                       _LegalMeaningCard(
@@ -546,12 +548,14 @@ class _SignHeroCard extends StatelessWidget {
   final String localizedName;
   final int languageIndex;
   final RoadSignCategoryMeta categoryMeta;
+  final Object? heroTag;
 
   const _SignHeroCard({
     required this.sign,
     required this.localizedName,
     required this.languageIndex,
     required this.categoryMeta,
+    this.heroTag,
   });
 
   @override
@@ -572,6 +576,7 @@ class _SignHeroCard extends StatelessWidget {
       legalRule: sign.legalRule.isNotEmpty
           ? sign.legalRule
           : sign.descriptionPl,
+      heroTag: heroTag,
     );
 
     return AppCard(

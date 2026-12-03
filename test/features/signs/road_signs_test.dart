@@ -265,6 +265,121 @@ void main() {
     });
 
     testWidgets(
+        'RoadSignBadge renders multiple B-20 badges without Hero duplicate exception, applies press scale 0.96 and supports InteractiveViewer + swipe-to-dismiss',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RoadSignBadge(code: 'B-20', category: 'prohibition'),
+                  RoadSignBadge(
+                    code: 'B-20',
+                    category: 'prohibition',
+                    interactiveZoomOnTap: true,
+                    signName: 'STOP',
+                    legalRule: 'Zakaz wjazdu na skrzyżowanie bez zatrzymania się.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Hero), findsNothing);
+      expect(find.text('B-20'), findsNWidgets(2));
+
+      // Press feedback: scale(0.96) przy przytrzymaniu, powrót do 1.0 po puszczeniu.
+      final Finder triggerFinder =
+          find.byKey(const Key('road_sign_zoom_trigger_B-20'));
+      final TestGesture pressGesture =
+          await tester.startGesture(tester.getCenter(triggerFinder));
+      await tester.pump(const Duration(milliseconds: 120));
+      final AnimatedScale pressedScale =
+          tester.widget<AnimatedScale>(find.byType(AnimatedScale));
+      expect(pressedScale.scale, 0.96);
+
+      await pressGesture.up();
+      await tester.pumpAndSettle();
+
+      // Puszczenie gestu otwiera _RoadSignZoomDialog z InteractiveViewer.
+      expect(find.byKey(const Key('road_sign_zoom_modal')), findsOneWidget);
+
+      final InteractiveViewer viewer =
+          tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+      expect(viewer.minScale, 1.0);
+      expect(viewer.maxScale, 3.0);
+      expect(viewer.transformationController, isNotNull);
+
+      // Przy skali > 1.02 pionowe przeciąganie nie zamyka modalu.
+      viewer.transformationController!.value = Matrix4.diagonal3Values(
+        2.0,
+        2.0,
+        1.0,
+      );
+      await tester.pump();
+      await tester.drag(
+        find.byKey(const Key('road_sign_zoom_modal')),
+        const Offset(0, 160),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('road_sign_zoom_modal')), findsOneWidget);
+
+      // Przy skali 1.0 pionowy swipe > 110 px zamyka modal.
+      viewer.transformationController!.value = Matrix4.identity();
+      await tester.pump();
+      await tester.drag(
+        find.text('STOP'),
+        const Offset(0, 160),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('road_sign_zoom_modal')), findsNothing);
+    });
+
+    testWidgets(
+        'RoadSignBadge wraps in Hero only when heroTag != null and disableAnimations is false',
+        (tester) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: false),
+          child: MaterialApp(
+            home: Scaffold(
+              body: RoadSignBadge(
+                code: 'A-7',
+                category: 'warning',
+                heroTag: 'unique_a7_hero',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(Hero), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            home: Scaffold(
+              body: RoadSignBadge(
+                code: 'A-7',
+                category: 'warning',
+                heroTag: 'unique_a7_hero',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(Hero), findsNothing);
+    });
+
+    testWidgets(
         'ListaZnakow searches signs and opens RoadSignDetailScreen with WORD rules & linked questions',
         (tester) async {
       await QuestionRepository.instance.ensureInitialized();

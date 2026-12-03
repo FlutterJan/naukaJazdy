@@ -68,7 +68,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 20 `[CARBON]`:** Fizyka sprężynowa `SpringSimulation` + `reduceMotion` w `AppCard` oraz przesuwny wskaźnik przestrzenny („sliding pill”) w `DaylightSegmentedTabs`
 - [x] **PROMPT 21 `[CARBON]`:** Fiszki 1:1 bez `setState` na ruch — `SpringSimulation` swipe z przekazaniem prędkości rzutu (*velocity handoff*), przerywalny obrót 3D `<= 260 ms` i stos kart
 - [x] **PROMPT 22 `[CARBON]`:** Unifikacja pętli SM-2 w `FlashcardsScreen` (`FlashcardProgressStore` ↔ `SpacedRepetitionService`), blokada przedwczesnej oceny przed flipem i progresywny rewers
-- [ ] **PROMPT 23 `[NEON]`:** `RoadSignBadge` — opcjonalny `heroTag` do modalu 1:1, press feedback `scale(0.96)`, `InteractiveViewer` (zoom 1×–3×) i pionowy gest `swipe-to-dismiss`
+- [x] **PROMPT 23 `[NEON]`:** `RoadSignBadge` — opcjonalny `heroTag` do modalu 1:1, press feedback `scale(0.96)`, `InteractiveViewer` (zoom 1×–3×) i pionowy gest `swipe-to-dismiss`
 - [ ] **PROMPT 24 `[NEON]`:** `QuestionScreen` — pełne wsparcie `reduceMotion` w `PageView`/pasku postępu, płynne wejście sekcji po odpowiedzi oraz animowany `PjmPipOverlay`
 - [ ] **PROMPT 25 `[NEON]`:** `ExamQuestionScreen` — eliminacja mignięcia wideo przy `_isExitingQuestion`, wyłączenie pulsowania przy `reduceMotion` i naprawa `TweenAnimationBuilder` na pasku czasu
 - [ ] **PROMPT 26 `[NEON]`:** `OskLecturePlayerScreen` — kierunkowe przejścia slajdów (`180 ms`), redukcja obciążenia poznawczego na mobile i zapis pierwszej próby z `inlineCheck`
@@ -623,7 +623,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 23 `[NEON]`: `RoadSignBadge` — opcjonalny `heroTag`, press feedback `0.96`, `InteractiveViewer` i `swipe-to-dismiss`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`. Awansowano z Hydrogena, ponieważ zduplikowany `Hero` tag przy powtarzających się znakach na liście powoduje twardy wyjątek Fluttera, a `InteractiveViewer` i `GestureDetector` wymagają koordynacji!
 - **Wymagane Skille do przeczytania:** `.agents/skills/gestures/SKILL.md`
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**
