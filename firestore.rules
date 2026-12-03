@@ -1,0 +1,665 @@
+rules_version = '2';
+
+// =============================================================================
+// Assumed Data Model & Multi-Tenant RBAC (`nauka_jazdy` B2B OSK)
+// =============================================================================
+//
+// Reference schema: docs/FIRESTORE_SCHEMA.md
+//
+// Multi-tenancy & authority model:
+//   All school data resides under `schools/{schoolId}`. Every read/write rule
+//   requires an active membership document at:
+//     `schools/{schoolId}/members/$(request.auth.uid)` with `active == true`.
+//   Initial school and `owner` membership provisioning, plus all voucher
+//   issuance/redemption/revocation, are performed exclusively via Cloud
+//   Functions / Firebase Admin SDK.
+//
+// Collection: schools/{schoolId}
+// Document ID: {schoolId}
+// Fields:
+//   - schoolId: string (required, immutable, == schoolId, 1..128 chars)
+//   - schoolCode: string (required, 1..64 chars)
+//   - schoolName: string (required, 1..160 chars)
+//   - registryNumber: string (required, 1..64 chars)
+//   - nip: string (required, 10..16 chars matching ^[0-9-]+$)
+//   - city: string (required, 1..100 chars)
+//   - address: string (required, 0..200 chars)
+//   - leadInstructorName: string (required, 1..120 chars)
+//   - wordCenterName: string (required, 1..120 chars)
+//   - accentColorHex: int (required)
+//   - b2bPlan: string (required, in ['starter', 'pro', 'enterprise'])
+//   - availableVouchersCount: int (required, 0..1000000)
+//   - totalVouchersPool: int (required, 0..1000000)
+//   - billingEmail: string (optional, valid email, <= 254 chars)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/members/{uid}
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, == uid, 1..128 chars)
+//   - role: string (required, in ['owner', 'instructor', 'student']; owner cannot self-escalate/self-lockout)
+//   - assignedInstructorId: string | null (optional, 1..128 chars if non-null)
+//   - active: bool (required; owner cannot deactivate self)
+//   - displayName: string (optional, 0..120 chars)
+//   - email: string (optional, valid email, <= 254 chars)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/students/{studentId}
+// Document ID: {studentId}
+// Fields:
+//   - studentId: string (required, immutable, == studentId, 1..128 chars)
+//   - fullName: string (required, 1..120 chars)
+//   - pkkNumber: string (required, 1..32 chars)
+//   - phone: string (required, 0..32 chars)
+//   - email: string (required, '' or valid email, <= 254 chars)
+//   - languageCode: string (required, in ['PL', 'EN', 'DE', 'UA'])
+//   - licenseCategory: string (required, in ['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T'])
+//   - groupName: string (required, 0..100 chars)
+//   - assignedInstructorId: string (required, 1..128 chars)
+//   - examReadiness: int (required, 0..100)
+//   - completedModules: int (required, 0..100)
+//   - totalModules: int (required, 1..100)
+//   - studyHoursCompleted: number (required, 0..10000)
+//   - internalExamScore: int | null (optional, 0..74 if non-null)
+//   - internalExamAttempts: int (required, 0..1000)
+//   - internalExamUnlocked: bool (required)
+//   - practicalDrivesApproved: bool (required)
+//   - practicalHoursCompleted: number (required, 0..10000)
+//   - wordStressResistantBadge: bool (required)
+//   - enrolledAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/students/{studentId}/progress/{docId}
+// Document ID: 'snapshot' ONLY
+// Fields:
+//   - studentId: string (required, immutable, == studentId, 1..128 chars)
+//   - userId: string (required, 1..128 chars)
+//   - deviceId: string (required, 1..128 chars)
+//   - schemaVersion: int (required, 1..100)
+//   - updatedAtMs: int (required, >= 0)
+//   - updatedAt: timestamp (required)
+//   - answeredCount: int (required, 0..1000000)
+//   - correctCount: int (required, 0..1000000)
+//   - completedModuleIds: list (required, size <= 100)
+//   - moduleQuizScores: map (required, size <= 100)
+//   - studySecondsByModule: map (required, size <= 100)
+//   - flashcardsMastered: map (required, size <= 5000)
+//   - payloadChecksumSha256: string (required, 1..128 chars)
+//
+// Collection: schools/{schoolId}/vouchers/{voucherId}
+// Document ID: {voucherId}
+// Read-only for school owner; ALL client writes forbidden (Admin SDK / Cloud Functions only).
+//
+// Collection: schools/{schoolId}/study_logs/{logId}
+// Document ID: {logId} (immutable append-only art. 23 PoRD time log)
+// Fields:
+//   - studentUid: string (required, == request.auth.uid, 1..128 chars)
+//   - moduleId: string (1..64 chars) | int (1..50) (required)
+//   - activeSeconds: int (required, 1..120)
+//   - recordedAt: timestamp (required, == request.time)
+//
+// Collection: schools/{schoolId}/protocols/{protocolId}
+// Document ID: {protocolId} (immutable SHA-256 internal exam protocol)
+// Fields:
+//   - studentId: string (required, 1..128 chars)
+//   - instructorUid: string (required, 1..128 chars)
+//   - score: int (required, 0..74)
+//   - passed: bool (required)
+//   - sha256: string (required, exactly 64 chars)
+//   - createdAt: timestamp (required, == request.time)
+//
+// Collection: schools/{schoolId}/schedule/{slotId}
+// Document ID: {slotId}
+// Fields:
+//   - slotId: string (required, immutable, == slotId, 1..128 chars)
+//   - instructorUid: string (required, 1..128 chars)
+//   - studentId: string | null (optional, 1..128 chars if non-null)
+//   - startAt: timestamp (required)
+//   - endAt: timestamp (required, > startAt)
+//   - status: string (required, in ['open', 'booked', 'completed', 'cancelled'])
+//   - notes: string (optional, 0..1000 chars)
+//   - updatedAt: timestamp (required)
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Default Deny Fallback
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Authentication & Multi-Tenant RBAC Helpers
+    // -------------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function memberPath(schoolId) {
+      return /databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid);
+    }
+
+    function isActiveMember(schoolId) {
+      return isAuthenticated() &&
+        exists(memberPath(schoolId)) &&
+        get(memberPath(schoolId)).data.active == true;
+    }
+
+    function memberRole(schoolId) {
+      return get(memberPath(schoolId)).data.role;
+    }
+
+    function isOwner(schoolId) {
+      return isActiveMember(schoolId) && memberRole(schoolId) == 'owner';
+    }
+
+    function isInstructor(schoolId) {
+      return isActiveMember(schoolId) && memberRole(schoolId) == 'instructor';
+    }
+
+    function isStudent(schoolId) {
+      return isActiveMember(schoolId) && memberRole(schoolId) == 'student';
+    }
+
+    function studentPath(schoolId, studentId) {
+      return /databases/$(database)/documents/schools/$(schoolId)/students/$(studentId);
+    }
+
+    function isAssignedInstructorForStudent(schoolId, studentId) {
+      return studentId is string &&
+        studentId.size() > 0 &&
+        exists(studentPath(schoolId, studentId)) &&
+        get(studentPath(schoolId, studentId)).data.assignedInstructorId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Schema & Type Validation Helpers
+    // -------------------------------------------------------------------------
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isNonEmptyString(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain Validators (invoked on BOTH create and update)
+    // -------------------------------------------------------------------------
+    function isValidSchool(data, schoolId) {
+      let requiredFields = [
+        'schoolId',
+        'schoolCode',
+        'schoolName',
+        'registryNumber',
+        'nip',
+        'city',
+        'address',
+        'leadInstructorName',
+        'wordCenterName',
+        'accentColorHex',
+        'b2bPlan',
+        'availableVouchersCount',
+        'totalVouchersPool',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'schoolId',
+        'schoolCode',
+        'schoolName',
+        'registryNumber',
+        'nip',
+        'city',
+        'address',
+        'leadInstructorName',
+        'wordCenterName',
+        'accentColorHex',
+        'b2bPlan',
+        'availableVouchersCount',
+        'totalVouchersPool',
+        'billingEmail',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.schoolId, 1, 128) &&
+        data.schoolId == schoolId &&
+        isNonEmptyString(data.schoolCode, 1, 64) &&
+        isNonEmptyString(data.schoolName, 1, 160) &&
+        isNonEmptyString(data.registryNumber, 1, 64) &&
+        data.nip is string &&
+        data.nip.size() >= 10 &&
+        data.nip.size() <= 16 &&
+        data.nip.matches('^[0-9-]+$') &&
+        isNonEmptyString(data.city, 1, 100) &&
+        data.address is string &&
+        data.address.size() <= 200 &&
+        isNonEmptyString(data.leadInstructorName, 1, 120) &&
+        isNonEmptyString(data.wordCenterName, 1, 120) &&
+        data.accentColorHex is int &&
+        data.b2bPlan is string &&
+        data.b2bPlan in ['starter', 'pro', 'enterprise'] &&
+        data.availableVouchersCount is int &&
+        data.availableVouchersCount >= 0 &&
+        data.availableVouchersCount <= 1000000 &&
+        data.totalVouchersPool is int &&
+        data.totalVouchersPool >= 0 &&
+        data.totalVouchersPool <= 1000000 &&
+        (!('billingEmail' in data) || isValidEmail(data.billingEmail)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, uid) {
+      let requiredFields = [
+        'uid',
+        'role',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'uid',
+        'role',
+        'assignedInstructorId',
+        'active',
+        'displayName',
+        'email',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.uid, 1, 128) &&
+        data.uid == uid &&
+        data.role is string &&
+        data.role in ['owner', 'instructor', 'student'] &&
+        (!('assignedInstructorId' in data) ||
+          data.assignedInstructorId == null ||
+          isNonEmptyString(data.assignedInstructorId, 1, 128)) &&
+        data.active is bool &&
+        (!('displayName' in data) ||
+          (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('email' in data) || isValidEmail(data.email)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data, studentId) {
+      let requiredFields = [
+        'studentId',
+        'fullName',
+        'pkkNumber',
+        'phone',
+        'email',
+        'languageCode',
+        'licenseCategory',
+        'groupName',
+        'assignedInstructorId',
+        'examReadiness',
+        'completedModules',
+        'totalModules',
+        'studyHoursCompleted',
+        'internalExamAttempts',
+        'internalExamUnlocked',
+        'practicalDrivesApproved',
+        'practicalHoursCompleted',
+        'wordStressResistantBadge',
+        'enrolledAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'studentId',
+        'fullName',
+        'pkkNumber',
+        'phone',
+        'email',
+        'languageCode',
+        'licenseCategory',
+        'groupName',
+        'assignedInstructorId',
+        'examReadiness',
+        'completedModules',
+        'totalModules',
+        'studyHoursCompleted',
+        'internalExamScore',
+        'internalExamAttempts',
+        'internalExamUnlocked',
+        'practicalDrivesApproved',
+        'practicalHoursCompleted',
+        'wordStressResistantBadge',
+        'enrolledAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        data.studentId == studentId &&
+        isNonEmptyString(data.fullName, 1, 120) &&
+        isNonEmptyString(data.pkkNumber, 1, 32) &&
+        data.phone is string &&
+        data.phone.size() <= 32 &&
+        data.email is string &&
+        (data.email.size() == 0 || isValidEmail(data.email)) &&
+        data.languageCode is string &&
+        data.languageCode in ['PL', 'EN', 'DE', 'UA'] &&
+        data.licenseCategory is string &&
+        data.licenseCategory in ['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T'] &&
+        data.groupName is string &&
+        data.groupName.size() <= 100 &&
+        isNonEmptyString(data.assignedInstructorId, 1, 128) &&
+        data.examReadiness is int &&
+        data.examReadiness >= 0 &&
+        data.examReadiness <= 100 &&
+        data.completedModules is int &&
+        data.completedModules >= 0 &&
+        data.completedModules <= 100 &&
+        data.totalModules is int &&
+        data.totalModules > 0 &&
+        data.totalModules <= 100 &&
+        data.studyHoursCompleted is number &&
+        data.studyHoursCompleted >= 0 &&
+        data.studyHoursCompleted <= 10000 &&
+        (!('internalExamScore' in data) ||
+          data.internalExamScore == null ||
+          (data.internalExamScore is int &&
+            data.internalExamScore >= 0 &&
+            data.internalExamScore <= 74)) &&
+        data.internalExamAttempts is int &&
+        data.internalExamAttempts >= 0 &&
+        data.internalExamAttempts <= 1000 &&
+        data.internalExamUnlocked is bool &&
+        data.practicalDrivesApproved is bool &&
+        data.practicalHoursCompleted is number &&
+        data.practicalHoursCompleted >= 0 &&
+        data.practicalHoursCompleted <= 10000 &&
+        data.wordStressResistantBadge is bool &&
+        data.enrolledAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProgressSnapshot(data, studentId) {
+      let fields = [
+        'studentId',
+        'userId',
+        'deviceId',
+        'schemaVersion',
+        'updatedAtMs',
+        'updatedAt',
+        'answeredCount',
+        'correctCount',
+        'completedModuleIds',
+        'moduleQuizScores',
+        'studySecondsByModule',
+        'flashcardsMastered',
+        'payloadChecksumSha256'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        data.studentId == studentId &&
+        isNonEmptyString(data.userId, 1, 128) &&
+        isNonEmptyString(data.deviceId, 1, 128) &&
+        data.schemaVersion is int &&
+        data.schemaVersion >= 1 &&
+        data.schemaVersion <= 100 &&
+        data.updatedAtMs is int &&
+        data.updatedAtMs >= 0 &&
+        data.updatedAt is timestamp &&
+        data.answeredCount is int &&
+        data.answeredCount >= 0 &&
+        data.answeredCount <= 1000000 &&
+        data.correctCount is int &&
+        data.correctCount >= 0 &&
+        data.correctCount <= 1000000 &&
+        data.completedModuleIds is list &&
+        data.completedModuleIds.size() <= 100 &&
+        data.moduleQuizScores is map &&
+        data.moduleQuizScores.size() <= 100 &&
+        data.studySecondsByModule is map &&
+        data.studySecondsByModule.size() <= 100 &&
+        data.flashcardsMastered is map &&
+        data.flashcardsMastered.size() <= 5000 &&
+        isNonEmptyString(data.payloadChecksumSha256, 1, 128);
+    }
+
+    function isValidStudyLog(data) {
+      let fields = [
+        'studentUid',
+        'moduleId',
+        'activeSeconds',
+        'recordedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isNonEmptyString(data.studentUid, 1, 128) &&
+        data.studentUid == request.auth.uid &&
+        ((data.moduleId is string &&
+            data.moduleId.size() > 0 &&
+            data.moduleId.size() <= 64) ||
+          (data.moduleId is int &&
+            data.moduleId >= 1 &&
+            data.moduleId <= 50)) &&
+        data.activeSeconds is int &&
+        data.activeSeconds > 0 &&
+        data.activeSeconds <= 120 &&
+        data.recordedAt is timestamp &&
+        data.recordedAt == request.time;
+    }
+
+    function isValidProtocol(data) {
+      let fields = [
+        'studentId',
+        'instructorUid',
+        'score',
+        'passed',
+        'sha256',
+        'createdAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        isNonEmptyString(data.instructorUid, 1, 128) &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 74 &&
+        data.passed is bool &&
+        data.sha256 is string &&
+        data.sha256.size() == 64 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidScheduleSlot(data, slotId) {
+      let requiredFields = [
+        'slotId',
+        'instructorUid',
+        'startAt',
+        'endAt',
+        'status',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'slotId',
+        'instructorUid',
+        'studentId',
+        'startAt',
+        'endAt',
+        'status',
+        'notes',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.slotId, 1, 128) &&
+        data.slotId == slotId &&
+        isNonEmptyString(data.instructorUid, 1, 128) &&
+        (!('studentId' in data) ||
+          data.studentId == null ||
+          isNonEmptyString(data.studentId, 1, 128)) &&
+        data.startAt is timestamp &&
+        data.endAt is timestamp &&
+        data.endAt > data.startAt &&
+        data.status is string &&
+        data.status in ['open', 'booked', 'completed', 'cancelled'] &&
+        (!('notes' in data) ||
+          (data.notes is string && data.notes.size() <= 1000)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Tenant Collections under schools/{schoolId}
+    // -------------------------------------------------------------------------
+    match /schools/{schoolId} {
+      // School profile, billing/plan, and NIP settings: Owner ONLY.
+      allow read: if isOwner(schoolId);
+      allow create: if isOwner(schoolId) &&
+        isValidSchool(request.resource.data, schoolId);
+      allow update: if isOwner(schoolId) &&
+        isValidSchool(request.resource.data, schoolId) &&
+        request.resource.data.schoolId == resource.data.schoolId &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(schoolId);
+
+      // RBAC Membership Directory
+      match /members/{uid} {
+        allow get: if isOwner(schoolId) ||
+          (isActiveMember(schoolId) && request.auth.uid == uid);
+        allow list: if isOwner(schoolId);
+        allow create: if isOwner(schoolId) &&
+          isValidMember(request.resource.data, uid);
+        allow update: if isOwner(schoolId) &&
+          isValidMember(request.resource.data, uid) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          (uid != request.auth.uid ||
+            (request.resource.data.role == resource.data.role &&
+              request.resource.data.active == resource.data.active));
+        allow delete: if isOwner(schoolId) && uid != request.auth.uid;
+      }
+
+      // Student Records
+      match /students/{studentId} {
+        allow read: if isOwner(schoolId) ||
+          (isInstructor(schoolId) &&
+            resource.data.assignedInstructorId == request.auth.uid) ||
+          (isStudent(schoolId) && studentId == request.auth.uid);
+        allow create: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              request.resource.data.assignedInstructorId == request.auth.uid)) &&
+          isValidStudent(request.resource.data, studentId);
+        allow update: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              resource.data.assignedInstructorId == request.auth.uid &&
+              request.resource.data.assignedInstructorId == request.auth.uid)) &&
+          isValidStudent(request.resource.data, studentId) &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.enrolledAt == resource.data.enrolledAt;
+        allow delete: if isOwner(schoolId);
+
+        // CRDT Progress Snapshot (exclusively docId == 'snapshot')
+        match /progress/{docId} {
+          allow read: if docId == 'snapshot' &&
+            (isOwner(schoolId) ||
+              (isStudent(schoolId) && studentId == request.auth.uid) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId)));
+          allow create: if docId == 'snapshot' &&
+            (isOwner(schoolId) ||
+              (isStudent(schoolId) && studentId == request.auth.uid) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId))) &&
+            isValidProgressSnapshot(request.resource.data, studentId);
+          allow update: if docId == 'snapshot' &&
+            (isOwner(schoolId) ||
+              (isStudent(schoolId) && studentId == request.auth.uid) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId))) &&
+            isValidProgressSnapshot(request.resource.data, studentId) &&
+            request.resource.data.studentId == resource.data.studentId;
+          allow delete: if false;
+        }
+      }
+
+      // Activation Vouchers Pool (Server/Admin SDK writes only)
+      match /vouchers/{voucherId} {
+        allow read: if isOwner(schoolId);
+        allow create, update, delete: if false;
+      }
+
+      // Immutable Art. 23 PoRD E-Learning Study Time Logs
+      match /study_logs/{logId} {
+        allow read: if isOwner(schoolId) ||
+          (isStudent(schoolId) &&
+            resource.data.studentUid == request.auth.uid) ||
+          (isInstructor(schoolId) &&
+            isAssignedInstructorForStudent(schoolId, resource.data.studentUid));
+        allow create: if isStudent(schoolId) &&
+          isValidStudyLog(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Immutable SHA-256 Internal Exam Protocols
+      match /protocols/{protocolId} {
+        allow read: if isOwner(schoolId) ||
+          (isStudent(schoolId) &&
+            resource.data.studentId == request.auth.uid) ||
+          (isInstructor(schoolId) &&
+            isAssignedInstructorForStudent(schoolId, resource.data.studentId));
+        allow create: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              request.resource.data.instructorUid == request.auth.uid &&
+              isAssignedInstructorForStudent(
+                schoolId,
+                request.resource.data.studentId
+              ))) &&
+          isValidProtocol(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Practical Driving Instructor Schedule
+      match /schedule/{slotId} {
+        allow read: if isOwner(schoolId) ||
+          (isInstructor(schoolId) &&
+            resource.data.instructorUid == request.auth.uid) ||
+          (isStudent(schoolId) &&
+            (resource.data.status == 'open' ||
+              resource.data.studentId == request.auth.uid));
+        allow create: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              request.resource.data.instructorUid == request.auth.uid)) &&
+          isValidScheduleSlot(request.resource.data, slotId);
+        allow update: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              resource.data.instructorUid == request.auth.uid &&
+              request.resource.data.instructorUid == request.auth.uid)) &&
+          isValidScheduleSlot(request.resource.data, slotId) &&
+          request.resource.data.slotId == resource.data.slotId;
+        allow delete: if isOwner(schoolId) ||
+          (isInstructor(schoolId) &&
+            resource.data.instructorUid == request.auth.uid);
+      }
+    }
+  }
+}
