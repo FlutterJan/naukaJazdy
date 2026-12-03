@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
 import 'package:nauka_jazdy/shared/widgets/exam_media_viewer.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:video_player/video_player.dart';
 
 class _FakeVideoController extends ValueNotifier<VideoPlayerValue>
@@ -392,6 +395,229 @@ void main() {
         expect(fakeVideo.seekToZeroCount, greaterThanOrEqualTo(1));
         expect(fakeVideo.value.isPlaying, isTrue);
         expect(find.text('0.5x'), findsOneWidget);
+      },
+    );
+  });
+
+  group('MediaCdnConfig, prefetchWindow & CDN mirror fallback', () {
+    test('MediaCdnConfig resolves primary & fallback URLs and cleans double slashes', () {
+      expect(
+        MediaCdnConfig.primaryCdnBaseUrl,
+        'https://srv75229.seohost.com.pl/',
+      );
+      expect(
+        MediaCdnConfig.fallbackCdnBaseUrl,
+        'https://srv75229.seohost.com.pl/',
+      );
+      expect(
+        MediaCdnConfig.resolvePrimaryMediaUrl('/video//AK_D05_06_org.mp4'),
+        'https://srv75229.seohost.com.pl/video/AK_D05_06_org.mp4',
+      );
+      expect(
+        MediaCdnConfig.resolveFallbackMediaUrl('///photo//znak_a1.jpg'),
+        'https://srv75229.seohost.com.pl/photo/znak_a1.jpg',
+      );
+      expect(
+        MediaCdnConfig.resolveMediaUrl(
+          'https://cdn.example.com/media///',
+          '//clips//01.mp4',
+        ),
+        'https://cdn.example.com/media/clips/01.mp4',
+      );
+      expect(
+        MediaCdnConfig.resolvePrimaryMediaUrl(
+          'https://r2.example.com//bucket//file.jpg',
+        ),
+        'https://r2.example.com/bucket/file.jpg',
+      );
+      expect(MediaCdnConfig.resolvePrimaryMediaUrl('   '), '');
+    });
+
+    testWidgets(
+      'prefetchWindow prefetches currentIndex + 1..3 and deduplicates repeated & overlapping calls',
+      (tester) async {
+        final List<String> precachedImages = <String>[];
+        final List<Uri> createdVideoUris = <Uri>[];
+        final List<Uri> headRequests = <Uri>[];
+
+        final preloader = MediaPreloaderService.detached(
+          primaryCdnBaseUrl: 'https://primary.cdn.test/',
+          fallbackCdnBaseUrl: 'https://fallback.cdn.test/',
+          imagePrecacher: (url, _) async {
+            precachedImages.add(url);
+          },
+          videoControllerFactory: (uri) {
+            createdVideoUris.add(uri);
+            return _FakeVideoController();
+          },
+          httpClientFactory: () => MockClient((request) async {
+            headRequests.add(request.url);
+            return http.Response('', 200);
+          }),
+        );
+
+        final questions = <QuestionModel>[
+          _buildQuestion(lp: 1, mediaType: MediaType.image, mediaFileName: 'q0.jpg'),
+          _buildQuestion(lp: 2, mediaType: MediaType.video, mediaFileName: 'q1.wmv'),
+          _buildQuestion(lp: 3, mediaType: MediaType.image, mediaFileName: 'q2.jpg'),
+          _buildQuestion(lp: 4, mediaType: MediaType.video, mediaFileName: 'q3.wmv'),
+          _buildQuestion(lp: 5, mediaType: MediaType.image, mediaFileName: 'q4.jpg'),
+        ];
+
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        // Okno dla currentIndex = 0 -> pobiera 1 (video ctrl), 2 (image), 3 (video HEAD).
+        await preloader.prefetchWindow(
+          questions: questions,
+          currentIndex: 0,
+          ahead: 3,
+          context: capturedContext,
+        );
+
+        expect(
+          createdVideoUris.map((u) => u.toString()),
+          <String>['https://primary.cdn.test/q1.mp4'],
+        );
+        expect(
+          precachedImages,
+          <String>['https://primary.cdn.test/q2.jpg'],
+        );
+        expect(
+          headRequests.map((u) => u.toString()),
+          <String>['https://primary.cdn.test/q3.mp4'],
+        );
+
+        // Powtórne wywołanie dla tego samego indeksu 0 nie duplikuje żadnych żądań.
+        await preloader.prefetchWindow(
+          questions: questions,
+          currentIndex: 0,
+          ahead: 3,
+          context: capturedContext,
+        );
+
+        expect(createdVideoUris, hasLength(1));
+        expect(precachedImages, hasLength(1));
+        expect(headRequests, hasLength(1));
+
+        // Przesunięcie na currentIndex = 1 -> okno 2..4: q2.jpg i q3.mp4 są zdeduplikowane,
+        // a q4.jpg zostaje pobrane po raz pierwszy.
+        await preloader.prefetchWindow(
+          questions: questions,
+          currentIndex: 1,
+          ahead: 3,
+          context: capturedContext,
+        );
+
+        expect(
+          precachedImages,
+          <String>[
+            'https://primary.cdn.test/q2.jpg',
+            'https://primary.cdn.test/q4.jpg',
+          ],
+        );
+        expect(headRequests, hasLength(1));
+      },
+    );
+
+    test(
+      'MediaPreloaderService falls back once to fallbackCdnBaseUrl on HTTP >= 400 or timeout',
+      () async {
+        final List<Uri> requestedHeadUris = <Uri>[];
+        final preloader = MediaPreloaderService.detached(
+          primaryCdnBaseUrl: 'https://primary.cdn.test/',
+          fallbackCdnBaseUrl: 'https://fallback.cdn.test/',
+          httpClientFactory: () => MockClient((request) async {
+            requestedHeadUris.add(request.url);
+            if (request.url.host == 'primary.cdn.test') {
+              return http.Response('Not Found', 404);
+            }
+            return http.Response('', 200);
+          }),
+        );
+
+        final questions = <QuestionModel>[
+          _buildQuestion(lp: 1, mediaType: MediaType.none, mediaFileName: ''),
+          _buildQuestion(lp: 2, mediaType: MediaType.image, mediaFileName: 'q1.jpg'),
+        ];
+
+        // Bez BuildContext prefetchWindow wykonuje HEAD z fallbackiem przy HTTP >= 400.
+        await preloader.prefetchWindow(
+          questions: questions,
+          currentIndex: 0,
+          ahead: 3,
+        );
+
+        expect(
+          requestedHeadUris.map((u) => u.toString()),
+          <String>[
+            'https://primary.cdn.test/q1.jpg',
+            'https://fallback.cdn.test/q1.jpg',
+          ],
+        );
+      },
+    );
+
+    testWidgets(
+      'ExamMediaViewer tries fallbackCdnBaseUrl once before _MediaRetryLoadingView and respects disableAnimations',
+      (tester) async {
+        final List<Uri> attemptedUris = <Uri>[];
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: Scaffold(
+                body: Center(
+                  child: ExamMediaViewer(
+                    mediaFileName: 'mirror_clip.wmv',
+                    mediaType: MediaType.video,
+                    primaryCdnBaseUrl: 'https://primary.cdn.test/',
+                    fallbackCdnBaseUrl: 'https://fallback.cdn.test/',
+                    autoRetryDelay: const Duration(milliseconds: 80),
+                    controllerBuilder: (uri) {
+                      attemptedUris.add(uri);
+                      return _FakeVideoController(
+                        pendingInit: Completer<void>()
+                          ..completeError(StateError('HTTP 503')),
+                      );
+                    },
+                    videoSurfaceBuilder: (_) =>
+                        const ColoredBox(color: Colors.black),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump();
+
+        // Najpierw primary, potem automatycznie dokładnie 1 próba z fallbackCdnBaseUrl,
+        // zanim pojawi się _MediaRetryLoadingView z przyciskiem Ponów ładowanie.
+        expect(
+          attemptedUris.take(2).map((u) => u.toString()),
+          <String>[
+            'https://primary.cdn.test/mirror_clip.mp4',
+            'https://fallback.cdn.test/mirror_clip.mp4',
+          ],
+        );
+        expect(find.byKey(const Key('media_auto_retry_banner')), findsOneWidget);
+        expect(find.byKey(const Key('media_retry_loading_button')), findsOneWidget);
+        expect(find.text('Ponów ładowanie'), findsOneWidget);
+        // Przy disableAnimations == true _MediaShimmerSkeleton nie uruchamia Shimmer.
+        expect(find.byType(Shimmer), findsNothing);
       },
     );
   });

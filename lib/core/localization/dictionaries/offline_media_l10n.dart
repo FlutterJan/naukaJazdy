@@ -184,4 +184,10 @@ const Map<String, List<String>> offlineMediaL10n = <String, List<String>>{
     'Medium neu laden',
     'Оновити медіа',
   ],
+  'Ponów ładowanie': <String>[
+    'Ponów ładowanie',
+    'Retry loading',
+    'Erneut laden',
+    'Повторити завантаження',
+  ],
 };

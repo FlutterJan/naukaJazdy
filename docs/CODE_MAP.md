@@ -52,7 +52,7 @@
 * `lib/core/services/database_startup_self_check_service.dart` & `test/core/database_startup_self_check_test.dart` — autodiagnostyka i samonaprawa `SharedPreferences` przy starcie (`DatabaseStartupSelfCheckService`, `StartupSelfCheckReport`).
 * `lib/core/services/explanation_translator_service.dart` — pomocnik tłumaczenia wyjaśnień pytań.
 * `lib/core/services/haptic_service.dart` — wibracje haptyczne respektujące ustawienia użytkownika.
-* `lib/core/services/media_preloader_service.dart` — buforowanie zdjęć i wideo pytań z CDN (`https://srv75229.seohost.com.pl/`).
+* `lib/core/services/media_preloader_service.dart` & `lib/shared/widgets/exam_media_viewer.dart` — warstwa CDN `MediaCdnConfig` (`MEDIA_CDN_URL`/`MEDIA_FALLBACK_URL`), automatyczny fallback mirroru przy HTTP >= 400/timeout, `prefetchWindow(ahead: 3)` z deduplikacją w `QuestionScreen`/`ExamQuestionScreen` oraz `_MediaShimmerSkeleton` (`disableAnimationsOf`).
 * `lib/core/services/notification_service.dart` — lokalne przypomnienia o nauce i serii dni (`streak`).
 * `lib/core/services/offline_media_manager.dart` — pobieranie paczek mediów (zdjęć/wideo) do pamięci urządzenia dla trybu 100% Offline.
 * `lib/core/services/question_report_service.dart` — zgłaszanie uwag do pytań.

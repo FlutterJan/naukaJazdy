@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -147,19 +148,27 @@ class _QuestionScreenState extends State<QuestionScreen> {
     if (_questions.isEmpty || currentIndex + 1 >= _questions.length) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.preloader != null) {
-        _effectivePreloader.preloadNextFromList(
-          context,
-          questions: _questions,
-          currentIndex: currentIndex,
-        );
-        return;
-      }
-      ExamMediaPreloaderService.instance.preloadUpcoming(
-        context,
-        questions: _questions,
-        currentIndex: currentIndex,
+      unawaited(
+        _effectivePreloader
+            .prefetchWindow(
+              questions: _questions,
+              currentIndex: currentIndex,
+              ahead: 3,
+              context: context,
+            )
+            .catchError((_) {}),
       );
+      if (widget.preloader == null) {
+        unawaited(
+          ExamMediaPreloaderService.instance
+              .preloadUpcoming(
+                context,
+                questions: _questions,
+                currentIndex: currentIndex,
+              )
+              .catchError((_) {}),
+        );
+      }
     });
   }
 
@@ -491,6 +500,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
     });
     _pageController?.jumpToPage(targetIndex);
     _saveProgressIndex(targetIndex);
+    _schedulePreloadNext(targetIndex);
   }
 
   Future<void> _handleBackPressed() async {

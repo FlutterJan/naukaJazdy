@@ -627,30 +627,70 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       }
     }
     if (!mounted) return;
-    if (widget.preloader != null) {
-      for (int offset = 1; offset <= 2; offset++) {
-        final int targetPos = widget.akutlanyIndexPyt + offset;
-        if (targetPos >= widget.index.length || !mounted) break;
-        final QuestionModel? upcoming =
-            QuestionRepository.instance.getQuestionByCsvRow(
-          widget.index[targetPos],
-        );
-        if (upcoming != null) {
-          await _effectivePreloader.preloadQuestionMedia(
-            context,
-            question: upcoming,
-          );
-        }
-      }
-      return;
-    }
 
-    await ExamMediaPreloaderService.instance.preloadUpcomingByCsvRows(
-      context,
-      csvRows: widget.index,
-      currentIndex: widget.akutlanyIndexPyt,
-      questionResolver: QuestionRepository.instance.getQuestionByCsvRow,
+    const QuestionModel emptyPlaceholder = QuestionModel(
+      lp: 0,
+      id: 0,
+      questionText: <String, String>{},
+      answers: <String, List<String>>{},
+      correctAnswer: '',
+      mediaFileName: '',
+      mediaType: MediaType.none,
+      licenseCategories: <String>[],
+      thematicCategory: '',
+      explanationPl: '',
     );
+
+    final List<QuestionModel> resolvedQuestions = List<QuestionModel>.generate(
+      widget.index.length,
+      (int idx) {
+        if (idx <= widget.akutlanyIndexPyt ||
+            idx > widget.akutlanyIndexPyt + 3) {
+          return emptyPlaceholder;
+        }
+        return QuestionRepository.instance
+                .getQuestionByCsvRow(widget.index[idx]) ??
+            emptyPlaceholder;
+      },
+      growable: false,
+    );
+
+    unawaited(
+      _effectivePreloader
+          .prefetchWindow(
+            questions: resolvedQuestions,
+            currentIndex: widget.akutlanyIndexPyt,
+            ahead: 3,
+            context: context,
+          )
+          .catchError((_) {}),
+    );
+
+    if (widget.preloader == null) {
+      unawaited(
+        ExamMediaPreloaderService.instance
+            .preloadUpcomingByCsvRows(
+              context,
+              csvRows: widget.index,
+              currentIndex: widget.akutlanyIndexPyt,
+              questionResolver: QuestionRepository.instance.getQuestionByCsvRow,
+            )
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ExamQuestionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.akutlanyIndexPyt != widget.akutlanyIndexPyt ||
+        oldWidget.index != widget.index) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _schedulePreloadNextQuestion();
+        }
+      });
+    }
   }
 
   void _syncTimerAndPulse() {

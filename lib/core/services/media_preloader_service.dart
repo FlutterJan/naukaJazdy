@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -16,6 +17,86 @@ typedef PreloaderImagePrecacher = Future<void> Function(
   BuildContext context,
 );
 typedef PreloaderVideoBufferPrefetcher = Future<void> Function(Uri videoUri);
+typedef PreloaderHttpClientFactory = http.Client Function();
+
+/// Konfiguracja warstwy CDN dla multimediów pytań egzaminacyjnych
+/// (Firebase Storage / Cloudflare R2 / mirror zapasowy) z bezpiecznym
+/// czyszczeniem podwójnych ukośników.
+class MediaCdnConfig {
+  const MediaCdnConfig._();
+
+  static const String primaryCdnBaseUrl = String.fromEnvironment(
+    'MEDIA_CDN_URL',
+    defaultValue: 'https://srv75229.seohost.com.pl/',
+  );
+
+  static const String fallbackCdnBaseUrl = String.fromEnvironment(
+    'MEDIA_FALLBACK_URL',
+    defaultValue: 'https://srv75229.seohost.com.pl/',
+  );
+
+  /// Buduje podstawowy adres CDN dla pliku [filename], usuwając podwójne ukośniki.
+  static String resolvePrimaryMediaUrl(String filename) =>
+      resolveMediaUrl(primaryCdnBaseUrl, filename);
+
+  /// Buduje zapasowy adres CDN dla pliku [filename], usuwając podwójne ukośniki.
+  static String resolveFallbackMediaUrl(String filename) =>
+      resolveMediaUrl(fallbackCdnBaseUrl, filename);
+
+  /// Łączy [baseUrl] z [filename], czyszcząc podwójne ukośniki w ścieżce
+  /// przy zachowaniu schematu `http://` lub `https://`.
+  static String resolveMediaUrl(String baseUrl, String filename) {
+    final String trimmedFile = filename.trim();
+    if (trimmedFile.isEmpty) {
+      return '';
+    }
+    if (trimmedFile.startsWith('http://') || trimmedFile.startsWith('https://')) {
+      return _cleanDoubleSlashes(trimmedFile);
+    }
+
+    final String cleanBase = _ensureTrailingSlash(_cleanDoubleSlashes(baseUrl.trim()));
+    final String cleanFile = _cleanDoubleSlashes(trimmedFile)
+        .replaceFirst(RegExp(r'^/+'), '');
+    if (cleanBase.isEmpty) {
+      return cleanFile;
+    }
+    return _cleanDoubleSlashes('$cleanBase$cleanFile');
+  }
+
+  /// Normalizuje nazwę pliku dla podanego [mediaType] (konwersja `.wmv` -> `.mp4` dla wideo).
+  static String normalizeMediaFilename(String rawFileName, MediaType mediaType) {
+    final String trimmed = rawFileName.trim();
+    if (trimmed.isEmpty) return '';
+    if (mediaType != MediaType.video) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final String clean = trimmed
+        .replaceAll(RegExp(r'\.wmv$', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\.mp4$', caseSensitive: false), '');
+    return '$clean.mp4';
+  }
+
+  static String _ensureTrailingSlash(String url) {
+    if (url.isEmpty) return '';
+    return url.endsWith('/') ? url : '$url/';
+  }
+
+  static String _cleanDoubleSlashes(String url) {
+    if (url.isEmpty) return '';
+    if (url.startsWith('https://')) {
+      final String rest = url.substring('https://'.length);
+      return 'https://${rest.replaceAll(RegExp(r'/+'), '/')}';
+    }
+    if (url.startsWith('http://')) {
+      final String rest = url.substring('http://'.length);
+      return 'http://${rest.replaceAll(RegExp(r'/+'), '/')}';
+    }
+    return url.replaceAll(RegExp(r'/+'), '/');
+  }
+}
 
 /// Provider udostępniający globalną instancję [MediaPreloaderService].
 final mediaPreloaderProvider = Provider<MediaPreloaderService>(
@@ -51,8 +132,12 @@ class MediaPreloaderService {
   MediaPreloaderService._internal()
       : _videoControllerFactory = _defaultVideoControllerFactory,
         _imagePrecacher = _defaultImagePrecacher,
-        _videoBufferPrefetcher = _defaultVideoBufferPrefetcher,
-        _offlineMediaManager = OfflineMediaManager.instance;
+        _videoBufferPrefetcher = null,
+        _offlineMediaManager = OfflineMediaManager.instance,
+        primaryCdnBaseUrl = MediaCdnConfig.primaryCdnBaseUrl,
+        fallbackCdnBaseUrl = MediaCdnConfig.fallbackCdnBaseUrl,
+        _httpClientFactory = http.Client.new,
+        _requestTimeout = const Duration(seconds: 3);
 
   /// Konstruktor testowy umożliwiający wstrzyknięcie fałszywych fabryk wideo/zdjęć/HTTP.
   @visibleForTesting
@@ -61,12 +146,17 @@ class MediaPreloaderService {
     PreloaderImagePrecacher? imagePrecacher,
     PreloaderVideoBufferPrefetcher? videoBufferPrefetcher,
     OfflineMediaManager? offlineMediaManager,
+    this.primaryCdnBaseUrl = MediaCdnConfig.primaryCdnBaseUrl,
+    this.fallbackCdnBaseUrl = MediaCdnConfig.fallbackCdnBaseUrl,
+    PreloaderHttpClientFactory? httpClientFactory,
+    Duration requestTimeout = const Duration(seconds: 3),
   })  : _videoControllerFactory =
             videoControllerFactory ?? _defaultVideoControllerFactory,
         _imagePrecacher = imagePrecacher ?? _defaultImagePrecacher,
-        _videoBufferPrefetcher =
-            videoBufferPrefetcher ?? _defaultVideoBufferPrefetcher,
-        _offlineMediaManager = offlineMediaManager;
+        _videoBufferPrefetcher = videoBufferPrefetcher,
+        _offlineMediaManager = offlineMediaManager,
+        _httpClientFactory = httpClientFactory ?? http.Client.new,
+        _requestTimeout = requestTimeout;
 
   /// Domyślna fabryka kontrolera wideo używana przez serwis w trybie produkcyjnym.
   @visibleForTesting
@@ -75,8 +165,12 @@ class MediaPreloaderService {
 
   final PreloaderVideoControllerFactory _videoControllerFactory;
   final PreloaderImagePrecacher _imagePrecacher;
-  final PreloaderVideoBufferPrefetcher _videoBufferPrefetcher;
+  final PreloaderVideoBufferPrefetcher? _videoBufferPrefetcher;
   final OfflineMediaManager? _offlineMediaManager;
+  final String primaryCdnBaseUrl;
+  final String fallbackCdnBaseUrl;
+  final PreloaderHttpClientFactory _httpClientFactory;
+  final Duration _requestTimeout;
 
   final LinkedHashMap<String, _PreloadedVideoEntry> _preloadedVideos =
       LinkedHashMap<String, _PreloadedVideoEntry>();
@@ -87,8 +181,23 @@ class MediaPreloaderService {
       <String, Future<VideoPlayerController?>>{};
   final Set<String> _cancelledPreloadUrls = <String>{};
   final Set<String> _precachedImages = <String>{};
+  final Set<String> _prefetchedVideoBufferUrls = <String>{};
 
   int _totalDisposedCount = 0;
+
+  @visibleForTesting
+  Set<String> get prefetchedImageUrls =>
+      Set<String>.unmodifiable(_precachedImages);
+
+  @visibleForTesting
+  Set<String> get prefetchedVideoBufferUrls =>
+      Set<String>.unmodifiable(_prefetchedVideoBufferUrls);
+
+  /// Czyści pamięć deduplikacji prefetchu (np. przy resetowaniu sesji lub w testach).
+  void clearPrefetchCache() {
+    _precachedImages.clear();
+    _prefetchedVideoBufferUrls.clear();
+  }
 
   /// Łączna liczba aktualnie żywych kontrolerów wideo (wyświetlanych + wstępnie przygotowanych).
   int get activeControllerCount =>
@@ -121,12 +230,41 @@ class MediaPreloaderService {
     );
   }
 
-  static Future<void> _defaultVideoBufferPrefetcher(Uri videoUri) async {
-    final client = http.Client();
+  Future<void> _prefetchBufferWithFallback(
+    Uri primaryUri, {
+    Uri? fallbackUri,
+  }) async {
+    final customPrefetcher = _videoBufferPrefetcher;
+    if (customPrefetcher != null) {
+      try {
+        await customPrefetcher(primaryUri);
+        return;
+      } catch (_) {
+        if (fallbackUri != null &&
+            fallbackUri.toString() != primaryUri.toString()) {
+          try {
+            await customPrefetcher(fallbackUri);
+          } catch (_) {}
+        }
+        return;
+      }
+    }
+
+    final bool primarySucceeded = await _headWithTimeout(primaryUri);
+    if (!primarySucceeded &&
+        fallbackUri != null &&
+        fallbackUri.toString() != primaryUri.toString()) {
+      await _headWithTimeout(fallbackUri);
+    }
+  }
+
+  Future<bool> _headWithTimeout(Uri uri) async {
+    final client = _httpClientFactory();
     try {
-      await client.head(videoUri).timeout(const Duration(seconds: 3));
+      final response = await client.head(uri).timeout(_requestTimeout);
+      return response.statusCode < 400;
     } catch (_) {
-      // Offline lub niedostępny serwer — bezpiecznie ignorujemy przy pre-fetchingu.
+      return false;
     } finally {
       client.close();
     }
@@ -151,6 +289,143 @@ class MediaPreloaderService {
       return trimmed;
     }
     return '$_photoBaseUrl$trimmed';
+  }
+
+  String _resolvePrimaryForMedia(String rawFileName, MediaType mediaType) {
+    final bool hasCustomPrimary =
+        const bool.hasEnvironment('MEDIA_CDN_URL') ||
+            primaryCdnBaseUrl != MediaCdnConfig.primaryCdnBaseUrl;
+    if (hasCustomPrimary) {
+      final normalized =
+          MediaCdnConfig.normalizeMediaFilename(rawFileName, mediaType);
+      return MediaCdnConfig.resolveMediaUrl(primaryCdnBaseUrl, normalized);
+    }
+    return mediaType == MediaType.video
+        ? resolveVideoUrl(rawFileName)
+        : resolvePhotoUrl(rawFileName);
+  }
+
+  String? _resolveFallbackForMedia(
+    String rawFileName,
+    MediaType mediaType,
+    String primaryUrl,
+  ) {
+    final bool hasCustomFallback =
+        const bool.hasEnvironment('MEDIA_FALLBACK_URL') ||
+            fallbackCdnBaseUrl != MediaCdnConfig.fallbackCdnBaseUrl ||
+            fallbackCdnBaseUrl != primaryCdnBaseUrl;
+    if (!hasCustomFallback) {
+      return null;
+    }
+    final normalized =
+        MediaCdnConfig.normalizeMediaFilename(rawFileName, mediaType);
+    final candidate =
+        MediaCdnConfig.resolveMediaUrl(fallbackCdnBaseUrl, normalized);
+    if (candidate.isEmpty || candidate == primaryUrl) {
+      return null;
+    }
+    return candidate;
+  }
+
+  /// Wstępnie buforuje okno kolejnych pytań (`currentIndex + 1..ahead`) z deduplikacją
+  /// już pobranych zasobów, bez blokowania wątku UI.
+  Future<void> prefetchWindow({
+    required List<QuestionModel> questions,
+    required int currentIndex,
+    int ahead = 3,
+    BuildContext? context,
+  }) async {
+    if (questions.isEmpty || ahead <= 0) {
+      return;
+    }
+
+    for (int offset = 1; offset <= ahead; offset++) {
+      final int targetIndex = currentIndex + offset;
+      if (targetIndex < 0 || targetIndex >= questions.length) {
+        break;
+      }
+      if (context != null && !context.mounted) {
+        return;
+      }
+      final question = questions[targetIndex];
+      final String mediaName = question.mediaFileName.trim();
+      if (mediaName.isEmpty || question.mediaType == MediaType.none) {
+        continue;
+      }
+
+      final localCached = _offlineMediaManager?.getCachedMediaFileSync(
+        mediaName,
+        question.mediaType,
+      );
+      if (localCached != null) {
+        continue;
+      }
+
+      if (question.mediaType == MediaType.image) {
+        await _prefetchImageQuestion(mediaName, context: context);
+        continue;
+      }
+
+      if (question.mediaType == MediaType.video) {
+        final String primaryUrl =
+            _resolvePrimaryForMedia(mediaName, MediaType.video);
+        final String? fallbackUrl =
+            _resolveFallbackForMedia(mediaName, MediaType.video, primaryUrl);
+        if (offset == 1) {
+          _prefetchedVideoBufferUrls.add(primaryUrl);
+          await preloadVideo(
+            primaryUrl,
+            fallbackUrl: fallbackUrl,
+          );
+        } else {
+          if (_prefetchedVideoBufferUrls.length > 200) {
+            _prefetchedVideoBufferUrls.clear();
+          }
+          if (!_prefetchedVideoBufferUrls.add(primaryUrl)) {
+            continue;
+          }
+          await _prefetchBufferWithFallback(
+            Uri.parse(primaryUrl),
+            fallbackUri: fallbackUrl != null ? Uri.parse(fallbackUrl) : null,
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _prefetchImageQuestion(
+    String mediaName, {
+    BuildContext? context,
+  }) async {
+    final String primaryUrl = _resolvePrimaryForMedia(mediaName, MediaType.image);
+    final String? fallbackUrl =
+        _resolveFallbackForMedia(mediaName, MediaType.image, primaryUrl);
+    if (_precachedImages.length > 200) {
+      _precachedImages.clear();
+    }
+    if (!_precachedImages.add(primaryUrl)) {
+      return;
+    }
+
+    if (context == null || !context.mounted) {
+      await _prefetchBufferWithFallback(
+        Uri.parse(primaryUrl),
+        fallbackUri: fallbackUrl != null ? Uri.parse(fallbackUrl) : null,
+      );
+      return;
+    }
+
+    try {
+      await _imagePrecacher(primaryUrl, context);
+    } catch (_) {
+      if (fallbackUrl != null && context.mounted) {
+        try {
+          await _imagePrecacher(fallbackUrl, context);
+          return;
+        } catch (_) {}
+      }
+      _precachedImages.remove(primaryUrl);
+    }
   }
 
   /// Podczas rozwiązywania pytania `i`, wstępnie przygotowuje media pytania `i + 1` z listy.
@@ -186,31 +461,33 @@ class MediaPreloaderService {
     }
 
     if (question.mediaType == MediaType.image) {
-      final String url = resolvePhotoUrl(mediaName);
-      if (_precachedImages.length > 200) {
-        _precachedImages.clear();
-      }
-      if (!_precachedImages.add(url)) {
-        return;
-      }
-      try {
-        await _imagePrecacher(url, context);
-      } catch (_) {
-        _precachedImages.remove(url);
-      }
+      await _prefetchImageQuestion(mediaName, context: context);
       return;
     }
 
     if (question.mediaType == MediaType.video) {
-      await preloadVideo(resolveVideoUrl(mediaName));
+      final String primaryUrl =
+          _resolvePrimaryForMedia(mediaName, MediaType.video);
+      final String? fallbackUrl =
+          _resolveFallbackForMedia(mediaName, MediaType.video, primaryUrl);
+      await preloadVideo(primaryUrl, fallbackUrl: fallbackUrl);
     }
   }
 
   /// Wstępnie przygotowuje `VideoPlayerController` dla [videoUrl] lub rozgrzewa nagłówki HTTP,
   /// pilnując limitu `<= 2` aktywnych kontrolerów w pamięci RAM.
-  Future<VideoPlayerController?> preloadVideo(String videoUrl) async {
+  Future<VideoPlayerController?> preloadVideo(
+    String videoUrl, {
+    String? fallbackUrl,
+  }) async {
     final String resolvedUrl = resolveVideoUrl(videoUrl);
     if (resolvedUrl.isEmpty) return null;
+
+    final String? resolvedFallback = fallbackUrl != null &&
+            fallbackUrl.trim().isNotEmpty &&
+            resolveVideoUrl(fallbackUrl) != resolvedUrl
+        ? resolveVideoUrl(fallbackUrl)
+        : _resolveFallbackForMedia(videoUrl, MediaType.video, resolvedUrl);
 
     final existingEntry = _preloadedVideos[resolvedUrl];
     if (existingEntry != null && !existingEntry.isDisposed) {
@@ -231,13 +508,18 @@ class MediaPreloaderService {
     // Jeśli nadal mamy >= maxActiveControllers żywych kontrolerów w UI, nie tworzymy 3. dekodera;
     // zamiast tego wykonujemy bezpieczne pobranie nagłówków/bufora HTTP.
     if (activeControllerCount >= maxActiveControllers) {
-      await _videoBufferPrefetcher(Uri.parse(resolvedUrl));
+      await _prefetchBufferWithFallback(
+        Uri.parse(resolvedUrl),
+        fallbackUri:
+            resolvedFallback != null ? Uri.parse(resolvedFallback) : null,
+      );
       return null;
     }
 
     _cancelledPreloadUrls.remove(resolvedUrl);
     final Future<VideoPlayerController?> initFuture = _createAndInitPreload(
       resolvedUrl,
+      fallbackUrl: resolvedFallback,
     );
     _pendingVideoPreloads[resolvedUrl] = initFuture;
 
@@ -248,15 +530,42 @@ class MediaPreloaderService {
     }
   }
 
-  Future<VideoPlayerController?> _createAndInitPreload(String resolvedUrl) async {
+  Future<VideoPlayerController?> _createAndInitPreload(
+    String resolvedUrl, {
+    String? fallbackUrl,
+  }) async {
+    final VideoPlayerController? primaryController =
+        await _tryInitSingleVideoController(
+      resolvedUrl,
+      cacheKey: resolvedUrl,
+    );
+    if (primaryController != null) {
+      return primaryController;
+    }
+    if (fallbackUrl == null ||
+        fallbackUrl.isEmpty ||
+        fallbackUrl == resolvedUrl ||
+        _cancelledPreloadUrls.contains(resolvedUrl)) {
+      return null;
+    }
+    return _tryInitSingleVideoController(
+      fallbackUrl,
+      cacheKey: resolvedUrl,
+    );
+  }
+
+  Future<VideoPlayerController?> _tryInitSingleVideoController(
+    String targetUrl, {
+    required String cacheKey,
+  }) async {
     VideoPlayerController? controller;
     try {
-      final uri = Uri.parse(resolvedUrl);
+      final uri = Uri.parse(targetUrl);
       controller = _videoControllerFactory(uri);
       await controller.initialize();
 
       final bool exceededCap = activeControllerCount >= maxActiveControllers;
-      final bool wasCancelled = _cancelledPreloadUrls.remove(resolvedUrl);
+      final bool wasCancelled = _cancelledPreloadUrls.remove(cacheKey);
       if (wasCancelled || exceededCap || controller.value.hasError) {
         await safeDisposeController(controller);
         return null;
@@ -266,10 +575,10 @@ class MediaPreloaderService {
       await controller.seekTo(Duration.zero);
 
       final entry = _PreloadedVideoEntry(
-        url: resolvedUrl,
+        url: cacheKey,
         controller: controller,
       );
-      _preloadedVideos[resolvedUrl] = entry;
+      _preloadedVideos[cacheKey] = entry;
       return controller;
     } catch (_) {
       if (controller != null) {

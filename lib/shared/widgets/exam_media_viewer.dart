@@ -66,6 +66,8 @@ class ExamMediaViewer extends StatefulWidget {
   final OfflineMediaManager? offlineMediaManager;
   @visibleForTesting
   final Duration autoRetryDelay;
+  final String? primaryCdnBaseUrl;
+  final String? fallbackCdnBaseUrl;
 
   const ExamMediaViewer({
     super.key,
@@ -87,6 +89,8 @@ class ExamMediaViewer extends StatefulWidget {
     this.preloader,
     this.offlineMediaManager,
     this.autoRetryDelay = const Duration(milliseconds: 600),
+    this.primaryCdnBaseUrl,
+    this.fallbackCdnBaseUrl,
   });
 
   /// Buduje pełny adres `.mp4` na podstawie nazwy pliku z bazy CSV.
@@ -139,6 +143,8 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
   int _initGeneration = 0;
   ExamMediaLoadState? _lastEmittedLoadState;
   File? _localMediaFile;
+  bool _usingFallbackMirror = false;
+  bool _hasTriedFallbackMirror = false;
 
   VideoPlayerController? get _activeController =>
       widget.controller ?? _ownedController;
@@ -260,6 +266,8 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     _isAutoRetrying = false;
     _lastPhotoAutoRetryAttemptKey = null;
     _localMediaFile = null;
+    _usingFallbackMirror = false;
+    _hasTriedFallbackMirror = false;
 
     if (widget.mediaType != MediaType.video || !_hasMediaFile) {
       _disposeOwnedController();
@@ -393,12 +401,61 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     _syncVideoStateToParent(postFrame: true);
   }
 
+  ({String primary, String? fallback}) _resolveMediaUrls(MediaType type) {
+    final String? widgetPrimary = widget.primaryCdnBaseUrl?.trim();
+    final String? widgetFallback = widget.fallbackCdnBaseUrl?.trim();
+    final String normalizedName = MediaCdnConfig.normalizeMediaFilename(
+      widget.mediaFileName,
+      type,
+    );
+
+    final String primaryUrl;
+    if (widgetPrimary != null && widgetPrimary.isNotEmpty) {
+      primaryUrl = MediaCdnConfig.resolveMediaUrl(widgetPrimary, normalizedName);
+    } else if (const bool.hasEnvironment('MEDIA_CDN_URL')) {
+      primaryUrl = MediaCdnConfig.resolvePrimaryMediaUrl(normalizedName);
+    } else {
+      primaryUrl = type == MediaType.video
+          ? ExamMediaViewer.resolveVideoUrl(widget.mediaFileName)
+          : ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
+    }
+
+    String? fallbackUrl;
+    if (widgetFallback != null && widgetFallback.isNotEmpty) {
+      fallbackUrl =
+          MediaCdnConfig.resolveMediaUrl(widgetFallback, normalizedName);
+    } else if (const bool.hasEnvironment('MEDIA_FALLBACK_URL')) {
+      fallbackUrl = MediaCdnConfig.resolveFallbackMediaUrl(normalizedName);
+    } else if (widgetPrimary != null && widgetPrimary.isNotEmpty) {
+      fallbackUrl = MediaCdnConfig.resolveFallbackMediaUrl(normalizedName);
+    }
+
+    if (fallbackUrl != null &&
+        (fallbackUrl.isEmpty || fallbackUrl == primaryUrl)) {
+      fallbackUrl = null;
+    }
+
+    return (primary: primaryUrl, fallback: fallbackUrl);
+  }
+
+  bool _trySwitchToFallbackMirror(MediaType type) {
+    if (_hasTriedFallbackMirror) return false;
+    final urls = _resolveMediaUrls(type);
+    if (urls.fallback == null) return false;
+    _hasTriedFallbackMirror = true;
+    _usingFallbackMirror = true;
+    return true;
+  }
+
   Future<void> _initializeOwnedVideo() async {
     _disposeOwnedController();
     final int generation = ++_initGeneration;
 
+    final urls = _resolveMediaUrls(MediaType.video);
     final String resolvedUrl =
-        ExamMediaViewer.resolveVideoUrl(widget.mediaFileName);
+        (_usingFallbackMirror && urls.fallback != null)
+            ? urls.fallback!
+            : urls.primary;
     final uri = Uri.parse(resolvedUrl);
 
     // Najpierw sprawdzamy lokalny cache offline (0 ms ładowania z dysku).
@@ -507,6 +564,10 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
   void _handleOwnedVideoLoadFailure(int expectedGeneration) {
     if (!mounted || expectedGeneration != _initGeneration) return;
     _disposeOwnedController();
+    if (_localMediaFile == null && _trySwitchToFallbackMirror(MediaType.video)) {
+      unawaited(_initializeOwnedVideo());
+      return;
+    }
     if (_localMediaFile == null &&
         _autoRetryCount < ExamMediaViewer.maxAutoRetries) {
       _scheduleAutoRetry(
@@ -635,6 +696,8 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
       _hasVideoError = false;
       _isFinished = false;
       _notifiedInitialized = false;
+      _usingFallbackMirror = false;
+      _hasTriedFallbackMirror = false;
     });
     _emitMediaLoadState(ExamMediaLoadState.loading);
     if (widget.controller != null) {
@@ -684,10 +747,12 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
       _autoRetryCount = 0;
       _isAutoRetrying = false;
       _lastPhotoAutoRetryAttemptKey = null;
+      _usingFallbackMirror = false;
+      _hasTriedFallbackMirror = false;
     });
     _emitMediaLoadState(ExamMediaLoadState.loading);
-    final String url =
-        photoUrl ?? ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
+    final urls = _resolveMediaUrls(MediaType.image);
+    final String url = photoUrl ?? urls.primary;
     ImageProvider? effectiveCustomProvider = customProvider;
     if (effectiveCustomProvider == null &&
         widget.photoProviderBuilder != null) {
@@ -718,6 +783,16 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     required String photoUrl,
     ImageProvider? customProvider,
   }) {
+    if (_localMediaFile == null && _trySwitchToFallbackMirror(MediaType.image)) {
+      final int generation = _initGeneration;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || generation != _initGeneration) return;
+        setState(() {});
+      });
+      _emitMediaLoadState(ExamMediaLoadState.loading, postFrame: true);
+      return const _MediaShimmerSkeleton();
+    }
+
     if (_localMediaFile == null &&
         _autoRetryCount < ExamMediaViewer.maxAutoRetries) {
       final int attemptKey = (_initGeneration * 1000) + _retryAttempt;
@@ -930,8 +1005,10 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
             MediaType.image,
           );
       final bool isLocalPhoto = localPhoto != null;
-      final String imageUrl =
-          ExamMediaViewer.resolvePhotoUrl(widget.mediaFileName);
+      final urls = _resolveMediaUrls(MediaType.image);
+      final String imageUrl = (_usingFallbackMirror && urls.fallback != null)
+          ? urls.fallback!
+          : urls.primary;
       final String effectivePhotoKey =
           isLocalPhoto ? Uri.file(localPhoto.path).toString() : imageUrl;
       final ImageProvider? resolvedProvider = widget.photoProviderBuilder != null
@@ -1156,7 +1233,12 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
                           onPressed: _manualRefresh,
                         ),
                       ),
-                if (value.isBuffering)
+                if (value.isBuffering) ...[
+                  const Positioned.fill(
+                    child: IgnorePointer(
+                      child: _MediaShimmerSkeleton(),
+                    ),
+                  ),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -1168,6 +1250,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
                       strokeWidth: 2.5,
                     ),
                   ),
+                ],
                 if (showReplay && !widget.examMode)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1660,6 +1743,13 @@ class _MediaShimmerSkeleton extends StatelessWidget {
     final Color highlightColor =
         isDark ? const Color(0xFF334155) : const Color(0xFFF8FAFC);
 
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return ColoredBox(
+        color: baseColor,
+        child: const SizedBox.expand(),
+      );
+    }
+
     return Shimmer.fromColors(
       baseColor: baseColor,
       highlightColor: highlightColor,
@@ -1693,39 +1783,57 @@ class _MediaRetryLoadingView extends StatelessWidget {
         Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Container(
-              key: const Key('media_auto_retry_banner'),
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: colors.card.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: colors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.primary,
-                    ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  key: const Key('media_auto_retry_banner'),
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: colors.card.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colors.border),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    T.tf('Ponawianie próby ({attempt}/{max})...', {
-                      'attempt': attempt,
-                      'max': maxAttempts,
-                    }),
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        T.tf('Ponawianie próby ({attempt}/{max})...', {
+                          'attempt': attempt,
+                          'max': maxAttempts,
+                        }),
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('media_retry_loading_button'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: colors.card.withValues(alpha: 0.94),
+                    foregroundColor: colors.textPrimary,
+                    side: BorderSide(color: colors.border),
+                  ),
+                  onPressed: onManualRefresh,
+                  icon: const Icon(CupertinoIcons.refresh, size: 15),
+                  label: Text(T.t('Ponów ładowanie')),
+                ),
+              ],
             ),
           ),
         ),
