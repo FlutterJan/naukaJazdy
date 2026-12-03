@@ -588,6 +588,15 @@ void main() {
           findsNothing,
         );
         expect(find.byKey(const Key('exam_status_panel')), findsOneWidget);
+        expect(
+          find.byKey(const Key('exam_question_exit_fade')),
+          findsOneWidget,
+        );
+        final AnimatedOpacity exitFade = tester.widget<AnimatedOpacity>(
+          find.byKey(const Key('exam_question_exit_fade')),
+        );
+        expect(exitFade.opacity, 1.0);
+        expect(exitFade.curve, Curves.easeOutCubic);
       },
     );
   });

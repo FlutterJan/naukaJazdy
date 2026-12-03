@@ -204,6 +204,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
   Duration _pausedTotalDuration = Duration.zero;
   bool _isLoading = true;
   bool _isExitingQuestion = false;
+  bool _reduceMotion = false;
   int _suddenDeathBestRecord = 0;
   int? _suddenDeathBaseline;
   bool _isPjmPipOpen = false;
@@ -693,6 +694,23 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion != disableAnimations) {
+      _reduceMotion = disableAnimations;
+      if (_reduceMotion) {
+        if (_pulseController.isAnimating || _pulseController.value != 0.0) {
+          _pulseController.stop();
+          _pulseController.value = 0.0;
+        }
+      } else if (!_isLoading) {
+        _syncTimerAndPulse();
+      }
+    }
+  }
+
   void _syncTimerAndPulse() {
     if (!mounted) return;
     if (_isClockPaused) {
@@ -702,7 +720,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       _timer ??= Timer.periodic(widget.tickDuration, (_) => _onTimerTick());
     }
 
-    if (_isCriticalLastFiveSeconds) {
+    if (_isCriticalLastFiveSeconds && !_reduceMotion) {
       if (!_pulseController.isAnimating) {
         _pulseController.repeat(reverse: true);
       }
@@ -1471,47 +1489,37 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_isExitingQuestion)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: SizedBox.shrink(),
-              ),
-            )
-          else
-            RepaintBoundary(
-              child: ExamMediaViewer(
-                key: ValueKey('exam_media_viewer_$nrPytania'),
-                mediaFileName: dane[2],
-                mediaType: _mediaType,
-                preloader: _effectivePreloader,
-                controllerBuilder: widget.videoControllerBuilder,
-                videoSurfaceBuilder: widget.videoSurfaceBuilder,
-                photoProviderBuilder: widget.photoProviderBuilder,
-                // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
-                // i buforuje w tle bez autostartu do Fazy 2.
-                autoPlay: !isYesNot && _mediaType == MediaType.video,
-                playTrigger: _playTrigger,
-                examMode: true,
-                onStartVideoRequested: isYesNot && _mediaType == MediaType.video
-                    ? _onStartVideoRequested
-                    : null,
-                onMediaStateChanged: _onMediaStateChanged,
-                onVideoFinished: () {
-                  if (isYesNot &&
-                      (_phase == ExamTimerPhase.playingVideo ||
-                          _phase == ExamTimerPhase.bufferingWait)) {
-                    _enterBasicAnsweringPhase();
-                  }
-                },
-                margin: margin,
-              ),
+          RepaintBoundary(
+            child: ExamMediaViewer(
+              key: ValueKey('exam_media_viewer_$nrPytania'),
+              mediaFileName: dane[2],
+              mediaType: _mediaType,
+              preloader: _effectivePreloader,
+              controllerBuilder: widget.videoControllerBuilder,
+              videoSurfaceBuilder: widget.videoSurfaceBuilder,
+              photoProviderBuilder: widget.photoProviderBuilder,
+              // Dla pytań podstawowych Tak/Nie wideo ładuje 1. klatkę
+              // i buforuje w tle bez autostartu do Fazy 2.
+              autoPlay: !isYesNot && _mediaType == MediaType.video,
+              playTrigger: _playTrigger,
+              examMode: true,
+              onStartVideoRequested: isYesNot && _mediaType == MediaType.video
+                  ? _onStartVideoRequested
+                  : null,
+              onMediaStateChanged: _onMediaStateChanged,
+              onVideoFinished: () {
+                if (isYesNot &&
+                    (_phase == ExamTimerPhase.playingVideo ||
+                        _phase == ExamTimerPhase.bufferingWait)) {
+                  _enterBasicAnsweringPhase();
+                }
+              },
+              margin: margin,
             ),
+          ),
           if (isYesNot &&
               _mediaType == MediaType.video &&
-              _phase == ExamTimerPhase.reading &&
-              !_isExitingQuestion)
+              _phase == ExamTimerPhase.reading)
             Padding(
               padding: EdgeInsets.only(
                 left: margin.horizontal / 2,
@@ -1564,8 +1572,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
             )
           else if (isYesNot &&
               _mediaType != MediaType.video &&
-              _phase == ExamTimerPhase.reading &&
-              !_isExitingQuestion)
+              _phase == ExamTimerPhase.reading)
             Padding(
               padding: EdgeInsets.only(
                 left: margin.horizontal / 2,
@@ -1855,6 +1862,7 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
     );
 
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final bool isDesktopWordStation = MediaQuery.sizeOf(context).width >= 1024.0;
     final String licenseCode =
         UserProgressModel.licenseCodeForIndex(widget.kategoriaPrawaJazdy);
@@ -2004,7 +2012,16 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                   ),
                 ],
               ),
-        body: Stack(
+        body: IgnorePointer(
+          ignoring: _isExitingQuestion,
+          child: AnimatedOpacity(
+            key: const Key('exam_question_exit_fade'),
+            opacity: _isExitingQuestion ? 0.0 : 1.0,
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            child: Stack(
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
@@ -2358,8 +2375,9 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                         child: AnimatedBuilder(
                           animation: _pulseController,
                           builder: (context, child) {
-                            final double opacity =
-                                0.85 + 0.15 * _pulseController.value;
+                            final double opacity = reduceMotion
+                                ? 1.0
+                                : (0.85 + 0.15 * _pulseController.value);
                             return Opacity(opacity: opacity, child: child);
                           },
                           child: Container(
@@ -2417,6 +2435,8 @@ class _ExamQuestionScreenState extends State<ExamQuestionScreen>
                 ),
               ),
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -2465,6 +2485,7 @@ class _ExamStatusPanel extends StatelessWidget {
     } catch (_) {}
     final colors = context.appColors;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Color pointsAccent = switch (pointsValue) {
       3 => isDark ? AppColors.error : const Color(0xFFB91C1C),
       2 => isDark ? AppColors.warning : const Color(0xFFB45309),
@@ -2535,10 +2556,11 @@ class _ExamStatusPanel extends StatelessWidget {
                 ),
                 builder: (context, child) {
                   final double pulseValue =
-                      isCritical ? pulseAnimation.value : 0.0;
+                      (isCritical && !reduceMotion) ? pulseAnimation.value : 0.0;
                   final double scale = 1.0 + (0.015 * pulseValue);
-                  final double opacity =
-                      isCritical ? (0.84 + 0.16 * pulseValue) : 1.0;
+                  final double opacity = (isCritical && !reduceMotion)
+                      ? (0.84 + 0.16 * pulseValue)
+                      : 1.0;
                   return Transform.scale(
                     key: const Key('exam_timer_pulse_container'),
                     scale: scale,
@@ -2617,13 +2639,19 @@ class _ExamStatusPanel extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           TweenAnimationBuilder<Color?>(
-            tween: ColorTween(begin: color, end: color),
-            duration: const Duration(milliseconds: 240),
+            tween: ColorTween(end: color),
+            curve: Curves.easeOutCubic,
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
             builder: (context, animatedColor, _) {
               final resolvedColor = animatedColor ?? color;
               return TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: progress, end: progress),
-                duration: const Duration(milliseconds: 240),
+                tween: Tween<double>(end: progress),
+                curve: Curves.easeOutCubic,
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
                 builder: (context, animatedValue, _) {
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(999),

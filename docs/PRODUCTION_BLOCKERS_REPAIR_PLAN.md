@@ -70,7 +70,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 - [x] **PROMPT 22 `[CARBON]`:** Unifikacja pętli SM-2 w `FlashcardsScreen` (`FlashcardProgressStore` ↔ `SpacedRepetitionService`), blokada przedwczesnej oceny przed flipem i progresywny rewers
 - [x] **PROMPT 23 `[NEON]`:** `RoadSignBadge` — opcjonalny `heroTag` do modalu 1:1, press feedback `scale(0.96)`, `InteractiveViewer` (zoom 1×–3×) i pionowy gest `swipe-to-dismiss`
 - [x] **PROMPT 24 `[NEON]`:** `QuestionScreen` — pełne wsparcie `reduceMotion` w `PageView`/pasku postępu, płynne wejście sekcji po odpowiedzi oraz animowany `PjmPipOverlay`
-- [ ] **PROMPT 25 `[NEON]`:** `ExamQuestionScreen` — eliminacja mignięcia wideo przy `_isExitingQuestion`, wyłączenie pulsowania przy `reduceMotion` i naprawa `TweenAnimationBuilder` na pasku czasu
+- [x] **PROMPT 25 `[NEON]`:** `ExamQuestionScreen` — eliminacja mignięcia wideo przy `_isExitingQuestion`, wyłączenie pulsowania przy `reduceMotion` i naprawa `TweenAnimationBuilder` na pasku czasu
 - [ ] **PROMPT 26 `[NEON]`:** `OskLecturePlayerScreen` — kierunkowe przejścia slajdów (`180 ms`), redukcja obciążenia poznawczego na mobile i zapis pierwszej próby z `inlineCheck`
 - [ ] **PROMPT 27 `[NEON]`:** Pętle treningowe w `Top 100 Pułapek`, `ReviewCenterScreen` (SM-2 + podsumowania sesji + filtr `Nieopanowane` + dynamiczne `2/3 pkt`) oraz blokada Etapu 4 i zwinięcie narzędzi w `OskCourseRoadmapScreen`
 - [ ] **PROMPT 28 `[CARBON]`:** 🏆 Końcowa Certyfikacja Produkcyjna B2C + B2B + 10 Skilli — `flutter analyze` (0 błędów), 100% testów, audyt Chrome DevTools Web (`375×812` & `1440×900`, Light & Dark) i `flutter build web --release`
@@ -663,7 +663,7 @@ API `run_workflow` przyjmuje wyłącznie `model`: `"inherit"`, `"pro"`, `"flash"
 ---
 
 ### PROMPT 25 `[NEON]`: `ExamQuestionScreen` — eliminacja mignięcia wideo przy wyjściu, `reduceMotion` na zegarze i naprawa `TweenAnimationBuilder`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Wymagane Skille do przeczytania:** `.agents/skills/animate/SKILL.md`
 - **Kontekst Oszczędności Tokenów (Czytaj TYLKO te pliki i zakresy linii):**

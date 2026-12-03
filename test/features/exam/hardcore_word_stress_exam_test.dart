@@ -241,7 +241,7 @@ void main() {
       );
       expect(
         find.textContaining(
-          'Tryb Stresu Egzaminacyjnego WORD (Najtrudniejszy Zestaw 32 Pytań)',
+          'Tryb stresu egzaminacyjnego WORD (Najtrudniejszy zestaw 32 pytań)',
         ),
         findsOneWidget,
       );
@@ -304,6 +304,87 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tickSounds, soundsBeforeMute);
+    });
+
+    testWidgets(
+        'respektuje disableAnimations na zegarze w ostatnich 5s oraz używa poprawnego TweenAnimationBuilder',
+        (WidgetTester tester) async {
+      final List<QuestionModel> pool =
+          QuestionRepository.instance.getAllQuestionsForLicense('B');
+      final QuestionModel basicTextQuestion = pool.firstWhere(
+        (q) => q.isYesNo && q.mediaType == MediaType.none,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: wrapWithApp(
+            ExamQuestionScreen(
+              kategoriaPrawaJazdy: LicenseCategory.b.legacyIndex,
+              index: <int>[basicTextQuestion.lp],
+              akutlanyIndexPyt: 0,
+              indexTestu: -1,
+              currentScore: 0,
+              examMode: ExamSimulationMode.training,
+              examFormat: ExamFormat.fullWord,
+              difficultyMode: ExamDifficultyMode.hardcoreWordStress,
+              tickDuration: const Duration(milliseconds: 50),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Przejście do ostatnich <= 5s w fazie odpowiedzi.
+      await tester.pump(const Duration(milliseconds: 50 * 26));
+      await tester.pump();
+
+      final Finder pulseFinder =
+          find.byKey(const Key('exam_timer_pulse_container'));
+      expect(pulseFinder, findsOneWidget);
+      final Opacity capsuleOpacity = tester.widget<Opacity>(
+        find.descendant(of: pulseFinder, matching: find.byType(Opacity)).first,
+      );
+      expect(capsuleOpacity.opacity, 1.0);
+
+      final Finder warningFinder =
+          find.byKey(const Key('hardcore_stress_critical_warning'));
+      expect(warningFinder, findsOneWidget);
+      final Opacity warningOpacity = tester.widget<Opacity>(
+        find.ancestor(of: warningFinder, matching: find.byType(Opacity)).first,
+      );
+      expect(warningOpacity.opacity, 1.0);
+
+      final Finder progressBar =
+          find.byKey(const Key('exam_timer_progress_bar'));
+      expect(progressBar, findsOneWidget);
+
+      final TweenAnimationBuilder<double> progressTween =
+          tester.widget<TweenAnimationBuilder<double>>(
+        find
+            .ancestor(
+              of: progressBar,
+              matching: find.byType(TweenAnimationBuilder<double>),
+            )
+            .first,
+      );
+      expect(progressTween.duration, Duration.zero);
+      expect(progressTween.curve, Curves.easeOutCubic);
+      expect(progressTween.tween.begin, isNull);
+
+      final TweenAnimationBuilder<Color?> colorTween =
+          tester.widget<TweenAnimationBuilder<Color?>>(
+        find
+            .ancestor(
+              of: progressBar,
+              matching: find.byType(TweenAnimationBuilder<Color?>),
+            )
+            .first,
+      );
+      expect(colorTween.duration, Duration.zero);
+      expect(colorTween.curve, Curves.easeOutCubic);
+      expect(colorTween.tween.begin, isNull);
     });
   });
 }
