@@ -8,8 +8,11 @@ import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
+import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/practical/models/driving_lesson_entry.dart';
@@ -304,6 +307,9 @@ class OskAdminSchoolProfile {
   final String registryNumber;
   final String city;
   final String address;
+  final String phone;
+  final String googleMapsReviewUrl;
+  final String? logoUrl;
   final String leadInstructorName;
   final String wordCenterName;
   final int accentColorHex;
@@ -317,6 +323,9 @@ class OskAdminSchoolProfile {
     required this.registryNumber,
     required this.city,
     required this.address,
+    this.phone = '',
+    this.googleMapsReviewUrl = '',
+    this.logoUrl,
     required this.leadInstructorName,
     required this.wordCenterName,
     this.accentColorHex = 0xFF2563EB,
@@ -332,6 +341,9 @@ class OskAdminSchoolProfile {
         registryNumber = '',
         city = '',
         address = '',
+        phone = '',
+        googleMapsReviewUrl = '',
+        logoUrl = null,
         leadInstructorName = '',
         wordCenterName = '',
         accentColorHex = 0xFF2563EB,
@@ -345,6 +357,10 @@ class OskAdminSchoolProfile {
     String? registryNumber,
     String? city,
     String? address,
+    String? phone,
+    String? googleMapsReviewUrl,
+    String? logoUrl,
+    bool clearLogoUrl = false,
     String? leadInstructorName,
     String? wordCenterName,
     int? accentColorHex,
@@ -358,6 +374,9 @@ class OskAdminSchoolProfile {
       registryNumber: registryNumber ?? this.registryNumber,
       city: city ?? this.city,
       address: address ?? this.address,
+      phone: phone ?? this.phone,
+      googleMapsReviewUrl: googleMapsReviewUrl ?? this.googleMapsReviewUrl,
+      logoUrl: clearLogoUrl ? null : (logoUrl ?? this.logoUrl),
       leadInstructorName: leadInstructorName ?? this.leadInstructorName,
       wordCenterName: wordCenterName ?? this.wordCenterName,
       accentColorHex: accentColorHex ?? this.accentColorHex,
@@ -1685,33 +1704,70 @@ class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
               ]) ??
               resolvedSchoolCode;
 
+      final String resolvedCity = _firstNonEmptyString(<Object?>[
+            schoolData['city'],
+            brandingData['city'],
+          ]) ??
+          '';
+      final String resolvedPhone =
+          (brandingData['phone'] as String?)?.trim() ?? '';
+      final String resolvedMapsUrl =
+          (brandingData['googleMapsReviewUrl'] as String?)?.trim() ?? '';
+      final String? resolvedLogoUrl =
+          (brandingData['logoUrl'] as String?)?.trim().isNotEmpty == true
+              ? (brandingData['logoUrl'] as String).trim()
+              : null;
+      final String resolvedLeadName = _firstNonEmptyString(<Object?>[
+            schoolData['leadInstructorName'],
+            memberDisplayName,
+          ]) ??
+          '';
+      final int resolvedAccent =
+          (schoolData['accentColorHex'] as num?)?.toInt() ??
+              (brandingData['accentColorHex'] as num?)?.toInt() ??
+              0xFF2563EB;
+
       final OskAdminSchoolProfile profile = OskAdminSchoolProfile(
         schoolCode: resolvedSchoolCode,
         schoolName: resolvedSchoolName,
         nip: (schoolData['nip'] as String?)?.trim() ?? '',
         registryNumber:
             (schoolData['registryNumber'] as String?)?.trim() ?? '',
-        city: _firstNonEmptyString(<Object?>[
-              schoolData['city'],
-              brandingData['city'],
-            ]) ??
-            '',
+        city: resolvedCity,
         address: (schoolData['address'] as String?)?.trim() ?? '',
-        leadInstructorName: _firstNonEmptyString(<Object?>[
-              schoolData['leadInstructorName'],
-              memberDisplayName,
-            ]) ??
-            '',
+        phone: resolvedPhone,
+        googleMapsReviewUrl: resolvedMapsUrl,
+        logoUrl: resolvedLogoUrl,
+        leadInstructorName: resolvedLeadName,
         wordCenterName:
             (schoolData['wordCenterName'] as String?)?.trim() ?? '',
-        accentColorHex:
-            (schoolData['accentColorHex'] as num?)?.toInt() ??
-                (brandingData['accentColorHex'] as num?)?.toInt() ??
-                0xFF2563EB,
+        accentColorHex: resolvedAccent,
         availableVouchersCount:
             (schoolData['availableVouchersCount'] as num?)?.toInt() ?? 0,
         totalVouchersPool:
             (schoolData['totalVouchersPool'] as num?)?.toInt() ?? 0,
+      );
+
+      unawaited(
+        OskSchoolBrandingRegistry.instance.saveCustomBranding(
+          OskSchoolBrandingModel(
+            schoolId: schoolId,
+            schoolCode: resolvedSchoolCode,
+            schoolName: resolvedSchoolName,
+            city: resolvedCity,
+            oskRegistryNumber: profile.registryNumber,
+            phoneNumber: resolvedPhone,
+            email: (brandingData['email'] as String?)?.trim() ?? '',
+            websiteUrl: (brandingData['websiteUrl'] as String?)?.trim() ?? '',
+            address: profile.address,
+            leadInstructorName: resolvedLeadName,
+            accentColorHex: resolvedAccent,
+            logoUrl: resolvedLogoUrl,
+            googleMapsReviewUrl: resolvedMapsUrl,
+            referralBonusText:
+                (brandingData['referralBonusText'] as String?)?.trim() ?? '',
+          ),
+        ),
       );
 
       assignments.add(
@@ -1811,6 +1867,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   StreamSubscription<List<OskAdminStudentRecord>>? _studentsSubscription;
   OskAdminRemoteAdapter? _remoteAdapter;
   OskAdminAuthGateway? _authGateway;
+  OskSchoolCloudGateway? _schoolCloudGateway;
   SharedPreferences? _prefs;
   final Map<String, OskMemberSchoolAssignment> _assignmentsBySchoolId =
       <String, OskMemberSchoolAssignment>{};
@@ -1824,6 +1881,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     _isDisposed = false;
     _remoteAdapter = ref.watch(oskAdminRemoteAdapterProvider);
     _authGateway = ref.watch(oskAdminAuthGatewayProvider);
+    _schoolCloudGateway = ref.watch(oskSchoolCloudGatewayProvider);
     _prefs = ref.watch(sharedPreferencesProvider);
     _assignmentsBySchoolId.clear();
     ref.onDispose(dispose);
@@ -2166,6 +2224,116 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
         _prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, true),
       );
     }
+  }
+
+  /// Wywołuje Cloud Function `registerOskSchoolOwner`, opcjonalnie wysyła logo
+  /// do Firebase Storage (`schools/{schoolId}/branding/logo.png`) oraz aktywuje
+  /// nową szkołę OSK w stanie panelu.
+  Future<OskSchoolOnboardingResult> completeSchoolOnboarding(
+    OskSchoolOnboardingRequest request,
+  ) async {
+    final OskSchoolCloudGateway gateway =
+        _schoolCloudGateway ?? OskSchoolCloudService.instance;
+    final OskSchoolOnboardingResult result =
+        await gateway.registerOskSchoolOwner(request);
+    if (_isDisposed || !result.success) {
+      return result;
+    }
+
+    final String schoolId = result.schoolId ?? '';
+    final String schoolCode = result.schoolCode ?? schoolId;
+    final String schoolName = result.schoolName ?? request.schoolName.trim();
+
+    final OskAdminSchoolProfile profile = OskAdminSchoolProfile(
+      schoolCode: schoolCode,
+      schoolName: schoolName,
+      nip: request.nip.trim(),
+      registryNumber: request.registryNumber.trim(),
+      city: request.city.trim(),
+      address: request.address.trim(),
+      phone: request.phone.trim(),
+      googleMapsReviewUrl: request.googleMapsReviewUrl.trim(),
+      logoUrl: result.logoUrl,
+      leadInstructorName: request.leadInstructorName.trim().isNotEmpty
+          ? request.leadInstructorName.trim()
+          : (state.authenticatedEmail ?? 'Właściciel OSK'),
+      wordCenterName: '',
+      accentColorHex: request.accentColorHex,
+    );
+
+    final OskAdminBranchOption branch = OskAdminBranchOption(
+      schoolId: schoolId,
+      branchName: profile.schoolName,
+      city: profile.city,
+      profile: profile,
+    );
+
+    _assignmentsBySchoolId[schoolId] = OskMemberSchoolAssignment(
+      schoolId: schoolId,
+      role: OskStaffRole.owner,
+      displayName: profile.leadInstructorName,
+      profile: profile,
+    );
+
+    _cancelRemoteSubscription();
+    state = state.copyWith(
+      isAuthenticated: true,
+      needsSchoolSetup: false,
+      isDemoMode: false,
+      isDemoSession: false,
+      membershipRole: OskStaffRole.owner,
+      currentRole: OskStaffRole.owner,
+      clearCurrentInstructorId: true,
+      school: profile,
+      availableBranches: <OskAdminBranchOption>[branch],
+      activeBranchId: schoolId,
+      students: const <OskAdminStudentRecord>[],
+      generatedVoucherCodes: const <String>[],
+      voucherRecords: const <OskAdminVoucherRecord>[],
+      scheduleSlots: const <OskInstructorScheduleSlot>[],
+      activeTab: OskAdminTab.students,
+      clearAuthError: true,
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback: 'Skonfigurowano szkołę OSK $schoolName (kod: $schoolCode).',
+    );
+
+    if (schoolId.isNotEmpty) {
+      unawaited(
+        KioskExamRegistryStore.saveConfig(
+          KioskStationConfig(
+            schoolId: schoolId,
+            oskName: schoolName,
+          ),
+          prefs: _prefs,
+        ),
+      );
+      _attachRemoteStudentsStream(schoolId);
+    }
+
+    final SharedPreferences? prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(OskAdminStateService.prefsKeyIsDemoSession, false);
+      await prefs.setBool(OskAdminStateService.prefsKeyProdAuthenticated, true);
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdSchoolName,
+        profile.schoolName,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdNip,
+        profile.nip,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdRegistryNumber,
+        profile.registryNumber,
+      );
+      await prefs.setString(
+        OskAdminStateService.prefsKeyProdSchoolCode,
+        profile.schoolCode,
+      );
+    }
+
+    return result;
   }
 
   /// Przełącza panel na czystą produkcyjną bazę szkoły (Firestore / pusta baza)

@@ -66,7 +66,10 @@ class _OskSchoolReviewBoosterCardState
         OskSchoolBrandingRegistry.instance.allProfiles;
     return all.isNotEmpty
         ? all.first
-        : OskSchoolBrandingRegistry.demoProfiles.first;
+        : const OskSchoolBrandingModel(
+            schoolId: 'OSK',
+            schoolName: 'Szkoła Jazdy OSK',
+          );
   }
 
   OskSchoolReferralService _resolveService() {

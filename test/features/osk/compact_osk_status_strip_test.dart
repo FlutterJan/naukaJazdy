@@ -89,8 +89,15 @@ void main() {
         final OskInstructorAssignmentsService assignmentsService =
             OskInstructorAssignmentsService.instance;
 
-        final OskSchoolBrandingModel branding =
-            OskSchoolBrandingRegistry.demoProfiles.first;
+        const OskSchoolBrandingModel branding = OskSchoolBrandingModel(
+          schoolId: 'TESTWRO',
+          schoolName: 'OSK Testowa Wrocław',
+          city: 'Wrocław',
+          oskRegistryNumber: '00421464P',
+          phoneNumber: '+48 71 780 42 10',
+          accentColorHex: 0xFF2563EB,
+          logoInitials: 'TW',
+        );
 
         final OskSchoolAnnouncement announcement =
             await announcementsService.publishAnnouncement(
@@ -203,8 +210,13 @@ void main() {
         final OskInstructorAssignmentsService assignmentsService =
             OskInstructorAssignmentsService.instance;
 
-        final OskSchoolBrandingModel branding =
-            OskSchoolBrandingRegistry.demoProfiles[1];
+        const OskSchoolBrandingModel branding = OskSchoolBrandingModel(
+          schoolId: 'KRKTEST',
+          schoolName: 'OSK Testowa Kraków',
+          city: 'Kraków',
+          accentColorHex: 0xFF0EA5E9,
+          logoInitials: 'KT',
+        );
 
         await announcementsService.publishAnnouncement(
           type: OskAnnouncementType.firstAid,
@@ -264,8 +276,15 @@ void main() {
       'renderuje się bez przepełnienia na wąskim mobile 375px w Light i Dark Mode oraz na DashboardScreen',
       (WidgetTester tester) async {
         final SharedPreferences prefs = await SharedPreferences.getInstance();
-        final OskSchoolBrandingModel branding =
-            OskSchoolBrandingRegistry.demoProfiles.first;
+        const OskSchoolBrandingModel branding = OskSchoolBrandingModel(
+          schoolId: 'TESTWRO',
+          schoolName: 'OSK Testowa Wrocław',
+          city: 'Wrocław',
+          oskRegistryNumber: '00421464P',
+          phoneNumber: '+48 71 780 42 10',
+          accentColorHex: 0xFF2563EB,
+          logoInitials: 'TW',
+        );
 
         final OskSchoolAnnouncementsService announcementsService =
             OskSchoolAnnouncementsService.forTesting(prefs: prefs);

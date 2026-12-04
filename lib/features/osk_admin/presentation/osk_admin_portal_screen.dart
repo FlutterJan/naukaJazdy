@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_referral_service.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_announcements_view.dart';
@@ -16,6 +21,7 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_stud
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_instructor_schedule_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_school_onboarding_wizard_dialog.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_school_database_backup_service.dart';
@@ -38,6 +44,8 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
   final TextEditingController _searchController = TextEditingController();
   bool _obscurePassword = true;
   bool _isRegisterMode = false;
+  bool _isOnboardingWizardOpen = false;
+  String? _autoWizardShownForSession;
 
   @override
   void dispose() {
@@ -203,6 +211,57 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     );
   }
 
+  Future<void> _openSchoolOnboardingWizard(OskAdminState adminState) async {
+    if (_isOnboardingWizardOpen || !mounted) return;
+    _isOnboardingWizardOpen = true;
+    try {
+      final OskSchoolOnboardingResult? result =
+          await OskSchoolOnboardingWizardDialog.show(
+        context,
+        initialEmail: adminState.authenticatedEmail ?? '',
+        initialLeadInstructorName: _displayNameController.text.trim(),
+        onSubmit: (OskSchoolOnboardingRequest request) {
+          return ref
+              .read(oskAdminStateProvider.notifier)
+              .completeSchoolOnboarding(request);
+        },
+      );
+      if (result != null && result.success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Szkoła ${result.schoolName ?? ''} została skonfigurowana (kod: ${result.schoolCode ?? ''}).',
+            ),
+          ),
+        );
+      }
+    } finally {
+      _isOnboardingWizardOpen = false;
+    }
+  }
+
+  void _maybeAutoOpenOnboardingWizard(OskAdminState adminState) {
+    if (!adminState.isAuthenticated || !adminState.needsSchoolSetup) {
+      if (!adminState.isAuthenticated) {
+        _autoWizardShownForSession = null;
+      }
+      return;
+    }
+    final String sessionKey =
+        adminState.authenticatedUid ?? adminState.authenticatedEmail ?? 'owner';
+    if (_autoWizardShownForSession == sessionKey || _isOnboardingWizardOpen) {
+      return;
+    }
+    _autoWizardShownForSession = sessionKey;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final OskAdminState latest = ref.read(oskAdminStateProvider);
+      if (latest.isAuthenticated && latest.needsSchoolSetup) {
+        unawaited(_openSchoolOnboardingWizard(latest));
+      }
+    });
+  }
+
   Future<void> _showSwitchToProductionDialog(OskAdminState adminState) async {
     final String initialName = adminState.school.schoolName.trim();
     final String initialRegistry = adminState.school.registryNumber.trim();
@@ -275,6 +334,8 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final Duration animDuration =
         reduceMotion ? Duration.zero : const Duration(milliseconds: 200);
+
+    _maybeAutoOpenOnboardingWizard(adminState);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -733,7 +794,7 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 child: _OskAdminNeedsSetupBanner(
                   email: adminState.authenticatedEmail,
                   onConfigurePressed: () =>
-                      _showSwitchToProductionDialog(adminState),
+                      _openSchoolOnboardingWizard(adminState),
                 ),
               ),
             ),
@@ -778,26 +839,74 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                       referralService:
                           ref.watch(oskSchoolReferralServiceProvider),
                       onConfigurePressed: () async {
+                        final String resolvedId =
+                            (adminState.activeBranchId?.trim().isNotEmpty == true)
+                                ? adminState.activeBranchId!.trim()
+                                : adminState.school.schoolCode;
                         final OskSchoolBrandingModel initial =
                             OskSchoolBrandingRegistry.instance.resolveBranding(
-                                  schoolId: adminState.school.schoolCode,
+                                  schoolId: resolvedId,
                                   schoolName: adminState.school.schoolName,
                                 ) ??
                                 OskSchoolBrandingModel(
-                                  schoolId: adminState.school.schoolCode,
+                                  schoolId: resolvedId,
+                                  schoolCode: adminState.school.schoolCode,
                                   schoolName: adminState.school.schoolName,
                                   city: adminState.school.city,
                                   oskRegistryNumber:
                                       adminState.school.registryNumber,
+                                  phoneNumber: adminState.school.phone,
+                                  address: adminState.school.address,
                                   leadInstructorName:
                                       adminState.school.leadInstructorName,
                                   accentColorHex:
                                       adminState.school.accentColorHex,
+                                  logoUrl: adminState.school.logoUrl,
+                                  googleMapsReviewUrl:
+                                      adminState.school.googleMapsReviewUrl,
                                 );
-                        await OskSchoolBrandingEditorDialog.show(
+                        final OskSchoolBrandingModel? updated =
+                            await OskSchoolBrandingEditorDialog.show(
                           context,
                           initialBranding: initial,
                         );
+                        if (updated != null &&
+                            FirebaseBootstrap.isAvailable &&
+                            !adminState.isDemoMode &&
+                            !adminState.isDemoSession &&
+                            resolvedId.isNotEmpty) {
+                          final FirebaseFirestore? firestore =
+                              FirebaseBootstrap.firestoreOrNull;
+                          if (firestore != null) {
+                            unawaited(
+                              firestore
+                                  .collection('schools')
+                                  .doc(resolvedId)
+                                  .collection('public')
+                                  .doc('branding')
+                                  .set(
+                                <String, Object?>{
+                                  'schoolId': resolvedId,
+                                  'schoolCode': adminState.school.schoolCode,
+                                  'schoolName': updated.schoolName,
+                                  'city': updated.city,
+                                  'phone': updated.phoneNumber,
+                                  'email': updated.email,
+                                  'websiteUrl': updated.websiteUrl,
+                                  if (updated.logoUrl != null)
+                                    'logoUrl': updated.logoUrl,
+                                  'accentColorHex': updated.accentColorHex,
+                                  'googleMapsReviewUrl':
+                                      updated.googleMapsReviewUrl,
+                                  'referralBonusText':
+                                      updated.referralBonusText,
+                                  'updatedAt': FieldValue.serverTimestamp(),
+                                },
+                                SetOptions(merge: true),
+                              ),
+                            );
+                          }
+                        }
                       },
                     ),
                   ],

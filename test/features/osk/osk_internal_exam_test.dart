@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_internal_exam_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_internal_exam_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubWordExamGenerator extends WordExamGenerator {
@@ -106,17 +107,57 @@ void main() {
       expect(service.state.phase, OskInternalExamPhase.locked);
       expect(service.state.isUnlocked, isFalse);
 
-      expect(service.unlockWithInstructorPin('0000'), isFalse);
+      expect(await service.unlockWithInstructorPin('0000'), isFalse);
       expect(service.state.isUnlocked, isFalse);
       expect(service.state.errorMessage, isNotNull);
 
-      expect(service.unlockWithInstructorPin('4321'), isTrue);
+      expect(await service.unlockWithInstructorPin('4321'), isTrue);
       expect(service.state.isUnlocked, isTrue);
       expect(
         service.state.unlockReason,
         OskInternalExamUnlockReason.instructorPinOverride,
       );
       expect(service.state.phase, OskInternalExamPhase.preExamRegistration);
+    });
+
+    test('verifies PIN through verifySchoolPin cloud verifier and reports unconfigured PIN cleanly', () async {
+      final OskCourseRepository repo = await createRepo();
+      final OskInternalExamService unconfiguredService = OskInternalExamService(
+        courseRepository: repo,
+        examGenerator: _StubWordExamGenerator(),
+        schoolIdProvider: () => 'school_unconfigured',
+        pinVerifier: ({required String schoolId, required String pin}) async {
+          return const OskSchoolPinVerificationResult(
+            isValid: false,
+            pinNotConfigured: true,
+            errorMessagePl:
+                'PIN szkoły nie został jeszcze ustawiony. Właściciel OSK musi ustawić 4-cyfrowy PIN.',
+          );
+        },
+      );
+
+      expect(await unconfiguredService.unlockWithInstructorPin('5555'), isFalse);
+      expect(
+        unconfiguredService.state.errorMessage,
+        contains('PIN szkoły nie został jeszcze ustawiony'),
+      );
+
+      final OskInternalExamService cloudService = OskInternalExamService(
+        courseRepository: repo,
+        examGenerator: _StubWordExamGenerator(),
+        schoolIdProvider: () => 'school_live_01',
+        pinVerifier: ({required String schoolId, required String pin}) async {
+          expect(schoolId, 'school_live_01');
+          return OskSchoolPinVerificationResult(
+            isValid: pin == '7391',
+            errorMessagePl: pin == '7391' ? null : 'Nieprawidłowy PIN szkoły.',
+          );
+        },
+      );
+
+      expect(await cloudService.unlockWithInstructorPin('1111'), isFalse);
+      expect(await cloudService.unlockWithInstructorPin('7391'), isTrue);
+      expect(cloudService.state.isUnlocked, isTrue);
     });
 
     test('unlocks automatically when all 22 modules are completed', () async {
@@ -259,6 +300,7 @@ void main() {
       await pumpExamScreen(tester, service: service);
 
       expect(find.byKey(const Key('osk_instructor_pin_field')), findsOneWidget);
+      expect(find.text('Wpisz kod instruktora (domyślnie 1234)'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('osk_instructor_pin_field')),
         '9999',

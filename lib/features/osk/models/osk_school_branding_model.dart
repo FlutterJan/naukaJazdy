@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pełny model identyfikacji wizualnej (Co-Branding / White-Label)
@@ -10,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 @immutable
 class OskSchoolBrandingModel {
   final String schoolId;
+  final String schoolCode;
   final String schoolName;
   final String city;
 
@@ -35,8 +40,9 @@ class OskSchoolBrandingModel {
 
   const OskSchoolBrandingModel({
     required this.schoolId,
+    this.schoolCode = '',
     required this.schoolName,
-    this.city = 'Polska',
+    this.city = '',
     this.oskRegistryNumber = '',
     this.phoneNumber = '',
     this.email = '',
@@ -89,6 +95,7 @@ class OskSchoolBrandingModel {
 
   OskSchoolBrandingModel copyWith({
     String? schoolId,
+    String? schoolCode,
     String? schoolName,
     String? city,
     String? oskRegistryNumber,
@@ -106,6 +113,7 @@ class OskSchoolBrandingModel {
   }) {
     return OskSchoolBrandingModel(
       schoolId: schoolId ?? this.schoolId,
+      schoolCode: schoolCode ?? this.schoolCode,
       schoolName: schoolName ?? this.schoolName,
       city: city ?? this.city,
       oskRegistryNumber: oskRegistryNumber ?? this.oskRegistryNumber,
@@ -124,6 +132,7 @@ class OskSchoolBrandingModel {
 
   Map<String, Object?> toJson() => <String, Object?>{
         'schoolId': schoolId,
+        if (schoolCode.trim().isNotEmpty) 'schoolCode': schoolCode,
         'schoolName': schoolName,
         'city': city,
         'oskRegistryNumber': oskRegistryNumber,
@@ -143,17 +152,27 @@ class OskSchoolBrandingModel {
 
   factory OskSchoolBrandingModel.fromJson(Map<String, Object?> json) {
     final String rawId = (json['schoolId'] as String?)?.trim() ?? 'OSK';
+    final String rawCode = (json['schoolCode'] as String?)?.trim() ?? '';
     final String rawName =
         (json['schoolName'] as String?)?.trim() ?? 'Szkoła Jazdy OSK';
     final Object? colorRaw = json['accentColorHex'];
     final int colorHex = colorRaw is num ? colorRaw.toInt() : 0xFF2563EB;
+    final String phone = ((json['phoneNumber'] as String?) ??
+            (json['phone'] as String?) ??
+            '')
+        .trim();
+    final String registry = ((json['oskRegistryNumber'] as String?) ??
+            (json['registryNumber'] as String?) ??
+            '')
+        .trim();
 
     return OskSchoolBrandingModel(
       schoolId: rawId.isEmpty ? 'OSK' : rawId,
+      schoolCode: rawCode,
       schoolName: rawName.isEmpty ? 'Szkoła Jazdy OSK' : rawName,
-      city: (json['city'] as String?)?.trim() ?? 'Polska',
-      oskRegistryNumber: (json['oskRegistryNumber'] as String?)?.trim() ?? '',
-      phoneNumber: (json['phoneNumber'] as String?)?.trim() ?? '',
+      city: (json['city'] as String?)?.trim() ?? '',
+      oskRegistryNumber: registry,
+      phoneNumber: phone,
       email: (json['email'] as String?)?.trim() ?? '',
       websiteUrl: (json['websiteUrl'] as String?)?.trim() ?? '',
       address: (json['address'] as String?)?.trim() ?? '',
@@ -233,6 +252,7 @@ class OskSchoolBrandingModel {
     if (identical(this, other)) return true;
     return other is OskSchoolBrandingModel &&
         other.schoolId == schoolId &&
+        other.schoolCode == schoolCode &&
         other.schoolName == schoolName &&
         other.city == city &&
         other.oskRegistryNumber == oskRegistryNumber &&
@@ -251,6 +271,7 @@ class OskSchoolBrandingModel {
   @override
   int get hashCode => Object.hash(
         schoolId,
+        schoolCode,
         schoolName,
         city,
         oskRegistryNumber,
@@ -267,8 +288,8 @@ class OskSchoolBrandingModel {
       );
 }
 
-/// Katalog predefiniowanych profili demonstracyjnych OSK oraz trwały rejestr
-/// własnych profili White-Label konfigurowanych w Panelu Administracyjnym OSK.
+/// Trwały rejestr profili White-Label OSK synchronizowany z dokumentami
+/// `schools/{schoolId}/public/branding` w Cloud Firestore oraz `SharedPreferences`.
 class OskSchoolBrandingRegistry extends ChangeNotifier {
   static const String keyCustomBrandingsJson =
       'osk_custom_school_brandings_v1';
@@ -282,100 +303,10 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
   @visibleForTesting
   OskSchoolBrandingRegistry.detached();
 
-  /// Wbudowane profile demonstracyjne polskich Ośrodków Szkolenia Kierowców.
-  static const List<OskSchoolBrandingModel> demoProfiles =
-      <OskSchoolBrandingModel>[
-    OskSchoolBrandingModel(
-      schoolId: 'AUTOSTART',
-      schoolName: 'OSK Auto-Start Szkolenie Kierowców',
-      city: 'Wrocław',
-      oskRegistryNumber: '00421464P',
-      phoneNumber: '+48 71 780 42 10',
-      email: 'biuro@osk-autostart.pl',
-      websiteUrl: 'https://osk-autostart.pl',
-      address: 'ul. Piłsudskiego 74, 50-020 Wrocław',
-      leadInstructorName: 'mgr inż. Piotr Nowak',
-      accentColorHex: 0xFF2563EB,
-      logoInitials: 'AS',
-      googleMapsReviewUrl: 'https://g.page/r/osk-autostart-wroclaw/review',
-      referralBonusText:
-          'Poleć nasz OSK znajomemu – otrzymasz 1 godzinę jazdy doszkalającej przed WORD gratis!',
-    ),
-    OskSchoolBrandingModel(
-      schoolId: 'EXPERT',
-      schoolName: 'OSK Expert Prawo Jazdy',
-      city: 'Kraków',
-      oskRegistryNumber: '00181261P',
-      phoneNumber: '+48 12 411 88 30',
-      email: 'kontakt@oskexpert.krakow.pl',
-      websiteUrl: 'https://oskexpert.krakow.pl',
-      address: 'al. Jana Pawła II 41, 31-864 Kraków',
-      leadInstructorName: 'mgr Tomasz Zieliński',
-      accentColorHex: 0xFF0EA5E9,
-      logoInitials: 'EX',
-    ),
-    OskSchoolBrandingModel(
-      schoolId: 'MOTOPL',
-      schoolName: 'OSK Moto-PL Akademia Jazdy',
-      city: 'Warszawa',
-      oskRegistryNumber: '00541465P',
-      phoneNumber: '+48 22 632 90 15',
-      email: 'biuro@moto-pl.edu.pl',
-      websiteUrl: 'https://moto-pl.edu.pl',
-      address: 'ul. Puławska 145, 02-715 Warszawa',
-      leadInstructorName: 'inż. Marek Kowalczyk',
-      accentColorHex: 0xFF10B981,
-      logoInitials: 'MP',
-    ),
-    OskSchoolBrandingModel(
-      schoolId: 'MASTER',
-      schoolName: 'OSK Master Drive',
-      city: 'Poznań',
-      oskRegistryNumber: '00313064P',
-      phoneNumber: '+48 61 847 22 05',
-      email: 'szkolenia@masterdrive.poznan.pl',
-      websiteUrl: 'https://masterdrive.poznan.pl',
-      address: 'ul. Głogowska 82, 60-741 Poznań',
-      leadInstructorName: 'mgr Anna Wiśniewska',
-      accentColorHex: 0xFF8B5CF6,
-      logoInitials: 'MD',
-    ),
-    OskSchoolBrandingModel(
-      schoolId: 'RONDO',
-      schoolName: 'OSK Rondo Pomorze',
-      city: 'Gdańsk',
-      oskRegistryNumber: '00292261P',
-      phoneNumber: '+48 58 341 77 12',
-      email: 'biuro@oskrondo.gda.pl',
-      websiteUrl: 'https://oskrondo.gda.pl',
-      address: 'al. Grunwaldzka 102, 80-244 Gdańsk',
-      leadInstructorName: 'instr. Krzysztof Mazur',
-      accentColorHex: 0xFFF59E0B,
-      logoInitials: 'RN',
-    ),
-    OskSchoolBrandingModel(
-      schoolId: '2026',
-      schoolName: 'OSK Partner 2026',
-      city: 'Warszawa',
-      oskRegistryNumber: '00011465P',
-      phoneNumber: '+48 22 500 20 26',
-      email: 'partner@naukajazdy.pl',
-      websiteUrl: 'https://naukajazdy.pl',
-      address: 'ul. Marszałkowska 100, 00-026 Warszawa',
-      leadInstructorName: 'mgr inż. Jan Kowalski',
-      accentColorHex: 0xFF2563EB,
-      logoInitials: '26',
-    ),
-  ];
-
-  static final Map<String, OskSchoolBrandingModel> _demoMap =
-      <String, OskSchoolBrandingModel>{
-    for (final OskSchoolBrandingModel p in demoProfiles)
-      p.schoolId.toUpperCase(): p,
-  };
-
   final Map<String, OskSchoolBrandingModel> _customBrandings =
       <String, OskSchoolBrandingModel>{};
+  final Set<String> _fetchedRemoteSchoolIds = <String>{};
+  final Set<String> _pendingRemoteFetches = <String>{};
 
   SharedPreferences? _prefs;
   bool _loaded = false;
@@ -383,14 +314,18 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
   Map<String, OskSchoolBrandingModel> get customBrandings =>
       Map<String, OskSchoolBrandingModel>.unmodifiable(_customBrandings);
 
-  /// Zwraca połączony katalog szkół (niestandardowe nadpisują profile demo).
-  List<OskSchoolBrandingModel> get allProfiles {
-    final Map<String, OskSchoolBrandingModel> merged =
-        <String, OskSchoolBrandingModel>{
-      ..._demoMap,
-      ..._customBrandings,
-    };
-    return merged.values.toList(growable: false);
+  /// Zwraca katalog skonfigurowanych i pobranych z Firestore szkół OSK.
+  List<OskSchoolBrandingModel> get allProfiles =>
+      _customBrandings.values.toList(growable: false);
+
+  /// Resetuje pamięć podręczną rejestru na potrzeby testów jednostkowych.
+  @visibleForTesting
+  void resetForTesting() {
+    _customBrandings.clear();
+    _fetchedRemoteSchoolIds.clear();
+    _pendingRemoteFetches.clear();
+    _prefs = null;
+    _loaded = false;
   }
 
   /// Wczytuje zapisane profile White-Label z `SharedPreferences`.
@@ -409,27 +344,104 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
                   OskSchoolBrandingModel.fromJson(
                 (entry.value as Map).cast<String, Object?>(),
               );
-              _customBrandings[model.schoolId.toUpperCase()] = model;
+              _customBrandings[entry.key! as String] = model;
             }
           }
         }
       } catch (_) {
-        // Ignorujemy uszkodzony zapis JSON i pozostawiamy katalog demo.
+        // Ignorujemy uszkodzony zapis JSON.
       }
     }
     _loaded = true;
     notifyListeners();
   }
 
-  /// Zapisuje własny profil brandingu szkoły jazdy (z Panelu Admina OSK
-  /// lub zdekodowany z vouchera).
+  /// Pobiera publiczny branding szkoły z `schools/{schoolId}/public/branding` w Firestore,
+  /// zapisuje go w lokalnej pamięci podręcznej i powiadamia subskrybentów UI.
+  Future<OskSchoolBrandingModel?> fetchBrandingFromFirestore(
+    String schoolId, {
+    FirebaseFirestore? firestore,
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    final String cleanId = schoolId.trim();
+    if (cleanId.isEmpty) return null;
+
+    final FirebaseFirestore? resolvedFirestore =
+        firestore ?? FirebaseBootstrap.firestoreOrNull;
+    if (resolvedFirestore == null) return null;
+
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> snap =
+          await resolvedFirestore
+              .collection('schools')
+              .doc(cleanId)
+              .collection('public')
+              .doc('branding')
+              .get()
+              .timeout(timeout);
+      _fetchedRemoteSchoolIds.add(cleanId);
+      if (!snap.exists) return null;
+      final Map<String, dynamic>? raw = snap.data();
+      if (raw == null || raw.isEmpty) return null;
+
+      final Map<String, Object?> normalizedMap = <String, Object?>{
+        for (final MapEntry<String, dynamic> e in raw.entries) e.key: e.value,
+        if ((raw['schoolId'] as String?)?.trim().isNotEmpty != true)
+          'schoolId': cleanId,
+      };
+      final OskSchoolBrandingModel model =
+          OskSchoolBrandingModel.fromJson(normalizedMap);
+      await saveCustomBranding(model);
+      return model;
+    } catch (error) {
+      AppLogger.instance.info(
+        'OskSchoolBrandingRegistry',
+        'Nie udało się pobrać brandingu szkoły $cleanId z Firestore: $error',
+      );
+      return null;
+    }
+  }
+
+  /// Jednorazowo w bieżącej sesji uruchamia asynchroniczne pobranie brandingu z Firestore.
+  void ensurePublicBrandingFetched(
+    String schoolId, {
+    FirebaseFirestore? firestore,
+  }) {
+    final String cleanId = schoolId.trim();
+    if (cleanId.isEmpty ||
+        _fetchedRemoteSchoolIds.contains(cleanId) ||
+        _pendingRemoteFetches.contains(cleanId)) {
+      return;
+    }
+    if (firestore == null && !FirebaseBootstrap.isAvailable) {
+      return;
+    }
+    _pendingRemoteFetches.add(cleanId);
+    unawaited(
+      fetchBrandingFromFirestore(cleanId, firestore: firestore).whenComplete(
+        () => _pendingRemoteFetches.remove(cleanId),
+      ),
+    );
+  }
+
+  /// Zapisuje profil brandingu szkoły jazdy w pamięci podręcznej i `SharedPreferences`.
   Future<void> saveCustomBranding(
     OskSchoolBrandingModel branding, {
     SharedPreferences? prefs,
   }) async {
-    final String key = normalizeSchoolId(branding.schoolId);
-    final OskSchoolBrandingModel normalized = branding.copyWith(schoolId: key);
-    _customBrandings[key] = normalized;
+    final String rawKey = branding.schoolId.trim();
+    final String normalizedKey = normalizeSchoolId(branding.schoolId);
+    final OskSchoolBrandingModel stored = branding.copyWith(
+      schoolId: rawKey.isNotEmpty ? rawKey : normalizedKey,
+    );
+    _customBrandings[normalizedKey] = stored;
+    if (rawKey.isNotEmpty && rawKey != normalizedKey) {
+      _customBrandings[rawKey] = stored;
+    }
+    if (branding.schoolCode.trim().isNotEmpty) {
+      _customBrandings[normalizeSchoolId(branding.schoolCode)] = stored;
+    }
+
     final SharedPreferences? targetPrefs = prefs ?? _prefs;
     if (targetPrefs != null) {
       _prefs = targetPrefs;
@@ -443,14 +455,17 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Usuwa niestandardowy profil brandingu (przywracając domyślny lub demo).
+  /// Usuwa profil brandingu szkoły z lokalnej pamięci podręcznej.
   Future<void> removeCustomBranding(
     String schoolId, {
     SharedPreferences? prefs,
   }) async {
-    final String key = normalizeSchoolId(schoolId);
-    if (!_customBrandings.containsKey(key)) return;
-    _customBrandings.remove(key);
+    final String rawKey = schoolId.trim();
+    final String normalizedKey = normalizeSchoolId(schoolId);
+    final bool removedRaw = _customBrandings.remove(rawKey) != null;
+    final bool removedNorm = _customBrandings.remove(normalizedKey) != null;
+    if (!removedRaw && !removedNorm) return;
+
     final SharedPreferences? targetPrefs = prefs ?? _prefs;
     if (targetPrefs != null) {
       _prefs = targetPrefs;
@@ -518,17 +533,22 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
       }
     }
 
+    final String? rawSchoolId =
+        (schoolId != null && schoolId.trim().isNotEmpty)
+            ? schoolId.trim()
+            : null;
     final String? extractedId =
         extractSchoolIdFromCode(accessCode) ??
-        (schoolId != null && schoolId.trim().isNotEmpty
-            ? normalizeSchoolId(schoolId)
-            : null);
+        (rawSchoolId != null ? normalizeSchoolId(rawSchoolId) : null);
+
+    if (rawSchoolId != null) {
+      final OskSchoolBrandingModel? directMatch = _customBrandings[rawSchoolId];
+      if (directMatch != null) return directMatch;
+    }
 
     if (extractedId != null) {
       final OskSchoolBrandingModel? custom = _customBrandings[extractedId];
       if (custom != null) return custom;
-      final OskSchoolBrandingModel? demo = _demoMap[extractedId];
-      if (demo != null) return demo;
     }
 
     final String trimmedName = schoolName?.trim() ?? '';
@@ -539,7 +559,7 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
         }
       }
       final String fallbackId =
-          extractedId ?? normalizeSchoolId(trimmedName);
+          rawSchoolId ?? extractedId ?? normalizeSchoolId(trimmedName);
       return OskSchoolBrandingModel(
         schoolId: fallbackId,
         schoolName: trimmedName,
@@ -548,7 +568,7 @@ class OskSchoolBrandingRegistry extends ChangeNotifier {
 
     if (extractedId != null) {
       return OskSchoolBrandingModel(
-        schoolId: extractedId,
+        schoolId: rawSchoolId ?? extractedId,
         schoolName: 'OSK $extractedId',
       );
     }

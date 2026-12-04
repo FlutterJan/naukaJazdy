@@ -6,9 +6,12 @@ import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_exam_integrity_guard_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 
 /// Etap cyklu życia Oficjalnego Egzaminu Wewnętrznego OSK.
 enum OskInternalExamPhase {
@@ -67,6 +70,7 @@ class OskInternalExamState {
   final OskInternalExamAttemptRecord? completedAttempt;
   final String? errorMessage;
   final bool isSaving;
+  final bool isVerifyingPin;
 
   const OskInternalExamState({
     required this.phase,
@@ -85,6 +89,7 @@ class OskInternalExamState {
     this.completedAttempt,
     this.errorMessage,
     this.isSaving = false,
+    this.isVerifyingPin = false,
   });
 
   /// Rygor państwowy: podpowiedzi oraz AI Instruktor są zawsze wyłączone.
@@ -138,6 +143,7 @@ class OskInternalExamState {
     String? errorMessage,
     bool clearErrorMessage = false,
     bool? isSaving,
+    bool? isVerifyingPin,
   }) {
     return OskInternalExamState(
       phase: phase ?? this.phase,
@@ -160,6 +166,7 @@ class OskInternalExamState {
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
       isSaving: isSaving ?? this.isSaving,
+      isVerifyingPin: isVerifyingPin ?? this.isVerifyingPin,
     );
   }
 }
@@ -173,7 +180,9 @@ class OskInternalExamService extends ChangeNotifier {
 
   final OskCourseRepository _courseRepository;
   final WordExamGenerator _examGenerator;
-  final String Function() _instructorPinProvider;
+  final String Function()? _instructorPinProvider;
+  final String Function()? _schoolIdProvider;
+  final OskSchoolPinVerifier _pinVerifier;
   final DateTime Function() _clock;
   final OskExamIntegrityGuardService _integrityGuard;
   final bool _ownsIntegrityGuard;
@@ -185,13 +194,17 @@ class OskInternalExamService extends ChangeNotifier {
     OskCourseRepository? courseRepository,
     WordExamGenerator? examGenerator,
     String Function()? instructorPinProvider,
+    String Function()? schoolIdProvider,
+    OskSchoolPinVerifier? pinVerifier,
     DateTime Function()? clock,
     OskExamIntegrityGuardService? integrityGuard,
     LicenseCategory initialCategory = LicenseCategory.b,
   })  : _courseRepository = courseRepository ?? OskCourseRepository.instance,
         _examGenerator = examGenerator ?? WordExamGenerator.instance,
-        _instructorPinProvider =
-            instructorPinProvider ?? (() => KioskStationConfig.defaultPin),
+        _instructorPinProvider = instructorPinProvider,
+        _schoolIdProvider = schoolIdProvider,
+        _pinVerifier =
+            pinVerifier ?? OskSchoolCloudService.instance.verifySchoolPin,
         _clock = clock ?? DateTime.now,
         _ownsIntegrityGuard = integrityGuard == null,
         _integrityGuard =
@@ -250,22 +263,88 @@ class OskInternalExamService extends ChangeNotifier {
   }
 
   /// Odblokowuje Egzamin Wewnętrzny natychmiast za pomocą Kodu / PIN-u Instruktora
-  /// (np. dla kursantów po wykładach stacjonarnych na sali).
-  bool unlockWithInstructorPin(String pin) {
+  /// (weryfikowanego serwerowo przez Cloud Function `verifySchoolPin`).
+  Future<bool> unlockWithInstructorPin(
+    String pin, {
+    String? schoolId,
+  }) async {
     final String normalizedInput = pin.trim();
-    final String expectedPin = _instructorPinProvider().trim();
-    final String resolvedExpected =
-        expectedPin.isEmpty ? KioskStationConfig.defaultPin : expectedPin;
-
-    if (normalizedInput.isEmpty || normalizedInput != resolvedExpected) {
+    if (!KioskStationConfig.isValidPin(normalizedInput)) {
       _state = _state.copyWith(
-        errorMessage: 'Nieprawidłowy Kod / PIN Instruktora.',
+        errorMessage: 'PIN Instruktora OSK musi składać się z dokładnie 4 cyfr.',
+      );
+      notifyListeners();
+      return false;
+    }
+
+    if (_instructorPinProvider != null) {
+      final String expectedPin = _instructorPinProvider().trim();
+      if (expectedPin.isEmpty) {
+        _state = _state.copyWith(
+          errorMessage:
+              'PIN szkoły nie został jeszcze ustawiony. Właściciel OSK musi '
+              'ustawić własny 4-cyfrowy PIN w kreatorze szkoły.',
+        );
+        notifyListeners();
+        return false;
+      }
+      if (normalizedInput != expectedPin) {
+        _state = _state.copyWith(
+          errorMessage: 'Nieprawidłowy Kod / PIN Instruktora.',
+        );
+        notifyListeners();
+        return false;
+      }
+      _state = _state.copyWith(
+        isUnlocked: true,
+        unlockReason: OskInternalExamUnlockReason.instructorPinOverride,
+        phase: _state.phase == OskInternalExamPhase.locked
+            ? OskInternalExamPhase.preExamRegistration
+            : _state.phase,
+        clearErrorMessage: true,
+      );
+      notifyListeners();
+      return true;
+    }
+
+    final String effectiveSchoolId = (schoolId ?? '').trim().isNotEmpty
+        ? schoolId!.trim()
+        : (_schoolIdProvider?.call().trim().isNotEmpty == true
+            ? _schoolIdProvider!().trim()
+            : (OskVoucherService.instance.activeVoucher?.payload.schoolId
+                        .trim()
+                        .isNotEmpty ==
+                    true
+                ? OskVoucherService.instance.activeVoucher!.payload.schoolId
+                    .trim()
+                : (OskSchoolBrandingRegistry.extractSchoolIdFromCode(
+                      _courseRepository.progress.oskAccessCode,
+                    ) ??
+                    '')));
+
+    _state = _state.copyWith(
+      isVerifyingPin: true,
+      clearErrorMessage: true,
+    );
+    notifyListeners();
+
+    final OskSchoolPinVerificationResult result = await _pinVerifier(
+      schoolId: effectiveSchoolId,
+      pin: normalizedInput,
+    );
+
+    if (!result.isValid) {
+      _state = _state.copyWith(
+        isVerifyingPin: false,
+        errorMessage: result.errorMessagePl ??
+            'Nieprawidłowy Kod / PIN Instruktora.',
       );
       notifyListeners();
       return false;
     }
 
     _state = _state.copyWith(
+      isVerifyingPin: false,
       isUnlocked: true,
       unlockReason: OskInternalExamUnlockReason.instructorPinOverride,
       phase: _state.phase == OskInternalExamPhase.locked

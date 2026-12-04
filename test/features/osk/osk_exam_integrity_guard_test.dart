@@ -131,10 +131,11 @@ void main() {
       final OskInternalExamService service = OskInternalExamService(
         courseRepository: repo,
         examGenerator: _StubWordExamGenerator(),
+        instructorPinProvider: () => '4321',
         clock: () => DateTime(2026, 11, 22, 14, 20),
       );
 
-      expect(service.unlockWithInstructorPin('1234'), isTrue);
+      expect(await service.unlockWithInstructorPin('4321'), isTrue);
       final bool started = await service.confirmRegistrationAndStart(
         studentFullName: 'Jan Kowalski',
         pkkNumber: '12345678901234567890',
@@ -238,9 +239,10 @@ void main() {
       final OskInternalExamService service = OskInternalExamService(
         courseRepository: repo,
         examGenerator: _StubWordExamGenerator(),
+        instructorPinProvider: () => '4321',
       );
 
-      service.unlockWithInstructorPin('1234');
+      await service.unlockWithInstructorPin('4321');
       await service.confirmRegistrationAndStart(
         studentFullName: 'Marek Zieliński',
         pkkNumber: '12345678901234567890',

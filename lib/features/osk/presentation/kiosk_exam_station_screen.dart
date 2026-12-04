@@ -4,11 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/exam/exam_question_screen.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
+import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum _KioskStage { welcome, exam, result }
@@ -22,12 +27,15 @@ class KioskExamStationScreen extends ConsumerStatefulWidget {
   final SharedPreferences? sharedPreferencesOverride;
   @visibleForTesting
   final DateTime Function()? nowProvider;
+  @visibleForTesting
+  final OskSchoolPinVerifier? pinVerifier;
 
   const KioskExamStationScreen({
     super.key,
     this.examSheetLoader,
     this.sharedPreferencesOverride,
     this.nowProvider,
+    this.pinVerifier,
   });
 
   @override
@@ -78,8 +86,18 @@ class _KioskExamStationScreenState
 
   Future<void> _loadInitialState() async {
     final SharedPreferences prefs = await _resolvePrefs();
-    final KioskStationConfig config =
+    KioskStationConfig config =
         await KioskExamRegistryStore.loadConfig(prefs: prefs);
+    if (config.schoolId.isEmpty) {
+      final String? inferredSchoolId =
+          OskVoucherService.instance.activeVoucher?.payload.schoolId ??
+              OskSchoolBrandingRegistry.extractSchoolIdFromCode(
+                OskCourseRepository.instance.progress.oskAccessCode,
+              );
+      if (inferredSchoolId != null && inferredSchoolId.trim().isNotEmpty) {
+        config = config.copyWith(schoolId: inferredSchoolId.trim());
+      }
+    }
     final List<KioskExamRecord> records =
         await KioskExamRegistryStore.loadRecords(prefs: prefs);
     if (!mounted) return;
@@ -217,6 +235,59 @@ class _KioskExamStationScreenState
     });
   }
 
+  Future<OskSchoolPinVerificationResult> _verifyInstructorPin(
+    String pin,
+  ) async {
+    final String cleanPin = pin.trim();
+    if (!KioskStationConfig.isValidPin(cleanPin)) {
+      return const OskSchoolPinVerificationResult(
+        isValid: false,
+        errorMessagePl: 'PIN instruktora musi składać się z dokładnie 4 cyfr.',
+      );
+    }
+
+    if (widget.pinVerifier != null) {
+      return widget.pinVerifier!(
+        schoolId: _config.schoolId,
+        pin: cleanPin,
+      );
+    }
+
+    if (FirebaseBootstrap.isAvailable) {
+      if (_config.schoolId.trim().isEmpty) {
+        return const OskSchoolPinVerificationResult(
+          isValid: false,
+          pinNotConfigured: true,
+          errorMessagePl:
+              'PIN szkoły nie został jeszcze ustawiony. Właściciel OSK musi '
+              'skonfigurować szkołę i 4-cyfrowy PIN w kreatorze Panelu OSK.',
+        );
+      }
+      return OskSchoolCloudService.instance.verifySchoolPin(
+        schoolId: _config.schoolId,
+        pin: cleanPin,
+      );
+    }
+
+    if (!_config.hasConfiguredLocalPin) {
+      return const OskSchoolPinVerificationResult(
+        isValid: false,
+        pinNotConfigured: true,
+        errorMessagePl:
+            'PIN szkoły nie został jeszcze ustawiony. Właściciel OSK musi '
+            'ustawić własny 4-cyfrowy PIN w Panelu OSK.',
+      );
+    }
+
+    if (cleanPin == _config.instructorPin) {
+      return const OskSchoolPinVerificationResult(isValid: true);
+    }
+    return const OskSchoolPinVerificationResult(
+      isValid: false,
+      errorMessagePl: 'Nieprawidłowy PIN instruktora.',
+    );
+  }
+
   Future<bool> _showPinPromptDialog({
     required String title,
     required String subtitle,
@@ -227,7 +298,7 @@ class _KioskExamStationScreenState
       builder: (BuildContext dialogContext) => _PinPromptDialog(
         title: title,
         subtitle: subtitle,
-        expectedPin: _config.instructorPin,
+        onVerifyPin: _verifyInstructorPin,
       ),
     );
     return result == true;
@@ -1045,9 +1116,15 @@ class _InstructorDashboardViewState extends State<_InstructorDashboardView> {
 
   Future<void> _saveSettings() async {
     final String pin = _pinController.text.trim();
-    if (!KioskStationConfig.isValidPin(pin)) {
+    if (pin.isNotEmpty && !KioskStationConfig.isValidPin(pin)) {
       setState(() {
         _pinError = 'PIN musi składać się z dokładnie 4 cyfr.';
+      });
+      return;
+    }
+    if (pin.isEmpty && widget.config.schoolId.trim().isEmpty) {
+      setState(() {
+        _pinError = 'Ustaw 4-cyfrowy PIN stanowiska (brak połączenia ze szkołą w chmurze).';
       });
       return;
     }
@@ -1352,12 +1429,12 @@ class _InstructorDashboardViewState extends State<_InstructorDashboardView> {
 class _PinPromptDialog extends StatefulWidget {
   final String title;
   final String subtitle;
-  final String expectedPin;
+  final Future<OskSchoolPinVerificationResult> Function(String pin) onVerifyPin;
 
   const _PinPromptDialog({
     required this.title,
     required this.subtitle,
-    required this.expectedPin,
+    required this.onVerifyPin,
   });
 
   @override
@@ -1367,6 +1444,7 @@ class _PinPromptDialog extends StatefulWidget {
 class _PinPromptDialogState extends State<_PinPromptDialog> {
   final TextEditingController _pinController = TextEditingController();
   String? _errorText;
+  bool _isVerifying = false;
 
   @override
   void dispose() {
@@ -1374,14 +1452,23 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_pinController.text.trim() == widget.expectedPin) {
+  Future<void> _submit() async {
+    if (_isVerifying) return;
+    setState(() {
+      _isVerifying = true;
+      _errorText = null;
+    });
+    final OskSchoolPinVerificationResult result =
+        await widget.onVerifyPin(_pinController.text);
+    if (!mounted) return;
+    if (result.isValid) {
       Navigator.of(context).pop(true);
-    } else {
-      setState(() {
-        _errorText = 'Nieprawidłowy PIN instruktora.';
-      });
+      return;
     }
+    setState(() {
+      _isVerifying = false;
+      _errorText = result.errorMessagePl ?? 'Nieprawidłowy PIN instruktora.';
+    });
   }
 
   @override
@@ -1416,6 +1503,7 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
             TextField(
               key: const Key('kiosk_pin_input_field'),
               controller: _pinController,
+              enabled: !_isVerifying,
               obscureText: true,
               autofocus: true,
               maxLength: 4,
@@ -1428,6 +1516,7 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
                 labelText: '4-cyfrowy PIN instruktora',
                 hintText: '••••',
                 errorText: _errorText,
+                errorMaxLines: 3,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -1438,13 +1527,22 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: _isVerifying ? null : () => Navigator.of(context).pop(false),
           child: const Text('Anuluj'),
         ),
         FilledButton(
           key: const Key('kiosk_pin_submit_button'),
-          onPressed: _submit,
-          child: const Text('Odblokuj'),
+          onPressed: _isVerifying ? null : _submit,
+          child: _isVerifying
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Odblokuj'),
         ),
       ],
     );

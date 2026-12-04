@@ -86,7 +86,7 @@
 - [x] **PROMPT F01 `[CARBON]`:** Rozszerzenie `docs/FIRESTORE_SCHEMA.md`, `firestore.rules` (przez `firestore-rules-author`), `firestore.indexes.json` oraz `storage.rules` pod 100% kolekcji Zero-Demo
 - [x] **PROMPT F02 `[CARBON]`:** Produkcyjne Cloud Functions v2 (`registerOskSchoolOwner`, `verifySchoolPin`, `issueOskVoucherBatch`, `createPairingCustomToken`, `bookDrivingSlot`, `createB2bOrder`, trigger `aggregateSchoolAnalytics`)
 - [x] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
-- [ ] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
+- [x] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
 - [ ] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
 - [ ] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
 - [ ] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
@@ -148,7 +148,7 @@
 ---
 
 ### PROMPT F04 `[NEON]`: Onboarding Właściciela OSK, Co-Branding z Firestore/Storage i PIN Kiosku `verifySchoolPin`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/osk/models/osk_school_branding_model.dart` (L1–350), `lib/features/osk/data/kiosk_exam_registry_store.dart` (L110–190), `lib/features/osk/services/osk_internal_exam_service.dart` (L175–275), `lib/features/osk/presentation/osk_internal_exam_screen.dart` (L270–315).
 - **Specyfikacja:**

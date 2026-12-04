@@ -110,6 +110,15 @@ class OskSchoolHeaderBanner extends StatelessWidget {
                 ? progress.oskSchoolName.trim()
                 : activeVoucher?.payload.schoolName;
 
+        final String? remoteSchoolId = activeVoucher?.payload.schoolId;
+        if (brandingOverride == null &&
+            remoteSchoolId != null &&
+            remoteSchoolId.trim().isNotEmpty) {
+          OskSchoolBrandingRegistry.instance.ensurePublicBrandingFetched(
+            remoteSchoolId,
+          );
+        }
+
         final OskSchoolBrandingModel? branding = brandingOverride ??
             ((effectiveCode != null ||
                     (effectiveSchoolName != null &&
@@ -941,7 +950,11 @@ class _OskSchoolBrandingEditorDialogState
   void initState() {
     super.initState();
     final OskSchoolBrandingModel base = widget.initialBranding ??
-        OskSchoolBrandingRegistry.demoProfiles.first;
+        const OskSchoolBrandingModel(
+          schoolId: '',
+          schoolName: '',
+          city: '',
+        );
     _schoolIdCtrl = TextEditingController(text: base.schoolId);
     _schoolNameCtrl = TextEditingController(text: base.schoolName);
     _cityCtrl = TextEditingController(text: base.city);

@@ -12,6 +12,7 @@ import 'package:nauka_jazdy/data/repositories/question_repository.dart';
 import 'package:nauka_jazdy/features/exam/services/word_exam_generator.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
 import 'package:nauka_jazdy/features/osk/presentation/kiosk_exam_station_screen.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +43,7 @@ void main() {
     required SharedPreferences prefs,
     Future<WordExamSheet> Function(LicenseCategory category)? examSheetLoader,
     DateTime Function()? nowProvider,
+    OskSchoolPinVerifier? pinVerifier,
   }) {
     return ProviderScope(
       overrides: [
@@ -53,6 +55,7 @@ void main() {
           sharedPreferencesOverride: prefs,
           examSheetLoader: examSheetLoader,
           nowProvider: nowProvider,
+          pinVerifier: pinVerifier,
         ),
       ),
     );
@@ -60,7 +63,37 @@ void main() {
 
   group('KioskExamStationScreen (Tryb Stanowiska OSK)', () {
     testWidgets(
-      'waliduje dane kursanta, blokuje panel instruktora PIN-em i zapisuje wynik egzaminu do rejestru stanowiska',
+      'bez skonfigurowanego PIN-u szkoły wyświetla czytelny komunikat (brak domyślnego PIN-u 1234)',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        await tester.pumpWidget(buildTestApp(prefs: prefs));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('kiosk_instructor_panel_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('kiosk_pin_dialog')), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('kiosk_pin_input_field')),
+          '1234',
+        );
+        await tester.tap(find.byKey(const Key('kiosk_pin_submit_button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('PIN szkoły nie został jeszcze ustawiony'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'waliduje dane kursanta, weryfikuje PIN przez verifySchoolPin i zapisuje wynik egzaminu do rejestru stanowiska',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -72,6 +105,14 @@ void main() {
 
         await tester.runAsync(() async {
           prefs = await SharedPreferences.getInstance();
+          await KioskExamRegistryStore.saveConfig(
+            const KioskStationConfig(
+              schoolId: 'school_test_kiosk',
+              oskName: 'OSK Test Kiosk',
+              isLocked: true,
+            ),
+            prefs: prefs,
+          );
           await QuestionRepository.instance.ensureInitialized();
           await ProgressRepository.instance.ensureInitialized();
           final List<QuestionModel> questions =
@@ -83,11 +124,24 @@ void main() {
         });
 
         final DateTime fixedNow = DateTime(2026, 11, 22, 12, 30);
+        final List<({String schoolId, String pin})> verifiedCalls =
+            <({String schoolId, String pin})>[];
 
         await tester.pumpWidget(
           buildTestApp(
             prefs: prefs,
             nowProvider: () => fixedNow,
+            pinVerifier: ({required String schoolId, required String pin}) async {
+              verifiedCalls.add((schoolId: schoolId, pin: pin));
+              if (pin == '4829') {
+                return const OskSchoolPinVerificationResult(isValid: true);
+              }
+              return const OskSchoolPinVerificationResult(
+                isValid: false,
+                remainingAttempts: 4,
+                errorMessagePl: 'Nieprawidłowy PIN instruktora. Pozostało prób: 4.',
+              );
+            },
             examSheetLoader: (LicenseCategory category) async {
               return WordExamSheet(
                 category: category,
@@ -126,15 +180,20 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('kiosk_pin_submit_button')));
         await tester.pumpAndSettle();
-        expect(find.text('Nieprawidłowy PIN instruktora.'), findsOneWidget);
+        expect(
+          find.text('Nieprawidłowy PIN instruktora. Pozostało prób: 4.'),
+          findsOneWidget,
+        );
 
-        // Poprawny domyślny PIN 1234 odblokowuje Panel Instruktora.
+        // Poprawny PIN szkoły 4829 zweryfikowany przez verifySchoolPin odblokowuje Panel Instruktora.
         await tester.enterText(
           find.byKey(const Key('kiosk_pin_input_field')),
-          '1234',
+          '4829',
         );
         await tester.tap(find.byKey(const Key('kiosk_pin_submit_button')));
         await tester.pumpAndSettle();
+        expect(verifiedCalls.last.schoolId, 'school_test_kiosk');
+        expect(verifiedCalls.last.pin, '4829');
         expect(
           find.text('Panel Instruktora i Rejestr Egzaminów Biura OSK'),
           findsOneWidget,
@@ -222,7 +281,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('kiosk_pin_input_field')),
-          '1234',
+          '4829',
         );
         await tester.tap(find.byKey(const Key('kiosk_pin_submit_button')));
         await tester.pumpAndSettle();

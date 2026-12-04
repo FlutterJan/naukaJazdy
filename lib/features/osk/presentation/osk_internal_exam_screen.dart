@@ -274,17 +274,23 @@ class _OskInternalExamScreenState extends ConsumerState<OskInternalExamScreen>
                 TextField(
                   key: const Key('osk_instructor_pin_field'),
                   controller: _pinController,
+                  enabled: !_service.state.isVerifyingPin,
                   obscureText: true,
+                  maxLength: 4,
                   keyboardType: TextInputType.number,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
                   decoration: InputDecoration(
                     labelText: 'Kod / PIN Instruktora OSK',
-                    hintText: 'Wpisz kod instruktora (domyślnie 1234)',
+                    hintText: 'Wpisz 4-cyfrowy PIN ustawiony przez szkołę OSK',
+                    counterText: '',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   onSubmitted: (String value) {
-                    _service.unlockWithInstructorPin(value);
+                    unawaited(_service.unlockWithInstructorPin(value));
                   },
                 ),
                 if (error != null) ...[
@@ -300,12 +306,31 @@ class _OskInternalExamScreenState extends ConsumerState<OskInternalExamScreen>
                   height: 48,
                   child: FilledButton.icon(
                     key: const Key('osk_unlock_pin_button'),
-                    onPressed: () {
-                      HapticService.mediumImpact();
-                      _service.unlockWithInstructorPin(_pinController.text);
-                    },
-                    icon: const Icon(Icons.lock_open_rounded),
-                    label: const Text('Odblokuj PIN-em Instruktora'),
+                    onPressed: _service.state.isVerifyingPin
+                        ? null
+                        : () {
+                            HapticService.mediumImpact();
+                            unawaited(
+                              _service.unlockWithInstructorPin(
+                                _pinController.text,
+                              ),
+                            );
+                          },
+                    icon: _service.state.isVerifyingPin
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.lock_open_rounded),
+                    label: Text(
+                      _service.state.isVerifyingPin
+                          ? 'Weryfikacja PIN-u...'
+                          : 'Odblokuj PIN-em Instruktora',
+                    ),
                   ),
                 ),
               ],

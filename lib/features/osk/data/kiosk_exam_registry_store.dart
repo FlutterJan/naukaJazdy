@@ -113,25 +113,32 @@ Podpis osoby egzaminowanej:          _______________________
 /// Konfiguracja stanowiska egzaminacyjnego OSK (PIN instruktora, nazwa OSK, blokada).
 @immutable
 class KioskStationConfig {
-  static const String defaultPin = '1234';
   static const String defaultOskName = 'Ośrodek Szkolenia Kierowców';
 
+  final String schoolId;
   final String instructorPin;
   final String oskName;
   final bool isLocked;
 
   const KioskStationConfig({
-    this.instructorPin = defaultPin,
+    this.schoolId = '',
+    this.instructorPin = '',
     this.oskName = defaultOskName,
     this.isLocked = true,
   });
 
+  bool get hasConfiguredLocalPin => isValidPin(instructorPin);
+  bool get hasPinProtection =>
+      hasConfiguredLocalPin || schoolId.trim().isNotEmpty;
+
   KioskStationConfig copyWith({
+    String? schoolId,
     String? instructorPin,
     String? oskName,
     bool? isLocked,
   }) {
     return KioskStationConfig(
+      schoolId: schoolId ?? this.schoolId,
       instructorPin: instructorPin ?? this.instructorPin,
       oskName: oskName ?? this.oskName,
       isLocked: isLocked ?? this.isLocked,
@@ -146,6 +153,7 @@ class KioskStationConfig {
 /// Trwały magazyn rejestru egzaminów wewnętrznych i konfiguracji stanowiska Kiosk.
 class KioskExamRegistryStore {
   static const String registryPrefsKey = 'osk_kiosk_exam_registry_v1';
+  static const String schoolIdPrefsKey = 'osk_kiosk_school_id_v1';
   static const String pinPrefsKey = 'osk_kiosk_instructor_pin_v1';
   static const String oskNamePrefsKey = 'osk_kiosk_osk_name_v1';
   static const String lockedPrefsKey = 'osk_kiosk_station_locked_v1';
@@ -157,15 +165,15 @@ class KioskExamRegistryStore {
   }) async {
     final SharedPreferences resolved =
         prefs ?? await SharedPreferences.getInstance();
-    final String storedPin =
-        resolved.getString(pinPrefsKey) ?? KioskStationConfig.defaultPin;
+    final String storedSchoolId =
+        (resolved.getString(schoolIdPrefsKey) ?? '').trim();
+    final String storedPin = (resolved.getString(pinPrefsKey) ?? '').trim();
     final String storedName =
         resolved.getString(oskNamePrefsKey) ?? KioskStationConfig.defaultOskName;
     final bool storedLocked = resolved.getBool(lockedPrefsKey) ?? true;
     return KioskStationConfig(
-      instructorPin: KioskStationConfig.isValidPin(storedPin)
-          ? storedPin
-          : KioskStationConfig.defaultPin,
+      schoolId: storedSchoolId,
+      instructorPin: KioskStationConfig.isValidPin(storedPin) ? storedPin : '',
       oskName: storedName.trim().isEmpty
           ? KioskStationConfig.defaultOskName
           : storedName.trim(),
@@ -179,13 +187,23 @@ class KioskExamRegistryStore {
   }) async {
     final SharedPreferences resolved =
         prefs ?? await SharedPreferences.getInstance();
-    final String safePin = KioskStationConfig.isValidPin(config.instructorPin)
-        ? config.instructorPin
-        : KioskStationConfig.defaultPin;
+    final String safeSchoolId = config.schoolId.trim();
+    if (safeSchoolId.isNotEmpty) {
+      await resolved.setString(schoolIdPrefsKey, safeSchoolId);
+    } else {
+      await resolved.remove(schoolIdPrefsKey);
+    }
+
+    final String cleanPin = config.instructorPin.trim();
+    if (KioskStationConfig.isValidPin(cleanPin)) {
+      await resolved.setString(pinPrefsKey, cleanPin);
+    } else {
+      await resolved.remove(pinPrefsKey);
+    }
+
     final String safeName = config.oskName.trim().isEmpty
         ? KioskStationConfig.defaultOskName
         : config.oskName.trim();
-    await resolved.setString(pinPrefsKey, safePin);
     await resolved.setString(oskNamePrefsKey, safeName);
     await resolved.setBool(lockedPrefsKey, config.isLocked);
   }

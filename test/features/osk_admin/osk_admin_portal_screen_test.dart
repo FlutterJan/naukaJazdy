@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,9 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_school_onboarding_wizard_dialog.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +77,7 @@ Future<ProviderContainer> _pumpAdminPortal(
   Size surfaceSize = const Size(1440, 900),
   OskAdminAuthGateway? authGateway,
   OskAdminRemoteAdapter? remoteAdapter,
+  OskSchoolCloudGateway? schoolCloudGateway,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -90,6 +94,8 @@ Future<ProviderContainer> _pumpAdminPortal(
         oskAdminAuthGatewayProvider.overrideWithValue(authGateway),
       if (remoteAdapter != null)
         oskAdminRemoteAdapterProvider.overrideWithValue(remoteAdapter),
+      if (schoolCloudGateway != null)
+        oskSchoolCloudGatewayProvider.overrideWithValue(schoolCloudGateway),
     ],
   );
   addTearDown(container.dispose);
@@ -780,6 +786,239 @@ void main() {
           OskStarostwoAuditExportService.buildAuditRegisterCsv(prodPkg),
           isNot(contains(OskStarostwoAuditExportService.demoWatermarkText)),
         );
+      },
+    );
+
+    testWidgets(
+      'automatycznie otwiera kreator "Skonfiguruj swoją szkołę OSK" po rejestracji właściciela i wysyła dane + logo do registerOskSchoolOwner',
+      (WidgetTester tester) async {
+        final FakeOskAdminAuthGateway fakeAuth = FakeOskAdminAuthGateway();
+        final List<Map<String, dynamic>> functionCalls = <Map<String, dynamic>>[];
+        final List<String> uploadedPaths = <String>[];
+
+        final FirebaseOskSchoolCloudGateway fakeSchoolCloud =
+            FirebaseOskSchoolCloudGateway(
+          callOverride: (
+            String functionName,
+            Map<String, dynamic> parameters,
+          ) async {
+            functionCalls.add(<String, dynamic>{
+              'fn': functionName,
+              ...parameters,
+            });
+            return <String, dynamic>{
+              'schoolId': 'school_krk_01',
+              'schoolCode': 'KRK-A1B2',
+              'schoolName': parameters['schoolName'],
+              'pinConfigured': true,
+            };
+          },
+          logoUploadOverride: ({
+            required String schoolId,
+            required Uint8List bytes,
+            required String contentType,
+          }) async {
+            uploadedPaths.add('schools/$schoolId/branding/logo.png');
+            return 'https://firebasestorage.googleapis.com/v0/b/test/o/schools%2F$schoolId%2Fbranding%2Flogo.png?alt=media';
+          },
+        );
+
+        final ProviderContainer container = await _pumpAdminPortal(
+          tester,
+          authGateway: fakeAuth,
+          schoolCloudGateway: fakeSchoolCloud,
+        );
+
+        await tester.tap(find.byKey(const Key('osk_admin_auth_mode_register')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_display_name_field')),
+          'Janina Właściciel',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_email_field')),
+          'wlasciciel@osk-krakow.pl',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          'hasloBezpieczne123',
+        );
+        await tester.tap(find.byKey(const Key('osk_admin_login_button')));
+        await tester.pumpAndSettle();
+
+        // Kreator otworzył się automatycznie po pierwszej rejestracji.
+        expect(
+          find.byKey(const Key('osk_school_onboarding_wizard_dialog')),
+          findsOneWidget,
+        );
+
+        // Walidacja obowiązkowego PIN-u Kiosku i NIP-u przed wysłaniem.
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_school_name_field')),
+          'OSK Kraków Test',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_nip_field')),
+          '1234563218',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_registry_field')),
+          '00511234K',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_city_field')),
+          'Kraków',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_phone_field')),
+          '+48 600 111 222',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_address_field')),
+          'ul. Karmelicka 12, Kraków',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_google_maps_field')),
+          'https://g.page/r/osk-krakow-test/review',
+        );
+        await tester.tap(find.byKey(const Key('osk_wizard_submit_button')));
+        await tester.pumpAndSettle();
+
+        // Brak 4-cyfrowego PIN-u blokuje wysłanie.
+        expect(find.byKey(const Key('osk_wizard_error_text')), findsOneWidget);
+        expect(functionCalls, isEmpty);
+
+        // Wpisanie 4-cyfrowego PIN-u Kiosku i wysłanie.
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_kiosk_pin_field')),
+          '7492',
+        );
+        await tester.tap(find.byKey(const Key('osk_wizard_submit_button')));
+        await tester.pumpAndSettle();
+
+        expect(functionCalls.length, 1);
+        expect(functionCalls.first['fn'], 'registerOskSchoolOwner');
+        expect(functionCalls.first['schoolName'], 'OSK Kraków Test');
+        expect(functionCalls.first['nip'], '1234563218');
+        expect(functionCalls.first['kioskPin'], '7492');
+
+        final OskAdminState nextState = container.read(oskAdminStateProvider);
+        expect(nextState.needsSchoolSetup, isFalse);
+        expect(nextState.school.schoolName, 'OSK Kraków Test');
+        expect(nextState.school.schoolCode, 'KRK-A1B2');
+        expect(nextState.activeBranchId, 'school_krk_01');
+      },
+    );
+
+    testWidgets(
+      'kreator OSK obsługuje upload logo do Firebase Storage schools/{schoolId}/branding/logo.png',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        OskSchoolOnboardingRequest? capturedRequest;
+        final List<String> uploadedPaths = <String>[];
+        final FirebaseOskSchoolCloudGateway cloudGateway =
+            FirebaseOskSchoolCloudGateway(
+          callOverride: (
+            String functionName,
+            Map<String, dynamic> parameters,
+          ) async {
+            return <String, dynamic>{
+              'schoolId': 'school_logo_99',
+              'schoolCode': 'GDA-9911',
+              'schoolName': parameters['schoolName'],
+              'pinConfigured': true,
+            };
+          },
+          logoUploadOverride: ({
+            required String schoolId,
+            required Uint8List bytes,
+            required String contentType,
+          }) async {
+            uploadedPaths.add('schools/$schoolId/branding/logo.png');
+            return 'https://storage.example/schools/$schoolId/branding/logo.png';
+          },
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: OskSchoolOnboardingWizardDialog(
+                initialEmail: 'owner@gdansk-osk.pl',
+                initialLeadInstructorName: 'Adam Kierownik',
+                pickLogoOverride: () async => (
+                  // 1x1 PNG header bytes
+                  bytes: Uint8List.fromList(<int>[
+                    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+                    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+                    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+                    0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+                    0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+                    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+                    0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+                    0x42, 0x60, 0x82,
+                  ]),
+                  contentType: 'image/png',
+                  fileName: 'herb-osk.png',
+                ),
+                onSubmit: (OskSchoolOnboardingRequest req) async {
+                  capturedRequest = req;
+                  return cloudGateway.registerOskSchoolOwner(req);
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_school_name_field')),
+          'OSK Gdańsk Pomorze',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_nip_field')),
+          '1234563218',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_registry_field')),
+          '00292261P',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_city_field')),
+          'Gdańsk',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_address_field')),
+          'al. Grunwaldzka 102, Gdańsk',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_wizard_kiosk_pin_field')),
+          '8351',
+        );
+        final Finder pickLogoBtn =
+            find.byKey(const Key('osk_wizard_pick_logo_button'));
+        await tester.ensureVisible(pickLogoBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(pickLogoBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('herb-osk.png'), findsOneWidget);
+
+        final Finder submitBtn =
+            find.byKey(const Key('osk_wizard_submit_button'));
+        await tester.ensureVisible(submitBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        expect(capturedRequest?.logoBytes, isNotNull);
+        expect(uploadedPaths, <String>['schools/school_logo_99/branding/logo.png']);
       },
     );
   });

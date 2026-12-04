@@ -64,19 +64,42 @@ void main() {
       expect(decoded, equals(model));
     });
 
-    test('katalog zawiera profile demo i zapisuje własny branding w prefs',
+    test('brak statycznych profili demo oraz zapis/odczyt własnego brandingu i mapowania Firestore',
         () async {
-      expect(OskSchoolBrandingRegistry.demoProfiles.length, greaterThanOrEqualTo(5));
-
-      final OskSchoolBrandingModel? autoStart =
-          OskSchoolBrandingRegistry.instance.resolveBranding(
-        accessCode: 'OSK-AUTOSTART-B90-ABCD',
-      );
-      expect(autoStart, isNotNull);
-      expect(autoStart!.city, 'Wrocław');
-      expect(autoStart.oskRegistryNumber, '00421464P');
-
+      OskSchoolBrandingRegistry.instance.resetForTesting();
       final SharedPreferences prefs = await SharedPreferences.getInstance();
+      OskSchoolBrandingRegistry.instance.loadFromPrefs(prefs);
+      expect(OskSchoolBrandingRegistry.instance.allProfiles, isEmpty);
+
+      // Symulacja dokumentu `schools/{schoolId}/public/branding` z Firestore.
+      final OskSchoolBrandingModel firestoreBranding =
+          OskSchoolBrandingModel.fromJson(const <String, Object?>{
+        'schoolId': 'school_wro_01',
+        'schoolCode': 'OSK-TESTWRO',
+        'schoolName': 'OSK Testowa Wrocław',
+        'city': 'Wrocław',
+        'oskRegistryNumber': '00421464P',
+        'phone': '+48 71 700 11 22',
+        'email': 'biuro@testowa-wroclaw.pl',
+        'websiteUrl': 'https://testowa-wroclaw.pl',
+        'logoUrl': 'https://firebasestorage.googleapis.com/v0/b/test/o/logo.png',
+        'accentColorHex': 0xFF2563EB,
+        'googleMapsReviewUrl': 'https://g.page/r/testowa-wroclaw/review',
+      });
+      await OskSchoolBrandingRegistry.instance.saveCustomBranding(
+        firestoreBranding,
+        prefs: prefs,
+      );
+
+      final OskSchoolBrandingModel? resolvedByCode =
+          OskSchoolBrandingRegistry.instance.resolveBranding(
+        accessCode: 'OSK-OSKTESTWRO-B90-ABCD',
+      );
+      expect(resolvedByCode, isNotNull);
+      expect(resolvedByCode!.schoolName, 'OSK Testowa Wrocław');
+      expect(resolvedByCode.phoneNumber, '+48 71 700 11 22');
+      expect(resolvedByCode.logoUrl, isNotEmpty);
+
       const OskSchoolBrandingModel custom = OskSchoolBrandingModel(
         schoolId: 'ALFAJAZDA',
         schoolName: 'OSK Alfa Jazda Premium',
@@ -167,8 +190,19 @@ void main() {
     testWidgets(
         'wyświetla pełny Co-Branding OSK, status PRO oraz 3 szybkie akcje i dialog kontaktu',
         (WidgetTester tester) async {
-      final OskSchoolBrandingModel demo =
-          OskSchoolBrandingRegistry.demoProfiles.first;
+      const OskSchoolBrandingModel testSchool = OskSchoolBrandingModel(
+        schoolId: 'TESTWRO',
+        schoolName: 'OSK Testowa Wrocław',
+        city: 'Wrocław',
+        oskRegistryNumber: '00421464P',
+        phoneNumber: '+48 71 780 42 10',
+        email: 'biuro@osk-testowa.pl',
+        websiteUrl: 'https://osk-testowa.pl',
+        address: 'ul. Piłsudskiego 74, 50-020 Wrocław',
+        leadInstructorName: 'mgr inż. Marek Kowalczyk',
+        accentColorHex: 0xFF2563EB,
+        logoInitials: 'TW',
+      );
 
       bool progressTapped = false;
       bool protocolTapped = false;
@@ -176,7 +210,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithTheme(
           OskSchoolHeaderBanner(
-            brandingOverride: demo,
+            brandingOverride: testSchool,
             remainingProDaysOverride: 87,
             carProgressPercentOverride: 64,
             onProgressTap: () => progressTapped = true,
@@ -187,14 +221,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('osk_school_header_banner')), findsOneWidget);
-      expect(find.text('OSK Auto-Start Szkolenie Kierowców'), findsOneWidget);
+      expect(find.text('OSK Testowa Wrocław'), findsOneWidget);
       expect(find.text('Wrocław'), findsOneWidget);
       expect(find.text('Nr ew. OSK: 00421464P'), findsOneWidget);
       expect(
         find.text('Aktywny Pakiet Kursanta PRO (ważny jeszcze 87 dni)'),
         findsOneWidget,
       );
-      expect(find.text('AS'), findsOneWidget);
+      expect(find.text('TW'), findsOneWidget);
 
       expect(
         find.text('📞 Kontakt z biurem / instruktorem OSK'),
@@ -221,22 +255,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('osk_school_contact_dialog')), findsOneWidget);
-      expect(find.text('mgr inż. Piotr Nowak'), findsOneWidget);
+      expect(find.text('mgr inż. Marek Kowalczyk'), findsOneWidget);
       expect(find.text('+48 71 780 42 10'), findsOneWidget);
-      expect(find.text('biuro@osk-autostart.pl'), findsOneWidget);
+      expect(find.text('biuro@osk-testowa.pl'), findsOneWidget);
     });
 
     testWidgets('wariant sidebar renderuje kompaktową kartę partnerską',
         (WidgetTester tester) async {
-      final OskSchoolBrandingModel demo =
-          OskSchoolBrandingRegistry.demoProfiles[1];
+      const OskSchoolBrandingModel testSidebarSchool = OskSchoolBrandingModel(
+        schoolId: 'KRKTEST',
+        schoolName: 'OSK Kraków Test',
+        city: 'Kraków',
+        accentColorHex: 0xFF0EA5E9,
+        logoInitials: 'KT',
+      );
 
       await tester.pumpWidget(
         _wrapWithTheme(
-          SizedBox(
+          const SizedBox(
             width: 260,
             child: OskSchoolHeaderBanner.sidebar(
-              brandingOverride: demo,
+              brandingOverride: testSidebarSchool,
               remainingProDaysOverride: 45,
               carProgressPercentOverride: 80,
             ),
@@ -249,7 +288,7 @@ void main() {
         find.byKey(const Key('osk_sidebar_branding_banner')),
         findsOneWidget,
       );
-      expect(find.text('OSK Expert Prawo Jazdy'), findsOneWidget);
+      expect(find.text('OSK Kraków Test'), findsOneWidget);
       expect(
         find.text('Aktywny Pakiet Kursanta PRO (ważny jeszcze 45 dni)'),
         findsOneWidget,
