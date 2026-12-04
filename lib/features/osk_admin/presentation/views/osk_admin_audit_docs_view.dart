@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
@@ -47,6 +48,12 @@ class _OskAdminAuditDocsViewState extends State<OskAdminAuditDocsView> {
   bool _onlyWithInternalExam = false;
   bool _isExportingPdf = false;
   String? _localFeedback;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(PlatformLegalConfigService.instance.load());
+  }
 
   OskPdfDocumentGenerator get _pdfGenerator =>
       widget.pdfGenerator ?? const OskPdfDocumentGenerator();

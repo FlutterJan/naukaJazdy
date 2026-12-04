@@ -1,13 +1,227 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_voucher_print_sheet_generator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Obsługiwane metody płatności B2B dla OSK (wyłącznie przelew bankowy IBAN,
+/// BLIK na telefon oraz bezpłatny pakiet startowy — bez Stripe/bramek kartowych).
+enum OskB2bPaymentMethod {
+  bankTransfer('bank_transfer', 'Przelew bankowy (IBAN)'),
+  blikPhone('blik_phone', 'BLIK na telefon'),
+  freeTrial('free_trial', 'Pakiet testowy 0,00 zł');
+
+  final String cloudValue;
+  final String labelPl;
+
+  const OskB2bPaymentMethod(this.cloudValue, this.labelPl);
+
+  static OskB2bPaymentMethod fromCloudValue(String? raw) {
+    return switch (raw?.trim()) {
+      'blik_phone' => OskB2bPaymentMethod.blikPhone,
+      'free_trial' => OskB2bPaymentMethod.freeTrial,
+      _ => OskB2bPaymentMethod.bankTransfer,
+    };
+  }
+}
+
+/// Błąd realizacji zamówienia B2B po stronie klienta lub Cloud Function `createB2bOrder`.
+class OskB2bOrderException implements Exception {
+  final String code;
+  final String message;
+
+  const OskB2bOrderException(this.message, {this.code = 'unknown'});
+
+  @override
+  String toString() => message;
+}
+
+/// Odpowiedź Cloud Function `createB2bOrder` (`b2b_orders/{orderId}`).
+@immutable
+class OskB2bCloudOrderResponse {
+  final String orderId;
+  final String status;
+  final String? schoolId;
+  final String planId;
+  final int vouchersQuantity;
+  final int amountNetGrosze;
+  final int amountGrossGrosze;
+  final String currency;
+  final String paymentMethod;
+  final String paymentReference;
+  final String iban;
+  final String blikPhone;
+
+  const OskB2bCloudOrderResponse({
+    required this.orderId,
+    required this.status,
+    this.schoolId,
+    required this.planId,
+    required this.vouchersQuantity,
+    required this.amountNetGrosze,
+    required this.amountGrossGrosze,
+    this.currency = 'PLN',
+    required this.paymentMethod,
+    required this.paymentReference,
+    this.iban = '',
+    this.blikPhone = '',
+  });
+
+  factory OskB2bCloudOrderResponse.fromMap(Map<String, dynamic> map) {
+    return OskB2bCloudOrderResponse(
+      orderId: (map['orderId'] as String? ?? '').trim(),
+      status: (map['status'] as String? ?? 'pending_transfer').trim(),
+      schoolId: (map['schoolId'] as String?)?.trim(),
+      planId: (map['planId'] as String? ?? '').trim(),
+      vouchersQuantity: (map['vouchersQuantity'] as num?)?.toInt() ?? 0,
+      amountNetGrosze: (map['amountNetGrosze'] as num?)?.toInt() ?? 0,
+      amountGrossGrosze: (map['amountGrossGrosze'] as num?)?.toInt() ?? 0,
+      currency: (map['currency'] as String? ?? 'PLN').trim(),
+      paymentMethod:
+          (map['paymentMethod'] as String? ?? 'bank_transfer').trim(),
+      paymentReference: (map['paymentReference'] as String? ?? '').trim(),
+      iban: (map['iban'] as String? ?? '').trim(),
+      blikPhone: (map['blikPhone'] as String? ?? '').trim(),
+    );
+  }
+}
+
+/// Kontrakt chmurowy tworzenia zamówienia B2B i emisji startowej puli kodów.
+abstract interface class OskB2bOrderCloudGateway {
+  Future<OskB2bCloudOrderResponse> createB2bOrder(Map<String, dynamic> params);
+
+  Future<List<OskAdminVoucherRecord>> issueStarterVouchers({
+    required String schoolId,
+    required int count,
+    required LicenseCategory category,
+    required int durationDays,
+    required String groupName,
+  });
+}
+
+/// Produkcyjny adapter Cloud Functions v2 (`createB2bOrder` + `issueOskVoucherBatch`).
+class FirebaseFunctionsB2bOrderGateway implements OskB2bOrderCloudGateway {
+  final FirebaseFunctions? _functions;
+  final OskVoucherService? _voucherService;
+  final Future<Map<String, dynamic>> Function(
+    String functionName,
+    Map<String, dynamic> params,
+  )? callOverride;
+  final Duration timeout;
+
+  const FirebaseFunctionsB2bOrderGateway({
+    FirebaseFunctions? functions,
+    OskVoucherService? voucherService,
+    this.callOverride,
+    this.timeout = const Duration(seconds: 20),
+  })  : _functions = functions,
+        _voucherService = voucherService;
+
+  @override
+  Future<OskB2bCloudOrderResponse> createB2bOrder(
+    Map<String, dynamic> params,
+  ) async {
+    try {
+      final Map<String, dynamic> data;
+      if (callOverride != null) {
+        data = await callOverride!('createB2bOrder', params).timeout(timeout);
+      } else {
+        if (!FirebaseBootstrap.isAvailable) {
+          throw const OskB2bOrderException(
+            'Usługa chmurowa Firebase jest niedostępna. Sprawdź połączenie z internetem.',
+            code: 'unavailable',
+          );
+        }
+        final HttpsCallable callable =
+            (_functions ?? FirebaseFunctions.instance)
+                .httpsCallable('createB2bOrder');
+        final HttpsCallableResult<dynamic> result =
+            await callable.call<dynamic>(params).timeout(timeout);
+        final Object? raw = result.data;
+        if (raw is Map) {
+          data = raw.map<String, dynamic>(
+            (Object? key, Object? value) =>
+                MapEntry<String, dynamic>(key.toString(), value),
+          );
+        } else {
+          data = <String, dynamic>{};
+        }
+      }
+
+      final OskB2bCloudOrderResponse parsed =
+          OskB2bCloudOrderResponse.fromMap(data);
+      if (parsed.orderId.isEmpty) {
+        throw const OskB2bOrderException(
+          'Serwer nie zwrócił identyfikatora zamówienia B2B.',
+          code: 'internal',
+        );
+      }
+      return parsed;
+    } on OskB2bOrderException {
+      rethrow;
+    } on FirebaseFunctionsException catch (error) {
+      final String serverMsg = error.message?.trim() ?? '';
+      throw OskB2bOrderException(
+        serverMsg.isNotEmpty
+            ? serverMsg
+            : 'Nie udało się zapisać zamówienia B2B (${error.code}).',
+        code: error.code,
+      );
+    } on TimeoutException {
+      throw const OskB2bOrderException(
+        'Przekroczono czas oczekiwania na serwer zamówień B2B.',
+        code: 'deadline-exceeded',
+      );
+    } catch (error) {
+      throw OskB2bOrderException(
+        'Błąd połączenia podczas składania zamówienia B2B: $error',
+        code: 'network-error',
+      );
+    }
+  }
+
+  @override
+  Future<List<OskAdminVoucherRecord>> issueStarterVouchers({
+    required String schoolId,
+    required int count,
+    required LicenseCategory category,
+    required int durationDays,
+    required String groupName,
+  }) async {
+    final OskVoucherService service =
+        _voucherService ?? OskVoucherService.instance;
+    final OskIssueVoucherBatchResult result = await service.issueVoucherBatch(
+      schoolId: schoolId,
+      count: count,
+      category: category,
+      durationDays: durationDays,
+      batchLabel: groupName,
+    );
+    final DateTime now = DateTime.now();
+    return result.codes
+        .map(
+          (OskIssuedVoucherItem item) => OskAdminVoucherRecord(
+            code: item.code,
+            category: item.licenseCategory.code,
+            durationDays: item.durationDays,
+            groupName: groupName,
+            status: OskAdminVoucherStatus.free,
+            createdAt: now,
+          ),
+        )
+        .toList(growable: false);
+  }
+}
 
 /// Dostępne plany B2B dla Ośrodków Szkolenia Kierowców (OSK).
 enum OskB2bPlanType {
@@ -88,6 +302,7 @@ class OskB2bOrderRequest {
   final bool acceptedRodoDpa;
   final LicenseCategory category;
   final int accentColorHex;
+  final OskB2bPaymentMethod paymentMethod;
 
   const OskB2bOrderRequest({
     required this.schoolName,
@@ -101,10 +316,18 @@ class OskB2bOrderRequest {
     required this.acceptedRodoDpa,
     this.category = LicenseCategory.b,
     this.accentColorHex = 0xFF2563EB,
+    this.paymentMethod = OskB2bPaymentMethod.bankTransfer,
   });
 
   String get normalizedNip =>
       OskB2bOrderAndInvoicingService.normalizeNip(nip);
+
+  OskB2bPaymentMethod get effectivePaymentMethod =>
+      planType == OskB2bPlanType.starterTrial10
+          ? OskB2bPaymentMethod.freeTrial
+          : (paymentMethod == OskB2bPaymentMethod.freeTrial
+              ? OskB2bPaymentMethod.bankTransfer
+              : paymentMethod);
 
   Map<String, Object?> toJson() => <String, Object?>{
         'schoolName': schoolName.trim(),
@@ -114,6 +337,7 @@ class OskB2bOrderRequest {
         'email': email.trim(),
         'phone': phone.trim(),
         'planType': planType.name,
+        'paymentMethod': effectivePaymentMethod.cloudValue,
         'acceptedB2bTerms': acceptedB2bTerms,
         'acceptedRodoDpa': acceptedRodoDpa,
         'category': category.code,
@@ -156,6 +380,13 @@ class OskB2bInvoiceDocument {
   final int grossAmountGrosze;
   final bool isPaidZeroOrder;
   final String printableHtml;
+  final String paymentMethod;
+  final String paymentReference;
+  final String iban;
+  final String blikPhone;
+  final String vatExemptionNote;
+  final String supportEmail;
+  final String orderStatus;
 
   const OskB2bInvoiceDocument({
     required this.documentNumber,
@@ -178,6 +409,13 @@ class OskB2bInvoiceDocument {
     required this.grossAmountGrosze,
     required this.isPaidZeroOrder,
     required this.printableHtml,
+    this.paymentMethod = 'bank_transfer',
+    this.paymentReference = '',
+    this.iban = '',
+    this.blikPhone = '',
+    this.vatExemptionNote = '',
+    this.supportEmail = '',
+    this.orderStatus = 'paid',
   });
 
   String get formattedNet =>
@@ -230,6 +468,11 @@ class OskB2bOrderResult {
   final String voucherPrintSheetHtml;
   final OskB2bInvoiceDocument invoiceDocument;
   final OskRodoDpaDocument rodoDpaDocument;
+  final String orderStatus;
+  final OskB2bPaymentMethod paymentMethod;
+  final String paymentReference;
+  final String iban;
+  final String blikPhone;
 
   const OskB2bOrderResult({
     required this.orderId,
@@ -241,20 +484,30 @@ class OskB2bOrderResult {
     required this.voucherPrintSheetHtml,
     required this.invoiceDocument,
     required this.rodoDpaDocument,
+    this.orderStatus = 'paid',
+    this.paymentMethod = OskB2bPaymentMethod.bankTransfer,
+    this.paymentReference = '',
+    this.iban = '',
+    this.blikPhone = '',
   });
+
+  bool get isPaid => orderStatus == 'paid';
+  bool get isPendingTransfer => orderStatus == 'pending_transfer';
 }
 
 /// Samoobsługowy silnik zamówień B2B, walidacji polskiego NIP,
-/// generowania dokumentów rozliczeniowych (Proforma/Rachunek),
-/// Umowy Powierzenia RODO art. 28 oraz natychmiastowej emisji puli kodów OSK.
+/// generowania dokumentów rozliczeniowych (Proforma/Rachunek z przelewem IBAN/BLIK),
+/// Umowy Powierzenia RODO art. 28 oraz realizacji zamówień przez `createB2bOrder`.
 class OskB2bOrderAndInvoicingService {
   static const String keyOrdersHistoryJson = 'osk_b2b_orders_history_v1';
 
-  static const String platformPublisherName =
-      'Nauka Jazdy – Platforma Szkoleniowa OSK Sp. z o.o.';
-  static const String platformPublisherNip = '525-299-10-42';
-  static const String platformPublisherAddress =
-      'ul. Marszałkowska 84/92, 00-514 Warszawa';
+  /// Mapuje [OskB2bPlanType] na identyfikator planu w Cloud Function `createB2bOrder`.
+  static String cloudPlanIdForType(OskB2bPlanType type) => switch (type) {
+        OskB2bPlanType.starterTrial10 => 'starter_trial_10',
+        OskB2bPlanType.pack30 => 'starter',
+        OskB2bPlanType.pack100 => 'pro',
+        OskB2bPlanType.unlimitedSubscription => 'enterprise',
+      };
 
   static const List<OskB2bPlanSpec> availablePlans = <OskB2bPlanSpec>[
     OskB2bPlanSpec(
@@ -455,17 +708,20 @@ class OskB2bOrderAndInvoicingService {
   }
 
   /// Realizuje zamówienie B2B:
-  /// 1. Waliduje dane i polski NIP.
-  /// 2. Konfiguruje i zapisuje `OskSchoolBrandingModel`.
-  /// 3. Generuje pulę prawdziwych kodów `OSK-...` (10 dla Pakietu Startowego).
-  /// 4. Generuje arkusz A4 z kartami QR do wydruku w biurze.
-  /// 5. Generuje dokument rozliczeniowy (Faktura Proforma / Rachunek B2B)
-  ///    oraz elektronicznie podpisaną Umowę Powierzenia RODO (art. 28).
+  /// 1. Waliduje dane i polski NIP oraz pobiera dane prawne z `platform_config/legal_entity`.
+  /// 2. Przygotowuje `OskSchoolBrandingModel` i podpisuje SHA-256 Umowę Powierzenia RODO (art. 28).
+  /// 3. Wywołuje Cloud Function `createB2bOrder` (`b2b_orders/{orderId}`), zwracając
+  ///    dane do ręcznej płatności przelewem bankowym (`iban`) / BLIKiem (`blikPhone`).
+  /// 4. Dla pakietu startowego `starter_trial_10` (status `paid`) pobiera realne
+  ///    vouchery z serwera (`issueOskVoucherBatch`) i buduje arkusz A4 z QR.
   static Future<OskB2bOrderResult> submitOrder(
     OskB2bOrderRequest request, {
     DateTime? now,
     OskSchoolBrandingRegistry? brandingRegistry,
     SharedPreferences? prefs,
+    PlatformLegalEntityConfig? legalConfig,
+    OskB2bOrderCloudGateway? cloudGateway,
+    String? existingSchoolId,
   }) async {
     final OskB2bOrderValidationResult validation = validateRequest(request);
     if (!validation.isValid) {
@@ -475,15 +731,143 @@ class OskB2bOrderAndInvoicingService {
     final DateTime timestamp = now ?? DateTime.now();
     final OskB2bPlanSpec plan = specForPlan(request.planType);
     final String formattedNip = formatPolishNip(request.nip);
-    final String schoolId = deriveSchoolId(
+    final String derivedSchoolCode = deriveSchoolId(
       request.schoolName,
       nip: request.nip,
     );
     final String city = _extractCityFromAddress(request.address);
+    final OskB2bPaymentMethod effectivePaymentMethod =
+        request.effectivePaymentMethod;
+
+    final PlatformLegalEntityConfig resolvedLegal = legalConfig ??
+        await PlatformLegalConfigService.instance.load(prefs: prefs);
+
+    final String orderSeed =
+        '$derivedSchoolCode|$formattedNip|${plan.id}|${timestamp.toIso8601String()}';
+    final String shortHash = sha256
+        .convert(utf8.encode(orderSeed))
+        .toString()
+        .substring(0, 6)
+        .toUpperCase();
+    final String monthStr = timestamp.month.toString().padLeft(2, '0');
+    final String localOrderId = 'ZAM-OSK/${timestamp.year}/$monthStr/$shortHash';
+
+    final OskRodoDpaDocument preRodo = buildRodoDpaDocument(
+      orderId: localOrderId,
+      signedAt: timestamp,
+      request: request,
+      formattedNip: formattedNip,
+      legalConfig: resolvedLegal,
+    );
+
+    final bool useCloud = cloudGateway != null || FirebaseBootstrap.isAvailable;
+    if (!useCloud && !PlatformEnv.isFlutterTest) {
+      throw const OskB2bOrderException(
+        'Brak połączenia z Firebase. Składanie zamówień B2B wymaga aktywnego połączenia z internetem.',
+        code: 'unavailable',
+      );
+    }
+
+    String finalOrderId = localOrderId;
+    String finalSchoolId = derivedSchoolCode;
+    String orderStatus =
+        plan.isFreeTrial ? 'paid' : 'pending_transfer';
+    String paymentReference = localOrderId;
+    String effectiveIban = resolvedLegal.iban;
+    String effectiveBlikPhone = resolvedLegal.blikPhone;
+    int? serverNetGrosze;
+    int? serverGrossGrosze;
+    List<OskAdminVoucherRecord> vouchers = <OskAdminVoucherRecord>[];
+    final String groupLabel = plan.isFreeTrial
+        ? 'Pakiet Startowy (10 kodów)'
+        : plan.shortTitle;
+
+    if (useCloud) {
+      final OskB2bOrderCloudGateway gateway =
+          cloudGateway ?? const FirebaseFunctionsB2bOrderGateway();
+      final Map<String, dynamic> params = <String, dynamic>{
+        if (existingSchoolId != null && existingSchoolId.trim().isNotEmpty)
+          'schoolId': existingSchoolId.trim(),
+        'schoolCode': derivedSchoolCode,
+        'schoolName': request.schoolName.trim(),
+        'nip': request.normalizedNip,
+        'registryNumber': request.oskRegistryNumber.trim().toUpperCase(),
+        'billingEmail': request.email.trim(),
+        'city': city,
+        'address': request.address.trim(),
+        'phone': request.phone.trim(),
+        'accentColorHex': request.accentColorHex,
+        'planId': cloudPlanIdForType(plan.type),
+        'vouchersQuantity': plan.voucherCount,
+        'paymentMethod': effectivePaymentMethod.cloudValue,
+        'rodoDocumentSha256': preRodo.signatureSha256.toLowerCase(),
+      };
+
+      final OskB2bCloudOrderResponse cloudResp =
+          await gateway.createB2bOrder(params);
+      finalOrderId = cloudResp.orderId;
+      orderStatus = cloudResp.status;
+      if (cloudResp.schoolId != null && cloudResp.schoolId!.isNotEmpty) {
+        finalSchoolId = cloudResp.schoolId!;
+      }
+      if (cloudResp.paymentReference.isNotEmpty) {
+        paymentReference = cloudResp.paymentReference;
+      }
+      if (cloudResp.iban.isNotEmpty) {
+        effectiveIban = cloudResp.iban;
+      }
+      if (cloudResp.blikPhone.isNotEmpty) {
+        effectiveBlikPhone = cloudResp.blikPhone;
+      }
+      if (cloudResp.amountNetGrosze >= 0) {
+        serverNetGrosze = cloudResp.amountNetGrosze;
+      }
+      if (cloudResp.amountGrossGrosze >= 0) {
+        serverGrossGrosze = cloudResp.amountGrossGrosze;
+      }
+
+      if (orderStatus == 'paid' &&
+          cloudResp.schoolId != null &&
+          cloudResp.schoolId!.isNotEmpty) {
+        vouchers = await gateway.issueStarterVouchers(
+          schoolId: cloudResp.schoolId!,
+          count: cloudResp.vouchersQuantity > 0
+              ? cloudResp.vouchersQuantity
+              : plan.voucherCount,
+          category: request.category,
+          durationDays: plan.durationDays,
+          groupName: groupLabel,
+        );
+      }
+    } else {
+      // Ścieżka wyłącznie dla izolowanych testów jednostkowych/widżetowych (`flutter test`).
+      final int salt = timestamp.microsecondsSinceEpoch & 0x7FFFFFFF;
+      final List<OskAdminVoucherRecord> testVouchers = <OskAdminVoucherRecord>[];
+      for (int i = 0; i < plan.voucherCount; i++) {
+        final String code = OskVoucherService.generateBatchVoucherCode(
+          schoolId: derivedSchoolCode,
+          sequenceIndex: i + 1,
+          category: request.category,
+          durationDays: plan.durationDays,
+          salt: salt + i * 31,
+        );
+        testVouchers.add(
+          OskAdminVoucherRecord(
+            code: code,
+            category: request.category.code,
+            durationDays: plan.durationDays,
+            groupName: groupLabel,
+            status: OskAdminVoucherStatus.free,
+            createdAt: timestamp,
+          ),
+        );
+      }
+      vouchers = testVouchers;
+    }
 
     // 1. Konfiguracja OskSchoolBrandingModel i zapis w rejestrze Co-Brandingu.
     final OskSchoolBrandingModel branding = OskSchoolBrandingModel(
-      schoolId: schoolId,
+      schoolId: finalSchoolId,
       schoolName: request.schoolName.trim(),
       city: city,
       oskRegistryNumber: request.oskRegistryNumber.trim().toUpperCase(),
@@ -497,90 +881,67 @@ class OskB2bOrderAndInvoicingService {
         brandingRegistry ?? OskSchoolBrandingRegistry.instance;
     await registry.saveCustomBranding(branding, prefs: prefs);
 
-    // 2. Generowanie puli prawdziwych kodów OSK-...
-    final int salt = timestamp.microsecondsSinceEpoch & 0x7FFFFFFF;
-    final List<OskAdminVoucherRecord> vouchers = <OskAdminVoucherRecord>[];
-    final String groupLabel = plan.isFreeTrial
-        ? 'Pakiet Startowy (10 kodów)'
-        : plan.shortTitle;
-
-    for (int i = 0; i < plan.voucherCount; i++) {
-      final String code = OskVoucherService.generateBatchVoucherCode(
-        schoolId: schoolId,
-        sequenceIndex: i + 1,
-        category: request.category,
-        durationDays: plan.durationDays,
-        salt: salt + i * 31,
+    // 2. Arkusz A4 do wydruku w biurze OSK (jeśli kody zostały już wydane).
+    final String voucherPrintSheetHtml;
+    if (vouchers.isNotEmpty) {
+      final OskAdminSchoolProfile adminSchoolProfile = OskAdminSchoolProfile(
+        schoolCode: branding.schoolId,
+        schoolName: branding.schoolName,
+        registryNumber: branding.oskRegistryNumber,
+        city: branding.city,
+        address: branding.address,
+        leadInstructorName: 'Biuro OSK',
+        wordCenterName: 'WORD ${branding.city}',
+        accentColorHex: branding.accentColorHex,
       );
-      vouchers.add(
-        OskAdminVoucherRecord(
-          code: code,
-          category: request.category.code,
-          durationDays: plan.durationDays,
-          groupName: groupLabel,
-          status: OskAdminVoucherStatus.free,
-          createdAt: timestamp,
-        ),
+      voucherPrintSheetHtml = OskVoucherPrintSheetGenerator.buildPrintableA4Html(
+        school: adminSchoolProfile,
+        records: vouchers,
+        schoolPhone: branding.phoneNumber,
       );
+    } else {
+      voucherPrintSheetHtml = '';
     }
 
-    // 3. Arkusz A4 do wydruku w biurze OSK (karty 2x4 z QR).
-    final OskAdminSchoolProfile adminSchoolProfile = OskAdminSchoolProfile(
-      schoolCode: branding.schoolId,
-      schoolName: branding.schoolName,
-      registryNumber: branding.oskRegistryNumber,
-      city: branding.city,
-      address: branding.address,
-      leadInstructorName: 'Biuro OSK',
-      wordCenterName: 'WORD ${branding.city}',
-      accentColorHex: branding.accentColorHex,
-    );
-    final String voucherPrintSheetHtml =
-        OskVoucherPrintSheetGenerator.buildPrintableA4Html(
-      school: adminSchoolProfile,
-      records: vouchers,
-      schoolPhone: branding.phoneNumber,
-    );
-
-    // 4. Numer zamówienia i dokumenty A4 (Proforma/Rachunek + RODO art. 28).
-    final String orderSeed =
-        '${branding.schoolId}|$formattedNip|${plan.id}|${timestamp.toIso8601String()}';
-    final String shortHash = sha256
-        .convert(utf8.encode(orderSeed))
-        .toString()
-        .substring(0, 6)
-        .toUpperCase();
-    final String monthStr = timestamp.month.toString().padLeft(2, '0');
-    final String orderId = 'ZAM-OSK/${timestamp.year}/$monthStr/$shortHash';
-
     final OskB2bInvoiceDocument invoice = buildInvoiceDocument(
-      orderId: orderId,
+      orderId: finalOrderId,
       issuedAt: timestamp,
       request: request,
       plan: plan,
       formattedNip: formattedNip,
+      legalConfig: resolvedLegal,
+      paymentMethod: effectivePaymentMethod,
+      paymentReference: paymentReference,
+      ibanOverride: effectiveIban,
+      blikPhoneOverride: effectiveBlikPhone,
+      orderStatus: orderStatus,
+      overrideNetGrosze: serverNetGrosze,
+      overrideGrossGrosze: serverGrossGrosze,
     );
 
     final OskRodoDpaDocument rodo = buildRodoDpaDocument(
-      orderId: orderId,
+      orderId: finalOrderId,
       signedAt: timestamp,
       request: request,
       formattedNip: formattedNip,
+      legalConfig: resolvedLegal,
     );
 
     if (prefs != null) {
       await _persistOrderSummary(
         prefs: prefs,
-        orderId: orderId,
+        orderId: finalOrderId,
         createdAt: timestamp,
         request: request,
         plan: plan,
+        orderStatus: orderStatus,
+        paymentReference: paymentReference,
         voucherCodes: vouchers.map((OskAdminVoucherRecord v) => v.code).toList(),
       );
     }
 
     return OskB2bOrderResult(
-      orderId: orderId,
+      orderId: finalOrderId,
       createdAt: timestamp,
       request: request,
       plan: plan,
@@ -589,21 +950,64 @@ class OskB2bOrderAndInvoicingService {
       voucherPrintSheetHtml: voucherPrintSheetHtml,
       invoiceDocument: invoice,
       rodoDpaDocument: rodo,
+      orderStatus: orderStatus,
+      paymentMethod: effectivePaymentMethod,
+      paymentReference: paymentReference,
+      iban: effectiveIban,
+      blikPhone: effectiveBlikPhone,
     );
   }
 
-  /// Buduje Dokument Rozliczeniowy (Faktura Proforma / Rachunek B2B w koszty OSK).
+  /// Buduje Dokument Rozliczeniowy (Faktura Proforma / Rachunek B2B w koszty OSK)
+  /// z danymi sprzedawcy z `platform_config/legal_entity` oraz instrukcją przelewu / BLIKa.
   static OskB2bInvoiceDocument buildInvoiceDocument({
     required String orderId,
     required DateTime issuedAt,
     required OskB2bOrderRequest request,
     required OskB2bPlanSpec plan,
     required String formattedNip,
+    PlatformLegalEntityConfig? legalConfig,
+    OskB2bPaymentMethod? paymentMethod,
+    String? paymentReference,
+    String? ibanOverride,
+    String? blikPhoneOverride,
+    String orderStatus = 'pending_transfer',
+    int? overrideNetGrosze,
+    int? overrideGrossGrosze,
   }) {
-    final bool isZero = plan.grossPriceGrosze == 0;
+    final PlatformLegalEntityConfig legal =
+        legalConfig ?? PlatformLegalConfigService.instance.current;
+    final String sellerName = legal.displaySellerName;
+    final String sellerNip = legal.displaySellerNip;
+    final String sellerAddress = legal.displaySellerAddress;
+    final String iban =
+        (ibanOverride != null && ibanOverride.trim().isNotEmpty)
+            ? ibanOverride.trim()
+            : legal.iban.trim();
+    final String blikPhone =
+        (blikPhoneOverride != null && blikPhoneOverride.trim().isNotEmpty)
+            ? blikPhoneOverride.trim()
+            : legal.blikPhone.trim();
+
+    final int effectiveGrossGrosze = overrideGrossGrosze ?? plan.grossPriceGrosze;
+    final int effectiveNetGrosze = overrideNetGrosze ?? plan.netPriceGrosze;
+    final int effectiveVatGrosze =
+        (effectiveGrossGrosze - effectiveNetGrosze).clamp(0, effectiveGrossGrosze);
+    final int effectiveVatPercent =
+        effectiveVatGrosze == 0 ? 0 : plan.vatRatePercent;
+
+    final bool isZero = effectiveGrossGrosze == 0;
+    final OskB2bPaymentMethod resolvedMethod =
+        paymentMethod ?? request.effectivePaymentMethod;
     final String docNumber = isZero
         ? orderId
-        : orderId.replaceFirst('ZAM-OSK', 'PRO-OSK');
+        : (orderId.startsWith('ZAM-OSK')
+            ? orderId.replaceFirst('ZAM-OSK', 'PRO-OSK')
+            : 'PRO-OSK-$orderId');
+    final String resolvedPaymentRef =
+        (paymentReference != null && paymentReference.trim().isNotEmpty)
+            ? paymentReference.trim()
+            : orderId;
     final String docTitle = isZero
         ? 'POTWIERDZENIE ZAMÓWIENIA B2B / RACHUNEK (PAKIET TESTOWY 0,00 ZŁ)'
         : 'FAKTURA PROFORMA / RACHUNEK B2B';
@@ -613,12 +1017,36 @@ class OskB2bOrderAndInvoicingService {
 
     final String issuedStr = _formatDatePl(issuedAt);
     final String dueStr = _formatDatePl(dueAt);
-    final String netStr = plan.formattedNetPln;
-    final String vatStr = plan.formattedVatPln;
-    final String grossStr = plan.formattedGrossPln;
+    final String netStr = OskB2bPlanSpec.formatPlnFromGrosze(effectiveNetGrosze);
+    final String vatStr = OskB2bPlanSpec.formatPlnFromGrosze(effectiveVatGrosze);
+    final String grossStr =
+        OskB2bPlanSpec.formatPlnFromGrosze(effectiveGrossGrosze);
     final String paymentStatus = isZero
         ? 'Pakiet startowy testowy — bezpłatny (0,00 zł brutto)'
-        : 'Przelew bankowy B2B — termin płatności 14 dni (do $dueStr)';
+        : (resolvedMethod == OskB2bPaymentMethod.blikPhone
+            ? 'BLIK na telefon lub przelew bankowy B2B — termin płatności 14 dni (do $dueStr)'
+            : 'Przelew bankowy B2B (IBAN) lub BLIK na telefon — termin płatności 14 dni (do $dueStr)');
+
+    final String paymentInstructionsHtml = isZero
+        ? ''
+        : '''
+  <section class="payment-box">
+    <div class="party-label">Instrukcja Opłacenia Proformy / Rachunku B2B (Przelew lub BLIK na telefon)</div>
+    <p><strong>1. Przelew bankowy (IBAN):</strong> ${_escapeHtml(iban.isNotEmpty ? iban : 'Skonfiguruj iban w platform_config/legal_entity')}</p>
+    <p><strong>2. BLIK na telefon:</strong> ${_escapeHtml(blikPhone.isNotEmpty ? blikPhone : 'Skonfiguruj blikPhone w platform_config/legal_entity')}</p>
+    <p><strong>3. Obowiązkowy tytuł przelewu:</strong> <code>${_escapeHtml(resolvedPaymentRef)}</code> (Zamówienie: ${_escapeHtml(orderId)})</p>
+    <p><strong>4. Kwota do zapłaty:</strong> <strong>$grossStr</strong> • Termin płatności: <strong>$dueStr</strong></p>
+  </section>''';
+
+    final String legalFormHtml = legal.legalForm.trim().isNotEmpty
+        ? '<br/>Forma prawna: ${_escapeHtml(legal.legalForm.trim())}'
+        : '';
+    final String supportEmailHtml = legal.supportEmail.trim().isNotEmpty
+        ? '<br/>E-mail: ${_escapeHtml(legal.supportEmail.trim())}'
+        : '';
+    final String vatNoteHtml = legal.vatExemptionNote.trim().isNotEmpty
+        ? '<br/><strong>Podstawa podatkowa:</strong> ${_escapeHtml(legal.vatExemptionNote.trim())}'
+        : '';
 
     final String html = '''<!DOCTYPE html>
 <html lang="pl">
@@ -644,6 +1072,8 @@ class OskB2bOrderAndInvoicingService {
     .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
     .party-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; background: #F8FAFC; }
     .party-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748B; margin-bottom: 6px; letter-spacing: 0.04em; }
+    .payment-box { border: 1.5px solid #2563EB; border-radius: 8px; padding: 12px 14px; background: #EFF6FF; margin-bottom: 18px; }
+    .payment-box p { margin: 4px 0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
     th, td { border: 1px solid #CBD5E1; padding: 8px 10px; text-align: left; }
     th { background: #EFF6FF; font-size: 11px; font-weight: 700; color: #1E3A8A; }
@@ -671,9 +1101,9 @@ class OskB2bOrderAndInvoicingService {
   <section class="parties">
     <div class="party-box">
       <div class="party-label">Sprzedawca / Wydawca Platformy</div>
-      <strong>${_escapeHtml(platformPublisherName)}</strong><br/>
-      NIP: ${_escapeHtml(platformPublisherNip)}<br/>
-      ${_escapeHtml(platformPublisherAddress)}
+      <strong>${_escapeHtml(sellerName)}</strong>$legalFormHtml<br/>
+      NIP: ${_escapeHtml(sellerNip)}<br/>
+      ${_escapeHtml(sellerAddress)}$supportEmailHtml
     </div>
     <div class="party-box">
       <div class="party-label">Nabywca (Ośrodek Szkolenia Kierowców)</div>
@@ -684,6 +1114,8 @@ class OskB2bOrderAndInvoicingService {
       E-mail: ${_escapeHtml(request.email.trim())} | Tel.: ${_escapeHtml(request.phone.trim())}
     </div>
   </section>
+
+  $paymentInstructionsHtml
 
   <table>
     <thead>
@@ -703,7 +1135,7 @@ class OskB2bOrderAndInvoicingService {
         <td>${_escapeHtml(itemDescription)}</td>
         <td class="num">1 pakiet</td>
         <td class="num">$netStr</td>
-        <td class="num">${plan.vatRatePercent}%</td>
+        <td class="num">$effectiveVatPercent%</td>
         <td class="num">$vatStr</td>
         <td class="num"><strong>$grossStr</strong></td>
       </tr>
@@ -713,13 +1145,13 @@ class OskB2bOrderAndInvoicingService {
   <div class="summary">
     <div class="summary-box">
       <div class="summary-row"><span>Razem netto:</span><span>$netStr</span></div>
-      <div class="summary-row"><span>Podatek VAT (${plan.vatRatePercent}%):</span><span>$vatStr</span></div>
+      <div class="summary-row"><span>Podatek VAT ($effectiveVatPercent%):</span><span>$vatStr</span></div>
       <div class="summary-row summary-total"><span>Do zapłaty brutto:</span><span>$grossStr</span></div>
     </div>
   </div>
 
   <footer class="footer">
-    <strong>Forma rozliczenia:</strong> ${_escapeHtml(paymentStatus)}.<br/>
+    <strong>Forma rozliczenia:</strong> ${_escapeHtml(paymentStatus)}.$vatNoteHtml<br/>
     Dokument wygenerowany elektronicznie w samoobsługowym systemie B2B Nauka Jazdy OSK i stanowi podstawę do ujęcia w kosztach działalności Ośrodka Szkolenia Kierowców.
   </footer>
 </body>
@@ -730,9 +1162,9 @@ class OskB2bOrderAndInvoicingService {
       documentTitle: docTitle,
       issuedAt: issuedAt,
       paymentDueAt: dueAt,
-      sellerName: platformPublisherName,
-      sellerNip: platformPublisherNip,
-      sellerAddress: platformPublisherAddress,
+      sellerName: sellerName,
+      sellerNip: sellerNip,
+      sellerAddress: sellerAddress,
       buyerName: request.schoolName.trim(),
       buyerNip: formattedNip,
       buyerAddress: request.address.trim(),
@@ -740,12 +1172,19 @@ class OskB2bOrderAndInvoicingService {
       buyerEmail: request.email.trim(),
       itemDescription: itemDescription,
       quantity: 1,
-      netAmountGrosze: plan.netPriceGrosze,
-      vatRatePercent: plan.vatRatePercent,
-      vatAmountGrosze: plan.vatAmountGrosze,
-      grossAmountGrosze: plan.grossPriceGrosze,
+      netAmountGrosze: effectiveNetGrosze,
+      vatRatePercent: effectiveVatPercent,
+      vatAmountGrosze: effectiveVatGrosze,
+      grossAmountGrosze: effectiveGrossGrosze,
       isPaidZeroOrder: isZero,
       printableHtml: html,
+      paymentMethod: resolvedMethod.cloudValue,
+      paymentReference: resolvedPaymentRef,
+      iban: iban,
+      blikPhone: blikPhone,
+      vatExemptionNote: legal.vatExemptionNote.trim(),
+      supportEmail: legal.supportEmail.trim(),
+      orderStatus: orderStatus,
     );
   }
 
@@ -755,8 +1194,20 @@ class OskB2bOrderAndInvoicingService {
     required DateTime signedAt,
     required OskB2bOrderRequest request,
     required String formattedNip,
+    PlatformLegalEntityConfig? legalConfig,
   }) {
-    final String agreementNumber = orderId.replaceFirst('ZAM-OSK', 'RODO-OSK');
+    final PlatformLegalEntityConfig legal =
+        legalConfig ?? PlatformLegalConfigService.instance.current;
+    final String processorName = legal.displaySellerName;
+    final String processorAddress = legal.displaySellerAddress;
+    final String processorNip = legal.displaySellerNip;
+    final String processorContact = legal.effectiveRodoEmail.isNotEmpty
+        ? ' | E-mail RODO: ${legal.effectiveRodoEmail}'
+        : '';
+
+    final String agreementNumber = orderId.startsWith('ZAM-OSK')
+        ? orderId.replaceFirst('ZAM-OSK', 'RODO-OSK')
+        : 'RODO-OSK-$orderId';
     final String dateStr = _formatDatePl(signedAt);
     final String timeStr =
         '${signedAt.hour.toString().padLeft(2, '0')}:${signedAt.minute.toString().padLeft(2, '0')}';
@@ -787,8 +1238,8 @@ STRONY UMOWY:
    E-mail: $controllerEmail | Tel.: $controllerPhone
 
 2. Podmiot Przetwarzający (Wydawca Platformy):
-   $platformPublisherName
-   Adres: $platformPublisherAddress | NIP: $platformPublisherNip
+   $processorName
+   Adres: $processorAddress | NIP: $processorNip$processorContact
 
 § 1. Przedmiot i czas trwania powierzenia
 1. Administrator powierza Podmiotowi Przetwarzającemu dane osobowe kursantów OSK do przetwarzania w trybie art. 28 Rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 (RODO), wyłącznie w celu świadczenia usług e-learningu teoretycznego, ewidencji czasu nauki (art. 23 ustawy o kierujących pojazdami) oraz generowania protokołów egzaminu wewnętrznego OSK.
@@ -858,6 +1309,7 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
   <div class="stamp">
     <strong>PODPISANO ELEKTRONICZNIE W SYSTEMIE B2B NAUKA JAZDY OSK</strong><br/>
     Administrator: ${_escapeHtml(controllerName)} (NIP: ${_escapeHtml(formattedNip)})<br/>
+    Procesor: ${_escapeHtml(processorName)} (NIP: ${_escapeHtml(processorNip)})<br/>
     Znacznik czasu: $dateStr $timeStr • SHA-256: ${_escapeHtml(signatureHash)}
   </div>
 </body>
@@ -871,7 +1323,7 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
       controllerAddress: controllerAddress,
       controllerOskRegistryNumber: controllerRegistry,
       controllerEmail: controllerEmail,
-      processorName: platformPublisherName,
+      processorName: processorName,
       signatureSha256: signatureHash,
       plainText: plainText,
       printableHtml: html,
@@ -886,6 +1338,7 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
     String oskRegistryNumber = '',
     String email = '',
     String phone = '',
+    PlatformLegalEntityConfig? legalConfig,
   }) {
     final OskB2bOrderRequest dummy = OskB2bOrderRequest(
       schoolName: schoolName.trim().isEmpty
@@ -909,6 +1362,7 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
       signedAt: DateTime.now(),
       request: dummy,
       formattedNip: dummy.nip,
+      legalConfig: legalConfig,
     ).plainText;
   }
 
@@ -918,6 +1372,8 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
     required DateTime createdAt,
     required OskB2bOrderRequest request,
     required OskB2bPlanSpec plan,
+    required String orderStatus,
+    required String paymentReference,
     required List<String> voucherCodes,
   }) async {
     final List<Object?> existing = <Object?>[];
@@ -937,6 +1393,8 @@ Skrót weryfikacyjny podpisu SHA-256: $signatureHash
       'orderId': orderId,
       'createdAt': createdAt.toIso8601String(),
       'planId': plan.id,
+      'orderStatus': orderStatus,
+      'paymentReference': paymentReference,
       'grossPriceGrosze': plan.grossPriceGrosze,
       'voucherCount': voucherCodes.length,
       'request': request.toJson(),

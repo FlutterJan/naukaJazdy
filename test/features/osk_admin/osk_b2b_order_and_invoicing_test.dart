@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
@@ -10,9 +11,39 @@ import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.
 import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_order_and_invoicing_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FakeB2bCloudGateway implements OskB2bOrderCloudGateway {
+  Map<String, dynamic>? lastOrderParams;
+  OskB2bCloudOrderResponse nextOrderResponse;
+  List<OskAdminVoucherRecord> nextStarterVouchers;
+
+  _FakeB2bCloudGateway({
+    required this.nextOrderResponse,
+    this.nextStarterVouchers = const <OskAdminVoucherRecord>[],
+  });
+
+  @override
+  Future<OskB2bCloudOrderResponse> createB2bOrder(
+    Map<String, dynamic> params,
+  ) async {
+    lastOrderParams = params;
+    return nextOrderResponse;
+  }
+
+  @override
+  Future<List<OskAdminVoucherRecord>> issueStarterVouchers({
+    required String schoolId,
+    required int count,
+    required LicenseCategory category,
+    required int durationDays,
+    required String groupName,
+  }) async =>
+      nextStarterVouchers;
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    PlatformLegalConfigService.instance.resetForTesting();
   });
 
   group('OskB2bOrderAndInvoicingService – walidacja NIP', () {
@@ -281,5 +312,284 @@ void main() {
         expect(find.textContaining('Podpis elektroniczny SHA-256:'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'dla płatnego planu z BLIK na telefon wywołuje createB2bOrder i pokazuje instrukcję IBAN/BLIK + tytuł przelewu',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        final OskSchoolBrandingRegistry registry =
+            OskSchoolBrandingRegistry.detached();
+        const PlatformLegalEntityConfig legal = PlatformLegalEntityConfig(
+          publisherName: 'Jan Kowalski – Edukacja Drogowa',
+          legalForm: 'Działalność nierejestrowana',
+          nip: 'brak (działalność nierejestrowana)',
+          address: 'ul. Długa 10, 80-831 Gdańsk',
+          iban: 'PL61109010140000071219812874',
+          blikPhone: '+48 700 800 900',
+          supportEmail: 'pomoc@edukacja-test.pl',
+          rodoEmail: 'rodo@edukacja-test.pl',
+        );
+        final _FakeB2bCloudGateway gateway = _FakeB2bCloudGateway(
+          nextOrderResponse: const OskB2bCloudOrderResponse(
+            orderId: 'ORD-B2B-991',
+            status: 'pending_transfer',
+            schoolId: null,
+            planId: 'starter',
+            vouchersQuantity: 30,
+            amountNetGrosze: 29700,
+            amountGrossGrosze: 29700,
+            paymentMethod: 'blik_phone',
+            paymentReference: 'OSK-202612-ORDB2B-0828',
+            iban: 'PL61109010140000071219812874',
+            blikPhone: '+48 700 800 900',
+          ),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: OskB2bOrderCheckoutScreen(
+                initialPlan: OskB2bPlanType.pack30,
+                brandingRegistry: registry,
+                prefsOverride: prefs,
+                cloudGateway: gateway,
+                legalConfigOverride: legal,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_school_name')),
+          'OSK Fala Gdańsk',
+        );
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_nip')),
+          '526-104-08-28',
+        );
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_registry_number')),
+          '00881234P',
+        );
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_address')),
+          'al. Grunwaldzka 50, 80-241 Gdańsk',
+        );
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_email')),
+          'biuro@oskfala.pl',
+        );
+        await tester.enterText(
+          find.byKey(const Key('b2b_checkout_phone')),
+          '+48 601 202 303',
+        );
+
+        await tester.ensureVisible(find.byKey(const Key('b2b_consent_terms')));
+        await tester.tap(find.byKey(const Key('b2b_consent_terms')));
+        await tester.tap(find.byKey(const Key('b2b_consent_rodo')));
+
+        await tester.ensureVisible(
+          find.byKey(const Key('b2b_payment_method_selector')),
+        );
+        await tester.tap(find.text('BLIK na telefon'));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const Key('b2b_checkout_submit_button')),
+        );
+        await tester.tap(find.byKey(const Key('b2b_checkout_submit_button')));
+        await tester.pumpAndSettle();
+
+        expect(gateway.lastOrderParams?['paymentMethod'], 'blik_phone');
+        expect(gateway.lastOrderParams?['planId'], 'starter');
+        expect(
+          find.byKey(const Key('b2b_manual_payment_instructions_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('PL61109010140000071219812874'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('+48 700 800 900'), findsOneWidget);
+        expect(
+          find.textContaining('OSK-202612-ORDB2B-0828'),
+          findsOneWidget,
+        );
+      },
+    );
+  });
+
+  group('PlatformLegalConfigService & Cloud createB2bOrder – Zero-Demo', () {
+    test('ładuje dane z fetchOverride i zapisuje cache offline w SharedPreferences',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final PlatformLegalConfigService service =
+          PlatformLegalConfigService.instance;
+
+      final PlatformLegalEntityConfig loaded = await service.load(
+        prefs: prefs,
+        fetchOverride: () async => <String, dynamic>{
+          'publisherName': 'Prawdziwy Wydawca Testowy',
+          'legalForm': 'Działalność nierejestrowana',
+          'nip': 'brak (działalność nierejestrowana)',
+          'address': 'ul. Polna 12, 00-001 Warszawa',
+          'iban': 'PL11222233334444555566667777',
+          'blikPhone': '+48 512 345 678',
+          'supportEmail': 'kontakt@wydawca-test.pl',
+          'rodoEmail': 'rodo@wydawca-test.pl',
+          'vatExemptionNote': 'Zwolnienie z VAT art. 113 ust. 1',
+        },
+      );
+
+      expect(loaded.isConfigured, isTrue);
+      expect(loaded.publisherName, 'Prawdziwy Wydawca Testowy');
+      expect(loaded.iban, 'PL11222233334444555566667777');
+      expect(loaded.blikPhone, '+48 512 345 678');
+
+      service.resetForTesting();
+      await service.load(prefs: prefs);
+      expect(service.current.publisherName, 'Prawdziwy Wydawca Testowy');
+      expect(service.current.iban, 'PL11222233334444555566667777');
+    });
+
+    test('createB2bOrder dla planu płatnego nie używa fikcyjnej Sp. z o.o. i dodaje instrukcję IBAN/BLIK',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskSchoolBrandingRegistry registry =
+          OskSchoolBrandingRegistry.detached();
+      const PlatformLegalEntityConfig legal = PlatformLegalEntityConfig(
+        publisherName: 'Jan Nowak Edukacja',
+        nip: 'brak',
+        address: 'ul. Kwiatowa 5, 30-001 Kraków',
+        iban: 'PL00111122223333444455556666',
+        blikPhone: '+48 600 100 200',
+        supportEmail: 'support@nowak-edu.pl',
+        rodoEmail: 'rodo@nowak-edu.pl',
+      );
+      final _FakeB2bCloudGateway gateway = _FakeB2bCloudGateway(
+        nextOrderResponse: const OskB2bCloudOrderResponse(
+          orderId: 'CLOUD-ORDER-123',
+          status: 'pending_transfer',
+          planId: 'starter',
+          vouchersQuantity: 30,
+          amountNetGrosze: 29700,
+          amountGrossGrosze: 29700,
+          paymentMethod: 'bank_transfer',
+          paymentReference: 'OSK-202612-CLOUD1-3218',
+          iban: 'PL00111122223333444455556666',
+          blikPhone: '+48 600 100 200',
+        ),
+      );
+
+      const OskB2bOrderRequest request = OskB2bOrderRequest(
+        schoolName: 'OSK Test Kraków',
+        nip: '1234563218',
+        address: 'ul. Karmelicka 1, 31-128 Kraków',
+        oskRegistryNumber: '00991122P',
+        email: 'biuro@osktest.pl',
+        phone: '+48 501 502 503',
+        planType: OskB2bPlanType.pack30,
+        acceptedB2bTerms: true,
+        acceptedRodoDpa: true,
+        paymentMethod: OskB2bPaymentMethod.bankTransfer,
+      );
+
+      final OskB2bOrderResult result =
+          await OskB2bOrderAndInvoicingService.submitOrder(
+        request,
+        now: DateTime(2026, 12, 4, 18, 0),
+        brandingRegistry: registry,
+        prefs: prefs,
+        legalConfig: legal,
+        cloudGateway: gateway,
+      );
+
+      expect(result.orderId, 'CLOUD-ORDER-123');
+      expect(result.isPendingTransfer, isTrue);
+      expect(result.generatedVouchers, isEmpty);
+      expect(result.invoiceDocument.sellerName, 'Jan Nowak Edukacja');
+      expect(
+        result.invoiceDocument.printableHtml,
+        contains('PL00111122223333444455556666'),
+      );
+      expect(result.invoiceDocument.printableHtml, contains('+48 600 100 200'));
+      expect(
+        result.invoiceDocument.printableHtml,
+        contains('OSK-202612-CLOUD1-3218'),
+      );
+      expect(result.invoiceDocument.printableHtml, isNot(contains('525-299-10-42')));
+      expect(
+        result.invoiceDocument.printableHtml,
+        isNot(contains('Marszałkowska 84/92')),
+      );
+      expect(
+        result.rodoDpaDocument.plainText,
+        contains('Jan Nowak Edukacja'),
+      );
+    });
+
+    test('createB2bOrder dla starterTrial10 (status paid) pobiera realne vouchery z serwera',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskSchoolBrandingRegistry registry =
+          OskSchoolBrandingRegistry.detached();
+      final _FakeB2bCloudGateway gateway = _FakeB2bCloudGateway(
+        nextOrderResponse: const OskB2bCloudOrderResponse(
+          orderId: 'CLOUD-TRIAL-1',
+          status: 'paid',
+          schoolId: 'school_abc_1',
+          planId: 'starter_trial_10',
+          vouchersQuantity: 1,
+          amountNetGrosze: 0,
+          amountGrossGrosze: 0,
+          paymentMethod: 'free_trial',
+          paymentReference: 'OSK-202612-CLOUDT-3218',
+        ),
+        nextStarterVouchers: <OskAdminVoucherRecord>[
+          OskAdminVoucherRecord(
+            code: 'OSK-SRV1-B90-ABCD',
+            category: 'B',
+            durationDays: 90,
+            groupName: 'Pakiet Startowy (10 kodów)',
+            status: OskAdminVoucherStatus.free,
+            createdAt: DateTime(2026, 12, 4),
+          ),
+        ],
+      );
+
+      const OskB2bOrderRequest request = OskB2bOrderRequest(
+        schoolName: 'OSK Start Kraków',
+        nip: '1234563218',
+        address: 'ul. Karmelicka 1, 31-128 Kraków',
+        oskRegistryNumber: '00991122P',
+        email: 'biuro@oskstart.pl',
+        phone: '+48 501 502 503',
+        planType: OskB2bPlanType.starterTrial10,
+        acceptedB2bTerms: true,
+        acceptedRodoDpa: true,
+      );
+
+      final OskB2bOrderResult result =
+          await OskB2bOrderAndInvoicingService.submitOrder(
+        request,
+        now: DateTime(2026, 12, 4, 18, 0),
+        brandingRegistry: registry,
+        prefs: prefs,
+        cloudGateway: gateway,
+      );
+
+      expect(result.isPaid, isTrue);
+      expect(result.schoolBranding.schoolId, 'school_abc_1');
+      expect(result.generatedVouchers.single.code, 'OSK-SRV1-B90-ABCD');
+    });
   });
 }

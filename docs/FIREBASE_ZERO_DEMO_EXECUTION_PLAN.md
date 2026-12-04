@@ -91,7 +91,7 @@
 - [x] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
 - [x] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
 - [x] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
-- [ ] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
+- [x] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
 - [ ] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
 - [ ] **PROMPT F11 `[HYDROGEN]`:** Usunięcie przycisków/opisów „Live Demo” z produkcyjnego UI (sterowanie przez Remote Config `enable_b2b_demo_preview = false`) + czyste stany puste (*empty states*) z CTA dla nowych szkół
 - [ ] **PROMPT F12 `[CARBON]`:** 🏆 Końcowy Audyt Zero-Demo (`tool/audit_zero_demo_data.dart` w CI), `flutter analyze` (0 błędów), 100% testów PASS i `flutter build web --release`
@@ -209,7 +209,7 @@
 ---
 
 ### PROMPT F09 `[NEON]`: Prawdziwe Dane Prawne (`platform_config/legal_entity`), Zamówienia `b2b_orders` i Synchronizacja PRO B2C
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/osk_admin/services/osk_b2b_order_and_invoicing_service.dart` (L245–295), `lib/features/osk_admin/services/osk_b2b_legal_templates_service.dart` (L1–130), `lib/features/profile/legal/privacy_policy_screen.dart`, `lib/features/profile/legal/terms_of_use_screen.dart`, `lib/features/paywall/services/subscription_service.dart` (L1020–1040, L1315–1335).
 - **Specyfikacja:**

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
@@ -17,12 +20,16 @@ class OskB2bOrderCheckoutScreen extends ConsumerStatefulWidget {
   final OskB2bPlanType initialPlan;
   final OskSchoolBrandingRegistry? brandingRegistry;
   final SharedPreferences? prefsOverride;
+  final OskB2bOrderCloudGateway? cloudGateway;
+  final PlatformLegalEntityConfig? legalConfigOverride;
 
   const OskB2bOrderCheckoutScreen({
     super.key,
     this.initialPlan = OskB2bPlanType.starterTrial10,
     this.brandingRegistry,
     this.prefsOverride,
+    this.cloudGateway,
+    this.legalConfigOverride,
   });
 
   @override
@@ -42,6 +49,7 @@ class _OskB2bOrderCheckoutScreenState
   late final TextEditingController _phoneController;
 
   late OskB2bPlanType _selectedPlan;
+  OskB2bPaymentMethod _selectedPaymentMethod = OskB2bPaymentMethod.bankTransfer;
   bool _acceptedB2bTerms = false;
   bool _acceptedRodoDpa = false;
   bool _showConsentErrors = false;
@@ -59,6 +67,7 @@ class _OskB2bOrderCheckoutScreenState
     _registryController = TextEditingController();
     _emailController = TextEditingController();
     _phoneController = TextEditingController();
+    unawaited(PlatformLegalConfigService.instance.load());
   }
 
   @override
@@ -98,6 +107,9 @@ class _OskB2bOrderCheckoutScreenState
         planType: _selectedPlan,
         acceptedB2bTerms: _acceptedB2bTerms,
         acceptedRodoDpa: _acceptedRodoDpa,
+        paymentMethod: _selectedPlan == OskB2bPlanType.starterTrial10
+            ? OskB2bPaymentMethod.freeTrial
+            : _selectedPaymentMethod,
       );
 
       final OskB2bOrderResult result =
@@ -105,13 +117,15 @@ class _OskB2bOrderCheckoutScreenState
         request,
         brandingRegistry: widget.brandingRegistry,
         prefs: prefs,
+        cloudGateway: widget.cloudGateway,
+        legalConfig: widget.legalConfigOverride,
       );
 
       if (!mounted) return;
       setState(() {
         _orderResult = result;
         _isSubmitting = false;
-        _resultTabIndex = 0;
+        _resultTabIndex = result.generatedVouchers.isNotEmpty ? 0 : 1;
       });
     } catch (e) {
       if (!mounted) return;
@@ -136,6 +150,7 @@ class _OskB2bOrderCheckoutScreenState
       oskRegistryNumber: _registryController.text,
       email: _emailController.text,
       phone: _phoneController.text,
+      legalConfig: widget.legalConfigOverride,
     );
 
     showDialog<void>(
@@ -673,6 +688,37 @@ class _OskB2bOrderCheckoutScreenState
             ),
           ),
           const SizedBox(height: 16),
+          if (plan.grossPriceGrosze > 0) ...<Widget>[
+            Text(
+              'Metoda rozliczenia B2B:',
+              style: AppTypography.labelLarge.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<OskB2bPaymentMethod>(
+              key: const Key('b2b_payment_method_selector'),
+              segments: const <ButtonSegment<OskB2bPaymentMethod>>[
+                ButtonSegment<OskB2bPaymentMethod>(
+                  value: OskB2bPaymentMethod.bankTransfer,
+                  icon: Icon(Icons.account_balance_rounded, size: 16),
+                  label: Text('Przelew IBAN'),
+                ),
+                ButtonSegment<OskB2bPaymentMethod>(
+                  value: OskB2bPaymentMethod.blikPhone,
+                  icon: Icon(Icons.phone_android_rounded, size: 16),
+                  label: Text('BLIK na telefon'),
+                ),
+              ],
+              selected: <OskB2bPaymentMethod>{_selectedPaymentMethod},
+              onSelectionChanged: (Set<OskB2bPaymentMethod> next) {
+                if (next.isNotEmpty) {
+                  setState(() => _selectedPaymentMethod = next.first);
+                }
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
           _summaryRow(colors, 'Wartość netto:', plan.formattedNetPln),
           const SizedBox(height: 6),
           _summaryRow(
@@ -756,92 +802,218 @@ class _OskB2bOrderCheckoutScreenState
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            'Zamówienie ${result.orderId} zrealizowane!',
-                            style: AppTypography.headlineSmall.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
+                      child: Text(
+                        result.isPendingTransfer
+                            ? 'Zamówienie ${result.orderId} zarejestrowane (oczekuje na wpłatę)'
+                            : 'Zamówienie ${result.orderId} zrealizowane!',
+                        style: AppTypography.headlineSmall.copyWith(
+                          color: colors.textPrimary,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Skonfigurowano Co-Branding dla ${result.schoolBranding.schoolName} '
-                      '(ID: ${result.schoolBranding.schoolId}) oraz wygenerowano '
-                      '${result.generatedVouchers.length} aktywnych kodów OSK.',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: colors.textPrimary,
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: <Widget>[
-                        FilledButton.icon(
-                          key: const Key('b2b_open_a4_print_sheet_button'),
-                          onPressed: () => _openA4VoucherSheet(result),
-                          icon: const Icon(Icons.print_rounded, size: 18),
-                          label: const Text(
-                            'Otwórz Arkusz A4 z kodami QR do druku',
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _copyToClipboard(
-                            result.generatedVouchers
-                                .map((OskAdminVoucherRecord v) => v.code)
-                                .join('\n'),
-                            'Skopiowano wszystkie kody OSK do schowka.',
-                          ),
-                          icon: const Icon(Icons.copy_all_rounded, size: 18),
-                          label: const Text('Kopiuj wszystkie kody'),
-                        ),
-                      ],
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  result.isPendingTransfer
+                      ? 'Zarejestrowano zamówienie dla ${result.schoolBranding.schoolName}. '
+                          'Po zaksięgowaniu przelewu lub BLIKa (${result.invoiceDocument.formattedGross}) '
+                          'pula ${result.plan.voucherCount} kodów OSK zostanie aktywowana w Panelu OSK.'
+                      : 'Skonfigurowano Co-Branding dla ${result.schoolBranding.schoolName} '
+                          '(ID: ${result.schoolBranding.schoolId}) oraz wygenerowano '
+                          '${result.generatedVouchers.length} aktywnych kodów OSK.',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                if (result.generatedVouchers.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      FilledButton.icon(
+                        key: const Key('b2b_open_a4_print_sheet_button'),
+                        onPressed: () => _openA4VoucherSheet(result),
+                        icon: const Icon(Icons.print_rounded, size: 18),
+                        label: const Text(
+                          'Otwórz Arkusz A4 z kodami QR do druku',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _copyToClipboard(
+                          result.generatedVouchers
+                              .map((OskAdminVoucherRecord v) => v.code)
+                              .join('\n'),
+                          'Skopiowano wszystkie kody OSK do schowka.',
+                        ),
+                        icon: const Icon(Icons.copy_all_rounded, size: 18),
+                        label: const Text('Kopiuj wszystkie kody'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (!result.invoiceDocument.isPaidZeroOrder) ...<Widget>[
+            const SizedBox(height: 16),
+            _buildManualPaymentInstructionsCard(colors, result),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              if (result.generatedVouchers.isNotEmpty)
+                ChoiceChip(
+                  key: const Key('b2b_result_tab_vouchers'),
+                  label: Text(
+                    'Kody OSK (${result.generatedVouchers.length})',
+                  ),
+                  selected: _resultTabIndex == 0,
+                  onSelected: (_) => setState(() => _resultTabIndex = 0),
+                ),
+              ChoiceChip(
+                key: const Key('b2b_result_tab_invoice'),
+                label: Text(
+                  result.invoiceDocument.isPaidZeroOrder
+                      ? 'Rachunek / Potwierdzenie 0 zł'
+                      : 'Faktura Proforma B2B',
+                ),
+                selected: _resultTabIndex == 1,
+                onSelected: (_) => setState(() => _resultTabIndex = 1),
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              ChoiceChip(
+                key: const Key('b2b_result_tab_rodo'),
+                label: const Text('Umowa Powierzenia RODO (A4)'),
+                selected: _resultTabIndex == 2,
+                onSelected: (_) => setState(() => _resultTabIndex = 2),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (_resultTabIndex == 0 && result.generatedVouchers.isNotEmpty)
+            _buildVouchersListCard(colors, result)
+          else if (_resultTabIndex == 2)
+            _buildRodoPreviewCard(colors, result.rodoDpaDocument)
+          else
+            _buildInvoicePreviewCard(colors, result.invoiceDocument),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManualPaymentInstructionsCard(
+    AppColorExtension colors,
+    OskB2bOrderResult result,
+  ) {
+    final String iban = result.iban.isNotEmpty
+        ? result.iban
+        : result.invoiceDocument.iban;
+    final String blikPhone = result.blikPhone.isNotEmpty
+        ? result.blikPhone
+        : result.invoiceDocument.blikPhone;
+    final String titleRef = result.paymentReference.isNotEmpty
+        ? result.paymentReference
+        : result.orderId;
+
+    return _buildSectionCard(
+      colors: colors,
+      title: 'Instrukcja Opłacenia Proformy (Przelew IBAN / BLIK na telefon)',
+      icon: Icons.account_balance_rounded,
+      child: Column(
+        key: const Key('b2b_manual_payment_instructions_card'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Wybrana forma płatności: ${result.paymentMethod.labelPl}. '
+            'Wpłać kwotę ${result.invoiceDocument.formattedGross}, podając obowiązkowy tytuł przelewu z numerem zamówienia:',
+            style: AppTypography.bodyMedium.copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: 12),
+          _copyablePaymentDetailRow(
+            colors: colors,
+            label: 'Tytuł przelewu / nr referencyjny:',
+            value: '$titleRef (${result.orderId})',
+            copyValue: titleRef,
+            toast: 'Skopiowano tytuł przelewu do schowka.',
+          ),
+          if (iban.isNotEmpty)
+            _copyablePaymentDetailRow(
+              colors: colors,
+              label: 'Numer rachunku (IBAN):',
+              value: iban,
+              copyValue: iban,
+              toast: 'Skopiowano numer IBAN do schowka.',
+            ),
+          if (blikPhone.isNotEmpty)
+            _copyablePaymentDetailRow(
+              colors: colors,
+              label: 'BLIK na telefon:',
+              value: blikPhone,
+              copyValue: blikPhone,
+              toast: 'Skopiowano numer BLIK do schowka.',
+            ),
+          if (iban.isEmpty && blikPhone.isEmpty)
+            Text(
+              'Dane konta IBAN oraz telefonu BLIK zostaną pobrane po uzupełnieniu dokumentu platform_config/legal_entity.',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _copyablePaymentDetailRow({
+    required AppColorExtension colors,
+    required String label,
+    required String value,
+    required String copyValue,
+    required String toast,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  ChoiceChip(
-                    key: const Key('b2b_result_tab_vouchers'),
-                    label: Text(
-                      'Kody OSK (${result.generatedVouchers.length})',
+                  Text(
+                    label,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.textSecondary,
                     ),
-                    selected: _resultTabIndex == 0,
-                    onSelected: (_) => setState(() => _resultTabIndex = 0),
                   ),
-                  ChoiceChip(
-                    key: const Key('b2b_result_tab_invoice'),
-                    label: Text(
-                      result.invoiceDocument.isPaidZeroOrder
-                          ? 'Rachunek / Potwierdzenie 0 zł'
-                          : 'Faktura Proforma B2B',
+                  const SizedBox(height: 2),
+                  SelectableText(
+                    value,
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
-                    selected: _resultTabIndex == 1,
-                    onSelected: (_) => setState(() => _resultTabIndex = 1),
-                  ),
-                  ChoiceChip(
-                    key: const Key('b2b_result_tab_rodo'),
-                    label: const Text('Umowa Powierzenia RODO (A4)'),
-                    selected: _resultTabIndex == 2,
-                    onSelected: (_) => setState(() => _resultTabIndex = 2),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              if (_resultTabIndex == 0)
-                _buildVouchersListCard(colors, result)
-              else if (_resultTabIndex == 1)
-                _buildInvoicePreviewCard(colors, result.invoiceDocument)
-              else
-                _buildRodoPreviewCard(colors, result.rodoDpaDocument),
-            ],
-          ),
+            ),
+            IconButton(
+              tooltip: 'Kopiuj',
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              onPressed: () => _copyToClipboard(copyValue, toast),
+            ),
+          ],
         ),
       ),
     );

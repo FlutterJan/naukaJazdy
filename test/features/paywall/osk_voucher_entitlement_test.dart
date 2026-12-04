@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_voucher_redeem_sheet.dart';
@@ -53,11 +54,92 @@ class _MockStoreBillingGateway implements SubscriptionBillingGateway {
   Future<void> dispose() => _controller.close();
 }
 
+class _FakeUserEntitlementCloudGateway
+    implements UserEntitlementCloudGateway {
+  final StreamController<String?> _uidController =
+      StreamController<String?>.broadcast();
+  final StreamController<CloudProEntitlementDocument?> _entitlementController =
+      StreamController<CloudProEntitlementDocument?>.broadcast();
+
+  String? _uid;
+  CloudProEntitlementDocument? nextFetchResult;
+
+  _FakeUserEntitlementCloudGateway({String? initialUid}) : _uid = initialUid;
+
+  @override
+  String? get currentUid => _uid;
+
+  @override
+  Stream<String?> watchAuthenticatedUid() => _uidController.stream;
+
+  @override
+  Stream<CloudProEntitlementDocument?> watchProEntitlement(String uid) =>
+      _entitlementController.stream;
+
+  @override
+  Future<CloudProEntitlementDocument?> fetchProEntitlement(String uid) async =>
+      nextFetchResult;
+
+  void emitUid(String? uid) {
+    _uid = uid;
+    _uidController.add(uid);
+  }
+
+  void emitEntitlement(CloudProEntitlementDocument? doc) {
+    nextFetchResult = doc;
+    _entitlementController.add(doc);
+  }
+
+  Future<void> dispose() async {
+    await _entitlementController.close();
+    await _uidController.close();
+  }
+}
+
+class _FakeIapStoreClient implements IapStoreClient {
+  final StreamController<List<PurchaseDetails>> _streamController =
+      StreamController<List<PurchaseDetails>>.broadcast();
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => _streamController.stream;
+
+  @override
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async =>
+      true;
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async {}
+
+  @override
+  Future<bool> isAvailable() async => false;
+
+  @override
+  Future<SubscriptionEntitlementSnapshot> queryActiveEntitlement({
+    DateTime? now,
+  }) async =>
+      const SubscriptionEntitlementSnapshot.unverified();
+
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(
+    Set<String> identifiers,
+  ) async =>
+      ProductDetailsResponse(
+        productDetails: const <ProductDetails>[],
+        notFoundIDs: identifiers.toList(growable: false),
+      );
+
+  @override
+  Future<void> restorePurchases({String? applicationUserName}) async {}
+
+  Future<void> dispose() => _streamController.close();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late DateTime fakeNow;
   late _MockStoreBillingGateway gateway;
+  late _FakeUserEntitlementCloudGateway cloudEntitlementGateway;
   late SharedPreferences prefs;
 
   setUp(() async {
@@ -65,15 +147,20 @@ void main() {
     prefs = await SharedPreferences.getInstance();
     fakeNow = DateTime(2026, 3, 1, 10, 0);
     gateway = _MockStoreBillingGateway();
+    cloudEntitlementGateway = _FakeUserEntitlementCloudGateway();
+    await SubscriptionService.instance.stopCloudEntitlementSync();
     SubscriptionService.instance.configure(
       prefs: prefs,
       gateway: gateway,
       clock: () => fakeNow,
+      cloudEntitlementGateway: cloudEntitlementGateway,
     );
     await SubscriptionService.instance.resetFreeTierLimitsForDebug();
   });
 
   tearDown(() async {
+    await SubscriptionService.instance.stopCloudEntitlementSync();
+    await cloudEntitlementGateway.dispose();
     await gateway.dispose();
   });
 
@@ -279,6 +366,91 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(OskVoucherRedeemSheet), findsOneWidget);
+      },
+    );
+  });
+
+  group('SubscriptionService Remote Config RevenueCat & users/{uid}/entitlements/pro', () {
+    test(
+      'configureRevenueCatFromRemoteConfig przekazuje klucz do StoreKitRevenueCatGatewayAdapter',
+      () async {
+        final _FakeIapStoreClient fakeClient = _FakeIapStoreClient();
+        addTearDown(fakeClient.dispose);
+        final StoreKitRevenueCatGatewayAdapter storeAdapter =
+            StoreKitRevenueCatGatewayAdapter.withClient(fakeClient);
+        SubscriptionService.instance.configure(
+          prefs: prefs,
+          gateway: storeAdapter,
+          clock: () => fakeNow,
+        );
+
+        await SubscriptionService.instance.configureRevenueCatFromRemoteConfig(
+          iosApiKey: 'appl_rc_test_ios_key',
+          androidApiKey: 'goog_rc_test_android_key',
+          fallbackApiKey: 'rc_fallback_key',
+        );
+
+        expect(
+          SubscriptionService.instance.configuredRevenueCatApiKey,
+          isNotNull,
+        );
+        expect(
+          SubscriptionService.instance.billingGateway,
+          isA<StoreKitRevenueCatGatewayAdapter>(),
+        );
+        final StoreKitRevenueCatGatewayAdapter updatedAdapter =
+            SubscriptionService.instance.billingGateway
+                as StoreKitRevenueCatGatewayAdapter;
+        expect(updatedAdapter.hasConfiguredApiKey, isTrue);
+      },
+    );
+
+    test(
+      'nasłuch users/{uid}/entitlements/pro synchronizuje PRO między urządzeniami mimo pustego sklepu lokalnego',
+      () async {
+        cloudEntitlementGateway.emitUid('user_b2c_123');
+        await Future<void>.delayed(Duration.zero);
+
+        cloudEntitlementGateway.emitEntitlement(
+          CloudProEntitlementDocument(
+            uid: 'user_b2c_123',
+            isPro: true,
+            source: 'storekit',
+            productId: 'prawko_pro_quarterly',
+            expiresAt: fakeNow.add(const Duration(days: 90)),
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(SubscriptionService.instance.state.isProUser, isTrue);
+        expect(
+          SubscriptionService.instance.state.activePlan,
+          PaywallPlan.quarterly,
+        );
+        expect(
+          SubscriptionService.instance.state.entitlementSource,
+          EntitlementSource.storeIap,
+        );
+
+        // Drugie urządzenie (np. Android / Web) ma pusty lokalny sklep IAP,
+        // ale aktywny dokument users/{uid}/entitlements/pro chroni PRO.
+        gateway.nextSnapshot = const SubscriptionEntitlementSnapshot(
+          isAuthoritative: true,
+          activePlan: null,
+        );
+        await SubscriptionService.instance.syncEntitlementsFromStore();
+        expect(SubscriptionService.instance.state.isProUser, isTrue);
+
+        // Po wygaśnięciu / cofnięciu uprawnień w chmurze stan PRO zostaje wyłączony.
+        cloudEntitlementGateway.emitEntitlement(
+          const CloudProEntitlementDocument(
+            uid: 'user_b2c_123',
+            isPro: false,
+            source: 'none',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(SubscriptionService.instance.state.isProUser, isFalse);
       },
     );
   });

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -27,10 +28,28 @@ class OskB2bLegalTemplatesService {
     required String schoolName,
     required String nip,
     required String address,
+    PlatformLegalEntityConfig? processorConfig,
   }) {
     final String safeSchoolName = _resolveField(schoolName);
     final String safeNip = _resolveField(nip);
     final String safeAddress = _resolveField(address);
+    final PlatformLegalEntityConfig legal =
+        processorConfig ?? PlatformLegalConfigService.instance.current;
+    final String safeProcessorName = legal.publisherName.trim().isNotEmpty
+        ? _htmlEscape.convert(legal.publisherName.trim())
+        : 'Wydawca Platformy Nauka Jazdy (dane z konfiguracji platform_config/legal_entity)';
+    final String safeProcessorForm = legal.legalForm.trim().isNotEmpty
+        ? ' (${_htmlEscape.convert(legal.legalForm.trim())})'
+        : '';
+    final String safeProcessorAddress = legal.address.trim().isNotEmpty
+        ? _htmlEscape.convert(legal.address.trim())
+        : 'Adres korespondencyjny dostępny w platform_config/legal_entity';
+    final String safeProcessorNip = legal.nip.trim().isNotEmpty
+        ? _htmlEscape.convert(legal.nip.trim())
+        : 'Zgodnie z wpisem w platform_config/legal_entity';
+    final String safeProcessorEmail = legal.effectiveRodoEmail.isNotEmpty
+        ? _htmlEscape.convert(legal.effectiveRodoEmail)
+        : 'Kontakt RODO zgodnie z platform_config/legal_entity';
 
     return '''<!DOCTYPE html>
 <html lang="pl">
@@ -113,9 +132,10 @@ class OskB2bLegalTemplatesService {
     <p>a</p>
 
     <p><strong>2. Podmiotem Przetwarzającym (Dostawcą Platformy E-learningowej „Nauka Jazdy”):</strong><br />
-    Podmiot świadczący usługę systemu teleinformatycznego OSK: $_manualFillPlaceholder<br />
-    Adres siedziby: $_manualFillPlaceholder<br />
-    NIP: $_manualFillPlaceholder<br />
+    Podmiot świadczący usługę systemu teleinformatycznego OSK: <strong>$safeProcessorName$safeProcessorForm</strong><br />
+    Adres siedziby / korespondencyjny: <strong>$safeProcessorAddress</strong><br />
+    NIP: <strong>$safeProcessorNip</strong><br />
+    Kontakt w sprawach RODO: <strong>$safeProcessorEmail</strong><br />
     zwanym dalej <strong>„Procesorem”</strong>.</p>
   </div>
 

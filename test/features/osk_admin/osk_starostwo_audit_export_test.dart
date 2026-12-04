@@ -2,12 +2,16 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_legal_templates_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
+import 'package:nauka_jazdy/features/profile/legal/privacy_policy_screen.dart';
+import 'package:nauka_jazdy/features/profile/legal/terms_of_use_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const OskAdminSchoolProfile testSchool = OskAdminSchoolProfile(
@@ -222,6 +226,93 @@ void main() {
       expect(regulationsHtml, contains(testSchool.schoolName));
       expect(regulationsHtml, contains('30 godzin lekcyjnych'));
       expect(regulationsHtml, contains('egzaminu wewnętrznego'));
+    });
+
+    test(
+        'OskB2bLegalTemplatesService podstawia prawdziwe dane Procesora z platform_config/legal_entity bez wykropkowań',
+        () {
+      const PlatformLegalEntityConfig processorConfig =
+          PlatformLegalEntityConfig(
+        publisherName: 'Jan Zamojski – Platforma Edu',
+        legalForm: 'Działalność nierejestrowana',
+        nip: 'brak (działalność nierejestrowana)',
+        address: 'ul. Szkolna 7, 00-100 Warszawa',
+        rodoEmail: 'rodo@platforma-test.pl',
+      );
+      final String rodoHtml = OskB2bLegalTemplatesService.buildRodoDpaHtml(
+        schoolName: testSchool.schoolName,
+        nip: '525-000-11-22',
+        address: testSchool.address,
+        processorConfig: processorConfig,
+      );
+
+      expect(rodoHtml, contains('Jan Zamojski – Platforma Edu'));
+      expect(rodoHtml, contains('Działalność nierejestrowana'));
+      expect(rodoHtml, contains('ul. Szkolna 7, 00-100 Warszawa'));
+      expect(rodoHtml, contains('rodo@platforma-test.pl'));
+
+      final int processorStart = rodoHtml.indexOf('2. Podmiotem Przetwarzającym');
+      final int section1Start = rodoHtml.indexOf('§ 1.');
+      final String processorBlock =
+          rodoHtml.substring(processorStart, section1Start);
+      expect(processorBlock, isNot(contains('........................')));
+    });
+
+    testWidgets(
+        'PrivacyPolicyScreen i TermsOfUseScreen wyświetlają prawdziwe dane Administratora z PlatformLegalConfigService',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      PlatformLegalConfigService.instance.resetForTesting();
+      PlatformLegalConfigService.instance.setConfigForTesting(
+        const PlatformLegalEntityConfig(
+          publisherName: 'Prawdziwy Administrator Platformy',
+          legalForm: 'Działalność nierejestrowana',
+          nip: 'brak (działalność nierejestrowana)',
+          address: 'ul. Akademicka 3, 20-033 Lublin',
+          supportEmail: 'kontakt@platforma-test.pl',
+          rodoEmail: 'rodo@platforma-test.pl',
+          vatExemptionNote: 'Zwolnienie z VAT art. 113 ust. 1 ustawy o VAT',
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const PrivacyPolicyScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('privacy_policy_administrator_card')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Prawdziwy Administrator Platformy'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('rodo@platforma-test.pl'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const TermsOfUseScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('terms_of_use_administrator_card')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Prawdziwy Administrator Platformy'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Zwolnienie z VAT art. 113 ust. 1 ustawy o VAT'),
+        findsOneWidget,
+      );
     });
   });
 

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +15,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/features/paywall/constants/iap_products.dart';
 import 'package:nauka_jazdy/features/paywall/paywall_screen.dart';
@@ -1017,6 +1020,173 @@ class StoreKitBillingRuntime {
   }
 }
 
+/// Model dokumentu uprawnień B2C PRO z Firestore `users/{uid}/entitlements/pro`
+/// synchronizującego zakupy App Store / Google Play / RevenueCat między urządzeniami.
+@immutable
+class CloudProEntitlementDocument {
+  final String uid;
+  final bool isPro;
+  final String source;
+  final String? productId;
+  final List<String> licenseCategories;
+  final String? schoolId;
+  final DateTime? expiresAt;
+  final DateTime? updatedAt;
+
+  const CloudProEntitlementDocument({
+    required this.uid,
+    required this.isPro,
+    required this.source,
+    this.productId,
+    this.licenseCategories = const <String>[],
+    this.schoolId,
+    this.expiresAt,
+    this.updatedAt,
+  });
+
+  factory CloudProEntitlementDocument.fromMap(
+    Map<String, dynamic> map, {
+    String? fallbackUid,
+  }) {
+    final List<String> categories = <String>[];
+    final Object? rawCats = map['licenseCategories'];
+    if (rawCats is List) {
+      for (final Object? item in rawCats) {
+        if (item is String && item.trim().isNotEmpty) {
+          categories.add(item.trim());
+        }
+      }
+    }
+    return CloudProEntitlementDocument(
+      uid: (map['uid'] as String?)?.trim().isNotEmpty == true
+          ? (map['uid'] as String).trim()
+          : (fallbackUid ?? ''),
+      isPro: map['isPro'] == true,
+      source: (map['source'] as String? ?? 'none').trim(),
+      productId: (map['productId'] as String?)?.trim(),
+      licenseCategories: List<String>.unmodifiable(categories),
+      schoolId: (map['schoolId'] as String?)?.trim(),
+      expiresAt: _parseFirestoreTimestamp(map['expiresAt']),
+      updatedAt: _parseFirestoreTimestamp(map['updatedAt']),
+    );
+  }
+
+  static DateTime? _parseFirestoreTimestamp(Object? raw) {
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    if (raw is num) {
+      return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      return DateTime.tryParse(raw.trim());
+    }
+    return null;
+  }
+
+  bool get isLifetime => productId?.trim() == IapProducts.lifetimeId;
+
+  bool isActiveAt(DateTime now) {
+    if (!isPro) return false;
+    if (isLifetime || expiresAt == null) return true;
+    return now.isBefore(expiresAt!);
+  }
+
+  PaywallPlan resolvePlan() {
+    final String normalized = productId?.trim() ?? '';
+    for (final PaywallPlan plan in PaywallPlan.values) {
+      if (plan.productId == normalized) return plan;
+    }
+    return PaywallPlan.quarterly;
+  }
+
+  EntitlementSource resolveEntitlementSource() {
+    return switch (source) {
+      'osk_voucher' => EntitlementSource.oskSchoolVoucher,
+      'storekit' ||
+      'google_play' ||
+      'revenuecat' =>
+        EntitlementSource.storeIap,
+      _ => isPro ? EntitlementSource.storeIap : EntitlementSource.none,
+    };
+  }
+}
+
+/// Kontrakt odczytu i nasłuchu `users/{uid}/entitlements/pro` dla synchronizacji B2C PRO.
+abstract interface class UserEntitlementCloudGateway {
+  String? get currentUid;
+  Stream<String?> watchAuthenticatedUid();
+  Stream<CloudProEntitlementDocument?> watchProEntitlement(String uid);
+  Future<CloudProEntitlementDocument?> fetchProEntitlement(String uid);
+}
+
+/// Produkcyjny adapter Cloud Firestore + FirebaseAuth dla `users/{uid}/entitlements/pro`.
+class FirestoreUserEntitlementGateway implements UserEntitlementCloudGateway {
+  final FirebaseAuth? _authOverride;
+  final FirebaseFirestore? _firestoreOverride;
+
+  const FirestoreUserEntitlementGateway({
+    FirebaseAuth? authOverride,
+    FirebaseFirestore? firestoreOverride,
+  })  : _authOverride = authOverride,
+        _firestoreOverride = firestoreOverride;
+
+  FirebaseAuth? get _auth => _authOverride ?? FirebaseBootstrap.authOrNull;
+  FirebaseFirestore? get _db =>
+      _firestoreOverride ?? FirebaseBootstrap.firestoreOrNull;
+
+  @override
+  String? get currentUid => _auth?.currentUser?.uid;
+
+  @override
+  Stream<String?> watchAuthenticatedUid() {
+    final FirebaseAuth? auth = _auth;
+    if (auth == null) {
+      return const Stream<String?>.empty();
+    }
+    return auth.authStateChanges().map((User? user) => user?.uid);
+  }
+
+  @override
+  Stream<CloudProEntitlementDocument?> watchProEntitlement(String uid) {
+    final FirebaseFirestore? db = _db;
+    final String cleanUid = uid.trim();
+    if (db == null || cleanUid.isEmpty) {
+      return const Stream<CloudProEntitlementDocument?>.empty();
+    }
+    return db
+        .collection('users')
+        .doc(cleanUid)
+        .collection('entitlements')
+        .doc('pro')
+        .snapshots()
+        .map((DocumentSnapshot<Map<String, dynamic>> snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return CloudProEntitlementDocument.fromMap(
+        snap.data()!,
+        fallbackUid: cleanUid,
+      );
+    });
+  }
+
+  @override
+  Future<CloudProEntitlementDocument?> fetchProEntitlement(String uid) async {
+    final FirebaseFirestore? db = _db;
+    final String cleanUid = uid.trim();
+    if (db == null || cleanUid.isEmpty) return null;
+    final DocumentSnapshot<Map<String, dynamic>> snap = await db
+        .collection('users')
+        .doc(cleanUid)
+        .collection('entitlements')
+        .doc('pro')
+        .get();
+    if (!snap.exists || snap.data() == null) return null;
+    return CloudProEntitlementDocument.fromMap(
+      snap.data()!,
+      fallbackUid: cleanUid,
+    );
+  }
+}
+
 /// Produkcyjna bramka StoreKit / Google Play oparta o pakiet `in_app_purchase`.
 class StoreKitRevenueCatGatewayAdapter implements SubscriptionBillingGateway {
   final String? revenueCatApiKey;
@@ -1024,6 +1194,20 @@ class StoreKitRevenueCatGatewayAdapter implements SubscriptionBillingGateway {
 
   const StoreKitRevenueCatGatewayAdapter({this.revenueCatApiKey})
       : _customRuntime = null;
+
+  const StoreKitRevenueCatGatewayAdapter._withRuntime({
+    this.revenueCatApiKey,
+    StoreKitBillingRuntime? customRuntime,
+  }) : _customRuntime = customRuntime;
+
+  StoreKitRevenueCatGatewayAdapter copyWithRevenueCatApiKey(String? apiKey) {
+    return StoreKitRevenueCatGatewayAdapter._withRuntime(
+      revenueCatApiKey: apiKey,
+      customRuntime: _customRuntime,
+    );
+  }
+
+  bool get hasConfiguredApiKey => (revenueCatApiKey?.trim().isNotEmpty ?? false);
 
   StoreKitRevenueCatGatewayAdapter.withClient(
     IapStoreClient storeClient, {
@@ -1313,6 +1497,7 @@ final subscriptionClockProvider = Provider<SubscriptionClock>(
 /// (lub `--dart-define=USE_STOREKIT=true`) oraz symulator dev w trybie debug/testów.
 SubscriptionBillingGateway createDefaultSubscriptionBillingGateway({
   SharedPreferences? prefs,
+  String? remoteConfigRevenueCatKey,
 }) {
   // Produkcja: zawsze prawdziwy StoreKit / Google Play Billing (także Debug).
   // Symulator tylko w `flutter test` lub jawnie: --dart-define=USE_SIMULATED_BILLING=true.
@@ -1320,7 +1505,13 @@ SubscriptionBillingGateway createDefaultSubscriptionBillingGateway({
   if (forceSimulated || PlatformEnv.isFlutterTest) {
     return SimulatedSubscriptionBillingGateway(prefs: prefs);
   }
-  return const StoreKitRevenueCatGatewayAdapter();
+  final String? resolvedRevenueCatKey = SubscriptionService.resolveRevenueCatApiKey(
+    prefs: prefs,
+    remoteConfigKey: remoteConfigRevenueCatKey,
+  );
+  return StoreKitRevenueCatGatewayAdapter(
+    revenueCatApiKey: resolvedRevenueCatKey,
+  );
 }
 
 /// Provider bramki płatności (domyślnie StoreKit w Release lub symulacja dev w Debug).
@@ -1339,6 +1530,22 @@ final subscriptionProvider =
 /// Współdzielony serwis subskrypcji i miękkich bramek Freemium
 /// (synchronizowany z [SubscriptionNotifier] oraz dostępny z ekranów bez `ProviderScope`).
 class SubscriptionService extends ChangeNotifier {
+  static const String envRevenueCatApiKey =
+      String.fromEnvironment('REVENUECAT_API_KEY');
+  static const String envRevenueCatIosApiKey =
+      String.fromEnvironment('REVENUECAT_IOS_API_KEY');
+  static const String envRevenueCatAndroidApiKey =
+      String.fromEnvironment('REVENUECAT_ANDROID_API_KEY');
+
+  static const String keyRemoteConfigRevenueCatIos =
+      'sub_rc_api_key_ios_v1';
+  static const String keyRemoteConfigRevenueCatAndroid =
+      'sub_rc_api_key_android_v1';
+  static const String keyRemoteConfigRevenueCatFallback =
+      'sub_rc_api_key_fallback_v1';
+  static const String keyCloudProActive = 'sub_cloud_pro_active_v1';
+  static const String keyCloudProExpiresAtMs = 'sub_cloud_pro_expires_at_ms_v1';
+
   static const String keyIsProUser = 'sub_is_pro_user_v1';
   static const String keyActivePlan = 'sub_active_plan_v1';
   static const String keyEntitlementSource = 'sub_entitlement_source_v1';
@@ -1354,9 +1561,51 @@ class SubscriptionService extends ChangeNotifier {
 
   SubscriptionService._internal();
 
+  /// Rozwiązuje klucz StoreKit 2 / Google Play / RevenueCat z `--dart-define`
+  /// (`REVENUECAT_API_KEY`, `REVENUECAT_IOS_API_KEY`, `REVENUECAT_ANDROID_API_KEY`)
+  /// lub z wartości dostarczonych przez Firebase Remote Config.
+  static String? resolveRevenueCatApiKey({
+    SharedPreferences? prefs,
+    String? remoteConfigKey,
+  }) {
+    final String? override = remoteConfigKey?.trim();
+    if (override != null && override.isNotEmpty) {
+      return override;
+    }
+    if (PlatformEnv.isIOS) {
+      final String? rcIos =
+          prefs?.getString(keyRemoteConfigRevenueCatIos)?.trim();
+      if (rcIos != null && rcIos.isNotEmpty) return rcIos;
+      if (envRevenueCatIosApiKey.trim().isNotEmpty) {
+        return envRevenueCatIosApiKey.trim();
+      }
+    } else if (PlatformEnv.isAndroid) {
+      final String? rcAndroid =
+          prefs?.getString(keyRemoteConfigRevenueCatAndroid)?.trim();
+      if (rcAndroid != null && rcAndroid.isNotEmpty) return rcAndroid;
+      if (envRevenueCatAndroidApiKey.trim().isNotEmpty) {
+        return envRevenueCatAndroidApiKey.trim();
+      }
+    }
+    final String? rcFallback =
+        prefs?.getString(keyRemoteConfigRevenueCatFallback)?.trim();
+    if (rcFallback != null && rcFallback.isNotEmpty) {
+      return rcFallback;
+    }
+    if (envRevenueCatApiKey.trim().isNotEmpty) {
+      return envRevenueCatApiKey.trim();
+    }
+    return null;
+  }
+
   SharedPreferences? _prefs;
   SubscriptionBillingGateway _gateway = createDefaultSubscriptionBillingGateway();
   StreamSubscription<SubscriptionPurchaseResult>? _gatewayPurchaseSub;
+  UserEntitlementCloudGateway? _cloudEntitlementGateway;
+  StreamSubscription<String?>? _authUidSub;
+  StreamSubscription<CloudProEntitlementDocument?>? _cloudEntitlementSub;
+  String? _listeningUid;
+  CloudProEntitlementDocument? _lastCloudEntitlement;
   SubscriptionClock _clock = DateTime.now;
   SubscriptionState _state = const SubscriptionState();
 
@@ -1366,6 +1615,16 @@ class SubscriptionService extends ChangeNotifier {
   /// Aktualna bramka płatności (`in_app_purchase` / `RevenueCat` / symulator).
   SubscriptionBillingGateway get billingGateway => _gateway;
 
+  /// Skonfigurowany klucz RevenueCat (z `--dart-define` lub Remote Config).
+  String? get configuredRevenueCatApiKey {
+    if (_gateway case final StoreKitRevenueCatGatewayAdapter adapter) {
+      if (adapter.hasConfiguredApiKey) {
+        return adapter.revenueCatApiKey?.trim();
+      }
+    }
+    return resolveRevenueCatApiKey(prefs: _prefs);
+  }
+
   String _todayKey() {
     final now = _clock();
     final y = now.year.toString().padLeft(4, '0');
@@ -1374,11 +1633,13 @@ class SubscriptionService extends ChangeNotifier {
     return '$y-$m-$d';
   }
 
-  /// Konfiguruje zależności, uruchamia nasłuch `purchaseStream` i synchronizuje stan z [prefs].
+  /// Konfiguruje zależności, uruchamia nasłuch `purchaseStream` oraz nasłuch
+  /// Firestore `users/{uid}/entitlements/pro` i synchronizuje stan z [prefs].
   void configure({
     SharedPreferences? prefs,
     SubscriptionBillingGateway? gateway,
     SubscriptionClock? clock,
+    UserEntitlementCloudGateway? cloudEntitlementGateway,
   }) {
     if (clock != null) {
       _clock = clock;
@@ -1395,6 +1656,243 @@ class SubscriptionService extends ChangeNotifier {
     if (prefs != null) {
       loadFromPrefs(prefs);
     }
+    if (cloudEntitlementGateway != null || FirebaseBootstrap.isAvailable) {
+      startCloudEntitlementSync(cloudGateway: cloudEntitlementGateway);
+    }
+  }
+
+  /// Aktualizuje klucz RevenueCat z Firebase Remote Config i odświeża bramkę StoreKit/Play.
+  Future<void> configureRevenueCatFromRemoteConfig({
+    String? iosApiKey,
+    String? androidApiKey,
+    String? fallbackApiKey,
+  }) async {
+    await _resolvePrefs();
+    final SharedPreferences? prefs = _prefs;
+    if (prefs != null) {
+      if (iosApiKey != null && iosApiKey.trim().isNotEmpty) {
+        await prefs.setString(keyRemoteConfigRevenueCatIos, iosApiKey.trim());
+      }
+      if (androidApiKey != null && androidApiKey.trim().isNotEmpty) {
+        await prefs.setString(
+          keyRemoteConfigRevenueCatAndroid,
+          androidApiKey.trim(),
+        );
+      }
+      if (fallbackApiKey != null && fallbackApiKey.trim().isNotEmpty) {
+        await prefs.setString(
+          keyRemoteConfigRevenueCatFallback,
+          fallbackApiKey.trim(),
+        );
+      }
+    }
+
+    final String? resolvedKey = resolveRevenueCatApiKey(prefs: prefs);
+    if (_gateway case final StoreKitRevenueCatGatewayAdapter adapter) {
+      if (adapter.revenueCatApiKey != resolvedKey) {
+        _gateway = adapter.copyWithRevenueCatApiKey(resolvedKey);
+        _attachGatewayStreamListener();
+      }
+    }
+  }
+
+  /// Uruchamia nasłuch zmian konta Firebase Auth oraz dokumentu
+  /// `users/{uid}/entitlements/pro` w celu synchronizacji B2C PRO między urządzeniami.
+  void startCloudEntitlementSync({
+    UserEntitlementCloudGateway? cloudGateway,
+  }) {
+    final UserEntitlementCloudGateway? nextGateway = cloudGateway ??
+        _cloudEntitlementGateway ??
+        (FirebaseBootstrap.isAvailable
+            ? const FirestoreUserEntitlementGateway()
+            : null);
+    if (nextGateway == null) return;
+
+    final bool gatewayChanged = !identical(nextGateway, _cloudEntitlementGateway);
+    _cloudEntitlementGateway = nextGateway;
+
+    if (gatewayChanged || _authUidSub == null) {
+      unawaited(_authUidSub?.cancel());
+      _authUidSub = nextGateway.watchAuthenticatedUid().listen(
+        _bindCloudEntitlementListenerForUid,
+        onError: (_) {},
+      );
+      _bindCloudEntitlementListenerForUid(nextGateway.currentUid);
+    }
+  }
+
+  void _bindCloudEntitlementListenerForUid(String? rawUid) {
+    final String? cleanUid =
+        rawUid != null && rawUid.trim().isNotEmpty ? rawUid.trim() : null;
+    if (_listeningUid == cleanUid && _cloudEntitlementSub != null) {
+      return;
+    }
+    unawaited(_cloudEntitlementSub?.cancel());
+    _cloudEntitlementSub = null;
+    _listeningUid = cleanUid;
+    if (cleanUid == null) {
+      _lastCloudEntitlement = null;
+      return;
+    }
+    final UserEntitlementCloudGateway? gateway = _cloudEntitlementGateway;
+    if (gateway == null) return;
+    _cloudEntitlementSub = gateway.watchProEntitlement(cleanUid).listen(
+      (CloudProEntitlementDocument? doc) {
+        unawaited(applyCloudEntitlementDocument(doc));
+      },
+      onError: (_) {},
+    );
+  }
+
+  /// Ręcznie pobiera dokument `users/{uid}/entitlements/pro` i aktualizuje lokalny stan PRO.
+  Future<void> syncEntitlementsFromCloud() async {
+    await _resolvePrefs();
+    final UserEntitlementCloudGateway? gateway = _cloudEntitlementGateway ??
+        (FirebaseBootstrap.isAvailable
+            ? const FirestoreUserEntitlementGateway()
+            : null);
+    if (gateway == null) return;
+    final String? uid = gateway.currentUid ?? _listeningUid;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      final CloudProEntitlementDocument? doc =
+          await gateway.fetchProEntitlement(uid);
+      await applyCloudEntitlementDocument(doc);
+    } catch (_) {}
+  }
+
+  /// Aplikuje stan dokumentu `users/{uid}/entitlements/pro` z Firestore.
+  Future<void> applyCloudEntitlementDocument(
+    CloudProEntitlementDocument? doc,
+  ) async {
+    await _resolvePrefs();
+    _lastCloudEntitlement = doc;
+    final SharedPreferences? prefs = _prefs;
+    if (doc == null) {
+      return;
+    }
+
+    final DateTime now = _clock();
+    if (doc.isActiveAt(now)) {
+      final EntitlementSource source = doc.resolveEntitlementSource();
+      final PaywallPlan plan = doc.resolvePlan();
+      if (source == EntitlementSource.oskSchoolVoucher) {
+        final bool keepStoreIap = _state.isProUser &&
+            _state.entitlementSource == EntitlementSource.storeIap;
+        if (!keepStoreIap) {
+          await _activateProEntitlement(
+            plan,
+            source: EntitlementSource.oskSchoolVoucher,
+            oskVoucherExpiresAt: doc.expiresAt,
+          );
+          if (prefs != null && doc.expiresAt != null) {
+            final int expMs = doc.expiresAt!.millisecondsSinceEpoch;
+            await prefs.setInt(keyOskVoucherExpiresAtMs, expMs);
+            await prefs.setInt(keyProExpiresAtMs, expMs);
+          }
+        }
+        return;
+      }
+
+      if (source == EntitlementSource.storeIap) {
+        await _activateProEntitlement(plan, source: EntitlementSource.storeIap);
+        if (prefs != null) {
+          await prefs.setBool(keyCloudProActive, true);
+          if (doc.isLifetime || doc.expiresAt == null) {
+            await prefs.remove(keyProExpiresAtMs);
+            await prefs.remove(keyCloudProExpiresAtMs);
+          } else {
+            final int expMs = doc.expiresAt!.millisecondsSinceEpoch;
+            await prefs.setInt(keyProExpiresAtMs, expMs);
+            await prefs.setInt(keyCloudProExpiresAtMs, expMs);
+          }
+        }
+      }
+      return;
+    }
+
+    // Dokument istnieje, ale jest nieaktywny/wygasły.
+    if (prefs != null) {
+      await prefs.setBool(keyCloudProActive, false);
+      await prefs.remove(keyCloudProExpiresAtMs);
+    }
+
+    final int? voucherExpMs = prefs?.getInt(keyOskVoucherExpiresAtMs);
+    final DateTime? voucherExp = _state.oskVoucherExpiresAt ??
+        (voucherExpMs != null
+            ? DateTime.fromMillisecondsSinceEpoch(voucherExpMs)
+            : null);
+    final bool hasValidVoucher = voucherExp != null && now.isBefore(voucherExp);
+
+    if (doc.source == 'osk_voucher') {
+      if (!hasValidVoucher &&
+          _state.isProUser &&
+          _state.entitlementSource == EntitlementSource.oskSchoolVoucher) {
+        await _revokeProToFree();
+      }
+      return;
+    }
+
+    if (_state.isProUser &&
+        _state.entitlementSource == EntitlementSource.storeIap) {
+      if (hasValidVoucher) {
+        await _activateProEntitlement(
+          _state.activePlan ?? PaywallPlan.quarterly,
+          source: EntitlementSource.oskSchoolVoucher,
+          oskVoucherExpiresAt: voucherExp,
+        );
+      } else if (!doc.isPro) {
+        await _revokeProToFree();
+      }
+    }
+  }
+
+  bool _hasActiveCloudB2cPro(DateTime now) {
+    final CloudProEntitlementDocument? cached = _lastCloudEntitlement;
+    if (cached != null &&
+        cached.resolveEntitlementSource() == EntitlementSource.storeIap &&
+        cached.isActiveAt(now)) {
+      return true;
+    }
+    final SharedPreferences? prefs = _prefs;
+    if (prefs == null) return false;
+    final bool cloudFlag = prefs.getBool(keyCloudProActive) ?? false;
+    if (!cloudFlag) return false;
+    final int? expMs = prefs.getInt(keyCloudProExpiresAtMs);
+    if (expMs == null) return true;
+    return now.millisecondsSinceEpoch < expMs;
+  }
+
+  Future<void> _revokeProToFree() async {
+    _setState(
+      _state.copyWith(
+        isProUser: false,
+        clearActivePlan: true,
+        entitlementSource: EntitlementSource.none,
+      ),
+    );
+    final SharedPreferences? prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(keyIsProUser, false);
+      await prefs.remove(keyActivePlan);
+      await prefs.remove(keyProExpiresAtMs);
+      await prefs.setString(
+        keyEntitlementSource,
+        EntitlementSource.none.name,
+      );
+    }
+  }
+
+  /// Zatrzymuje nasłuchy chmurowe (do izolacji testów jednostkowych).
+  @visibleForTesting
+  Future<void> stopCloudEntitlementSync() async {
+    await _cloudEntitlementSub?.cancel();
+    _cloudEntitlementSub = null;
+    await _authUidSub?.cancel();
+    _authUidSub = null;
+    _listeningUid = null;
+    _lastCloudEntitlement = null;
+    _cloudEntitlementGateway = null;
   }
 
   void _attachGatewayStreamListener() {
@@ -1455,6 +1953,10 @@ class SubscriptionService extends ChangeNotifier {
           }
         }
       } else {
+        await syncEntitlementsFromCloud();
+        if (_hasActiveCloudB2cPro(_clock())) {
+          return;
+        }
         final int? voucherExpMs = prefs?.getInt(keyOskVoucherExpiresAtMs);
         final DateTime? voucherExp = _state.oskVoucherExpiresAt ??
             (voucherExpMs != null
@@ -1488,22 +1990,7 @@ class SubscriptionService extends ChangeNotifier {
         } else if (_state.isProUser &&
             (_state.entitlementSource == EntitlementSource.oskSchoolVoucher ||
                 !_gateway.isSimulationMode)) {
-          _setState(
-            _state.copyWith(
-              isProUser: false,
-              clearActivePlan: true,
-              entitlementSource: EntitlementSource.none,
-            ),
-          );
-          if (prefs != null) {
-            await prefs.setBool(keyIsProUser, false);
-            await prefs.remove(keyActivePlan);
-            await prefs.remove(keyProExpiresAtMs);
-            await prefs.setString(
-              keyEntitlementSource,
-              EntitlementSource.none.name,
-            );
-          }
+          await _revokeProToFree();
         }
       }
     } catch (_) {}
@@ -2028,12 +2515,15 @@ class SubscriptionService extends ChangeNotifier {
     }
 
     final prefs = _prefs;
+    _lastCloudEntitlement = null;
     if (prefs != null) {
       await prefs.remove(keyIsProUser);
       await prefs.remove(keyActivePlan);
       await prefs.remove(keyEntitlementSource);
       await prefs.remove(keyActiveOskSchoolName);
       await prefs.remove(keyProExpiresAtMs);
+      await prefs.remove(keyCloudProActive);
+      await prefs.remove(keyCloudProExpiresAtMs);
       await prefs.remove(keyOskVoucherExpiresAtMs);
       await prefs.remove(keyDailyExamDate);
       await prefs.remove(keyDailyExamsUsed);
