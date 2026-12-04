@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/core/services/question_report_service.dart';
 import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
@@ -306,6 +307,13 @@ void main() {
       });
 
       final fakeTransport = _FakeQuestionReportTransport();
+      PlatformLegalConfigService.instance.setConfigForTesting(
+        const PlatformLegalEntityConfig(
+          publisherName: 'Wydawca Testowy',
+          supportEmail: 'pomoc@naukajazdy.test',
+        ),
+      );
+      addTearDown(PlatformLegalConfigService.instance.resetForTesting);
       QuestionReportService.instance.configureForTest(
         transport: fakeTransport,
         webhookUri: Uri.parse('https://feedback.prawkopro.pl/report'),
@@ -381,7 +389,7 @@ void main() {
       expect(fakeTransport.launchedMailtos.first.scheme, 'mailto');
       expect(
         fakeTransport.launchedMailtos.first.path,
-        'jan.zam2006@gmail.com',
+        'pomoc@naukajazdy.test',
       );
       expect(
         fakeTransport.launchedMailtos.first.toString(),

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nauka_jazdy/core/services/media_preloader_service.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:nauka_jazdy/features/exam/services/exam_media_preloader_service.dart';
@@ -400,22 +401,33 @@ void main() {
   });
 
   group('MediaCdnConfig, prefetchWindow & CDN mirror fallback', () {
-    test('MediaCdnConfig resolves primary & fallback URLs and cleans double slashes', () {
+    test('MediaCdnConfig resolves primary & fallback URLs from Remote Config and cleans double slashes', () {
+      PlatformRemoteConfigService.instance.resetForTesting();
+      addTearDown(PlatformRemoteConfigService.instance.resetForTesting);
+
+      expect(MediaCdnConfig.primaryCdnBaseUrl, isEmpty);
+      expect(MediaCdnConfig.fallbackCdnBaseUrl, isEmpty);
+
+      PlatformRemoteConfigService.instance.configureForTesting(
+        mediaCdnPrimaryUrl: 'https://cdn.naukajazdy.test/',
+        mediaCdnFallbackUrl: 'https://mirror.naukajazdy.test/',
+      );
+
       expect(
         MediaCdnConfig.primaryCdnBaseUrl,
-        'https://srv75229.seohost.com.pl/',
+        'https://cdn.naukajazdy.test/',
       );
       expect(
         MediaCdnConfig.fallbackCdnBaseUrl,
-        'https://srv75229.seohost.com.pl/',
+        'https://mirror.naukajazdy.test/',
       );
       expect(
         MediaCdnConfig.resolvePrimaryMediaUrl('/video//AK_D05_06_org.mp4'),
-        'https://srv75229.seohost.com.pl/video/AK_D05_06_org.mp4',
+        'https://cdn.naukajazdy.test/video/AK_D05_06_org.mp4',
       );
       expect(
         MediaCdnConfig.resolveFallbackMediaUrl('///photo//znak_a1.jpg'),
-        'https://srv75229.seohost.com.pl/photo/znak_a1.jpg',
+        'https://mirror.naukajazdy.test/photo/znak_a1.jpg',
       );
       expect(
         MediaCdnConfig.resolveMediaUrl(

@@ -10,6 +10,7 @@ import 'package:nauka_jazdy/core/services/connectivity_service.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/repositories/exam_history_repository.dart';
@@ -1732,7 +1733,9 @@ class _InstructorOskZoneCard extends StatelessWidget {
             accentColor: colors.warning,
             title: T.t('Panel Administracyjny Kierownika i Instruktora OSK'),
             subtitle: T.t(
-              'Kursanci, paczki voucherów QR, analityka zdawalności i Live Demo',
+              PlatformRemoteConfigService.instance.enableB2bDemoPreview
+                  ? 'Kursanci, paczki voucherów QR, analityka zdawalności i Live Demo'
+                  : 'Zaloguj się lub zarejestruj swój OSK (kursanci, kody QR, analityka)',
             ),
             badgeText: 'Admin',
             onTap: onOpenAdminPortal,

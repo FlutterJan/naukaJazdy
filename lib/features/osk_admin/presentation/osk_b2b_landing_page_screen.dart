@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
@@ -449,30 +450,32 @@ class _TopB2bNavBar extends StatelessWidget {
                               ),
                               child: const Text('Zaloguj do Panelu OSK'),
                             ),
-                            FilledButton.icon(
-                              key: const Key('b2b_landing_live_demo_button'),
-                              onPressed: isOpeningDemo ? null : onOpenLiveDemo,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(48, 44),
-                                backgroundColor: colors.primary,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                            if (PlatformRemoteConfigService
+                                .instance.enableB2bDemoPreview)
+                              FilledButton.icon(
+                                key: const Key('b2b_landing_live_demo_button'),
+                                onPressed: isOpeningDemo ? null : onOpenLiveDemo,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(48, 44),
+                                  backgroundColor: colors.primary,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
+                                icon: isOpeningDemo
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.play_circle_fill_rounded,
+                                        size: 18),
+                                label: const Text('Otwórz Żywe Demo'),
                               ),
-                              icon: isOpeningDemo
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Icon(Icons.play_circle_fill_rounded,
-                                      size: 18),
-                              label: const Text('Otwórz Żywe Demo'),
-                            ),
                           ],
                         ),
                       ),
@@ -498,29 +501,32 @@ class _TopB2bNavBar extends StatelessWidget {
                       ),
                       child: const Text('Zaloguj do Panelu OSK'),
                     ),
-                    FilledButton.icon(
-                      key: const Key('b2b_landing_live_demo_button'),
-                      onPressed: isOpeningDemo ? null : onOpenLiveDemo,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 42),
-                        backgroundColor: colors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    if (PlatformRemoteConfigService
+                        .instance.enableB2bDemoPreview)
+                      FilledButton.icon(
+                        key: const Key('b2b_landing_live_demo_button'),
+                        onPressed: isOpeningDemo ? null : onOpenLiveDemo,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 42),
+                          backgroundColor: colors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
+                        icon: isOpeningDemo
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.play_circle_fill_rounded,
+                                size: 18),
+                        label: const Text('Otwórz Żywe Demo'),
                       ),
-                      icon: isOpeningDemo
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.play_circle_fill_rounded, size: 18),
-                      label: const Text('Otwórz Żywe Demo'),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -681,7 +687,11 @@ class _HeroAndThreeScreensSection extends StatelessWidget {
                 ),
               ),
               icon: const Icon(Icons.dashboard_customize_rounded),
-              label: const Text('Przetestuj Panel OSK na żywo'),
+              label: Text(
+                PlatformRemoteConfigService.instance.enableB2bDemoPreview
+                    ? 'Przetestuj Panel OSK na żywo'
+                    : 'Zaloguj się lub zarejestruj swój OSK',
+              ),
             ),
           ],
         ),

@@ -16,6 +16,8 @@ import 'package:nauka_jazdy/core/services/database_startup_self_check_service.da
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/services/notification_service.dart';
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/services/quick_actions_service.dart';
 import 'package:nauka_jazdy/core/services/review_prompt_service.dart';
 import 'package:nauka_jazdy/core/theme/adaptive_layout.dart';
@@ -107,9 +109,19 @@ Future<void> main() async {
   await DatabaseStartupSelfCheckService.verifyAndHeal(prefs);
   await DataMigrationService.instance.migrateIfNeeded(prefs: prefs);
   await ReviewPromptService.instance.recordAppSession(prefs: prefs);
+  PlatformLegalConfigService.instance.loadFromPrefs(prefs);
+  unawaited(PlatformLegalConfigService.instance.load(prefs: prefs));
+  await PlatformRemoteConfigService.instance.initialize(prefs: prefs);
   SubscriptionService.instance.configure(
     prefs: prefs,
     gateway: createDefaultSubscriptionBillingGateway(prefs: prefs),
+  );
+  unawaited(
+    SubscriptionService.instance.configureRevenueCatFromRemoteConfig(
+      iosApiKey: PlatformRemoteConfigService.instance.revenueCatPublicApiKeyIos,
+      androidApiKey:
+          PlatformRemoteConfigService.instance.revenueCatPublicApiKeyAndroid,
+    ),
   );
   unawaited(SubscriptionService.instance.refreshOfferings());
   unawaited(SubscriptionService.instance.syncEntitlementsFromStore());

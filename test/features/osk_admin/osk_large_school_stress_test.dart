@@ -428,6 +428,38 @@ void main() {
         expect(analyticsSw.elapsedMilliseconds, lessThan(100));
 
         // 2. Renderowanie OskAdminPassRateAnalyticsView z 500 kursantami i 22 działami
+        final OskSchoolAnalyticsSummary analyticsSummary500 =
+            OskSchoolAnalyticsSummary(
+          schoolId: _superOskProfile.schoolCode,
+          totalStudents: 500,
+          activeStudents: 420,
+          totalProtocolsCount: 500,
+          passedProtocolsCount: 390,
+          schoolPassRatePercent: 78.0,
+          averageExamScore: 69.5,
+          weaknessByModule: <int, OskModuleWeaknessStat>{
+            for (int m = 1; m <= 22; m++)
+              m: OskModuleWeaknessStat(
+                moduleId: m,
+                errorRatePercent: ((m * 7) % 35 + 5).toDouble(),
+                wrongCount: 20 + m * 3,
+                samplesCount: 400 + m * 10,
+                averageQuizScorePercent: 85.0 - (m % 15),
+              ),
+          },
+          hardestQuestions: const <OskHardestQuestionStat>[
+            OskHardestQuestionStat(
+              questionId: '101',
+              officialQuestionNumber: '101',
+              moduleId: 8,
+              wrongCount: 95,
+              attemptsCount: 250,
+              errorRatePercent: 38.0,
+            ),
+          ],
+          updatedAt: referenceDate,
+        );
+
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
@@ -436,6 +468,7 @@ void main() {
                 padding: const EdgeInsets.all(24),
                 child: OskAdminPassRateAnalyticsView(
                   adminState: fullState,
+                  analyticsSummaryOverride: analyticsSummary500,
                 ),
               ),
             ),

@@ -94,7 +94,7 @@
 - [x] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
 - [x] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
 - [x] **PROMPT F11 `[HYDROGEN]`:** Usunięcie przycisków/opisów „Live Demo” z produkcyjnego UI (sterowanie przez Remote Config `enable_b2b_demo_preview = false`) + czyste stany puste (*empty states*) z CTA dla nowych szkół
-- [ ] **PROMPT F12 `[CARBON]`:** 🏆 Końcowy Audyt Zero-Demo (`tool/audit_zero_demo_data.dart` w CI), `flutter analyze` (0 błędów), 100% testów PASS i `flutter build web --release`
+- [x] **PROMPT F12 `[CARBON]`:** 🏆 Końcowy Audyt Zero-Demo (`tool/audit_zero_demo_data.dart` w CI), `flutter analyze` (0 błędów), 100% testów PASS i `flutter build web --release`
 
 ---
 

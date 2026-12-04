@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/router/app_router.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_landing_page_screen.dart';
@@ -86,7 +87,7 @@ void main() {
         expect(find.byKey(const Key('b2b_landing_login_button')), findsOneWidget);
         expect(
           find.byKey(const Key('b2b_landing_live_demo_button')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(find.byKey(const Key('theme_quick_toggle_pill')), findsOneWidget);
 
@@ -125,6 +126,27 @@ void main() {
           find.textContaining(
             'O 50–70% niższy koszt kodów dla kursantów',
           ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'shows live demo button only when enable_b2b_demo_preview Remote Config flag is true',
+      (WidgetTester tester) async {
+        PlatformRemoteConfigService.instance.configureForTesting(
+          enableB2bDemoPreview: true,
+        );
+        addTearDown(PlatformRemoteConfigService.instance.resetForTesting);
+
+        await pumpLandingViaRouter(
+          tester,
+          surfaceSize: const Size(1440, 900),
+          onboardingCompleted: false,
+        );
+
+        expect(
+          find.byKey(const Key('b2b_landing_live_demo_button')),
           findsOneWidget,
         );
       },

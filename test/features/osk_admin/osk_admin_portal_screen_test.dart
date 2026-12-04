@@ -432,11 +432,11 @@ void main() {
 
         expect(find.text('Wolne kody: 23'), findsOneWidget);
 
-        // Przełączenie na zakładkę Analityka i Branding
+        // Przełączenie na zakładkę Analityka (Zero-Demo: czysty stan pusty bez analytics/summary) i Branding
         await tester.tap(find.byKey(const Key('osk_admin_tab_analytics')));
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('Wąskie gardło: Moduł 7'),
+          find.byKey(const Key('osk_analytics_empty_state')),
           findsOneWidget,
         );
 

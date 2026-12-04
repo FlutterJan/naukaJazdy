@@ -5,6 +5,7 @@ import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:nauka_jazdy/core/platform/platform_env.dart';
+import 'package:nauka_jazdy/core/services/platform_legal_config_service.dart';
 import 'package:nauka_jazdy/tlumaczenia.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -188,15 +189,18 @@ class QuestionReportService {
   /// Buduje bezpieczny link `mailto:` z kodowaniem procentowym (`%20` zamiast `+`).
   Uri buildMailtoUri(
     QuestionDiagnosticPayload payload, {
-    String recipientEmail = supportEmail,
+    String? recipientEmail,
   }) {
+    final String effectiveRecipient = (recipientEmail ??
+            PlatformLegalConfigService.instance.current.supportEmail)
+        .trim();
     final String subject =
         'Zgłoszenie pytania #${payload.questionId} (${payload.licenseCategory})';
     final String body = payload.toDiagnosticText();
     final String encodedSubject = Uri.encodeComponent(subject);
     final String encodedBody = Uri.encodeComponent(body);
     return Uri.parse(
-      'mailto:$recipientEmail?subject=$encodedSubject&body=$encodedBody',
+      'mailto:$effectiveRecipient?subject=$encodedSubject&body=$encodedBody',
     );
   }
 

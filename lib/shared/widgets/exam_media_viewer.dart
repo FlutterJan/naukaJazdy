@@ -412,7 +412,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     final String primaryUrl;
     if (widgetPrimary != null && widgetPrimary.isNotEmpty) {
       primaryUrl = MediaCdnConfig.resolveMediaUrl(widgetPrimary, normalizedName);
-    } else if (const bool.hasEnvironment('MEDIA_CDN_URL')) {
+    } else if (MediaCdnConfig.primaryCdnBaseUrl.isNotEmpty) {
       primaryUrl = MediaCdnConfig.resolvePrimaryMediaUrl(normalizedName);
     } else {
       primaryUrl = type == MediaType.video
@@ -424,9 +424,7 @@ class _ExamMediaViewerState extends State<ExamMediaViewer>
     if (widgetFallback != null && widgetFallback.isNotEmpty) {
       fallbackUrl =
           MediaCdnConfig.resolveMediaUrl(widgetFallback, normalizedName);
-    } else if (const bool.hasEnvironment('MEDIA_FALLBACK_URL')) {
-      fallbackUrl = MediaCdnConfig.resolveFallbackMediaUrl(normalizedName);
-    } else if (widgetPrimary != null && widgetPrimary.isNotEmpty) {
+    } else if (MediaCdnConfig.fallbackCdnBaseUrl.isNotEmpty) {
       fallbackUrl = MediaCdnConfig.resolveFallbackMediaUrl(normalizedName);
     }
 

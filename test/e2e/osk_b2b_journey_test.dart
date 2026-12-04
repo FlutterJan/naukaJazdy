@@ -143,6 +143,11 @@ void main() {
       });
 
       SubscriptionService.instance.loadFromPrefs(prefs);
+      OskVoucherService.instance.configure(
+        prefs: prefs,
+        cloudAdapter: const LocalDemoOskVoucherCloudAdapter(),
+      );
+      addTearDown(OskVoucherService.instance.resetCloudAdapterForTesting);
       await OskCourseRepository.instance.ensureInitialized(prefs: prefs);
       await OskCourseRepository.instance.resetProgress();
 

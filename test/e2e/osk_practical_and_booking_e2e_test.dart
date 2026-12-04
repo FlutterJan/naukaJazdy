@@ -17,12 +17,15 @@ import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_s
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_sales_proposal_generator_screen.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/practical/models/practical_exam_model.dart';
 import 'package:nauka_jazdy/features/practical/presentation/osk_dashboard_warning_lights_simulator_screen.dart';
 import 'package:nauka_jazdy/features/practical/presentation/osk_word_exam_cars_guide_screen.dart';
 import 'package:nauka_jazdy/features/practical/repositories/driving_lessons_repository.dart';
 import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_checklist_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/osk_admin_test_fixtures.dart';
 
 Widget _wrapDesktopApp({
   required SharedPreferences prefs,
@@ -238,11 +241,53 @@ void main() {
       // ETAP 3A: Bramka Rezerwacji Jazd Praktycznych (zablokowana -> odblokowana)
       // =======================================================================
       final DateTime fixedNow = DateTime(2026, 11, 23, 9, 0);
+      final DateTime wednesdayDate = DateTime(2026, 11, 25);
+      const List<OskDrivingInstructorVehicle> e2eInstructors =
+          <OskDrivingInstructorVehicle>[
+        OskDrivingInstructorVehicle(
+          id: 'inst_marek',
+          uid: 'uid_inst_marek',
+          instructorName: 'Marek Kowalczyk',
+          carModel: 'Hyundai i20',
+          plateNumber: 'WA 5021K',
+          categories: <String>['B'],
+          gearboxLabel: 'Manual 6-bieg.',
+          specializationPl: 'Plac manewrowy i strefy egzaminacyjne',
+        ),
+        OskDrivingInstructorVehicle(
+          id: 'inst_anna',
+          uid: 'uid_inst_anna',
+          instructorName: 'Anna Nowak',
+          carModel: 'Toyota Yaris IV',
+          plateNumber: 'WA 6140M',
+          categories: <String>['B'],
+          gearboxLabel: 'Manual 6-bieg.',
+          specializationPl: 'Trasy egzaminacyjne WORD i ronda',
+        ),
+      ];
+      final List<OskRemoteScheduleSlot> e2eSlots = <OskRemoteScheduleSlot>[
+        OskRemoteScheduleSlot(
+          slotId: 'slot_marek_wed_10',
+          instructorUid: 'uid_inst_marek',
+          startAt: DateTime(wednesdayDate.year, wednesdayDate.month, wednesdayDate.day, 10),
+          endAt: DateTime(wednesdayDate.year, wednesdayDate.month, wednesdayDate.day, 12),
+          status: 'open',
+        ),
+        OskRemoteScheduleSlot(
+          slotId: 'slot_anna_wed_10',
+          instructorUid: 'uid_inst_anna',
+          startAt: DateTime(wednesdayDate.year, wednesdayDate.month, wednesdayDate.day, 10),
+          endAt: DateTime(wednesdayDate.year, wednesdayDate.month, wednesdayDate.day, 12),
+          status: 'open',
+        ),
+      ];
       final OskDrivingScheduleBookingService bookingService =
           OskDrivingScheduleBookingService.detached(
         courseRepository: OskCourseRepository.instance,
         lessonsRepository: DrivingLessonsRepository.instance,
         clock: () => fixedNow,
+        initialInstructors: e2eInstructors,
+        initialSlots: e2eSlots,
       );
       await bookingService.ensureInitialized(prefs: prefs);
 
@@ -339,15 +384,60 @@ void main() {
       // =======================================================================
       // ETAP 3B: Zatwierdzenie odbytej jazdy przez instruktora i Karta Zajęć
       // =======================================================================
+      final List<OskAdminStudentRecord> e2eStudents =
+          OskAdminTestFixtures.buildDemo25Students().take(2).toList();
+      final DateTime nowToday = DateTime.now();
+      final DateTime normalizedToday =
+          DateTime(nowToday.year, nowToday.month, nowToday.day);
+      final List<OskInstructorScheduleSlot> adminSlots =
+          <OskInstructorScheduleSlot>[
+        OskInstructorScheduleSlot(
+          id: 'slot_1',
+          instructorId: 'inst_anna',
+          instructorName: 'Anna Nowak',
+          vehicleModel: 'Toyota Yaris IV',
+          plateNumber: 'WA 6140M',
+          date: normalizedToday,
+          window: OskBookingTimeWindow.slot10_12,
+          status: OskInstructorSlotStatus.booked,
+          studentId: e2eStudents.first.id,
+          studentName: e2eStudents.first.fullName,
+          studentPhone: e2eStudents.first.phone,
+          aiDiagnosticNote: 'Trasa WORD i parkowanie równoległe',
+        ),
+      ];
+      final ProviderContainer adminContainer = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          oskAdminAuthGatewayProvider.overrideWithValue(
+            FakeOskAdminAuthGateway(),
+          ),
+        ],
+      );
+      addTearDown(adminContainer.dispose);
+
       await tester.pumpWidget(
-        _wrapDesktopApp(
-          prefs: prefs,
-          child: const OskAdminPortalScreen(),
+        UncontrolledProviderScope(
+          container: adminContainer,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(1440, 900)),
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              home: const OskAdminPortalScreen(),
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+      adminContainer.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+            school: OskAdminTestFixtures.testSchoolProfile,
+            students: e2eStudents,
+            fleetInstructors: e2eInstructors,
+            scheduleSlots: adminSlots,
+            isDemoSession: false,
+          );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('osk_admin_tab_schedule')));
       await tester.pumpAndSettle();

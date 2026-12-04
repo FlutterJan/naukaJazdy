@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nauka_jazdy/core/services/offline_media_manager.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
 import 'package:video_player/video_player.dart';
 
@@ -25,15 +26,35 @@ typedef PreloaderHttpClientFactory = http.Client Function();
 class MediaCdnConfig {
   const MediaCdnConfig._();
 
-  static const String primaryCdnBaseUrl = String.fromEnvironment(
+  static const String _envPrimaryCdnBaseUrl = String.fromEnvironment(
     'MEDIA_CDN_URL',
-    defaultValue: 'https://srv75229.seohost.com.pl/',
   );
 
-  static const String fallbackCdnBaseUrl = String.fromEnvironment(
+  static const String _envFallbackCdnBaseUrl = String.fromEnvironment(
     'MEDIA_FALLBACK_URL',
-    defaultValue: 'https://srv75229.seohost.com.pl/',
   );
+
+  /// Zwraca adres podstawowego CDN (z Firebase Remote Config `media_cdn_primary_url`
+  /// lub `--dart-define=MEDIA_CDN_URL`). Gdy pusty — wykorzystywany jest fallback GitHub.
+  static String get primaryCdnBaseUrl {
+    final String remote =
+        PlatformRemoteConfigService.instance.mediaCdnPrimaryUrl.trim();
+    if (remote.isNotEmpty) {
+      return remote;
+    }
+    return _envPrimaryCdnBaseUrl.trim();
+  }
+
+  /// Zwraca adres zapasowego CDN (z Firebase Remote Config `media_cdn_fallback_url`
+  /// lub `--dart-define=MEDIA_FALLBACK_URL`).
+  static String get fallbackCdnBaseUrl {
+    final String remote =
+        PlatformRemoteConfigService.instance.mediaCdnFallbackUrl.trim();
+    if (remote.isNotEmpty) {
+      return remote;
+    }
+    return _envFallbackCdnBaseUrl.trim();
+  }
 
   /// Buduje podstawowy adres CDN dla pliku [filename], usuwając podwójne ukośniki.
   static String resolvePrimaryMediaUrl(String filename) =>
@@ -134,8 +155,8 @@ class MediaPreloaderService {
         _imagePrecacher = _defaultImagePrecacher,
         _videoBufferPrefetcher = null,
         _offlineMediaManager = OfflineMediaManager.instance,
-        primaryCdnBaseUrl = MediaCdnConfig.primaryCdnBaseUrl,
-        fallbackCdnBaseUrl = MediaCdnConfig.fallbackCdnBaseUrl,
+        _primaryCdnOverride = null,
+        _fallbackCdnOverride = null,
         _httpClientFactory = http.Client.new,
         _requestTimeout = const Duration(seconds: 3);
 
@@ -146,8 +167,8 @@ class MediaPreloaderService {
     PreloaderImagePrecacher? imagePrecacher,
     PreloaderVideoBufferPrefetcher? videoBufferPrefetcher,
     OfflineMediaManager? offlineMediaManager,
-    this.primaryCdnBaseUrl = MediaCdnConfig.primaryCdnBaseUrl,
-    this.fallbackCdnBaseUrl = MediaCdnConfig.fallbackCdnBaseUrl,
+    String? primaryCdnBaseUrl,
+    String? fallbackCdnBaseUrl,
     PreloaderHttpClientFactory? httpClientFactory,
     Duration requestTimeout = const Duration(seconds: 3),
   })  : _videoControllerFactory =
@@ -155,6 +176,8 @@ class MediaPreloaderService {
         _imagePrecacher = imagePrecacher ?? _defaultImagePrecacher,
         _videoBufferPrefetcher = videoBufferPrefetcher,
         _offlineMediaManager = offlineMediaManager,
+        _primaryCdnOverride = primaryCdnBaseUrl,
+        _fallbackCdnOverride = fallbackCdnBaseUrl,
         _httpClientFactory = httpClientFactory ?? http.Client.new,
         _requestTimeout = requestTimeout;
 
@@ -167,10 +190,16 @@ class MediaPreloaderService {
   final PreloaderImagePrecacher _imagePrecacher;
   final PreloaderVideoBufferPrefetcher? _videoBufferPrefetcher;
   final OfflineMediaManager? _offlineMediaManager;
-  final String primaryCdnBaseUrl;
-  final String fallbackCdnBaseUrl;
+  final String? _primaryCdnOverride;
+  final String? _fallbackCdnOverride;
   final PreloaderHttpClientFactory _httpClientFactory;
   final Duration _requestTimeout;
+
+  String get primaryCdnBaseUrl =>
+      _primaryCdnOverride ?? MediaCdnConfig.primaryCdnBaseUrl;
+
+  String get fallbackCdnBaseUrl =>
+      _fallbackCdnOverride ?? MediaCdnConfig.fallbackCdnBaseUrl;
 
   final LinkedHashMap<String, _PreloadedVideoEntry> _preloadedVideos =
       LinkedHashMap<String, _PreloadedVideoEntry>();
@@ -292,13 +321,11 @@ class MediaPreloaderService {
   }
 
   String _resolvePrimaryForMedia(String rawFileName, MediaType mediaType) {
-    final bool hasCustomPrimary =
-        const bool.hasEnvironment('MEDIA_CDN_URL') ||
-            primaryCdnBaseUrl != MediaCdnConfig.primaryCdnBaseUrl;
-    if (hasCustomPrimary) {
+    final String effectivePrimary = primaryCdnBaseUrl.trim();
+    if (effectivePrimary.isNotEmpty) {
       final normalized =
           MediaCdnConfig.normalizeMediaFilename(rawFileName, mediaType);
-      return MediaCdnConfig.resolveMediaUrl(primaryCdnBaseUrl, normalized);
+      return MediaCdnConfig.resolveMediaUrl(effectivePrimary, normalized);
     }
     return mediaType == MediaType.video
         ? resolveVideoUrl(rawFileName)
@@ -310,17 +337,14 @@ class MediaPreloaderService {
     MediaType mediaType,
     String primaryUrl,
   ) {
-    final bool hasCustomFallback =
-        const bool.hasEnvironment('MEDIA_FALLBACK_URL') ||
-            fallbackCdnBaseUrl != MediaCdnConfig.fallbackCdnBaseUrl ||
-            fallbackCdnBaseUrl != primaryCdnBaseUrl;
-    if (!hasCustomFallback) {
+    final String effectiveFallback = fallbackCdnBaseUrl.trim();
+    if (effectiveFallback.isEmpty) {
       return null;
     }
     final normalized =
         MediaCdnConfig.normalizeMediaFilename(rawFileName, mediaType);
     final candidate =
-        MediaCdnConfig.resolveMediaUrl(fallbackCdnBaseUrl, normalized);
+        MediaCdnConfig.resolveMediaUrl(effectiveFallback, normalized);
     if (candidate.isEmpty || candidate == primaryUrl) {
       return null;
     }

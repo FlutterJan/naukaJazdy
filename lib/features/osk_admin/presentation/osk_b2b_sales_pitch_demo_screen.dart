@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/platform_remote_config_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
@@ -479,9 +480,15 @@ class _OskB2bSalesPitchDemoScreenState
             padding: const EdgeInsets.only(right: 12),
             child: IconButton.filled(
               key: const Key('b2b_topbar_live_demo_button'),
-              tooltip: 'Uruchom Live Demo OSK',
+              tooltip: PlatformRemoteConfigService.instance.enableB2bDemoPreview
+                  ? 'Uruchom Live Demo OSK'
+                  : 'Zaloguj się lub zarejestruj swój OSK',
               onPressed: _launchLiveDemo,
-              icon: const Icon(Icons.play_arrow_rounded),
+              icon: Icon(
+                PlatformRemoteConfigService.instance.enableB2bDemoPreview
+                    ? Icons.play_arrow_rounded
+                    : Icons.admin_panel_settings_rounded,
+              ),
             ),
           ),
         ],
@@ -1209,7 +1216,9 @@ class _OskB2bSalesPitchDemoScreenState
                 ),
               ),
               child: Text(
-                '▶ Uruchom Na Żywo Panel Kierownika OSK (Demo z 25 kursantami)',
+                PlatformRemoteConfigService.instance.enableB2bDemoPreview
+                    ? '▶ Uruchom Na Żywo Panel Kierownika OSK (Podgląd B2B)'
+                    : '▶ Zaloguj się lub Zarejestruj swój OSK w Panelu',
                 textAlign: TextAlign.center,
                 style: AppTypography.titleMedium.copyWith(
                   color: Colors.white,

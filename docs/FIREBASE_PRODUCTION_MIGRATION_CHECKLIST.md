@@ -20,7 +20,7 @@
 
 ## 2. Uwierzytelnianie, PIN-y i Sesje (`Firebase Auth` + `Cloud Functions`)
 
-- [ ] **2.1. Sztywne PIN-y instruktorskie (`'2026'` oraz `'1234'`) zaszyte w kodzie klienta**
+- [x] **2.1. Sztywne PIN-y instruktorskie (`'2026'` oraz `'1234'`) zaszyte w kodzie klienta**
   - **Gdzie w kodzie:**
     - [osk_admin_state_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/services/osk_admin_state_service.dart#L870-L871) oraz [osk_admin_portal_screen.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/osk_admin_portal_screen.dart#L543) — `defaultDemoPin = '2026'` (wraz z podpowiedzią w polu tekstowym `Domyślny PIN testowy: 2026`).
     - [kiosk_exam_registry_store.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/data/kiosk_exam_registry_store.dart#L116), [osk_internal_exam_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_internal_exam_service.dart#L194-L258) oraz [osk_internal_exam_screen.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/presentation/osk_internal_exam_screen.dart#L281) — `KioskStationConfig.defaultPin = '1234'` (oraz `hintText: 'Wpisz kod instruktora (domyślnie 1234)'` pozwalający każdemu kursantowi odblokować egzamin wewnętrzny!).
@@ -29,7 +29,7 @@
     - Zastąpić logowanie kodem + PIN-em w `/osk-admin` prawdziwym **Firebase Authentication** (`Email/Password` + opcjonalnie `Google/Apple`) powiązanym z rolą w `schools/{schoolId}/members/{uid}`.
     - Indywidualny PIN stanowiska Kiosk / ręcznego odblokowania przechowywać jako skrót `kioskPinSha256` w dokumencie `schools/{schoolId}/settings/security` (ustawiany obowiązkowo przez właściciela OSK przy pierwszym logowaniu) i weryfikować funkcją Cloud Function `verifySchoolPin` — całkowite usunięcie `'1234'` i `'2026'`.
 
-- [ ] **2.2. Lokalne pseudo-sesje kursanta i parowanie urządzeń ze stałą solą w kliencie**
+- [x] **2.2. Lokalne pseudo-sesje kursanta i parowanie urządzeń ze stałą solą w kliencie**
   - **Gdzie w kodzie:**
     - [osk_cloud_auth_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_cloud_auth_service.dart#L94-L181) — `userId: 'b2c_local_user'`, `deviceId: 'local_device'`, lokalne tokeny sesji w `SharedPreferences`.
     - [osk_cloud_sync_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_cloud_sync_service.dart#L713) — nieistniejący endpoint `https://api.naukajazdy-osk.pl/v1` w `RestJsonOskCloudBackendAdapter`.
@@ -42,7 +42,7 @@
 
 ## 3. Fikcyjne Szkoły, Kursanci, Instruktorzy, Samochody i Vouchery (`Cloud Firestore` + `Cloud Functions`)
 
-- [ ] **3.1. Domyślna szkoła `OSK-EXPERT-WAW`, 25 fikcyjnych kursantów i przyciski „Live Demo”**
+- [x] **3.1. Domyślna szkoła `OSK-EXPERT-WAW`, 25 fikcyjnych kursantów i przyciski „Live Demo”**
   - **Gdzie w kodzie:**
     - [osk_admin_state_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/services/osk_admin_state_service.dart#L423-L871) — `defaultDemoSchoolCode = 'OSK-EXPERT-WAW'`, `leadInstructorName: 'Marek Kowalczyk'`, fallback `'OSK Auto-Start'`, generator 25 fikcyjnych kursantów, fikcyjne vouchery `buildDefaultVoucherRecords`, `defaultDemoInstructors`.
     - [osk_cloud_multi_tenant_repository.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/repositories/osk_cloud_multi_tenant_repository.dart#L296-L894) — `ownerAccountId = 'default_owner'`, fallback `'OSK-EXPERT-WAW'` i `LocalSharedStorageOskCloudAdapter`.
@@ -51,7 +51,7 @@
     - `OskAdminState.initial()` musi startować z pustym stanem i pobierać profil szkoły wyłącznie z `schools/{schoolId}` oraz listę kursantów ze strumienia `schools/{schoolId}/students` po autoryzacji w `FirebaseAuth`.
     - Usunąć z produkcyjnego kodu klienta generator 25 fikcyjnych kursantów (jeśli na `/dla-szkol-jazdy` ma istnieć publiczny podgląd handlowy, powinien czytać odizolowany dokument tylko-do-odczytu `public_b2b_showcase/sample_school` w Firestore sterowany flagą **Firebase Remote Config** `enable_b2b_demo_preview`).
 
-- [ ] **3.2. Katalog fikcyjnych szkół Co-Brandingu (`demoProfiles`) i lokalne generowanie voucherów**
+- [x] **3.2. Katalog fikcyjnych szkół Co-Brandingu (`demoProfiles`) i lokalne generowanie voucherów**
   - **Gdzie w kodzie:**
     - [osk_school_branding_model.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/models/osk_school_branding_model.dart#L286-L345) — `OskSchoolBrandingModel.demoProfiles` (`OSK Auto-Start Szkolenie Kierowców`, `biuro@osk-autostart.pl`, `mgr inż. Piotr Nowak`, `https://g.page/r/osk-autostart-wroclaw/review`, `OSK Expert Prawo Jazdy`, `kontakt@oskexpert.krakow.pl`, `MOTOPL` itd.).
     - [osk_voucher_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_voucher_service.dart#L293-L965) — `'2026': OskSchoolMetadata(schoolName: 'OSK Partner 2026')`, `LocalDemoOskVoucherCloudAdapter` oraz klienckie generowanie kodów (`generateBatchVoucherCode`), które **nie zapisuje kodów w Firestore**, przez co Cloud Function `redeemOskVoucher` ich nie aktywuje!
@@ -61,7 +61,7 @@
     - Dodać Cloud Function `issueOskVoucherBatch` (dostępną dla właściciela szkoły `owner` w ramach opłaconej puli `availableVouchersCount` w `schools/{schoolId}` oraz dla super-admina platformy przy generowaniu oferty handlowej 10 kodów), która tworzy dokumenty `schools/{schoolId}/vouchers/{voucherId}` z `codeHash` w Firestore i zwraca kody do druku PDF/QR.
     - Usunąć `demoProfiles` i `OSK Partner 2026`; branding szkoły (`logoUrl` z **Firebase Storage**, kolory, telefon, link Google Maps) pobierać z `schools/{schoolId}/public/branding` w chwili realizacji vouchera.
 
-- [ ] **3.3. Fikcyjni instruktorzy, auta i sztucznie blokowane godziny w rezerwacji jazd**
+- [x] **3.3. Fikcyjni instruktorzy, auta i sztucznie blokowane godziny w rezerwacji jazd**
   - **Gdzie w kodzie:**
     - [osk_driving_schedule_booking_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_driving_schedule_booking_service.dart#L415-L464) — stała lista `defaultInstructors`: `'Piotr Nowak'` (`Hyundai i20`, `DW 4829X`), `'Anna Kowalska'` (`Toyota Yaris IV`, `DW 9102Y`), `'DW 7315K'`, `'Karolina Wiśniewska'` (`Toyota Yaris Hybrid`, `DW 5504M`).
     - [osk_driving_schedule_booking_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_driving_schedule_booking_service.dart#L837-L841) — deterministyczna formuła `return seed == 1 || seed == 5 || seed == 9;` udająca, że wybrane terminy w grafiku są już zajęte przez innych kursantów!
@@ -73,26 +73,26 @@
 
 ## 4. Komunikacja OSK ↔ Kursant i Syntetyczna Analityka (`Cloud Firestore`)
 
-- [ ] **4.1. Przykładowe ogłoszenia szkoły (`seedDemoAnnouncementsIfEmpty`)**
+- [x] **4.1. Przykładowe ogłoszenia szkoły (`seedDemoAnnouncementsIfEmpty`)**
   - **Gdzie w kodzie:**
     - [osk_school_announcements_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_school_announcements_service.dart#L200-L445) — metoda `seedDemoAnnouncementsIfEmpty` wstrzykująca do `SharedPreferences` zmyślone ogłoszenia podpisane jako `'Marek Kowalczyk (Kierownik OSK)'`.
   - **Co zagnieździć w Firebase:**
     - Kolekcja `schools/{schoolId}/announcements/{announcementId}` (pola: `title`, `body`, `type`, `targetGroupId`, `authorUid`, `authorName`, `createdAt`) oraz podkolekcja potwierdzeń zapoznania `schools/{schoolId}/announcements/{announcementId}/acks/{studentUid}` (`readAt: serverTimestamp()`). Gdy brak ogłoszeń — wyświetlać czysty stan pusty (*„Brak komunikatów z Twojej szkoły”*).
 
-- [ ] **4.2. Lokalne zadania domowe od `'Piotra Nowaka'` i sztywne daty `Listopad 2026`**
+- [x] **4.2. Lokalne zadania domowe od `'Piotra Nowaka'` i sztywne daty `Listopad 2026`**
   - **Gdzie w kodzie:**
     - [osk_instructor_assignments_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk/services/osk_instructor_assignments_service.dart#L174-L378) — domyślny `instructorName = 'Piotr Nowak'`, sztywne daty `DateTime(2026, 11, 22, 12)` / `DateTime(2026, 11, 23, 18)` i zapis wyłącznie w lokalnym `SharedPreferences`.
   - **Co zagnieździć w Firebase:**
     - Kolekcja `schools/{schoolId}/students/{studentId}/assignments/{assignmentId}` synchronizowana w czasie rzeczywistym między Panelem Instruktora a telefonem kursanta (`assignedByUid`, `assignedByName` z profilu instruktora, `dueAt`, `status`, `completedAt`, `scorePercent`).
 
-- [ ] **4.3. Zaszyte grupy kursowe (`Listopad 2026` / `Czerwiec 2026`)**
+- [x] **4.3. Zaszyte grupy kursowe (`Listopad 2026` / `Czerwiec 2026`)**
   - **Gdzie w kodzie:**
     - [osk_admin_course_groups_view.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart#L213-L267) i `#L1330-L1352` — domyślna grupa `'grp_default_b_wieczorowa'` (`'Kurs Kat. B – Grupa Wieczorowa (Listopad 2026)'`) i sztywne `DateTime(2026, 11, 2)` / `DateTime(2026, 11, 23)`.
     - [osk_admin_students_roster_view.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart#L198-L224), [osk_admin_bulk_import_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/services/osk_admin_bulk_import_service.dart#L170-L193) (`'B-2026/11 Dzienna'`) oraz [osk_admin_voucher_generator_view.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart#L115) (`'Kurs Czerwiec 2026'`).
   - **Co zagnieździć w Firebase:**
     - Kolekcja `schools/{schoolId}/groups/{groupId}` (harmonogram 15×2h wykładów, wykładowca, kategoria, lista przypisanych kursantów), a domyślne daty w formularzach tworzenia wyliczać dynamicznie z `DateTime.now()`.
 
-- [ ] **4.4. Zmyślona mapa cieplna zdawalności szkoły (`_RawTopicSeed`) oraz zmyślone oceny w Karcie Kursanta (`seed`)**
+- [x] **4.4. Zmyślona mapa cieplna zdawalności szkoły (`_RawTopicSeed`) oraz zmyślone oceny w Karcie Kursanta (`seed`)**
   - **Gdzie w kodzie:**
     - [osk_admin_pass_rate_analytics_view.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart#L206-L385) — 22 zahardkodowane rekordy `_RawTopicSeed` generujące sztuczne procenty błędów działów i Top 10 najtrudniejszych pytań.
     - [osk_admin_student_detail_drawer.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/presentation/widgets/osk_admin_student_detail_drawer.dart#L252-L316) i `#L490, #L671` — pseudolosowy generator z `student.id.codeUnits` wymyślający wyniki quizów modułowych (`quizScore`), daty wokół `DateTime(2026, 11, 22)` oraz wywołanie `buildSeedChecklist`.
@@ -101,7 +101,7 @@
     - **Karta Kursanta i 20 zadań WORD:** czytać wyłącznie realny dokument `schools/{schoolId}/students/{studentId}/progress/snapshot` oraz `schools/{schoolId}/students/{studentId}/practical/skills_checklist` + `driving_lessons/{lessonId}`. Dla nowego kursanta wszystkie nieprzećwiczone pozycje muszą mieć wartość `0` (*„Jeszcze nie oceniono”*).
     - **Analityka Zdawalności OSK:** agregować realne statystyki kursantów szkoły do dokumentu `schools/{schoolId}/analytics/summary` (przez trigger Cloud Function `onDocumentWritten('schools/{schoolId}/students/{studentId}/progress/snapshot')` oraz `protocols/{protocolId}`). Gdy szkoła nie ma jeszcze rozwiązanych testów — wyświetlać czytelny empty state.
 
-- [ ] **4.5. Wskazówki wykładowcy OSK zapisywane tylko lokalnie na komputerze wykładowcy**
+- [x] **4.5. Wskazówki wykładowcy OSK zapisywane tylko lokalnie na komputerze wykładowcy**
   - **Gdzie w kodzie:**
     - [osk_lecturer_note_override_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/services/osk_lecturer_note_override_service.dart#L93-L167) — własne komentarze wykładowcy do pytań zapisują się tylko w lokalnym `SharedPreferences` (oraz mają sztywną datę `_presetDate = DateTime.utc(2026, 1, 15)`).
   - **Co zagnieździć w Firebase:**
@@ -111,7 +111,7 @@
 
 ## 5. Dane Prawne, Zamówienia B2B, Płatności B2C i Media (`Firestore` + `Cloud Functions` + `Remote Config` + `Storage`)
 
-- [ ] **5.1. Fikcyjna spółka, NIP i adres na fakturach/proformach B2B oraz wykropkowane umowy RODO (KRYTYCZNE PRAWNE)**
+- [x] **5.1. Fikcyjna spółka, NIP i adres na fakturach/proformach B2B oraz wykropkowane umowy RODO (KRYTYCZNE PRAWNE)**
   - **Gdzie w kodzie:**
     - [osk_b2b_order_and_invoicing_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/osk_admin/services/osk_b2b_order_and_invoicing_service.dart#L251-L258) — fikcyjne dane sprzedawcy:
       - `platformPublisherName = 'Nauka Jazdy – Platforma Szkoleniowa OSK Sp. z o.o.'`
@@ -124,13 +124,13 @@
     - Dokument publiczny tylko-do-odczytu `platform_config/legal_entity` w Firestore (lub **Firebase Remote Config**) przechowujący prawdziwe dane właściciela platformy (Działalność Nierejestrowana / JDG, adres, numer konta IBAN, numer telefonu BLIK, e-mail kontaktowy i RODO), automatycznie podstawiane w Polityce Prywatności, Regulaminie, Proformie/Rachunku oraz Umowie RODO.
     - Kolekcja `b2b_orders/{orderId}` obsługiwana przez Cloud Function `createB2bOrder` (status `'pending_transfer'` z danymi do przelewu/BLIKa na Proformie) oraz funkcję `approveB2bOrder` dla administratora platformy, która po zaksięgowaniu przelewu/BLIKa automatycznie zakłada `schools/{schoolId}` i zasila pulę `availableVouchersCount`.
 
-- [ ] **5.2. Klucz API i serwerowa weryfikacja subskrypcji B2C (`SubscriptionService`)**
+- [x] **5.2. Klucz API i serwerowa weryfikacja subskrypcji B2C (`SubscriptionService`)**
   - **Gdzie w kodzie:**
     - [subscription_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/features/paywall/services/subscription_service.dart#L1021-L1323) — `const StoreKitRevenueCatGatewayAdapter()` wywoływany bez produkcyjnego klucza `revenueCatApiKey`, z lokalnym stanem uprawnień w `SharedPreferences`.
   - **Co zagnieździć w Firebase:**
     - Przekazywać klucz publiczny SDK przez `--dart-define` / Remote Config, a status PRO zapisywać po stronie serwera w `users/{uid}/entitlements/pro` przez webhook StoreKit 2 / Google Play / RevenueCat w Cloud Functions (ochrona przed lokalną manipulacją `SharedPreferences` i synchronizacja zakupu między urządzeniami kursanta B2C).
 
-- [ ] **5.3. Zgłoszenia błędów w pytaniach na prywatny Gmail i pojedynczy serwer mediów `seohost.com.pl`**
+- [x] **5.3. Zgłoszenia błędów w pytaniach na prywatny Gmail i pojedynczy serwer mediów `seohost.com.pl`**
   - **Gdzie w kodzie:**
     - [question_report_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/core/services/question_report_service.dart#L160-L197) — prywatny e-mail `supportEmail = 'jan.zam2006@gmail.com'` zaszyty w kodzie klienta, wysyłka przez `mailto:` i lokalna lista w `SharedPreferences`.
     - [media_preloader_service.dart](file:///Users/janzamojski/Desktop/MojeProjekty/naukaJazdy/nauka_jazdy/lib/core/services/media_preloader_service.dart#L30-L35) — zaszyty adres pojedynczego serwera `'https://srv75229.seohost.com.pl/'`.
