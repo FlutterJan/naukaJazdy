@@ -5,7 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
+import 'package:nauka_jazdy/features/osk/services/firebase_osk_cloud_backend_adapter.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
@@ -293,8 +295,17 @@ class OskCloudMultiTenantRepository {
     SharedPreferences? prefs,
     OskCloudBackendAdapter? cloudAdapter,
   })  : _prefs = prefs,
-        _cloudAdapter = cloudAdapter ?? LocalSharedStorageOskCloudAdapter(prefs: prefs) {
+        _cloudAdapter = cloudAdapter ?? _createDefaultCloudAdapter(prefs: prefs) {
     _hydrateFromLocalStorage();
+  }
+
+  static OskCloudBackendAdapter _createDefaultCloudAdapter({
+    SharedPreferences? prefs,
+  }) {
+    if (FirebaseBootstrap.isAvailable) {
+      return FirebaseOskCloudBackendAdapter(prefs: prefs);
+    }
+    return LocalSharedStorageOskCloudAdapter(prefs: prefs);
   }
 
   String? get activeSchoolId => activeSchoolIdNotifier.value;
@@ -336,15 +347,13 @@ class OskCloudMultiTenantRepository {
     required String schoolId,
     required String managerAccessKey,
     required OskAdminSchoolProfile profile,
-    String ownerAccountId = 'default_owner',
+    String? ownerAccountId,
     String? branchName,
     String? city,
     bool setAsActive = false,
   }) async {
     final String cleanId = normalizeAndValidateSchoolId(schoolId);
-    final String cleanOwner = ownerAccountId.trim().isEmpty
-        ? 'default_owner'
-        : ownerAccountId.trim().toLowerCase();
+    final String resolvedOwner = _resolveOwnerAccountId(ownerAccountId);
     final String keyHash = _hashManagerAccessKey(cleanId, managerAccessKey);
     final DateTime now = DateTime.now().toUtc();
 
@@ -359,7 +368,7 @@ class OskCloudMultiTenantRepository {
 
     final OskTenantSchoolRecord record = OskTenantSchoolRecord(
       schoolId: cleanId,
-      ownerAccountId: cleanOwner,
+      ownerAccountId: resolvedOwner,
       branchName: (branchName ?? profile.schoolName).trim(),
       city: (city ?? profile.city).trim(),
       managerAccessKeyHash: keyHash,
@@ -416,6 +425,9 @@ class OskCloudMultiTenantRepository {
     required String accessKey,
   }) {
     final String cleanOwner = ownerAccountId.trim().toLowerCase();
+    if (cleanOwner.isEmpty) {
+      return const <OskTenantSchoolRecord>[];
+    }
     final List<OskTenantSchoolRecord> branches = _schoolsById.values
         .where((OskTenantSchoolRecord s) => s.ownerAccountId == cleanOwner)
         .toList(growable: false);
@@ -783,6 +795,23 @@ class OskCloudMultiTenantRepository {
     );
   }
 
+  static String _resolveOwnerAccountId(String? explicitOwnerAccountId) {
+    final String trimmed = (explicitOwnerAccountId ?? '').trim().toLowerCase();
+    if (trimmed.isNotEmpty) {
+      return trimmed;
+    }
+    final String? firebaseUid =
+        FirebaseBootstrap.authOrNull?.currentUser?.uid.trim().toLowerCase();
+    if (firebaseUid != null && firebaseUid.isNotEmpty) {
+      return firebaseUid;
+    }
+    final OskAuthSession session = OskCloudAuthService.instance.currentSession;
+    if (session.isAuthenticatedB2b2c && session.userId.trim().isNotEmpty) {
+      return session.userId.trim().toLowerCase();
+    }
+    return '';
+  }
+
   void _hydrateFromLocalStorage() {
     final SharedPreferences? prefs = _prefs;
     if (prefs == null) return;
@@ -891,14 +920,14 @@ class _TenantJsonCodec {
 
   static OskAdminSchoolProfile schoolProfileFromJson(Map<String, Object?> m) {
     return OskAdminSchoolProfile(
-      schoolCode: (m['schoolCode'] as String?) ?? 'OSK-EXPERT-WAW',
-      schoolName: (m['schoolName'] as String?) ?? 'Ośrodek Szkolenia Kierowców',
-      registryNumber: (m['registryNumber'] as String?) ?? '00000000P',
-      city: (m['city'] as String?) ?? 'Polska',
+      schoolCode: (m['schoolCode'] as String?) ?? '',
+      schoolName: (m['schoolName'] as String?) ?? '',
+      nip: (m['nip'] as String?) ?? '',
+      registryNumber: (m['registryNumber'] as String?) ?? '',
+      city: (m['city'] as String?) ?? '',
       address: (m['address'] as String?) ?? '',
-      leadInstructorName:
-          (m['leadInstructorName'] as String?) ?? 'Instruktor Prowadzący',
-      wordCenterName: (m['wordCenterName'] as String?) ?? 'WORD',
+      leadInstructorName: (m['leadInstructorName'] as String?) ?? '',
+      wordCenterName: (m['wordCenterName'] as String?) ?? '',
       accentColorHex: (m['accentColorHex'] as num?)?.toInt() ?? 0xFF2563EB,
       availableVouchersCount:
           (m['availableVouchersCount'] as num?)?.toInt() ?? 0,
@@ -1077,8 +1106,9 @@ final Provider<OskCloudMultiTenantRepository>
     oskCloudMultiTenantRepositoryProvider =
     Provider<OskCloudMultiTenantRepository>((Ref ref) {
   final SharedPreferences? prefs = ref.watch(sharedPreferencesProvider);
-  final OskCloudBackendAdapter cloudAdapter =
-      LocalSharedStorageOskCloudAdapter(prefs: prefs);
+  final OskCloudBackendAdapter cloudAdapter = FirebaseBootstrap.isAvailable
+      ? FirebaseOskCloudBackendAdapter(prefs: prefs)
+      : LocalSharedStorageOskCloudAdapter(prefs: prefs);
   return OskCloudMultiTenantRepository(
     prefs: prefs,
     cloudAdapter: cloudAdapter,

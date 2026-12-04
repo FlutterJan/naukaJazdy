@@ -699,22 +699,35 @@ class RestJsonOskCloudBackendAdapter
   static const String pendingQueueStorageKey =
       'osk_cloud_pending_sync_queue_v1';
 
-  final Uri baseUri;
+  final Uri? baseUri;
   final http.Client _httpClient;
   final SharedPreferences? _prefs;
   final Duration requestTimeout;
   final List<OskPendingSyncItem> _pendingQueue = <OskPendingSyncItem>[];
+
+  static const String _configuredSyncApiUrl =
+      String.fromEnvironment('OSK_SYNC_API_URL');
 
   RestJsonOskCloudBackendAdapter({
     Uri? baseUri,
     http.Client? httpClient,
     SharedPreferences? prefs,
     this.requestTimeout = const Duration(seconds: 12),
-  })  : baseUri = baseUri ?? Uri.parse('https://api.naukajazdy-osk.pl/v1'),
+  })  : baseUri = baseUri ?? _resolveConfiguredBaseUri(),
         _httpClient = httpClient ?? http.Client(),
         _prefs = prefs {
     _loadQueueFromPrefs();
   }
+
+  static Uri? _resolveConfiguredBaseUri() {
+    final String raw = _configuredSyncApiUrl.trim();
+    if (raw.isEmpty) {
+      return null;
+    }
+    return Uri.tryParse(raw);
+  }
+
+  bool get isConfigured => baseUri != null;
 
   @override
   String get adapterId => 'rest_json_https';
@@ -727,11 +740,12 @@ class RestJsonOskCloudBackendAdapter
   Future<OskCloudSyncSnapshot?> fetchRemoteSnapshot({
     required OskAuthSession session,
   }) async {
-    if (!session.isAuthenticatedB2b2c) {
+    final Uri? resolvedBaseUri = baseUri;
+    if (!session.isAuthenticatedB2b2c || resolvedBaseUri == null) {
       return null;
     }
 
-    final Uri endpoint = baseUri.resolve(
+    final Uri endpoint = resolvedBaseUri.resolve(
       'osk/sync/${Uri.encodeComponent(session.userId)}',
     );
     try {
@@ -825,10 +839,13 @@ class RestJsonOskCloudBackendAdapter
     required OskAuthSession session,
     required List<StudyTimeIntervalRecord> intervals,
   }) async {
-    if (!session.isAuthenticatedB2b2c || intervals.isEmpty) {
+    final Uri? resolvedBaseUri = baseUri;
+    if (!session.isAuthenticatedB2b2c ||
+        intervals.isEmpty ||
+        resolvedBaseUri == null) {
       return;
     }
-    final Uri endpoint = baseUri.resolve(
+    final Uri endpoint = resolvedBaseUri.resolve(
       'osk/study-logs/${Uri.encodeComponent(session.userId)}',
     );
     try {
@@ -852,7 +869,11 @@ class RestJsonOskCloudBackendAdapter
     required OskAuthSession session,
     required OskCloudSyncSnapshot snapshot,
   }) async {
-    final Uri endpoint = baseUri.resolve(
+    final Uri? resolvedBaseUri = baseUri;
+    if (resolvedBaseUri == null) {
+      return false;
+    }
+    final Uri endpoint = resolvedBaseUri.resolve(
       'osk/sync/${Uri.encodeComponent(session.userId)}',
     );
     try {

@@ -9,7 +9,6 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart';
-import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_b2b_order_and_invoicing_service.dart';
 import 'package:nauka_jazdy/features/signs/widgets/road_sign_badge.dart';
 import 'package:nauka_jazdy/shared/widgets/theme_quick_toggle_pill.dart';
@@ -84,7 +83,6 @@ class _OskB2bLandingPageScreenState
     if (_isOpeningDemo) return;
     setState(() => _isOpeningDemo = true);
     try {
-      ref.read(oskAdminStateProvider.notifier).launchOneClickLiveDemo();
       if (!mounted) return;
       context.go('/osk-admin');
     } finally {

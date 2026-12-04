@@ -32,19 +32,18 @@ class OskAdminPortalScreen extends ConsumerStatefulWidget {
 }
 
 class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
-  final TextEditingController _schoolCodeController = TextEditingController(
-    text: OskAdminStateService.defaultDemoSchoolCode,
-  );
-  final TextEditingController _pinController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _displayNameController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-  bool _obscurePin = true;
-  OskStaffRole _selectedLoginRole = OskStaffRole.owner;
-  String _selectedLoginInstructorId = 'inst_marek';
+  bool _obscurePassword = true;
+  bool _isRegisterMode = false;
 
   @override
   void dispose() {
-    _schoolCodeController.dispose();
-    _pinController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _displayNameController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -69,15 +68,21 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     }
   }
 
-  void _handleLogin() {
-    ref.read(oskAdminStateProvider.notifier).loginWithCredentials(
-          schoolCode: _schoolCodeController.text,
-          pinOrPassword: _pinController.text,
-          role: _selectedLoginRole,
-          instructorId: _selectedLoginRole == OskStaffRole.instructor
-              ? _selectedLoginInstructorId
-              : null,
-        );
+  Future<void> _handleAuthSubmit() async {
+    final OskInstructorAuthController notifier =
+        ref.read(oskAdminStateProvider.notifier);
+    if (_isRegisterMode) {
+      await notifier.registerWithEmailAndPassword(
+        email: _emailController.text,
+        password: _passwordController.text,
+        displayName: _displayNameController.text,
+      );
+      return;
+    }
+    await notifier.signInWithEmailAndPassword(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
   }
 
   void _showGenerateVouchersDialog(OskAdminState adminState) {
@@ -199,14 +204,8 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
   }
 
   Future<void> _showSwitchToProductionDialog(OskAdminState adminState) async {
-    final String initialName =
-        adminState.school.schoolName == OskAdminState.initial().school.schoolName
-            ? ''
-            : adminState.school.schoolName;
-    final String initialRegistry = adminState.school.registryNumber ==
-            OskAdminState.initial().school.registryNumber
-        ? ''
-        : adminState.school.registryNumber;
+    final String initialName = adminState.school.schoolName.trim();
+    final String initialRegistry = adminState.school.registryNumber.trim();
 
     await showDialog<void>(
       context: context,
@@ -378,14 +377,13 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 width: double.infinity,
                 child: Semantics(
                   button: true,
-                  label:
-                      'Uruchom Tryb Prezentacji Na Żywo z 25 realistycznymi kursantami',
+                  label: 'Załóż konto właściciela szkoły OSK',
                   child: ElevatedButton.icon(
-                    key: const Key('osk_admin_live_demo_button'),
+                    key: const Key('osk_admin_switch_to_register_cta'),
                     onPressed: () {
-                      ref
-                          .read(oskAdminStateProvider.notifier)
-                          .launchOneClickLiveDemo();
+                      setState(() {
+                        _isRegisterMode = !_isRegisterMode;
+                      });
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
@@ -398,11 +396,17 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    icon: const Icon(Icons.rocket_launch_rounded),
-                    label: const Text(
-                      '🚀 Tryb Prezentacji Na Żywo (Demo OSK z 25 realistycznymi kursantami)',
+                    icon: Icon(
+                      _isRegisterMode
+                          ? Icons.login_rounded
+                          : Icons.domain_add_rounded,
+                    ),
+                    label: Text(
+                      _isRegisterMode
+                          ? 'Masz już konto OSK? Przejdź do logowania'
+                          : 'Załóż bezpłatne konto właściciela OSK',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: 'Inter',
                         fontWeight: FontWeight.w700,
                       ),
@@ -432,7 +436,9 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      'Logowanie Instruktora / OSK',
+                      _isRegisterMode
+                          ? 'Rejestracja właściciela OSK'
+                          : 'Logowanie kadry OSK',
                       style: AppTypography.headlineSmall.copyWith(
                         color: colors.textPrimary,
                       ),
@@ -452,80 +458,67 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Wpisz kod swojego ośrodka oraz PIN instruktora lub uruchom podgląd demonstracyjny.',
+                _isRegisterMode
+                    ? 'Utwórz konto Firebase Auth dla swojego ośrodka, aby zarządzać kursantami, instruktorami i kodami QR.'
+                    : 'Zaloguj się adresem e-mail i hasłem przypisanym do Twojego ośrodka OSK w Firebase.',
                 style: AppTypography.bodyMedium.copyWith(
                   color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Rola dostępu (RBAC)',
-                style: AppTypography.labelMedium.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
               Wrap(
-                key: const Key('osk_admin_login_role_selector'),
+                key: const Key('osk_admin_auth_mode_selector'),
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
                   ChoiceChip(
-                    key: const Key('osk_admin_login_role_owner'),
-                    label: const Text('Właściciel OSK'),
-                    selected: _selectedLoginRole == OskStaffRole.owner,
-                    onSelected: (_) => setState(
-                      () => _selectedLoginRole = OskStaffRole.owner,
-                    ),
+                    key: const Key('osk_admin_auth_mode_login'),
+                    label: const Text('Logowanie'),
+                    selected: !_isRegisterMode,
+                    onSelected: adminState.isAuthLoading
+                        ? null
+                        : (_) => setState(() => _isRegisterMode = false),
                   ),
                   ChoiceChip(
-                    key: const Key('osk_admin_login_role_instructor'),
-                    label: const Text('Instruktor'),
-                    selected: _selectedLoginRole == OskStaffRole.instructor,
-                    onSelected: (_) => setState(
-                      () => _selectedLoginRole = OskStaffRole.instructor,
-                    ),
+                    key: const Key('osk_admin_auth_mode_register'),
+                    label: const Text('Rejestracja OSK'),
+                    selected: _isRegisterMode,
+                    onSelected: adminState.isAuthLoading
+                        ? null
+                        : (_) => setState(() => _isRegisterMode = true),
                   ),
                 ],
               ),
-              if (_selectedLoginRole == OskStaffRole.instructor) ...<Widget>[
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: const Key('osk_admin_login_instructor_dropdown'),
-                  initialValue: _selectedLoginInstructorId,
+              if (_isRegisterMode) ...<Widget>[
+                const SizedBox(height: 16),
+                TextField(
+                  key: const Key('osk_admin_display_name_field'),
+                  controller: _displayNameController,
+                  enabled: !adminState.isAuthLoading,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
-                    labelText: 'Profil instruktora',
-                    prefixIcon: const Icon(Icons.badge_outlined),
+                    labelText: 'Imię i nazwisko właściciela / kierownika',
+                    hintText: 'np. Jan Kowalski',
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  items: OskAdminStateService.defaultDemoInstructors.entries
-                      .map(
-                        (MapEntry<String, String> entry) =>
-                            DropdownMenuItem<String>(
-                          value: entry.key,
-                          child: Text(entry.value),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged: (String? value) {
-                    if (value != null) {
-                      setState(() => _selectedLoginInstructorId = value);
-                    }
-                  },
                 ),
               ],
               const SizedBox(height: 16),
               TextField(
-                key: const Key('osk_admin_school_code_field'),
-                controller: _schoolCodeController,
+                key: const Key('osk_admin_email_field'),
+                controller: _emailController,
+                enabled: !adminState.isAuthLoading,
+                keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
                 decoration: InputDecoration(
-                  labelText: 'Kod ośrodka OSK',
-                  hintText: 'np. OSK-EXPERT-WAW',
-                  prefixIcon: const Icon(Icons.apartment_rounded),
+                  labelText: 'Adres e-mail',
+                  hintText: 'biuro@twoja-szkola.pl',
+                  prefixIcon: const Icon(Icons.alternate_email_rounded),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -533,20 +526,22 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
               ),
               const SizedBox(height: 14),
               TextField(
-                key: const Key('osk_admin_pin_field'),
-                controller: _pinController,
-                obscureText: _obscurePin,
+                key: const Key('osk_admin_password_field'),
+                controller: _passwordController,
+                enabled: !adminState.isAuthLoading,
+                obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _handleLogin(),
+                onSubmitted: (_) => _handleAuthSubmit(),
                 decoration: InputDecoration(
-                  labelText: 'PIN / hasło instruktora',
-                  hintText: 'Domyślny PIN testowy: 2026',
+                  labelText: 'Hasło',
+                  hintText: 'Minimum 6 znaków',
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
-                    tooltip: _obscurePin ? 'Pokaż PIN' : 'Ukryj PIN',
-                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                    tooltip: _obscurePassword ? 'Pokaż hasło' : 'Ukryj hasło',
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                     icon: Icon(
-                      _obscurePin
+                      _obscurePassword
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                     ),
@@ -596,16 +591,34 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 height: 48,
                 child: FilledButton.icon(
                   key: const Key('osk_admin_login_button'),
-                  onPressed: _handleLogin,
+                  onPressed:
+                      adminState.isAuthLoading ? null : _handleAuthSubmit,
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.login_rounded),
-                  label: const Text(
-                    'Zaloguj się do Panelu OSK',
-                    style: TextStyle(
+                  icon: adminState.isAuthLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          _isRegisterMode
+                              ? Icons.person_add_alt_1_rounded
+                              : Icons.login_rounded,
+                        ),
+                  label: Text(
+                    adminState.isAuthLoading
+                        ? 'Uwierzytelnianie...'
+                        : (_isRegisterMode
+                            ? 'Utwórz konto właściciela OSK'
+                            : 'Zaloguj się do Panelu OSK'),
+                    style: const TextStyle(
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w700,
                     ),
@@ -678,13 +691,19 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           activeStudentsCount: kpi.totalActiveStudents,
           isDemoMode: adminState.isDemoSession || adminState.isDemoMode,
           currentRole: adminState.currentRole,
+          canSwitchRoleView: adminState.membershipRole == OskStaffRole.owner,
           currentInstructorId: adminState.currentInstructorId,
+          availableInstructors: adminState.availableInstructors,
           canAccessVouchers: adminState.canAccessTab(OskAdminTab.vouchers),
           onRoleChanged: (OskStaffRole nextRole) {
+            final String? fallbackInstructorId = adminState.currentInstructorId ??
+                (adminState.availableInstructors.isNotEmpty
+                    ? adminState.availableInstructors.first.id
+                    : adminState.authenticatedUid);
             ref.read(oskAdminStateProvider.notifier).setStaffRole(
                   role: nextRole,
                   instructorId: nextRole == OskStaffRole.instructor
-                      ? (adminState.currentInstructorId ?? 'inst_marek')
+                      ? fallbackInstructorId
                       : null,
                 );
           },
@@ -696,26 +715,29 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           },
           onBackPressed: _navigateBack,
           onBranchSelected: (String branchId) {
-            final OskAdminBranchOption? selected = adminState.availableBranches
-                .cast<OskAdminBranchOption?>()
-                .firstWhere(
-                  (OskAdminBranchOption? b) => b?.schoolId == branchId,
-                  orElse: () => null,
-                );
-            if (selected == null) return;
-            ref.read(oskAdminStateProvider.notifier).applyTenantBranchData(
-                  branchId: selected.schoolId,
-                  school: selected.profile,
-                  students: adminState.students,
-                  voucherRecords: adminState.voucherRecords,
-                  scheduleSlots: adminState.scheduleSlots,
-                );
+            ref
+                .read(oskAdminStateProvider.notifier)
+                .selectAssignedBranch(branchId);
           },
           onGenerateCodesPressed: () => _showGenerateVouchersDialog(adminState),
           onExportStarostwoPressed: _handleStarostwoExport,
           onLogoutPressed: () =>
               ref.read(oskAdminStateProvider.notifier).logout(),
         ),
+        if (adminState.needsSchoolSetup)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1440),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: _OskAdminNeedsSetupBanner(
+                  email: adminState.authenticatedEmail,
+                  onConfigurePressed: () =>
+                      _showSwitchToProductionDialog(adminState),
+                ),
+              ),
+            ),
+          ),
         if (adminState.isDemoSession)
           Center(
             child: ConstrainedBox(
@@ -1025,7 +1047,9 @@ class _OskAdminTopBar extends StatelessWidget {
   final int activeStudentsCount;
   final bool isDemoMode;
   final OskStaffRole currentRole;
+  final bool canSwitchRoleView;
   final String? currentInstructorId;
+  final List<OskAdminStaffMemberOption> availableInstructors;
   final bool canAccessVouchers;
   final ValueChanged<OskStaffRole> onRoleChanged;
   final ValueChanged<String> onInstructorChanged;
@@ -1042,7 +1066,9 @@ class _OskAdminTopBar extends StatelessWidget {
     required this.activeStudentsCount,
     required this.isDemoMode,
     required this.currentRole,
+    required this.canSwitchRoleView,
     required this.currentInstructorId,
+    this.availableInstructors = const <OskAdminStaffMemberOption>[],
     required this.canAccessVouchers,
     required this.onRoleChanged,
     required this.onInstructorChanged,
@@ -1108,7 +1134,9 @@ class _OskAdminTopBar extends StatelessWidget {
                       Row(
                         children: <Widget>[
                           Text(
-                            school.schoolName,
+                            school.schoolName.trim().isEmpty
+                                ? 'Nowy Ośrodek Szkolenia Kierowców'
+                                : school.schoolName,
                             key: const Key('osk_admin_school_name'),
                             style: AppTypography.titleLarge.copyWith(
                               color: colors.textPrimary,
@@ -1130,7 +1158,7 @@ class _OskAdminTopBar extends StatelessWidget {
                                 ),
                               ),
                               child: Text(
-                                'LIVE DEMO',
+                                'PODGLĄD TESTOWY',
                                 style: AppTypography.labelSmall.copyWith(
                                   color: isLight
                                       ? const Color(0xFFB45309)
@@ -1144,7 +1172,10 @@ class _OskAdminTopBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Nr rejestru OSK: ${school.registryNumber} • Kod: ${school.schoolCode}',
+                        school.registryNumber.trim().isEmpty &&
+                                school.schoolCode.trim().isEmpty
+                            ? 'Skonfiguruj dane swojego ośrodka OSK'
+                            : 'Nr rejestru OSK: ${school.registryNumber} • Kod: ${school.schoolCode}',
                         style: AppTypography.bodySmall.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -1204,37 +1235,40 @@ class _OskAdminTopBar extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Container(
-                    key: const Key('osk_admin_role_switcher'),
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: colors.border),
+                  if (canSwitchRoleView)
+                    Container(
+                      key: const Key('osk_admin_role_switcher'),
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          ChoiceChip(
+                            key: const Key('osk_admin_role_owner_button'),
+                            label: const Text('Właściciel'),
+                            selected: currentRole == OskStaffRole.owner,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) =>
+                                onRoleChanged(OskStaffRole.owner),
+                          ),
+                          const SizedBox(width: 4),
+                          ChoiceChip(
+                            key: const Key('osk_admin_role_instructor_button'),
+                            label: const Text('Instruktor'),
+                            selected: currentRole == OskStaffRole.instructor,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) =>
+                                onRoleChanged(OskStaffRole.instructor),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        ChoiceChip(
-                          key: const Key('osk_admin_role_owner_button'),
-                          label: const Text('Właściciel'),
-                          selected: currentRole == OskStaffRole.owner,
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) => onRoleChanged(OskStaffRole.owner),
-                        ),
-                        const SizedBox(width: 4),
-                        ChoiceChip(
-                          key: const Key('osk_admin_role_instructor_button'),
-                          label: const Text('Instruktor'),
-                          selected: currentRole == OskStaffRole.instructor,
-                          visualDensity: VisualDensity.compact,
-                          onSelected: (_) =>
-                              onRoleChanged(OskStaffRole.instructor),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (currentRole == OskStaffRole.instructor)
+                  if (currentRole == OskStaffRole.instructor &&
+                      availableInstructors.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -1249,20 +1283,19 @@ class _OskAdminTopBar extends StatelessWidget {
                         child: DropdownButton<String>(
                           key: const Key('osk_admin_instructor_switcher'),
                           isDense: true,
-                          value: OskAdminStateService
-                                  .defaultDemoInstructors
-                                  .containsKey(currentInstructorId)
+                          value: availableInstructors.any(
+                            (OskAdminStaffMemberOption i) =>
+                                i.id == currentInstructorId,
+                          )
                               ? currentInstructorId
-                              : OskAdminStateService
-                                  .defaultDemoInstructors.keys.first,
-                          items: OskAdminStateService
-                              .defaultDemoInstructors.entries
+                              : availableInstructors.first.id,
+                          items: availableInstructors
                               .map(
-                                (MapEntry<String, String> entry) =>
+                                (OskAdminStaffMemberOption instructor) =>
                                     DropdownMenuItem<String>(
-                                  value: entry.key,
+                                  value: instructor.id,
                                   child: Text(
-                                    entry.value,
+                                    instructor.displayName,
                                     style: AppTypography.labelMedium.copyWith(
                                       color: colors.textPrimary,
                                     ),
@@ -1845,77 +1878,6 @@ class _BrandingTabViewState extends ConsumerState<_BrandingTabView> {
           Divider(color: colors.border),
           const SizedBox(height: 20),
           _buildSchoolBackupSection(context, colors),
-          if (!widget.adminState.isDemoSession) ...<Widget>[
-            const SizedBox(height: 20),
-            _buildDemoPreviewReturnSection(context, colors),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDemoPreviewReturnSection(
-    BuildContext context,
-    AppColorExtension colors,
-  ) {
-    final bool alreadyUsed = widget.adminState.hasUsedDemoPreviewReturn;
-    return Container(
-      key: const Key('osk_admin_demo_preview_settings_card'),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 12,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: <Widget>[
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Tryb Prezentacyjny (Podgląd Demo OSK)',
-                  style: AppTypography.titleMedium.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  alreadyUsed
-                      ? 'Jednorazowy podgląd demo (25 fikcyjnych kursantów) został już wykorzystany w tej sesji. Twoja szkoła pracuje na czystej bazie produkcyjnej.'
-                      : 'Możesz jednorazowo wrócić do podglądu demonstracyjnego z 25 fikcyjnymi kursantami, aby zaprezentować funkcje panelu bez naruszania bazy szkoły.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          OutlinedButton.icon(
-            key: const Key('osk_admin_restore_demo_preview_button'),
-            onPressed: alreadyUsed
-                ? null
-                : () async {
-                    await ref
-                        .read(oskAdminStateProvider.notifier)
-                        .restoreOneTimeDemoPreview();
-                  },
-            icon: const Icon(Icons.visibility_outlined, size: 18),
-            label: Text(
-              alreadyUsed
-                  ? 'Podgląd demo wykorzystany'
-                  : 'Wróć do podglądu Demo (1×)',
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(48, 44),
-            ),
-          ),
         ],
       ),
     );
@@ -2314,6 +2276,92 @@ class _OskAdminMarketingStatsStrip extends StatelessWidget {
   }
 }
 
+class _OskAdminNeedsSetupBanner extends StatelessWidget {
+  final String? email;
+  final VoidCallback onConfigurePressed;
+
+  const _OskAdminNeedsSetupBanner({
+    this.email,
+    required this.onConfigurePressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    return Container(
+      key: const Key('osk_admin_needs_setup_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.domain_add_rounded,
+                    color: colors.primary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Konto gotowe do konfiguracji szkoły OSK',
+                        style: AppTypography.titleSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        email != null && email!.isNotEmpty
+                            ? 'Zalogowano jako $email. Nie znaleziono jeszcze przypisanego ośrodka w kolekcji członków — skonfiguruj dane swojego OSK.'
+                            : 'Nie znaleziono jeszcze przypisanego ośrodka OSK — uzupełnij dane szkoły, aby rozpocząć pracę.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FilledButton.icon(
+            key: const Key('osk_admin_configure_school_button'),
+            onPressed: onConfigurePressed,
+            icon: const Icon(Icons.settings_suggest_rounded, size: 18),
+            label: const Text('Skonfiguruj swoją szkołę OSK'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OskAdminDemoSessionBanner extends StatelessWidget {
   final VoidCallback onSwitchToProductionPressed;
 
@@ -2366,7 +2414,7 @@ class _OskAdminDemoSessionBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'TRYB PREZENTACYJNY (25 fikcyjnych kursantów)',
+                        'TRYB PODGLĄDU TESTOWEGO',
                         style: AppTypography.titleSmall.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w800,
@@ -2374,7 +2422,7 @@ class _OskAdminDemoSessionBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Dane kursantów, kody dostępu oraz dokumenty Starostwa w tej sesji są demonstracyjne.',
+                        'Dane kursantów, kody dostępu oraz dokumenty Starostwa w tej sesji mają charakter testowy.',
                         style: AppTypography.bodySmall.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -2499,7 +2547,7 @@ class _SwitchToProductionDialogState extends State<_SwitchToProductionDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Usunie to 25 fikcyjnych kursantów, kody demonstracyjne oraz statystyki podglądu i uruchomi produkcyjną bazę Twojego OSK.',
+              'Zapisze dane Twojej szkoły jazdy i uruchomi czystą produkcyjną bazę OSK gotową na prawdziwych kursantów.',
               style: AppTypography.bodyMedium.copyWith(
                 color: colors.textSecondary,
               ),

@@ -10,6 +10,8 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_scr
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -170,7 +172,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final OskSchoolBrandingModel demoBranding = testBranding.copyWith(
-      schoolId: OskAdminStateService.defaultDemoSchoolCode,
+      schoolId: OskAdminTestFixtures.testSchoolCode,
     );
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await OskSchoolReferralService.instance.loadFromPrefs(prefs);
@@ -187,11 +189,16 @@ void main() {
       studentName: 'Anna Nowak',
     );
 
+    final ProviderContainer container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp(
           theme: AppTheme.lightTheme,
           home: const OskAdminPortalScreen(),
@@ -200,10 +207,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Logowanie 1-Click Live Demo do Panelu OSK
-    final Finder demoButton = find.byKey(const Key('osk_admin_live_demo_button'));
-    expect(demoButton, findsOneWidget);
-    await tester.tap(demoButton);
+    // Zasilenie stanu testowego Panelu OSK danymi z test/helpers
+    container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: OskAdminTestFixtures.buildDemo25Students(),
+          instructors: OskAdminTestFixtures.testInstructors,
+        );
     await tester.pumpAndSettle();
 
     expect(

@@ -11,6 +11,8 @@ import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_se
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 Future<void> _pumpAuthenticatedLiveDemoPortal(
   WidgetTester tester, {
   Size surfaceSize = const Size(1440, 960),
@@ -23,11 +25,16 @@ Future<void> _pumpAuthenticatedLiveDemoPortal(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final ProviderContainer container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ],
+  );
+  addTearDown(container.dispose);
+
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         home: const OskAdminPortalScreen(),
@@ -36,7 +43,11 @@ Future<void> _pumpAuthenticatedLiveDemoPortal(
   );
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+  container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+        school: OskAdminTestFixtures.testSchoolProfile,
+        students: OskAdminTestFixtures.buildDemo25Students(),
+        instructors: OskAdminTestFixtures.testInstructors,
+      );
   await tester.pumpAndSettle();
 }
 
@@ -109,7 +120,7 @@ void main() {
         expect(find.text('Zuzanna Kowalczyk'), findsNothing);
 
         // Wyszukiwanie po kodzie dostępu
-        await tester.enterText(searchField, 'OSK-EXP-B30-001K');
+        await tester.enterText(searchField, 'OSK-B30-001K');
         await tester.pumpAndSettle();
 
         expect(find.text('Zuzanna Kowalczyk'), findsOneWidget);
@@ -252,7 +263,7 @@ void main() {
 
     test('odrzuca błędny 19-cyfrowy PKK i duplikaty PKK (z listy OSK oraz wewnątrz pliku)', () {
       final List<OskAdminStudentRecord> existing =
-          OskAdminStateService.buildLiveDemo25Students();
+          OskAdminTestFixtures.buildDemo25Students();
 
       const String csvWithBomAndErrors =
           '\uFEFFImię i Nazwisko,PKK,Kategoria,Kontakt,Grupa\n'

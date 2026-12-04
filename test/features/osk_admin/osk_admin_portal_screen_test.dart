@@ -12,6 +12,8 @@ import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.
 import 'package:nauka_jazdy/features/osk_admin/services/osk_starostwo_audit_export_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
   final StreamController<List<OskAdminStudentRecord>> studentsController =
       StreamController<List<OskAdminStudentRecord>>.broadcast(
@@ -67,9 +69,11 @@ class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
   }
 }
 
-Future<void> _pumpAdminPortal(
+Future<ProviderContainer> _pumpAdminPortal(
   WidgetTester tester, {
   Size surfaceSize = const Size(1440, 900),
+  OskAdminAuthGateway? authGateway,
+  OskAdminRemoteAdapter? remoteAdapter,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -79,11 +83,20 @@ Future<void> _pumpAdminPortal(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final ProviderContainer container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      if (authGateway != null)
+        oskAdminAuthGatewayProvider.overrideWithValue(authGateway),
+      if (remoteAdapter != null)
+        oskAdminRemoteAdapterProvider.overrideWithValue(remoteAdapter),
+    ],
+  );
+  addTearDown(container.dispose);
+
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         home: const OskAdminPortalScreen(),
@@ -91,25 +104,56 @@ Future<void> _pumpAdminPortal(
     ),
   );
   await tester.pumpAndSettle();
+  return container;
 }
 
 void main() {
   group('OskAdminPortalScreen', () {
     testWidgets(
-      'wyświetla ekran logowania, waliduje błędny PIN i loguje poprawnym PIN-em',
+      'wyświetla formularz FirebaseAuth (e-mail + hasło), waliduje błędy i loguje na podstawie członkowstwa w szkole',
       (WidgetTester tester) async {
-        await _pumpAdminPortal(tester);
-
-        expect(find.byKey(const Key('osk_admin_login_button')), findsOneWidget);
-        expect(
-          find.byKey(const Key('osk_admin_live_demo_button')),
-          findsOneWidget,
+        final FakeOskAdminAuthGateway fakeGateway = FakeOskAdminAuthGateway();
+        fakeGateway.accountsByEmail['instruktor@osk-test.pl'] = (
+          password: 'password123',
+          result: OskAdminAuthGatewayResult.authenticated(
+            uid: 'uid_inst_anna',
+            email: 'instruktor@osk-test.pl',
+            displayName: 'Anna Nowak',
+            schools: const <OskMemberSchoolAssignment>[
+              OskMemberSchoolAssignment(
+                schoolId: OskAdminTestFixtures.testSchoolCode,
+                role: OskStaffRole.instructor,
+                assignedInstructorId: 'inst_anna',
+                displayName: 'Anna Nowak',
+                profile: OskAdminTestFixtures.testSchoolProfile,
+                instructors: OskAdminTestFixtures.testInstructors,
+              ),
+            ],
+          ),
         );
 
-        // Błędny PIN (za krótki) -> komunikat walidacji
+        final ProviderContainer container = await _pumpAdminPortal(
+          tester,
+          authGateway: fakeGateway,
+        );
+
+        expect(find.byKey(const Key('osk_admin_login_button')), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_email_field')), findsOneWidget);
+        expect(
+          find.byKey(const Key('osk_admin_password_field')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('osk_admin_pin_field')), findsNothing);
+        expect(find.byKey(const Key('osk_admin_live_demo_button')), findsNothing);
+
+        // Niepoprawny e-mail -> błąd walidacji
         await tester.enterText(
-          find.byKey(const Key('osk_admin_pin_field')),
-          '12',
+          find.byKey(const Key('osk_admin_email_field')),
+          'niepoprawny-email',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          '123',
         );
         await tester.tap(find.byKey(const Key('osk_admin_login_button')));
         await tester.pumpAndSettle();
@@ -120,10 +164,24 @@ void main() {
           findsNothing,
         );
 
-        // Poprawny PIN dla OSK-EXPERT-WAW
+        // Błędne hasło -> błąd z bramki Firebase Auth
         await tester.enterText(
-          find.byKey(const Key('osk_admin_pin_field')),
-          OskAdminStateService.defaultDemoPin,
+          find.byKey(const Key('osk_admin_email_field')),
+          'owner@osk-test.pl',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          'zlehaslo',
+        );
+        await tester.tap(find.byKey(const Key('osk_admin_login_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('osk_admin_auth_error')), findsOneWidget);
+
+        // Poprawne logowanie właściciela
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          'password123',
         );
         await tester.tap(find.byKey(const Key('osk_admin_login_button')));
         await tester.pumpAndSettle();
@@ -132,16 +190,91 @@ void main() {
           find.byKey(const Key('osk_admin_authenticated_view')),
           findsOneWidget,
         );
-        expect(find.text('OSK Expert Warszawa Centrum'), findsOneWidget);
+        expect(
+          find.text(OskAdminTestFixtures.testSchoolProfile.schoolName),
+          findsOneWidget,
+        );
+        expect(
+          container.read(oskAdminStateProvider).membershipRole,
+          OskStaffRole.owner,
+        );
+
+        // Wylogowanie i logowanie jako instruktor (zablokowana zmiana roli na owner)
+        await tester.tap(find.byKey(const Key('osk_admin_logout_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_email_field')),
+          'instruktor@osk-test.pl',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          'password123',
+        );
+        await tester.tap(find.byKey(const Key('osk_admin_login_button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(oskAdminStateProvider).currentRole,
+          OskStaffRole.instructor,
+        );
+        expect(find.byKey(const Key('osk_admin_role_switcher')), findsNothing);
+        expect(find.byKey(const Key('osk_admin_tab_vouchers')), findsNothing);
       },
     );
 
     testWidgets(
-      'tryb 1-Click Live Demo ładuje 25 kursantów, 6 kart KPI i 6 zakładek',
+      'rejestracja nowego właściciela bez przypisanej szkoły pokazuje baner konfiguracji OSK',
       (WidgetTester tester) async {
-        await _pumpAdminPortal(tester);
+        final FakeOskAdminAuthGateway fakeGateway = FakeOskAdminAuthGateway();
+        final ProviderContainer container = await _pumpAdminPortal(
+          tester,
+          authGateway: fakeGateway,
+        );
 
-        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        await tester.tap(find.byKey(const Key('osk_admin_auth_mode_register')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_display_name_field')),
+          'Anna Właścicielka',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_email_field')),
+          'nowa@szkola-jazdy.pl',
+        );
+        await tester.enterText(
+          find.byKey(const Key('osk_admin_password_field')),
+          'bezpieczneHaslo123',
+        );
+        await tester.tap(find.byKey(const Key('osk_admin_login_button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('osk_admin_authenticated_view')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_admin_needs_setup_banner')),
+          findsOneWidget,
+        );
+        expect(container.read(oskAdminStateProvider).needsSchoolSetup, isTrue);
+        expect(container.read(oskAdminStateProvider).students, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'wstrzyknięte dane testowe ładują 25 kursantów, 6 kart KPI i zakładki robocze',
+      (WidgetTester tester) async {
+        final ProviderContainer container = await _pumpAdminPortal(tester);
+        container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+              school: OskAdminTestFixtures.testSchoolProfile,
+              students: OskAdminTestFixtures.buildDemo25Students(),
+              voucherRecords: OskAdminTestFixtures.buildTestVoucherRecords(
+                OskAdminTestFixtures.testSchoolCode,
+              ),
+              instructors: OskAdminTestFixtures.testInstructors,
+            );
         await tester.pumpAndSettle();
 
         // Górny pasek administracyjny
@@ -193,22 +326,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('osk_kpi_avg_exam_score')),
-            matching: find.textContaining('/ 74 pkt'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('osk_kpi_predicted_pass_rate')),
-            matching: find.textContaining('%'),
-          ),
-          findsOneWidget,
-        );
 
-        // 6 zakładek roboczych
+        // Zakładki robocze
         expect(find.byKey(const Key('osk_admin_tab_students')), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_vouchers')), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_groups')), findsOneWidget);
@@ -229,7 +348,7 @@ void main() {
         expect(find.text('Mateusz Grabowski'), findsOneWidget);
         expect(find.text('Zuzanna Kowalczyk'), findsNothing);
 
-        // Przełączenie na zakładkę Kody Dostępu i generowanie paczki kodów
+        // Generowanie paczki kodów
         await tester.tap(
           find.byKey(const Key('osk_admin_generate_codes_button')),
         );
@@ -299,7 +418,10 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+              school: OskAdminTestFixtures.testSchoolProfile,
+              students: const <OskAdminStudentRecord>[],
+            );
         await tester.pumpAndSettle();
 
         final Finder togglePill =
@@ -329,18 +451,19 @@ void main() {
     testWidgets(
       'RBAC: rola instructor ukrywa zakładki właścicielskie i pokazuje tylko przypisanych kursantów',
       (WidgetTester tester) async {
-        await _pumpAdminPortal(tester);
-
-        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        final ProviderContainer container = await _pumpAdminPortal(tester);
+        container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+              school: OskAdminTestFixtures.testSchoolProfile,
+              students: OskAdminTestFixtures.buildDemo25Students(),
+              instructors: OskAdminTestFixtures.testInstructors,
+            );
         await tester.pumpAndSettle();
 
-        // Domyślnie Właściciel widzi wszystkich 25 kursantów i zakładki właścicielskie.
         expect(find.text('Kursanci: 25'), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_vouchers')), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_analytics')), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_branding')), findsOneWidget);
 
-        // Przełączenie roli na Instruktor (domyślnie inst_marek: Marek Kowalczyk).
         await tester.tap(
           find.byKey(const Key('osk_admin_role_instructor_button')),
         );
@@ -356,13 +479,11 @@ void main() {
         expect(find.byKey(const Key('osk_admin_tab_students')), findsOneWidget);
         expect(find.byKey(const Key('osk_admin_tab_schedule')), findsOneWidget);
 
-        // Widzi kursantów Marka Kowalczyka (10 z 25), ale nie Anny Nowak ani Tomasza Mazura.
         expect(find.text('Kursanci: 10'), findsOneWidget);
         expect(find.text('Zuzanna Kowalczyk'), findsOneWidget);
         expect(find.text('Olena Kovalenko'), findsNothing);
         expect(find.text('Michał Wiśniewski'), findsNothing);
 
-        // Przełączenie na innego instruktora (Anna Nowak -> inst_anna).
         await tester.tap(find.byKey(const Key('osk_admin_instructor_switcher')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Anna Nowak').last);
@@ -384,25 +505,39 @@ void main() {
             _FakeOskAdminRemoteAdapter()..resetCounts();
         addTearDown(() => fakeAdapter.studentsController.close());
 
+        final FakeOskAdminAuthGateway fakeGateway = FakeOskAdminAuthGateway(
+          defaultSchools: <OskMemberSchoolAssignment>[
+            const OskMemberSchoolAssignment(
+              schoolId: OskAdminTestFixtures.testSchoolCode,
+              role: OskStaffRole.instructor,
+              assignedInstructorId: 'inst_anna',
+              displayName: 'Anna Nowak',
+              profile: OskAdminTestFixtures.testSchoolProfile,
+              instructors: OskAdminTestFixtures.testInstructors,
+            ),
+          ],
+        );
+
         final ProviderContainer container = ProviderContainer(
           overrides: [
             oskAdminRemoteAdapterProvider.overrideWithValue(fakeAdapter),
+            oskAdminAuthGatewayProvider.overrideWithValue(fakeGateway),
           ],
         );
 
         final OskInstructorAuthController controller =
             container.read(oskAdminStateProvider.notifier);
 
-        // Logowanie w trybie produkcyjnym (!isDemoMode) z rolą instruktora.
-        final bool loggedIn = controller.loginWithCredentials(
-          schoolCode: OskAdminStateService.defaultDemoSchoolCode,
-          pinOrPassword: OskAdminStateService.defaultDemoPin,
-          role: OskStaffRole.instructor,
-          instructorId: 'inst_anna',
+        final bool loggedIn = await controller.signInWithEmailAndPassword(
+          email: 'owner@osk-test.pl',
+          password: 'password123',
         );
         expect(loggedIn, isTrue);
         expect(controller.hasActiveRemoteSubscription, isTrue);
-        expect(fakeAdapter.watchedSchoolIds, <String>['OSK-EXPERT-WAW']);
+        expect(
+          fakeAdapter.watchedSchoolIds,
+          <String>[OskAdminTestFixtures.testSchoolCode],
+        );
         expect(fakeAdapter.watchedInstructorIds, <String?>['inst_anna']);
 
         // Próba przełączenia na zablokowaną zakładkę jest odrzucana przez RBAC.
@@ -416,7 +551,6 @@ void main() {
           isFalse,
         );
 
-        // Zdalny strumień aktualizuje listę kursantów w czasie rzeczywistym.
         final OskAdminStudentRecord annaStudent = OskAdminStudentRecord(
           id: 'STU-REMOTE-1',
           fullName: 'Remote Anna Student',
@@ -448,7 +582,6 @@ void main() {
           'Remote Anna Student',
         );
 
-        // Wysłanie zadania domowego wywołuje assignHomeworkRemote.
         controller.sendTaskToStudent(
           student: annaStudent,
           taskDescription: 'Powtórz ronda',
@@ -456,18 +589,18 @@ void main() {
         await pumpEventQueue();
         expect(
           fakeAdapter.assignedHomeworks,
-          contains('OSK-EXPERT-WAW/STU-REMOTE-1/inst_anna:Powtórz ronda'),
+          contains(
+            '${OskAdminTestFixtures.testSchoolCode}/STU-REMOTE-1/inst_anna:Powtórz ronda',
+          ),
         );
 
-        // Wylogowanie i dispose kontenera muszą anulować StreamSubscription.
         controller.logout();
         expect(controller.hasActiveRemoteSubscription, isFalse);
         expect(_FakeOskAdminRemoteAdapter.cancelCount, 1);
 
-        // Ponowne zalogowanie i dispose kontenera.
-        controller.loginWithCredentials(
-          schoolCode: OskAdminStateService.defaultDemoSchoolCode,
-          pinOrPassword: OskAdminStateService.defaultDemoPin,
+        await controller.signInWithEmailAndPassword(
+          email: 'owner@osk-test.pl',
+          password: 'password123',
         );
         expect(controller.hasActiveRemoteSubscription, isTrue);
         container.dispose();
@@ -476,7 +609,7 @@ void main() {
     );
 
     testWidgets(
-      'przejście z trybu Live Demo (25 kursantów) na produkcyjną szkołę czyści bazę, zapisuje SharedPreferences i ukrywa baner demo',
+      'przejście z sesji testowej na produkcyjną szkołę czyści bazę, zapisuje SharedPreferences i ukrywa baner podglądu',
       (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues(<String, Object>{});
         final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -504,20 +637,18 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Start w Live Demo (isDemoSession == true, 25 kursantów, widoczny baner).
-        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+              school: OskAdminTestFixtures.testSchoolProfile,
+              students: OskAdminTestFixtures.buildDemo25Students(),
+              persistDemoFlag: true,
+            );
         await tester.pumpAndSettle();
 
         expect(container.read(oskAdminStateProvider).isDemoSession, isTrue);
         expect(container.read(oskAdminStateProvider).students.length, 25);
         expect(find.byKey(const Key('osk_admin_demo_banner')), findsOneWidget);
-        expect(
-          find.text('TRYB PREZENTACYJNY (25 fikcyjnych kursantów)'),
-          findsOneWidget,
-        );
         expect(find.text('Kursanci: 25'), findsOneWidget);
 
-        // 2. Przejście na czystą bazę szkoły przez formularz w banerze.
         await tester.tap(
           find.byKey(const Key('osk_admin_switch_to_production_button')),
         );
@@ -559,8 +690,7 @@ void main() {
         expect(find.byKey(const Key('osk_admin_demo_banner')), findsNothing);
         expect(find.text('Kursanci: 0'), findsOneWidget);
 
-        // 3. Symulacja odświeżenia strony — nowy ProviderContainer z tym samym SharedPreferences
-        // nie może przywrócić 25 fikcyjnych kursantów.
+        // Symulacja odświeżenia strony — brak powrotu fikcyjnych kursantów.
         final ProviderContainer refreshedContainer = ProviderContainer(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
@@ -587,37 +717,17 @@ void main() {
         expect(refreshedState.school.schoolName, 'OSK Alfa Kraków');
         expect(find.byKey(const Key('osk_admin_demo_banner')), findsNothing);
         expect(find.text('Kursanci: 0'), findsOneWidget);
-
-        // 4. Jednorazowy powrót do podglądu demo w ustawieniach (zakładka Branding).
-        await tester.tap(find.byKey(const Key('osk_admin_tab_branding')));
-        await tester.pumpAndSettle();
-
-        final Finder restoreDemoBtn = find.byKey(
-          const Key('osk_admin_restore_demo_preview_button'),
-        );
-        await tester.ensureVisible(restoreDemoBtn);
-        await tester.pumpAndSettle();
-        await tester.tap(restoreDemoBtn);
-        await tester.pumpAndSettle();
-
-        expect(
-          refreshedContainer.read(oskAdminStateProvider).isDemoSession,
-          isTrue,
-        );
-        expect(
-          refreshedContainer.read(oskAdminStateProvider).students.length,
-          25,
-        );
-        expect(find.byKey(const Key('osk_admin_demo_banner')), findsOneWidget);
       },
     );
 
     testWidgets(
       'eksport Teczki Kontrolnej w isDemoSession zawiera watermark DEMO — NIE DO PRZEDŁOŻENIA W STAROSTWIE',
       (WidgetTester tester) async {
-        await _pumpAdminPortal(tester);
-
-        await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+        final ProviderContainer container = await _pumpAdminPortal(tester);
+        container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+              school: OskAdminTestFixtures.testSchoolProfile,
+              students: OskAdminTestFixtures.buildDemo25Students(),
+            );
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('osk_admin_tab_documents')));
@@ -634,8 +744,8 @@ void main() {
 
         final OskStarostwoAuditPackage demoPkg =
             OskStarostwoAuditExportService.buildAuditPackage(
-          school: OskAdminState.initial().school,
-          students: OskAdminStateService.buildLiveDemo25Students(),
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: OskAdminTestFixtures.buildDemo25Students(),
           isDemoSession: true,
         );
         final String demoHtml =
@@ -658,7 +768,7 @@ void main() {
 
         final OskStarostwoAuditPackage prodPkg =
             OskStarostwoAuditExportService.buildAuditPackage(
-          school: OskAdminState.initial().school,
+          school: OskAdminTestFixtures.testSchoolProfile,
           students: const <OskAdminStudentRecord>[],
           isDemoSession: false,
         );

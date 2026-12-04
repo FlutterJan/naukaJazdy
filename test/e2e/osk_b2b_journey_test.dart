@@ -32,6 +32,8 @@ import 'package:nauka_jazdy/features/paywall/services/subscription_service.dart'
 import 'package:nauka_jazdy/shared/layout/desktop_app_scaffold.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/osk_admin_test_fixtures.dart';
+
 class _E2eWordExamGenerator extends WordExamGenerator {
   @override
   Future<WordExamSheet> generateExam({
@@ -270,9 +272,29 @@ void main() {
         ],
       );
 
+      final FakeOskAdminAuthGateway fakeGateway = FakeOskAdminAuthGateway(
+        defaultSchools: <OskMemberSchoolAssignment>[
+          const OskMemberSchoolAssignment(
+            schoolId: 'AUTOST',
+            role: OskStaffRole.owner,
+            displayName: 'Marek Kowalski',
+            profile: OskAdminSchoolProfile(
+              schoolCode: 'OSK-AUTOSTART-WRO',
+              schoolName: 'OSK Auto-Start Wrocław',
+              registryNumber: '00421464P',
+              city: 'Wrocław',
+              address: 'ul. Szkoleniowa 1, Wrocław',
+              leadInstructorName: 'Marek Kowalski',
+              wordCenterName: 'WORD Wrocław',
+            ),
+          ),
+        ],
+      );
+
       final ProviderContainer container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          oskAdminAuthGatewayProvider.overrideWithValue(fakeGateway),
         ],
       );
       addTearDown(container.dispose);
@@ -295,12 +317,12 @@ void main() {
       expect(find.byKey(const Key('osk_admin_login_button')), findsOneWidget);
 
       await tester.enterText(
-        find.byKey(const Key('osk_admin_school_code_field')),
-        'OSK-AUTOSTART-WRO',
+        find.byKey(const Key('osk_admin_email_field')),
+        'owner@osk-test.pl',
       );
       await tester.enterText(
-        find.byKey(const Key('osk_admin_pin_field')),
-        OskAdminStateService.defaultDemoPin,
+        find.byKey(const Key('osk_admin_password_field')),
+        'password123',
       );
       await tester.tap(find.byKey(const Key('osk_admin_login_button')));
       await tester.pumpAndSettle();

@@ -85,7 +85,7 @@
 
 - [x] **PROMPT F01 `[CARBON]`:** Rozszerzenie `docs/FIRESTORE_SCHEMA.md`, `firestore.rules` (przez `firestore-rules-author`), `firestore.indexes.json` oraz `storage.rules` pod 100% kolekcji Zero-Demo
 - [x] **PROMPT F02 `[CARBON]`:** Produkcyjne Cloud Functions v2 (`registerOskSchoolOwner`, `verifySchoolPin`, `issueOskVoucherBatch`, `createPairingCustomToken`, `bookDrivingSlot`, `createB2bOrder`, trigger `aggregateSchoolAnalytics`)
-- [ ] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
+- [x] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
 - [ ] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
 - [ ] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
 - [ ] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
@@ -133,7 +133,7 @@
 ---
 
 ### PROMPT F03 `[CARBON]`: Prawdziwy `FirebaseAuth` (B2C + B2B OSK) oraz usunięcie PIN-ów `'2026'`/`'1234'` i szkoły demo `OSK-EXPERT-WAW`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"`.
 - **Kontekst Oszczędności Tokenów:** `lib/core/services/firebase_bootstrap.dart`, `lib/main.dart`, `lib/features/osk/services/osk_cloud_auth_service.dart`, `lib/features/osk_admin/services/osk_admin_state_service.dart` (L650–960), `lib/features/osk_admin/presentation/osk_admin_portal_screen.dart` (L25–160, L370–560), `lib/features/osk_admin/repositories/osk_cloud_multi_tenant_repository.dart` (L280–360, L880–910).
 - **Specyfikacja:**

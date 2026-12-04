@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
@@ -13,10 +15,39 @@ abstract final class FirebaseBootstrap {
     if (override != null) {
       return override;
     }
+    return hasInitializedDefaultApp;
+  }
+
+  /// Zwraca `true`, gdy faktycznie zarejestrowano domyślną aplikację Firebase.
+  static bool get hasInitializedDefaultApp {
     try {
       return Firebase.apps.isNotEmpty;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Bezpiecznie zwraca instancję [FirebaseAuth] lub `null` w trybie offline/testowym.
+  static FirebaseAuth? get authOrNull {
+    if (!isAvailable || !hasInitializedDefaultApp) {
+      return null;
+    }
+    try {
+      return FirebaseAuth.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Bezpiecznie zwraca instancję [FirebaseFirestore] lub `null` w trybie offline/testowym.
+  static FirebaseFirestore? get firestoreOrNull {
+    if (!isAvailable || !hasInitializedDefaultApp) {
+      return null;
+    }
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
     }
   }
 

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_exam_protocol_screen.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_exam_protocol_generator.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_voucher_print_preview_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_competitor_live_comparison_modal.dart';
@@ -226,7 +228,6 @@ class _OskB2bSalesPitchDemoScreenState
   }
 
   void _launchLiveDemo() {
-    ref.read(oskAdminStateProvider.notifier).launchOneClickLiveDemo();
     final GoRouter? router = GoRouter.maybeOf(context);
     if (router != null) {
       router.push('/osk-admin');
@@ -266,14 +267,37 @@ class _OskB2bSalesPitchDemoScreenState
   }
 
   void _openSampleProtocolAndQrDialog() {
-    final OskAdminSchoolProfile demoSchool = OskAdminState.initial().school;
+    const OskAdminSchoolProfile previewSchool = OskAdminSchoolProfile(
+      schoolCode: 'OSK-PODGLAD',
+      schoolName: 'Twoja Szkoła Jazdy OSK (Wzór wydruku)',
+      registryNumber: '00000000',
+      city: 'Twoje miasto',
+      address: 'Adres ośrodka szkolenia kierowców',
+      leadInstructorName: 'Kierownik OSK',
+      wordCenterName: 'WORD',
+      accentColorHex: 0xFF2563EB,
+    );
+    final DateTime now = DateTime.now();
     final List<OskAdminVoucherRecord> sampleVouchers =
-        OskAdminStateService.buildDefaultVoucherRecords(demoSchool.schoolCode)
-            .take(8)
-            .toList(growable: false);
+        List<OskAdminVoucherRecord>.generate(
+      8,
+      (int index) => OskAdminVoucherRecord(
+        code: OskVoucherService.generateBatchVoucherCode(
+          schoolId: 'WZOR',
+          sequenceIndex: index + 1,
+          category: LicenseCategory.b,
+          durationDays: 180,
+          salt: 1000 + index,
+        ),
+        category: 'B',
+        durationDays: 180,
+        status: OskAdminVoucherStatus.free,
+        createdAt: now,
+      ),
+    );
     final OskExamProtocolDocument sampleProtocol = _buildSampleProtocolDocument(
-      schoolName: demoSchool.schoolName,
-      schoolCode: demoSchool.schoolCode,
+      schoolName: previewSchool.schoolName,
+      schoolCode: previewSchool.schoolCode,
     );
 
     showDialog<void>(
@@ -343,7 +367,7 @@ class _OskB2bSalesPitchDemoScreenState
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => OskVoucherPrintPreviewScreen(
-                          school: demoSchool,
+                          school: previewSchool,
                           records: sampleVouchers,
                         ),
                       ),

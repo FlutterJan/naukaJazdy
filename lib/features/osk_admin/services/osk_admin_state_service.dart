@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/app_logger.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
@@ -248,7 +250,7 @@ class OskAdminStudentRecord {
       return accessCode!.trim();
     }
     final String numericId = id.replaceAll(RegExp(r'[^0-9]'), '').padLeft(3, '0');
-    return 'OSK-EXP-${category.toUpperCase()}30-${numericId}K';
+    return 'OSK-${category.toUpperCase()}30-${numericId}K';
   }
 
   int get effectiveTopTrapsMastered {
@@ -318,9 +320,23 @@ class OskAdminSchoolProfile {
     required this.leadInstructorName,
     required this.wordCenterName,
     this.accentColorHex = 0xFF2563EB,
-    this.availableVouchersCount = 18,
-    this.totalVouchersPool = 50,
+    this.availableVouchersCount = 0,
+    this.totalVouchersPool = 0,
   });
+
+  /// Czysty pusty profil nowej szkoły przed konfiguracją w kreatorze OSK.
+  const OskAdminSchoolProfile.empty()
+      : schoolCode = '',
+        schoolName = '',
+        nip = '',
+        registryNumber = '',
+        city = '',
+        address = '',
+        leadInstructorName = '',
+        wordCenterName = '',
+        accentColorHex = 0xFF2563EB,
+        availableVouchersCount = 0,
+        totalVouchersPool = 0;
 
   OskAdminSchoolProfile copyWith({
     String? schoolCode,
@@ -420,7 +436,7 @@ class OskAdminVoucherRecord {
   /// Gotowa wiadomość SMS / WhatsApp do wysłania kursantowi jednym kliknięciem.
   String buildSmsWhatsAppMessage(String schoolName) {
     final String cleanSchool =
-        schoolName.trim().isEmpty ? 'OSK Auto-Start' : schoolName.trim();
+        schoolName.trim().isEmpty ? 'Twojej szkoły jazdy OSK' : schoolName.trim();
     return 'Witaj w $cleanSchool! Twój kod dostępu do aplikacji Nauka Jazdy PRO '
         '(E-wykłady, Testy WORD 2026 i AI Instruktor) to: $code';
   }
@@ -594,8 +610,6 @@ class OskInstructorScheduleSlot {
   }
 }
 
-/// Pełny stan Panelu Administracyjnego OSK.
-@immutable
 /// Opcja oddziału szkoły jazdy dostępna do przełączania w Panelu OSK.
 @immutable
 class OskAdminBranchOption {
@@ -612,15 +626,97 @@ class OskAdminBranchOption {
   });
 }
 
+/// Członek kadry szkoły OSK pobrany z Firestore (`instructors` / `members`).
+@immutable
+class OskAdminStaffMemberOption {
+  final String id;
+  final String displayName;
+  final String role;
+
+  const OskAdminStaffMemberOption({
+    required this.id,
+    required this.displayName,
+    this.role = 'instructor',
+  });
+}
+
+/// Przypisanie zalogowanego użytkownika Firebase do szkoły OSK (`collectionGroup('members')`).
+@immutable
+class OskMemberSchoolAssignment {
+  final String schoolId;
+  final OskStaffRole role;
+  final String? assignedInstructorId;
+  final String? displayName;
+  final OskAdminSchoolProfile profile;
+  final List<OskAdminStaffMemberOption> instructors;
+
+  const OskMemberSchoolAssignment({
+    required this.schoolId,
+    required this.role,
+    this.assignedInstructorId,
+    this.displayName,
+    required this.profile,
+    this.instructors = const <OskAdminStaffMemberOption>[],
+  });
+}
+
+/// Wynik logowania lub rejestracji kadry OSK wraz z listą przypisanych szkół.
+@immutable
+class OskAdminAuthGatewayResult {
+  final bool success;
+  final String? uid;
+  final String? email;
+  final String? displayName;
+  final List<OskMemberSchoolAssignment> schools;
+  final String? errorMessage;
+
+  const OskAdminAuthGatewayResult._({
+    required this.success,
+    this.uid,
+    this.email,
+    this.displayName,
+    this.schools = const <OskMemberSchoolAssignment>[],
+    this.errorMessage,
+  });
+
+  factory OskAdminAuthGatewayResult.authenticated({
+    required String uid,
+    String? email,
+    String? displayName,
+    List<OskMemberSchoolAssignment> schools = const <OskMemberSchoolAssignment>[],
+  }) {
+    return OskAdminAuthGatewayResult._(
+      success: true,
+      uid: uid,
+      email: email,
+      displayName: displayName,
+      schools: List<OskMemberSchoolAssignment>.unmodifiable(schools),
+    );
+  }
+
+  factory OskAdminAuthGatewayResult.failure(String errorMessage) {
+    return OskAdminAuthGatewayResult._(
+      success: false,
+      errorMessage: errorMessage,
+    );
+  }
+}
+
 /// Pełny stan Panelu Administracyjnego OSK.
 @immutable
 class OskAdminState {
   final bool isAuthenticated;
+  final bool isAuthLoading;
+  final bool needsSchoolSetup;
   final bool isDemoMode;
   final bool isDemoSession;
   final bool hasUsedDemoPreviewReturn;
+  final String? authenticatedUid;
+  final String? authenticatedEmail;
+  final OskStaffRole membershipRole;
   final OskStaffRole currentRole;
   final String? currentInstructorId;
+  final List<OskAdminStaffMemberOption> availableInstructors;
   final OskAdminSchoolProfile school;
   final List<OskAdminBranchOption> availableBranches;
   final String? activeBranchId;
@@ -636,11 +732,17 @@ class OskAdminState {
 
   const OskAdminState({
     this.isAuthenticated = false,
+    this.isAuthLoading = false,
+    this.needsSchoolSetup = false,
     this.isDemoMode = false,
     this.isDemoSession = false,
     this.hasUsedDemoPreviewReturn = false,
+    this.authenticatedUid,
+    this.authenticatedEmail,
+    this.membershipRole = OskStaffRole.owner,
     this.currentRole = OskStaffRole.owner,
     this.currentInstructorId,
+    this.availableInstructors = const <OskAdminStaffMemberOption>[],
     required this.school,
     this.availableBranches = const <OskAdminBranchOption>[],
     this.activeBranchId,
@@ -658,23 +760,16 @@ class OskAdminState {
   factory OskAdminState.initial() {
     return const OskAdminState(
       isAuthenticated: false,
+      isAuthLoading: false,
+      needsSchoolSetup: false,
       isDemoMode: false,
       isDemoSession: false,
       hasUsedDemoPreviewReturn: false,
+      membershipRole: OskStaffRole.owner,
       currentRole: OskStaffRole.owner,
       currentInstructorId: null,
-      school: OskAdminSchoolProfile(
-        schoolCode: 'OSK-EXPERT-WAW',
-        schoolName: 'OSK Expert Warszawa Centrum',
-        registryNumber: '00421464P',
-        city: 'Warszawa',
-        address: 'ul. Marszałkowska 84/12, 00-514 Warszawa',
-        leadInstructorName: 'Marek Kowalczyk',
-        wordCenterName: 'WORD Warszawa Odlewnicza',
-        accentColorHex: 0xFF2563EB,
-        availableVouchersCount: 18,
-        totalVouchersPool: 50,
-      ),
+      availableInstructors: <OskAdminStaffMemberOption>[],
+      school: OskAdminSchoolProfile.empty(),
     );
   }
 
@@ -811,15 +906,24 @@ class OskAdminState {
 
   OskAdminState copyWith({
     bool? isAuthenticated,
+    bool? isAuthLoading,
+    bool? needsSchoolSetup,
     bool? isDemoMode,
     bool? isDemoSession,
     bool? hasUsedDemoPreviewReturn,
+    String? authenticatedUid,
+    bool clearAuthenticatedUid = false,
+    String? authenticatedEmail,
+    bool clearAuthenticatedEmail = false,
+    OskStaffRole? membershipRole,
     OskStaffRole? currentRole,
     String? currentInstructorId,
     bool clearCurrentInstructorId = false,
+    List<OskAdminStaffMemberOption>? availableInstructors,
     OskAdminSchoolProfile? school,
     List<OskAdminBranchOption>? availableBranches,
     String? activeBranchId,
+    bool clearActiveBranchId = false,
     List<OskAdminStudentRecord>? students,
     OskAdminTab? activeTab,
     OskStudentStatus? statusFilter,
@@ -835,17 +939,29 @@ class OskAdminState {
   }) {
     return OskAdminState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      isAuthLoading: isAuthLoading ?? this.isAuthLoading,
+      needsSchoolSetup: needsSchoolSetup ?? this.needsSchoolSetup,
       isDemoMode: isDemoMode ?? this.isDemoMode,
       isDemoSession: isDemoSession ?? this.isDemoSession,
       hasUsedDemoPreviewReturn:
           hasUsedDemoPreviewReturn ?? this.hasUsedDemoPreviewReturn,
+      authenticatedUid: clearAuthenticatedUid
+          ? null
+          : (authenticatedUid ?? this.authenticatedUid),
+      authenticatedEmail: clearAuthenticatedEmail
+          ? null
+          : (authenticatedEmail ?? this.authenticatedEmail),
+      membershipRole: membershipRole ?? this.membershipRole,
       currentRole: currentRole ?? this.currentRole,
       currentInstructorId: clearCurrentInstructorId
           ? null
           : (currentInstructorId ?? this.currentInstructorId),
+      availableInstructors: availableInstructors ?? this.availableInstructors,
       school: school ?? this.school,
       availableBranches: availableBranches ?? this.availableBranches,
-      activeBranchId: activeBranchId ?? this.activeBranchId,
+      activeBranchId: clearActiveBranchId
+          ? null
+          : (activeBranchId ?? this.activeBranchId),
       students: students ?? this.students,
       activeTab: activeTab ?? this.activeTab,
       statusFilter:
@@ -866,9 +982,6 @@ class OskAdminState {
 /// Serwis danych i logiki biznesowej dla Panelu Administracyjnego OSK.
 class OskAdminStateService {
   const OskAdminStateService._();
-
-  static const String defaultDemoSchoolCode = 'OSK-EXPERT-WAW';
-  static const String defaultDemoPin = '2026';
 
   static const String prefsKeyIsDemoSession = 'osk_admin_is_demo_session';
   static const String prefsKeyProdAuthenticated = 'osk_admin_prod_authenticated';
@@ -896,8 +1009,9 @@ class OskAdminStateService {
         .trim()
         .toUpperCase()
         .replaceAll(RegExp(r'[^A-Z0-9]'), '');
-    final String prefix =
-        nameClean.isEmpty ? 'PRO' : nameClean.substring(0, nameClean.length.clamp(1, 6));
+    final String prefix = nameClean.isEmpty
+        ? 'PRO'
+        : nameClean.substring(0, nameClean.length.clamp(1, 6));
     return 'OSK-$prefix';
   }
 
@@ -920,8 +1034,10 @@ class OskAdminStateService {
 
     return currentState.copyWith(
       isAuthenticated: true,
+      needsSchoolSetup: false,
       isDemoMode: false,
       isDemoSession: false,
+      membershipRole: OskStaffRole.owner,
       currentRole: OskStaffRole.owner,
       clearCurrentInstructorId: true,
       school: currentState.school.copyWith(
@@ -941,7 +1057,7 @@ class OskAdminStateService {
       clearStatusFilter: true,
       searchQuery: '',
       statusFeedback:
-          'Przełączono na czystą bazę produkcyjną szkoły $cleanName.',
+          'Uruchomiono czystą bazę produkcyjną szkoły $cleanName.',
     );
   }
 
@@ -969,24 +1085,23 @@ class OskAdminStateService {
         (prefs.getString(prefsKeyProdSchoolCode) ?? '').trim();
     final bool hasUsedReturn = prefs.getBool(prefsKeyHasUsedDemoReturn) ?? false;
 
-    final String effectiveName =
-        savedName.isEmpty ? 'Moja Szkoła Jazdy OSK' : savedName;
-    final String effectiveRegistry =
-        savedRegistry.isEmpty ? base.school.registryNumber : savedRegistry;
-    final String effectiveCode = savedCode.isEmpty
-        ? buildProductionSchoolCode(effectiveName, effectiveRegistry)
-        : savedCode;
+    final String effectiveCode = savedCode.isNotEmpty
+        ? savedCode
+        : (savedName.isNotEmpty || savedRegistry.isNotEmpty
+            ? buildProductionSchoolCode(savedName, savedRegistry)
+            : '');
 
     return base.copyWith(
       isAuthenticated: true,
+      needsSchoolSetup: savedName.isEmpty && savedRegistry.isEmpty,
       isDemoMode: false,
       isDemoSession: false,
       hasUsedDemoPreviewReturn: hasUsedReturn,
       school: base.school.copyWith(
         schoolCode: effectiveCode,
-        schoolName: effectiveName,
+        schoolName: savedName,
         nip: savedNip,
-        registryNumber: effectiveRegistry,
+        registryNumber: savedRegistry,
         availableVouchersCount: 0,
         totalVouchersPool: 0,
       ),
@@ -997,24 +1112,11 @@ class OskAdminStateService {
     );
   }
 
-  /// Domyślni instruktorzy w trybie demo i testach RBAC (`id -> imię i nazwisko`).
-  static const Map<String, String> defaultDemoInstructors = <String, String>{
-    'inst_marek': 'Marek Kowalczyk',
-    'inst_anna': 'Anna Nowak',
-    'inst_tomasz': 'Tomasz Mazur',
-  };
-
   /// Wyznacza deterministyczny identyfikator instruktora na podstawie imienia i nazwiska.
   static String normalizeInstructorId(String instructorName) {
     final String trimmed = instructorName.trim();
     if (trimmed.isEmpty) {
-      return 'inst_marek';
-    }
-    for (final MapEntry<String, String> entry
-        in defaultDemoInstructors.entries) {
-      if (entry.value.toLowerCase() == trimmed.toLowerCase()) {
-        return entry.key;
-      }
+      return 'inst_unassigned';
     }
     final String firstToken = trimmed
         .toLowerCase()
@@ -1030,523 +1132,25 @@ class OskAdminStateService {
         .replaceAll('ź', 'z')
         .replaceAll('ż', 'z')
         .replaceAll(RegExp(r'[^a-z0-9]'), '');
-    return firstToken.isEmpty ? 'inst_default' : 'inst_$firstToken';
+    return firstToken.isEmpty ? 'inst_unassigned' : 'inst_$firstToken';
   }
 
-  /// Waliduje dane logowania instruktora/właściciela OSK.
-  static String? validateLogin({
-    required String schoolCode,
-    required String pinOrPassword,
+  /// Waliduje adres e-mail i hasło przed wywołaniem Firebase Auth.
+  static String? validateEmailAndPassword({
+    required String email,
+    required String password,
   }) {
-    final String code = schoolCode.trim().toUpperCase();
-    final String pin = pinOrPassword.trim();
-
-    if (code.length < 4) {
-      return 'Podaj prawidłowy kod ośrodka OSK (min. 4 znaki, np. OSK-EXPERT-WAW).';
+    final String normalizedEmail = email.trim().toLowerCase();
+    if (!OskCloudAuthService.emailRegex.hasMatch(normalizedEmail)) {
+      return 'Podaj poprawny adres e-mail.';
     }
-    if (pin.length < 4) {
-      return 'PIN lub hasło instruktora musi mieć co najmniej 4 znaki.';
-    }
-    if (code == defaultDemoSchoolCode &&
-        pin != defaultDemoPin &&
-        pin.length < 6) {
-      return 'Nieprawidłowy PIN instruktora dla $defaultDemoSchoolCode (wskazówka: $defaultDemoPin).';
+    if (password.length < 6) {
+      return 'Hasło musi mieć co najmniej 6 znaków.';
     }
     return null;
   }
 
-  /// Tworzy profil szkoły na podstawie kodu ośrodka przy logowaniu.
-  static OskAdminSchoolProfile buildSchoolProfileForCode(String rawCode) {
-    final String code = rawCode.trim().toUpperCase();
-    if (code == defaultDemoSchoolCode) {
-      return OskAdminState.initial().school;
-    }
-    return OskAdminSchoolProfile(
-      schoolCode: code,
-      schoolName: 'Ośrodek Szkolenia Kierowców ($code)',
-      registryNumber: '0048${code.hashCode.abs() % 90000 + 10000}P',
-      city: 'Polska',
-      address: 'ul. Szkoleniowa 12, Centrum OSK',
-      leadInstructorName: 'Instruktor Prowadzący',
-      wordCenterName: 'WORD Regionalny',
-      accentColorHex: 0xFF2563EB,
-      availableVouchersCount: 14,
-      totalVouchersPool: 30,
-    );
-  }
-
-  /// Generuje komplet 25 realistycznych polskich i zagranicznych kursantów
-  /// do trybu „1-Click Live Demo (25 Kursantów)” na spotkania sprzedażowe B2B.
-  static List<OskAdminStudentRecord> buildLiveDemo25Students() {
-    final DateTime now = DateTime(2026, 11, 22);
-    return <OskAdminStudentRecord>[
-      // 1-8: Gotowi do wejścia do auta (Teoria zdana >= 68/74)
-      OskAdminStudentRecord(
-        id: 'STU-001',
-        fullName: 'Zuzanna Kowalczyk',
-        pkkNumber: '0261104892103456712',
-        phone: '+48 501 240 811',
-        email: 'zuzanna.kowalczyk@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 72,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 0,
-        firstDriveTomorrow: true,
-        weakestTopic: 'Brak krytycznych luk (97%)',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 24)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-002',
-        fullName: 'Jakub Zieliński',
-        pkkNumber: '0261105112398451204',
-        phone: '+48 602 391 120',
-        email: 'jakub.zielinski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 74,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 1,
-        firstDriveTomorrow: true,
-        weakestTopic: 'Brak krytycznych luk (100%)',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 28)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-003',
-        fullName: 'Olena Kovalenko',
-        pkkNumber: '0261107823401192834',
-        phone: '+48 730 412 904',
-        email: 'olena.kovalenko@example.com',
-        languageCode: 'UA',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 70,
-        internalExamAttempts: 2,
-        lastActivityDaysAgo: 1,
-        firstDriveTomorrow: true,
-        weakestTopic: 'Skrzyżowania z tramwajem (A-21)',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 31)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-004',
-        fullName: 'Michał Wiśniewski',
-        pkkNumber: '0261106234918273645',
-        phone: '+48 512 889 441',
-        email: 'michal.wisniewski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 71,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 2,
-        firstDriveTomorrow: false,
-        weakestTopic: 'Znak B-36 vs B-35 (zakaz zatrzymywania)',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 26)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-005',
-        fullName: 'Karolina Szymańska',
-        pkkNumber: '0261103948571239401',
-        phone: '+48 698 114 233',
-        email: 'karolina.szymanska@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 69,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 1,
-        firstDriveTomorrow: true,
-        weakestTopic: 'Pierwsza pomoc RKO 30:2',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 29)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-006',
-        fullName: 'Liam O\'Connor',
-        pkkNumber: '0261109912348765120',
-        phone: '+48 534 700 912',
-        email: 'liam.oconnor@example.com',
-        languageCode: 'EN',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 72,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 0,
-        firstDriveTomorrow: false,
-        weakestTopic: 'Łamane pierwszeństwo T-6a / T-6c',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 22)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-007',
-        fullName: 'Natalia Kamińska',
-        pkkNumber: '0261104455667788991',
-        phone: '+48 609 321 776',
-        email: 'natalia.kaminska@example.pl',
-        languageCode: 'PL',
-        category: 'A',
-        groupName: 'A/B-2026/11 Weekendowa',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 73,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 2,
-        firstDriveTomorrow: false,
-        weakestTopic: 'Prędkość na drodze ekspresowej 2-jezdniowej',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 25)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-008',
-        fullName: 'Piotr Lewandowski',
-        pkkNumber: '0261101122334455667',
-        phone: '+48 505 883 210',
-        email: 'piotr.lewandowski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 68,
-        internalExamAttempts: 2,
-        lastActivityDaysAgo: 1,
-        firstDriveTomorrow: true,
-        weakestTopic: 'Wyprzedzanie na przejściu dla pieszych',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 33)),
-      ),
-
-      // 9-18: W trakcie modułów e-learningu (aktywni <= 7 dni)
-      OskAdminStudentRecord(
-        id: 'STU-009',
-        fullName: 'Wiktoria Dąbrowska',
-        pkkNumber: '0261108765432109876',
-        phone: '+48 504 219 034',
-        email: 'wiktoria.dabrowska@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 7,
-        studyHoursCompleted: 14.5,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 1,
-        weakestTopic: 'Moduł 7: Piesi, rowerzyści i UTO',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 14)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-010',
-        fullName: 'Dmytro Shevchenko',
-        pkkNumber: '0261105544332211009',
-        phone: '+48 791 334 822',
-        email: 'dmytro.shevchenko@example.com',
-        languageCode: 'UA',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 7,
-        studyHoursCompleted: 15.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 2,
-        weakestTopic: 'Moduł 7: Strefa zamieszkania D-40 (20 km/h)',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 16)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-011',
-        fullName: 'Aleksander Wójcik',
-        pkkNumber: '0261102233445566778',
-        phone: '+48 661 908 112',
-        email: 'aleksander.wojcik@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 11,
-        studyHoursCompleted: 22.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 0,
-        weakestTopic: 'Moduł 11: Trudne warunki i aquaplaning',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 18)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-012',
-        fullName: 'Maja Kozłowska',
-        pkkNumber: '0261103344556677889',
-        phone: '+48 509 772 341',
-        email: 'maja.kozlowska@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 13,
-        studyHoursCompleted: 26.5,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 1,
-        weakestTopic: 'Moduł 13: Pierwsza pomoc i RKO',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 19)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-013',
-        fullName: 'Lukas Weber',
-        pkkNumber: '0261106677889900112',
-        phone: '+48 722 501 669',
-        email: 'lukas.weber@example.de',
-        languageCode: 'DE',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 9,
-        studyHoursCompleted: 18.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 3,
-        weakestTopic: 'Moduł 9: Przejazdy kolejowe G-1a..G-4',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 15)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-014',
-        fullName: 'Szymon Jankowski',
-        pkkNumber: '0261107788990011223',
-        phone: '+48 600 412 885',
-        email: 'szymon.jankowski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 5,
-        studyHoursCompleted: 10.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 2,
-        weakestTopic: 'Moduł 5: Limity prędkości i hamowanie',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 10)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-015',
-        fullName: 'Iryna Bondarenko',
-        pkkNumber: '0261108899001122334',
-        phone: '+48 531 992 401',
-        email: 'iryna.bondarenko@example.com',
-        languageCode: 'UA',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 12,
-        studyHoursCompleted: 24.5,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 1,
-        weakestTopic: 'Moduł 12: Pod maską i światła kontrolne',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 20)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-016',
-        fullName: 'Bartosz Mazurek',
-        pkkNumber: '0261109900112233445',
-        phone: '+48 518 654 320',
-        email: 'bartosz.mazurek@example.pl',
-        languageCode: 'PL',
-        category: 'C',
-        groupName: 'C-2026/11 Zawodowa',
-        completedModules: 8,
-        studyHoursCompleted: 16.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 4,
-        weakestTopic: 'Znaki tonażowe B-18 i B-5',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 17)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-017',
-        fullName: 'Alicja Pawlak',
-        pkkNumber: '0261101029384756102',
-        phone: '+48 692 140 558',
-        email: 'alicja.pawlak@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 4,
-        studyHoursCompleted: 8.5,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 1,
-        weakestTopic: 'Moduł 4: Sygnalizacja S-1 vs S-2 strzałka',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 8)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-018',
-        fullName: 'Kacper Michalski',
-        pkkNumber: '0261105647382910456',
-        phone: '+48 507 331 990',
-        email: 'kacper.michalski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 14,
-        studyHoursCompleted: 28.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 2,
-        weakestTopic: 'Moduł 14: Eco-Driving i systemy ADAS',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 21)),
-      ),
-
-      // 19-25: Wymagają interwencji (brak aktywności >7 dni lub oblany egzamin wewnętrzny < 68)
-      OskAdminStudentRecord(
-        id: 'STU-019',
-        fullName: 'Mateusz Grabowski',
-        pkkNumber: '0261107483920192837',
-        phone: '+48 503 811 249',
-        email: 'mateusz.grabowski@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 6,
-        studyHoursCompleted: 12.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 9,
-        weakestTopic: 'Brak aktywności od 9 dni (Moduł 6)',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 23)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-020',
-        fullName: 'Julia Król',
-        pkkNumber: '0261108392019283746',
-        phone: '+48 665 440 128',
-        email: 'julia.krol@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 63,
-        internalExamAttempts: 2,
-        lastActivityDaysAgo: 3,
-        weakestTopic: 'Oblany egzamin wewn. (63/74) – pierwszeństwo',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 35)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-021',
-        fullName: 'Taras Melnyk',
-        pkkNumber: '0261109201928374655',
-        phone: '+48 789 223 114',
-        email: 'taras.melnyk@example.com',
-        languageCode: 'UA',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 7,
-        studyHoursCompleted: 13.5,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 11,
-        weakestTopic: 'Brak aktywności od 11 dni (Moduł 7)',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 27)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-022',
-        fullName: 'Patryk Wieczorek',
-        pkkNumber: '0261101928374655443',
-        phone: '+48 511 904 332',
-        email: 'patryk.wieczorek@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 65,
-        internalExamAttempts: 1,
-        lastActivityDaysAgo: 4,
-        weakestTopic: 'Oblany egzamin wewn. (65/74) – znaki B-36/T-25',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 30)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-023',
-        fullName: 'Emilia Piotrowska',
-        pkkNumber: '0261102837465544332',
-        phone: '+48 604 517 899',
-        email: 'emilia.piotrowska@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Weekendowa',
-        completedModules: 3,
-        studyHoursCompleted: 6.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 14,
-        weakestTopic: 'Brak aktywności od 14 dni (Moduł 3)',
-        assignedInstructor: 'Tomasz Mazur',
-        enrolledAt: now.subtract(const Duration(days: 29)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-024',
-        fullName: 'Elena Popescu',
-        pkkNumber: '0261103746554433221',
-        phone: '+48 733 610 205',
-        email: 'elena.popescu@example.com',
-        languageCode: 'EN',
-        category: 'B',
-        groupName: 'B-2026/11 UA/EN',
-        completedModules: 15,
-        studyHoursCompleted: 30.0,
-        internalExamScore: 61,
-        internalExamAttempts: 2,
-        lastActivityDaysAgo: 8,
-        weakestTopic: 'Oblany egzamin wewn. (61/74) + 8 dni przerwy',
-        assignedInstructor: 'Anna Nowak',
-        enrolledAt: now.subtract(const Duration(days: 38)),
-      ),
-      OskAdminStudentRecord(
-        id: 'STU-025',
-        fullName: 'Dawid Krawczyk',
-        pkkNumber: '0261104655443322110',
-        phone: '+48 515 778 640',
-        email: 'dawid.krawczyk@example.pl',
-        languageCode: 'PL',
-        category: 'B',
-        groupName: 'B-2026/11 Dzienna',
-        completedModules: 7,
-        studyHoursCompleted: 14.0,
-        internalExamScore: null,
-        internalExamAttempts: 0,
-        lastActivityDaysAgo: 10,
-        weakestTopic: 'Utknął na Module 7 (10 dni bez logowania)',
-        assignedInstructor: 'Marek Kowalczyk',
-        enrolledAt: now.subtract(const Duration(days: 26)),
-      ),
-    ];
-  }
-
-  /// Normalizuje skrót szkoły do 2..8 znaków alfanumerycznych dla kodów OSK.
+  /// Normalizuje skrót szkoły do 3..6 znaków alfanumerycznych dla kodów OSK.
   static String normalizeSchoolShortCode(String schoolCode) {
     final String clean = schoolCode
         .toUpperCase()
@@ -1556,224 +1160,6 @@ class OskAdminStateService {
       return clean.substring(0, clean.length > 6 ? 6 : clean.length);
     }
     return clean.padRight(3, 'X');
-  }
-
-  /// Tworzy początkowy zestaw przykładowych kodów dla nowo zalogowanej szkoły.
-  static List<String> buildDefaultVoucherCodes(String schoolCode) {
-    return buildDefaultVoucherRecords(schoolCode)
-        .map((OskAdminVoucherRecord e) => e.code)
-        .toList(growable: false);
-  }
-
-  /// Tworzy początkową bazę rekordów kodów (wolne, aktywne, wygasłe) szkoły OSK.
-  static List<OskAdminVoucherRecord> buildDefaultVoucherRecords(
-    String schoolCode, {
-    List<OskAdminStudentRecord> students = const <OskAdminStudentRecord>[],
-  }) {
-    final String schoolShort = normalizeSchoolShortCode(schoolCode);
-    final DateTime now = DateTime(2026, 11, 22, 10, 0);
-    final List<OskAdminVoucherRecord> records = <OskAdminVoucherRecord>[
-      OskAdminVoucherRecord(
-        code: OskVoucherService.generateBatchVoucherCode(
-          schoolId: schoolShort,
-          sequenceIndex: 1,
-          category: LicenseCategory.b,
-          durationDays: 90,
-          salt: 202601,
-        ),
-        category: 'B',
-        durationDays: 90,
-        groupName: 'B-2026/11 Dzienna',
-        status: OskAdminVoucherStatus.free,
-        createdAt: now.subtract(const Duration(days: 2)),
-      ),
-      OskAdminVoucherRecord(
-        code: OskVoucherService.generateBatchVoucherCode(
-          schoolId: schoolShort,
-          sequenceIndex: 2,
-          category: LicenseCategory.b,
-          durationDays: 180,
-          salt: 202602,
-        ),
-        category: 'B',
-        durationDays: 180,
-        groupName: 'B-2026/11 Weekendowa',
-        status: OskAdminVoucherStatus.free,
-        createdAt: now.subtract(const Duration(days: 2)),
-      ),
-      OskAdminVoucherRecord(
-        code: OskVoucherService.generateBatchVoucherCode(
-          schoolId: schoolShort,
-          sequenceIndex: 3,
-          category: LicenseCategory.a,
-          durationDays: 365,
-          salt: 202603,
-        ),
-        category: 'A',
-        durationDays: 365,
-        groupName: 'A/B-2026/11 Weekendowa',
-        status: OskAdminVoucherStatus.free,
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-    ];
-
-    // Aktywne kody przypisane do kursantów
-    for (int i = 0; i < students.length && i < 4; i++) {
-      final OskAdminStudentRecord s = students[i];
-      final LicenseCategory cat = LicenseCategory.values.firstWhere(
-        (LicenseCategory c) => c.code == s.category.toUpperCase(),
-        orElse: () => LicenseCategory.b,
-      );
-      records.add(
-        OskAdminVoucherRecord(
-          code: OskVoucherService.generateBatchVoucherCode(
-            schoolId: schoolShort,
-            sequenceIndex: 10 + i,
-            category: cat,
-            durationDays: 180,
-            salt: 202610 + i,
-          ),
-          category: cat.code,
-          durationDays: 180,
-          groupName: s.groupName,
-          status: OskAdminVoucherStatus.active,
-          createdAt: s.enrolledAt.subtract(const Duration(days: 1)),
-          activatedAt: s.enrolledAt,
-          expiresAt: s.enrolledAt.add(const Duration(days: 180)),
-          assignedStudentName: s.fullName,
-          assignedStudentPkk: s.pkkNumber,
-        ),
-      );
-    }
-
-    // Wygasły kod archiwalny
-    records.add(
-      OskAdminVoucherRecord(
-        code: OskVoucherService.generateBatchVoucherCode(
-          schoolId: schoolShort,
-          sequenceIndex: 99,
-          category: LicenseCategory.b,
-          durationDays: 90,
-          salt: 202599,
-        ),
-        category: 'B',
-        durationDays: 90,
-        groupName: 'B-2026/05 Wiosenna',
-        status: OskAdminVoucherStatus.expired,
-        createdAt: now.subtract(const Duration(days: 140)),
-        activatedAt: now.subtract(const Duration(days: 138)),
-        expiresAt: now.subtract(const Duration(days: 48)),
-        assignedStudentName: 'Kamil Mazurek (Archiwum)',
-      ),
-    );
-
-    return records;
-  }
-
-  /// Tworzy domyślny dzienny i tygodniowy grafik instruktorów OSK z przypisanymi jazdami i uwagami AI.
-  static List<OskInstructorScheduleSlot> buildDefaultScheduleSlots(
-    List<OskAdminStudentRecord> students, {
-    DateTime? referenceDate,
-  }) {
-    final DateTime base = referenceDate ?? DateTime.now();
-    final DateTime today = DateTime(base.year, base.month, base.day);
-    const List<OskDrivingInstructorVehicle> instructors =
-        OskDrivingScheduleBookingService.defaultInstructors;
-    final List<OskInstructorScheduleSlot> slots = <OskInstructorScheduleSlot>[];
-
-    final List<OskAdminStudentRecord> pool = students.isNotEmpty
-        ? students
-        : buildLiveDemo25Students().take(8).toList(growable: false);
-
-    const List<String> aiNotes = <String>[
-      'Uwaga na tej jeździe: kursant miał błędy na rondach i strzałce S-2',
-      'Uwaga AI: zwróć uwagę na pierwszeństwo pieszych na przejściu D-6 oraz hamowanie silnikiem',
-      'Uwaga AI: powtórzyć parkowanie równoległe tyłem oraz zmianę pasa ruchu na skrzyżowaniu',
-      'Uwaga AI: kursant ma 69/74 pkt z egzaminu wewnętrznego — warto przećwiczyć trasę WORD',
-    ];
-
-    int slotCounter = 1;
-    // Dzisiejszy dzień: dla każdego z 4 instruktorów generujemy po 3 bloki (część zarezerwowana, część wolna)
-    for (int i = 0; i < instructors.length; i++) {
-      final OskDrivingInstructorVehicle inst = instructors[i];
-      final List<OskBookingTimeWindow> dayWindows = <OskBookingTimeWindow>[
-        OskBookingTimeWindow.slot08_10,
-        OskBookingTimeWindow.slot10_12,
-        OskBookingTimeWindow.slot14_16,
-      ];
-      for (int w = 0; w < dayWindows.length; w++) {
-        final OskBookingTimeWindow window = dayWindows[w];
-        final bool isBooked = w < 2;
-        final OskAdminStudentRecord? student = isBooked
-            ? pool[(i * 2 + w) % pool.length]
-            : null;
-        final String note = isBooked
-            ? (w == 0 && i == 0
-                ? aiNotes.first
-                : 'Uwaga na tej jeździe: ${student!.weakestTopic} — ${aiNotes[(i + w) % aiNotes.length]}')
-            : '';
-
-        slots.add(
-          OskInstructorScheduleSlot(
-            id: 'slot_${slotCounter++}',
-            instructorId: inst.id,
-            instructorName: inst.instructorName,
-            vehicleModel: inst.carModel,
-            plateNumber: inst.plateNumber,
-            date: today,
-            window: window,
-            status: isBooked
-                ? OskInstructorSlotStatus.booked
-                : OskInstructorSlotStatus.free,
-            studentId: student?.id,
-            studentName: student?.fullName,
-            studentPhone: student?.phone,
-            aiDiagnosticNote: isBooked ? note : null,
-          ),
-        );
-      }
-    }
-
-    // Jutro i pojutrze: po 2 bloki dla pierwszych 2 instruktorów
-    for (int dayOffset = 1; dayOffset <= 2; dayOffset++) {
-      final DateTime date = today.add(Duration(days: dayOffset));
-      for (int i = 0; i < 2 && i < instructors.length; i++) {
-        final OskDrivingInstructorVehicle inst = instructors[i];
-        final OskAdminStudentRecord student =
-            pool[(dayOffset * 3 + i) % pool.length];
-        slots.add(
-          OskInstructorScheduleSlot(
-            id: 'slot_${slotCounter++}',
-            instructorId: inst.id,
-            instructorName: inst.instructorName,
-            vehicleModel: inst.carModel,
-            plateNumber: inst.plateNumber,
-            date: date,
-            window: OskBookingTimeWindow.slot10_12,
-            status: OskInstructorSlotStatus.booked,
-            studentId: student.id,
-            studentName: student.fullName,
-            studentPhone: student.phone,
-            aiDiagnosticNote:
-                'Uwaga na tej jeździe: ${student.weakestTopic} (${student.internalExamResultLabel})',
-          ),
-        );
-        slots.add(
-          OskInstructorScheduleSlot(
-            id: 'slot_${slotCounter++}',
-            instructorId: inst.id,
-            instructorName: inst.instructorName,
-            vehicleModel: inst.carModel,
-            plateNumber: inst.plateNumber,
-            date: date,
-            window: OskBookingTimeWindow.slot16_18,
-            status: OskInstructorSlotStatus.free,
-          ),
-        );
-      }
-    }
-
-    return slots;
   }
 }
 
@@ -2017,8 +1403,7 @@ class FirestoreOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
     final String instructorName =
         (data['assignedInstructor'] as String?)?.trim().isNotEmpty == true
             ? (data['assignedInstructor'] as String).trim()
-            : (OskAdminStateService.defaultDemoInstructors[instructorId] ??
-                (instructorId.isEmpty ? 'Instruktor OSK' : instructorId));
+            : (instructorId.isEmpty ? 'Instruktor OSK' : instructorId);
 
     final Object? enrolledRaw = data['enrolledAt'];
     final DateTime enrolledAt = enrolledRaw is Timestamp
@@ -2084,12 +1469,351 @@ final Provider<OskAdminRemoteAdapter?> oskAdminRemoteAdapterProvider =
   return FirestoreOskAdminRemoteAdapter();
 });
 
+/// Abstrakcyjna bramka uwierzytelniania kadry OSK (Firebase Auth + `collectionGroup('members')`).
+abstract interface class OskAdminAuthGateway {
+  Future<OskAdminAuthGatewayResult> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  });
+
+  Future<OskAdminAuthGatewayResult> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+    String? displayName,
+  });
+
+  Future<OskAdminAuthGatewayResult?> restoreAuthenticatedSession();
+
+  Future<void> signOut();
+}
+
+/// Produkcyjna implementacja [OskAdminAuthGateway] oparta o Firebase Auth
+/// i zapytanie `collectionGroup('members').where('uid', isEqualTo: uid)`.
+class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
+  final OskCloudAuthService _authService;
+  final FirebaseAuth? _injectedAuth;
+  final FirebaseFirestore? _injectedFirestore;
+  final Duration requestTimeout;
+
+  FirebaseOskAdminAuthGateway({
+    OskCloudAuthService? authService,
+    FirebaseAuth? firebaseAuth,
+    FirebaseFirestore? firestore,
+    this.requestTimeout = const Duration(seconds: 12),
+  })  : _authService = authService ?? OskCloudAuthService.instance,
+        _injectedAuth = firebaseAuth,
+        _injectedFirestore = firestore;
+
+  FirebaseAuth? _resolveAuth() => _injectedAuth ?? FirebaseBootstrap.authOrNull;
+
+  FirebaseFirestore? _resolveFirestore() =>
+      _injectedFirestore ?? FirebaseBootstrap.firestoreOrNull;
+
+  @override
+  Future<OskAdminAuthGatewayResult> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final OskAuthResult authResult = await _authService.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+      role: OskUserRole.instructor,
+    );
+    if (!authResult.success) {
+      return OskAdminAuthGatewayResult.failure(
+        authResult.errorMessagePl ?? 'Nie udało się zalogować.',
+      );
+    }
+
+    try {
+      final List<OskMemberSchoolAssignment> schools =
+          await loadAssignedSchoolsForUid(authResult.session.userId);
+      return OskAdminAuthGatewayResult.authenticated(
+        uid: authResult.session.userId,
+        email: authResult.session.email,
+        displayName: authResult.session.displayName,
+        schools: schools,
+      );
+    } on FirebaseException catch (error) {
+      return OskAdminAuthGatewayResult.failure(
+        'Nie udało się pobrać przypisanych szkół OSK (${error.code}): ${error.message ?? ''}',
+      );
+    } on TimeoutException {
+      return OskAdminAuthGatewayResult.failure(
+        'Przekroczono czas odczytu szkół OSK z Firestore.',
+      );
+    } catch (error) {
+      return OskAdminAuthGatewayResult.failure(
+        'Błąd odczytu przypisanych szkół OSK: $error',
+      );
+    }
+  }
+
+  @override
+  Future<OskAdminAuthGatewayResult> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    final OskAuthResult authResult =
+        await _authService.registerWithEmailAndPassword(
+      email: email,
+      password: password,
+      displayName: displayName,
+      role: OskUserRole.instructor,
+      linkIfAnonymous: true,
+    );
+    if (!authResult.success) {
+      return OskAdminAuthGatewayResult.failure(
+        authResult.errorMessagePl ?? 'Nie udało się utworzyć konta OSK.',
+      );
+    }
+
+    try {
+      final List<OskMemberSchoolAssignment> schools =
+          await loadAssignedSchoolsForUid(authResult.session.userId);
+      return OskAdminAuthGatewayResult.authenticated(
+        uid: authResult.session.userId,
+        email: authResult.session.email,
+        displayName: authResult.session.displayName,
+        schools: schools,
+      );
+    } catch (_) {
+      return OskAdminAuthGatewayResult.authenticated(
+        uid: authResult.session.userId,
+        email: authResult.session.email,
+        displayName: authResult.session.displayName,
+      );
+    }
+  }
+
+  @override
+  Future<OskAdminAuthGatewayResult?> restoreAuthenticatedSession() async {
+    final FirebaseAuth? auth = _resolveAuth();
+    final User? user = auth?.currentUser;
+    if (user == null || user.isAnonymous) {
+      return null;
+    }
+
+    try {
+      final List<OskMemberSchoolAssignment> schools =
+          await loadAssignedSchoolsForUid(user.uid);
+      return OskAdminAuthGatewayResult.authenticated(
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        schools: schools,
+      );
+    } catch (error) {
+      AppLogger.instance.info(
+        'FirebaseOskAdminAuthGateway',
+        'Nie udało się odtworzyć szkół użytkownika ${user.uid}: $error',
+      );
+      return null;
+    }
+  }
+
+  /// Odczytuje wszystkie aktywne role `owner` i `instructor` przypisane do `uid`
+  /// z wykorzystaniem `collectionGroup('members').where('uid', isEqualTo: uid)`.
+  Future<List<OskMemberSchoolAssignment>> loadAssignedSchoolsForUid(
+    String uid,
+  ) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanUid = uid.trim();
+    if (firestore == null || cleanUid.isEmpty) {
+      return const <OskMemberSchoolAssignment>[];
+    }
+
+    final QuerySnapshot<Map<String, dynamic>> membersSnap = await firestore
+        .collectionGroup('members')
+        .where('uid', isEqualTo: cleanUid)
+        .get()
+        .timeout(requestTimeout);
+
+    final List<OskMemberSchoolAssignment> assignments =
+        <OskMemberSchoolAssignment>[];
+    final Set<String> seenSchoolIds = <String>{};
+
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+        in membersSnap.docs) {
+      final Map<String, dynamic> memberData = doc.data();
+      final bool isActive = (memberData['active'] as bool?) ?? false;
+      if (!isActive) {
+        continue;
+      }
+
+      final String rawRole =
+          (memberData['role'] as String?)?.trim().toLowerCase() ?? '';
+      if (rawRole != 'owner' && rawRole != 'instructor') {
+        continue;
+      }
+
+      final String? schoolId = doc.reference.parent.parent?.id.trim();
+      if (schoolId == null ||
+          schoolId.isEmpty ||
+          !seenSchoolIds.add(schoolId)) {
+        continue;
+      }
+
+      final OskStaffRole role =
+          rawRole == 'owner' ? OskStaffRole.owner : OskStaffRole.instructor;
+      final String? memberInstructorId =
+          (memberData['assignedInstructorId'] as String?)?.trim();
+      final String? memberDisplayName =
+          (memberData['displayName'] as String?)?.trim();
+
+      final Map<String, dynamic> brandingData =
+          await _safeGetDoc(firestore, 'schools/$schoolId/public/branding');
+      final Map<String, dynamic> schoolData = role == OskStaffRole.owner
+          ? await _safeGetDoc(firestore, 'schools/$schoolId')
+          : const <String, dynamic>{};
+      final List<OskAdminStaffMemberOption> instructors =
+          await _loadSchoolInstructors(firestore, schoolId);
+
+      final String resolvedSchoolCode =
+          _firstNonEmptyString(<Object?>[
+                schoolData['schoolCode'],
+                brandingData['schoolCode'],
+                schoolId,
+              ]) ??
+              schoolId;
+      final String resolvedSchoolName =
+          _firstNonEmptyString(<Object?>[
+                schoolData['schoolName'],
+                brandingData['schoolName'],
+                resolvedSchoolCode,
+              ]) ??
+              resolvedSchoolCode;
+
+      final OskAdminSchoolProfile profile = OskAdminSchoolProfile(
+        schoolCode: resolvedSchoolCode,
+        schoolName: resolvedSchoolName,
+        nip: (schoolData['nip'] as String?)?.trim() ?? '',
+        registryNumber:
+            (schoolData['registryNumber'] as String?)?.trim() ?? '',
+        city: _firstNonEmptyString(<Object?>[
+              schoolData['city'],
+              brandingData['city'],
+            ]) ??
+            '',
+        address: (schoolData['address'] as String?)?.trim() ?? '',
+        leadInstructorName: _firstNonEmptyString(<Object?>[
+              schoolData['leadInstructorName'],
+              memberDisplayName,
+            ]) ??
+            '',
+        wordCenterName:
+            (schoolData['wordCenterName'] as String?)?.trim() ?? '',
+        accentColorHex:
+            (schoolData['accentColorHex'] as num?)?.toInt() ??
+                (brandingData['accentColorHex'] as num?)?.toInt() ??
+                0xFF2563EB,
+        availableVouchersCount:
+            (schoolData['availableVouchersCount'] as num?)?.toInt() ?? 0,
+        totalVouchersPool:
+            (schoolData['totalVouchersPool'] as num?)?.toInt() ?? 0,
+      );
+
+      assignments.add(
+        OskMemberSchoolAssignment(
+          schoolId: schoolId,
+          role: role,
+          assignedInstructorId: role == OskStaffRole.instructor
+              ? ((memberInstructorId != null && memberInstructorId.isNotEmpty)
+                  ? memberInstructorId
+                  : cleanUid)
+              : null,
+          displayName: memberDisplayName,
+          profile: profile,
+          instructors: instructors,
+        ),
+      );
+    }
+
+    return List<OskMemberSchoolAssignment>.unmodifiable(assignments);
+  }
+
+  Future<Map<String, dynamic>> _safeGetDoc(
+    FirebaseFirestore firestore,
+    String path,
+  ) async {
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> snap =
+          await firestore.doc(path).get().timeout(requestTimeout);
+      return snap.data() ?? const <String, dynamic>{};
+    } catch (_) {
+      return const <String, dynamic>{};
+    }
+  }
+
+  Future<List<OskAdminStaffMemberOption>> _loadSchoolInstructors(
+    FirebaseFirestore firestore,
+    String schoolId,
+  ) async {
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await firestore
+          .collection('schools')
+          .doc(schoolId)
+          .collection('instructors')
+          .where('active', isEqualTo: true)
+          .get()
+          .timeout(requestTimeout);
+      return snap.docs
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+            final Map<String, dynamic> data = doc.data();
+            final String uidVal = (data['uid'] as String?)?.trim() ?? '';
+            final String docId = (data['instructorId'] as String?)?.trim() ?? '';
+            final String id = uidVal.isNotEmpty
+                ? uidVal
+                : (docId.isNotEmpty ? docId : doc.id);
+            final String name =
+                (data['displayName'] as String?)?.trim() ?? 'Instruktor OSK';
+            return OskAdminStaffMemberOption(
+              id: id,
+              displayName: name,
+            );
+          })
+          .toList(growable: false);
+    } catch (_) {
+      return const <OskAdminStaffMemberOption>[];
+    }
+  }
+
+  static String? _firstNonEmptyString(List<Object?> candidates) {
+    for (final Object? item in candidates) {
+      if (item is String && item.trim().isNotEmpty) {
+        return item.trim();
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _authService.signOut();
+  }
+}
+
+/// Provider bramki uwierzytelniania kadry OSK w Firebase Auth i Firestore.
+final Provider<OskAdminAuthGateway?> oskAdminAuthGatewayProvider =
+    Provider<OskAdminAuthGateway?>((Ref ref) {
+  if (!FirebaseBootstrap.isAvailable) {
+    return null;
+  }
+  return FirebaseOskAdminAuthGateway(
+    authService: ref.watch(oskCloudAuthServiceProvider),
+  );
+});
+
 /// Kontroler autoryzacji i stanu Panelu Administracyjnego OSK.
 class OskInstructorAuthController extends Notifier<OskAdminState> {
   int _voucherSequence = 100;
   StreamSubscription<List<OskAdminStudentRecord>>? _studentsSubscription;
   OskAdminRemoteAdapter? _remoteAdapter;
+  OskAdminAuthGateway? _authGateway;
   SharedPreferences? _prefs;
+  final Map<String, OskMemberSchoolAssignment> _assignmentsBySchoolId =
+      <String, OskMemberSchoolAssignment>{};
   bool _isDisposed = false;
 
   @visibleForTesting
@@ -2099,8 +1823,16 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   OskAdminState build() {
     _isDisposed = false;
     _remoteAdapter = ref.watch(oskAdminRemoteAdapterProvider);
+    _authGateway = ref.watch(oskAdminAuthGatewayProvider);
     _prefs = ref.watch(sharedPreferencesProvider);
+    _assignmentsBySchoolId.clear();
     ref.onDispose(dispose);
+
+    if (_authGateway != null) {
+      Future.microtask(_restoreAuthenticatedFirebaseSession);
+      return OskAdminState.initial();
+    }
+
     final OskAdminState? restored =
         OskAdminStateService.restorePersistedProductionState(_prefs);
     if (restored != null) {
@@ -2112,6 +1844,18 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       return restored;
     }
     return OskAdminState.initial();
+  }
+
+  Future<void> _restoreAuthenticatedFirebaseSession() async {
+    final OskAdminAuthGateway? gateway = _authGateway;
+    if (gateway == null || _isDisposed || state.isAuthenticated) {
+      return;
+    }
+    final OskAdminAuthGatewayResult? restored =
+        await gateway.restoreAuthenticatedSession();
+    if (restored != null && restored.success && !_isDisposed) {
+      _applyAuthenticatedGatewayResult(restored);
+    }
   }
 
   /// Anuluje aktywną subskrypcję strumienia kursantów Firestore.
@@ -2142,7 +1886,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
 
   void _attachRemoteStudentsStream(String schoolId) {
     _cancelRemoteSubscription();
-    if (!_shouldUseRemoteAdapter || _isDisposed) {
+    if (!_shouldUseRemoteAdapter || _isDisposed || schoolId.trim().isEmpty) {
       return;
     }
     final String? instructorFilter = state.currentRole == OskStaffRole.instructor
@@ -2171,42 +1915,190 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     );
   }
 
-  /// Loguje właściciela lub instruktora za pomocą kodu ośrodka i PIN-u/hasła.
-  bool loginWithCredentials({
-    required String schoolCode,
-    required String pinOrPassword,
-    OskStaffRole role = OskStaffRole.owner,
-    String? instructorId,
-  }) {
-    final String? validationError = OskAdminStateService.validateLogin(
-      schoolCode: schoolCode,
-      pinOrPassword: pinOrPassword,
+  /// Loguje właściciela lub instruktora OSK przez Firebase Auth (e-mail + hasło)
+  /// oraz odczytuje przypisane szkoły użytkownika z `collectionGroup('members')`.
+  Future<bool> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final String? validationError = OskAdminStateService.validateEmailAndPassword(
+      email: email,
+      password: password,
     );
     if (validationError != null) {
       state = state.copyWith(
         authError: validationError,
         isAuthenticated: false,
+        isAuthLoading: false,
       );
       return false;
     }
 
-    final OskAdminSchoolProfile school =
-        OskAdminStateService.buildSchoolProfileForCode(schoolCode);
+    final OskAdminAuthGateway? gateway = _authGateway;
+    if (gateway == null) {
+      state = state.copyWith(
+        authError:
+            'Logowanie wymaga skonfigurowanego połączenia z Firebase Auth.',
+        isAuthenticated: false,
+        isAuthLoading: false,
+      );
+      return false;
+    }
 
-    final String? resolvedInstructorId = role == OskStaffRole.instructor
-        ? ((instructorId != null && instructorId.trim().isNotEmpty)
-            ? instructorId.trim()
-            : 'inst_marek')
+    state = state.copyWith(
+      isAuthLoading: true,
+      clearAuthError: true,
+    );
+
+    final OskAdminAuthGatewayResult result =
+        await gateway.signInWithEmailAndPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
+    if (_isDisposed) {
+      return false;
+    }
+    if (!result.success) {
+      state = state.copyWith(
+        isAuthLoading: false,
+        isAuthenticated: false,
+        authError: result.errorMessage ?? 'Nie udało się zalogować.',
+      );
+      return false;
+    }
+
+    _applyAuthenticatedGatewayResult(result);
+    return true;
+  }
+
+  /// Rejestruje nowe konto właściciela OSK przez Firebase Auth (`createUserWithEmailAndPassword`
+  /// lub `linkWithCredential`) i otwiera konfigurację pierwszej szkoły.
+  Future<bool> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    final String? validationError = OskAdminStateService.validateEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    if (validationError != null) {
+      state = state.copyWith(
+        authError: validationError,
+        isAuthenticated: false,
+        isAuthLoading: false,
+      );
+      return false;
+    }
+
+    final OskAdminAuthGateway? gateway = _authGateway;
+    if (gateway == null) {
+      state = state.copyWith(
+        authError:
+            'Rejestracja wymaga skonfigurowanego połączenia z Firebase Auth.',
+        isAuthenticated: false,
+        isAuthLoading: false,
+      );
+      return false;
+    }
+
+    state = state.copyWith(
+      isAuthLoading: true,
+      clearAuthError: true,
+    );
+
+    final OskAdminAuthGatewayResult result =
+        await gateway.registerWithEmailAndPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+      displayName: displayName,
+    );
+    if (_isDisposed) {
+      return false;
+    }
+    if (!result.success) {
+      state = state.copyWith(
+        isAuthLoading: false,
+        isAuthenticated: false,
+        authError: result.errorMessage ?? 'Nie udało się utworzyć konta OSK.',
+      );
+      return false;
+    }
+
+    _applyAuthenticatedGatewayResult(result);
+    return true;
+  }
+
+  void _applyAuthenticatedGatewayResult(OskAdminAuthGatewayResult result) {
+    _cancelRemoteSubscription();
+    _assignmentsBySchoolId.clear();
+    for (final OskMemberSchoolAssignment assignment in result.schools) {
+      _assignmentsBySchoolId[assignment.schoolId] = assignment;
+    }
+
+    if (result.schools.isEmpty) {
+      state = state.copyWith(
+        isAuthenticated: true,
+        isAuthLoading: false,
+        needsSchoolSetup: true,
+        isDemoMode: false,
+        isDemoSession: false,
+        authenticatedUid: result.uid,
+        authenticatedEmail: result.email,
+        membershipRole: OskStaffRole.owner,
+        currentRole: OskStaffRole.owner,
+        clearCurrentInstructorId: true,
+        availableInstructors: const <OskAdminStaffMemberOption>[],
+        school: const OskAdminSchoolProfile.empty(),
+        availableBranches: const <OskAdminBranchOption>[],
+        clearActiveBranchId: true,
+        students: const <OskAdminStudentRecord>[],
+        generatedVoucherCodes: const <String>[],
+        voucherRecords: const <OskAdminVoucherRecord>[],
+        scheduleSlots: const <OskInstructorScheduleSlot>[],
+        activeTab: OskAdminTab.students,
+        clearAuthError: true,
+        clearStatusFilter: true,
+        statusFeedback:
+            'Konto ${result.email ?? ''} zostało zalogowane. Skonfiguruj swoją szkołę OSK.',
+      );
+      return;
+    }
+
+    final OskMemberSchoolAssignment primary = result.schools.first;
+    final List<OskAdminBranchOption> branches = result.schools
+        .map(
+          (OskMemberSchoolAssignment a) => OskAdminBranchOption(
+            schoolId: a.schoolId,
+            branchName: a.profile.schoolName,
+            city: a.profile.city,
+            profile: a.profile,
+          ),
+        )
+        .toList(growable: false);
+
+    final String? resolvedInstructorId = primary.role == OskStaffRole.instructor
+        ? (primary.assignedInstructorId?.trim().isNotEmpty == true
+            ? primary.assignedInstructorId!.trim()
+            : result.uid)
         : null;
 
     state = state.copyWith(
       isAuthenticated: true,
+      isAuthLoading: false,
+      needsSchoolSetup: false,
       isDemoMode: false,
       isDemoSession: false,
-      currentRole: role,
+      authenticatedUid: result.uid,
+      authenticatedEmail: result.email,
+      membershipRole: primary.role,
+      currentRole: primary.role,
       currentInstructorId: resolvedInstructorId,
-      clearCurrentInstructorId: role == OskStaffRole.owner,
-      school: school,
+      clearCurrentInstructorId: primary.role == OskStaffRole.owner,
+      availableInstructors: primary.instructors,
+      school: primary.profile,
+      availableBranches: branches,
+      activeBranchId: primary.schoolId,
       students: const <OskAdminStudentRecord>[],
       generatedVoucherCodes: const <String>[],
       voucherRecords: const <OskAdminVoucherRecord>[],
@@ -2214,57 +2106,69 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
-      statusFeedback: 'Zalogowano do panelu ${school.schoolName}.',
+      statusFeedback: 'Zalogowano do panelu ${primary.profile.schoolName}.',
     );
+
     if (_prefs != null) {
-      unawaited(_prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, false));
+      unawaited(
+        _prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, false),
+      );
       unawaited(
         _prefs!.setBool(OskAdminStateService.prefsKeyProdAuthenticated, true),
       );
     }
-    _attachRemoteStudentsStream(_activeSchoolId);
-    return true;
+    _attachRemoteStudentsStream(primary.schoolId);
   }
 
-  /// Jednym kliknięciem uruchamia tryb Live Demo z 25 realistycznymi kursantami.
-  void launchOneClickLiveDemo({bool persistDemoFlag = true}) {
+  /// Ładuje wstrzyknięte dane testowe w testach jednostkowych/widżetowych (bez danych demo w `lib/`).
+  @visibleForTesting
+  void seedDemoStateForTesting({
+    required OskAdminSchoolProfile school,
+    List<OskAdminStudentRecord> students = const <OskAdminStudentRecord>[],
+    List<OskAdminVoucherRecord> voucherRecords =
+        const <OskAdminVoucherRecord>[],
+    List<OskInstructorScheduleSlot> scheduleSlots =
+        const <OskInstructorScheduleSlot>[],
+    List<OskAdminStaffMemberOption> instructors =
+        const <OskAdminStaffMemberOption>[],
+    bool isDemoSession = true,
+    bool persistDemoFlag = false,
+    OskStaffRole role = OskStaffRole.owner,
+  }) {
     _cancelRemoteSubscription();
-    final OskAdminSchoolProfile demoSchool = OskAdminState.initial().school;
-    final List<OskAdminStudentRecord> demoStudents =
-        OskAdminStateService.buildLiveDemo25Students();
-    final List<OskAdminVoucherRecord> demoVouchers =
-        OskAdminStateService.buildDefaultVoucherRecords(
-      demoSchool.schoolCode,
-      students: demoStudents,
-    );
-    final List<OskInstructorScheduleSlot> demoSchedule =
-        OskAdminStateService.buildDefaultScheduleSlots(demoStudents);
     state = state.copyWith(
       isAuthenticated: true,
-      isDemoMode: true,
-      isDemoSession: true,
-      currentRole: OskStaffRole.owner,
-      clearCurrentInstructorId: true,
-      school: demoSchool,
-      students: demoStudents,
-      generatedVoucherCodes: demoVouchers
+      isAuthLoading: false,
+      needsSchoolSetup: false,
+      isDemoMode: isDemoSession,
+      isDemoSession: isDemoSession,
+      membershipRole: role,
+      currentRole: role,
+      clearCurrentInstructorId: role == OskStaffRole.owner,
+      availableInstructors: List<OskAdminStaffMemberOption>.unmodifiable(
+        instructors,
+      ),
+      school: school,
+      students: List<OskAdminStudentRecord>.unmodifiable(students),
+      generatedVoucherCodes: voucherRecords
           .map((OskAdminVoucherRecord v) => v.code)
           .toList(growable: false),
-      voucherRecords: demoVouchers,
-      scheduleSlots: demoSchedule,
+      voucherRecords: List<OskAdminVoucherRecord>.unmodifiable(voucherRecords),
+      scheduleSlots:
+          List<OskInstructorScheduleSlot>.unmodifiable(scheduleSlots),
       activeTab: OskAdminTab.students,
       clearAuthError: true,
       clearStatusFilter: true,
       searchQuery: '',
-      statusFeedback:
-          'Uruchomiono Tryb Prezentacji Na Żywo: załadowano 25 kursantów.',
     );
     if (persistDemoFlag && _prefs != null) {
-      unawaited(_prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, true));
+      unawaited(
+        _prefs!.setBool(OskAdminStateService.prefsKeyIsDemoSession, true),
+      );
     }
   }
 
-  /// Przełącza panel z trybu demo na czystą produkcyjną bazę szkoły (Firestore / pusta baza)
+  /// Przełącza panel na czystą produkcyjną bazę szkoły (Firestore / pusta baza)
   /// oraz zapisuje flagę `isDemoSession = false` w `SharedPreferences`.
   Future<void> switchToLiveProductionSchool({
     required String schoolName,
@@ -2305,31 +2209,17 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     }
   }
 
-  /// Umożliwia jednorazowy powrót do podglądu demo z poziomu ustawień szkoły,
-  /// bez nadpisywania trwałego przejścia na tryb produkcyjny po odświeżeniu.
-  Future<void> restoreOneTimeDemoPreview() async {
-    if (state.hasUsedDemoPreviewReturn) {
-      state = state.copyWith(
-        statusFeedback:
-            'Jednorazowy podgląd demo w ustawieniach został już wykorzystany.',
-      );
-      return;
-    }
-    launchOneClickLiveDemo(persistDemoFlag: false);
-    state = state.copyWith(hasUsedDemoPreviewReturn: true);
-    final SharedPreferences? prefs = _prefs;
-    if (prefs != null) {
-      await prefs.setBool(OskAdminStateService.prefsKeyHasUsedDemoReturn, true);
-    }
-  }
-
-  /// Wylogowuje instruktora z Panelu OSK.
+  /// Wylogowuje instruktora lub właściciela z Panelu OSK.
   void logout() {
     _cancelRemoteSubscription();
+    _assignmentsBySchoolId.clear();
     if (_prefs != null) {
       unawaited(
         _prefs!.setBool(OskAdminStateService.prefsKeyProdAuthenticated, false),
       );
+    }
+    if (_authGateway != null) {
+      unawaited(_authGateway!.signOut());
     }
     state = OskAdminState.initial();
   }
@@ -2339,10 +2229,23 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     required OskStaffRole role,
     String? instructorId,
   }) {
+    if (state.membershipRole == OskStaffRole.instructor &&
+        role == OskStaffRole.owner) {
+      state = state.copyWith(
+        statusFeedback:
+            'Konto instruktora nie posiada uprawnień właściciela OSK.',
+      );
+      return;
+    }
+
+    final String? fallbackInstructorId = state.currentInstructorId ??
+        (state.availableInstructors.isNotEmpty
+            ? state.availableInstructors.first.id
+            : state.authenticatedUid);
     final String? resolvedInstructorId = role == OskStaffRole.instructor
         ? ((instructorId != null && instructorId.trim().isNotEmpty)
             ? instructorId.trim()
-            : (state.currentInstructorId ?? 'inst_marek'))
+            : fallbackInstructorId)
         : null;
 
     final OskAdminState candidate = state.copyWith(
@@ -2359,12 +2262,65 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       activeTab: nextTab,
       clearStatusFilter: true,
       statusFeedback: role == OskStaffRole.instructor
-          ? 'Przełączono widok na rolę: Instruktor ($resolvedInstructorId).'
+          ? 'Przełączono widok na rolę: Instruktor (${resolvedInstructorId ?? ''}).'
           : 'Przełączono widok na rolę: Właściciel OSK.',
     );
 
     if (state.isAuthenticated && _shouldUseRemoteAdapter) {
       _attachRemoteStudentsStream(_activeSchoolId);
+    }
+  }
+
+  /// Przełącza aktywny oddział OSK na podstawie przypisań z Firestore (`collectionGroup('members')`).
+  void selectAssignedBranch(String schoolId) {
+    final OskMemberSchoolAssignment? assignment =
+        _assignmentsBySchoolId[schoolId];
+    if (assignment == null) {
+      final OskAdminBranchOption? option = state.availableBranches
+          .cast<OskAdminBranchOption?>()
+          .firstWhere(
+            (OskAdminBranchOption? b) => b?.schoolId == schoolId,
+            orElse: () => null,
+          );
+      if (option == null) return;
+      applyTenantBranchData(
+        branchId: option.schoolId,
+        school: option.profile,
+        students: const <OskAdminStudentRecord>[],
+        voucherRecords: const <OskAdminVoucherRecord>[],
+        scheduleSlots: const <OskInstructorScheduleSlot>[],
+      );
+      return;
+    }
+
+    final String? resolvedInstructorId = assignment.role == OskStaffRole.instructor
+        ? (assignment.assignedInstructorId?.trim().isNotEmpty == true
+            ? assignment.assignedInstructorId!.trim()
+            : state.authenticatedUid)
+        : null;
+
+    state = state.copyWith(
+      isAuthenticated: true,
+      needsSchoolSetup: false,
+      activeBranchId: assignment.schoolId,
+      membershipRole: assignment.role,
+      currentRole: assignment.role,
+      currentInstructorId: resolvedInstructorId,
+      clearCurrentInstructorId: assignment.role == OskStaffRole.owner,
+      availableInstructors: assignment.instructors,
+      school: assignment.profile,
+      students: const <OskAdminStudentRecord>[],
+      voucherRecords: const <OskAdminVoucherRecord>[],
+      generatedVoucherCodes: const <String>[],
+      scheduleSlots: const <OskInstructorScheduleSlot>[],
+      activeTab: OskAdminTab.students,
+      clearStatusFilter: true,
+      searchQuery: '',
+      statusFeedback:
+          'Przełączono oddział na: ${assignment.profile.schoolName} (${assignment.profile.city}).',
+    );
+    if (_shouldUseRemoteAdapter) {
+      _attachRemoteStudentsStream(assignment.schoolId);
     }
   }
 
@@ -2389,6 +2345,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   }) {
     state = state.copyWith(
       isAuthenticated: true,
+      needsSchoolSetup: false,
       activeBranchId: branchId,
       school: school,
       students: List<OskAdminStudentRecord>.unmodifiable(students),
@@ -2440,13 +2397,26 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     state = state.copyWith(searchQuery: query);
   }
 
+  String _resolveInstructorNameById(String? instructorId) {
+    if (instructorId != null && instructorId.trim().isNotEmpty) {
+      for (final OskAdminStaffMemberOption item in state.availableInstructors) {
+        if (item.id == instructorId.trim()) {
+          return item.displayName;
+        }
+      }
+    }
+    return state.school.leadInstructorName.trim().isNotEmpty
+        ? state.school.leadInstructorName.trim()
+        : 'Instruktor OSK';
+  }
+
   /// Ręcznie dodaje nowego kursanta z biura OSK i przypisuje mu kod dostępu.
   OskAdminStudentRecord addStudent({
     required String fullName,
     required String pkkNumber,
     String category = 'B',
     String languageCode = 'PL',
-    String groupName = 'B-2026/11 Dzienna',
+    String groupName = '',
     String phone = '',
     String email = '',
     String? assignedInstructor,
@@ -2457,9 +2427,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     final String cleanPkk = pkkNumber.trim();
     final String cleanCat = category.trim().toUpperCase();
     final String cleanLang = languageCode.trim().toUpperCase();
-    final String cleanGroup = groupName.trim().isEmpty
-        ? '$cleanCat-2026/11 Dzienna'
-        : groupName.trim();
+    final String cleanGroup =
+        groupName.trim().isEmpty ? 'Kat. $cleanCat' : groupName.trim();
 
     _voucherSequence++;
     final String prefix = state.school.schoolCode
@@ -2476,12 +2445,9 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     final String resolvedInstructorName = (assignedInstructor != null &&
             assignedInstructor.trim().isNotEmpty)
         ? assignedInstructor.trim()
-        : (state.currentRole == OskStaffRole.instructor &&
-                state.currentInstructorId != null
-            ? (OskAdminStateService
-                    .defaultDemoInstructors[state.currentInstructorId!] ??
-                state.school.leadInstructorName)
-            : state.school.leadInstructorName);
+        : (state.currentRole == OskStaffRole.instructor
+            ? _resolveInstructorNameById(state.currentInstructorId)
+            : _resolveInstructorNameById(null));
     final String resolvedInstructorId =
         (assignedInstructorId != null && assignedInstructorId.trim().isNotEmpty)
             ? assignedInstructorId.trim()
@@ -2497,10 +2463,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       id: 'STU-${nextSeq.toString().padLeft(3, '0')}-$_voucherSequence',
       fullName: cleanName,
       pkkNumber: cleanPkk,
-      phone: phone.trim().isEmpty ? '+48 500 000 000' : phone.trim(),
-      email: email.trim().isEmpty
-          ? '${cleanName.toLowerCase().replaceAll(' ', '.')}@kursant.osk.pl'
-          : email.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
       languageCode: cleanLang,
       category: cleanCat,
       groupName: cleanGroup,
@@ -2562,12 +2526,9 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     final String schoolShort =
         OskAdminStateService.normalizeSchoolShortCode(state.school.schoolCode);
     final String resolvedInstructorName =
-        (state.currentRole == OskStaffRole.instructor &&
-                state.currentInstructorId != null)
-            ? (OskAdminStateService
-                    .defaultDemoInstructors[state.currentInstructorId!] ??
-                state.school.leadInstructorName)
-            : state.school.leadInstructorName;
+        state.currentRole == OskStaffRole.instructor
+            ? _resolveInstructorNameById(state.currentInstructorId)
+            : _resolveInstructorNameById(null);
     final String resolvedInstructorId =
         (state.currentRole == OskStaffRole.instructor &&
                 (state.currentInstructorId?.trim().isNotEmpty ?? false))
@@ -2614,7 +2575,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           : 'PL';
       final String cleanGroup = cleanOverrideGroup ??
           (row.groupName.trim().isEmpty
-              ? '$cleanCat-2026/11 Dzienna'
+              ? 'Kat. $cleanCat'
               : row.groupName.trim());
 
       String? assignedCode;
@@ -2660,10 +2621,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           id: 'STU-${nextSeq.toString().padLeft(3, '0')}-$_voucherSequence',
           fullName: cleanName,
           pkkNumber: cleanPkk,
-          phone: row.phone.trim().isEmpty ? '+48 500 000 000' : row.phone.trim(),
-          email: row.email.trim().isEmpty
-              ? '${cleanName.toLowerCase().replaceAll(' ', '.')}@kursant.osk.pl'
-              : row.email.trim(),
+          phone: row.phone.trim(),
+          email: row.email.trim(),
           languageCode: cleanLang,
           category: cleanCat,
           groupName: cleanGroup,

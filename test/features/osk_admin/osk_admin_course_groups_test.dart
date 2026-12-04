@@ -4,6 +4,8 @@ import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 void main() {
   Widget wrapWithApp(Widget child) {
     return MaterialApp(
@@ -40,9 +42,9 @@ void main() {
     });
 
     test('builds Starostwo A4 HTML containing group metadata and all 15 modules', () {
-      final OskAdminSchoolProfile school = OskAdminState.initial().school;
+      const OskAdminSchoolProfile school = OskAdminTestFixtures.testSchoolProfile;
       final List<OskAdminStudentRecord> students =
-          OskAdminStateService.buildLiveDemo25Students().take(4).toList();
+          OskAdminTestFixtures.buildDemo25Students().take(4).toList();
       final List<OskCourseGroupModel> groups =
           OskCourseGroupScheduleGenerator.buildDefaultGroupsFromStudents(
         students: students,
@@ -71,13 +73,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final List<OskAdminStudentRecord> students =
-          OskAdminStateService.buildLiveDemo25Students();
+          OskAdminTestFixtures.buildDemo25Students();
 
       await tester.pumpWidget(
         wrapWithApp(
           OskAdminCourseGroupsView(
             students: students,
-            school: OskAdminState.initial().school,
+            school: OskAdminTestFixtures.testSchoolProfile,
           ),
         ),
       );
@@ -127,6 +129,10 @@ void main() {
         find.byKey(const Key('group_name_field')),
         'Kurs Kat. A – Grupa Wiosenna (2027)',
       );
+      await tester.enterText(
+        find.byKey(const Key('group_lecturer_field')),
+        'Adam Wykładowca',
+      );
       await tester.tap(find.byKey(const Key('confirm_create_group_button')));
       await tester.pumpAndSettle();
 
@@ -144,13 +150,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final List<OskAdminStudentRecord> students =
-          OskAdminStateService.buildLiveDemo25Students();
+          OskAdminTestFixtures.buildDemo25Students();
 
       await tester.pumpWidget(
         wrapWithApp(
           OskAdminCourseGroupsView(
             students: students,
-            school: OskAdminState.initial().school,
+            school: OskAdminTestFixtures.testSchoolProfile,
           ),
         ),
       );

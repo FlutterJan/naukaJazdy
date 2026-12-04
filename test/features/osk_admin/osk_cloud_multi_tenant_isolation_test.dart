@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/features/osk/data/kiosk_exam_registry_store.dart';
+import 'package:nauka_jazdy/features/osk/services/firebase_osk_cloud_backend_adapter.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_cloud_sync_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
@@ -400,6 +402,37 @@ void main() {
         );
         expect(remoteGda, isNotNull);
         expect(remoteGda!.oskAccessCode, 'OSK-KOW-GDA');
+      },
+    );
+
+    test(
+      'nie używa fallbacków default_owner ani OSK-EXPERT-WAW i wybiera FirebaseOskCloudBackendAdapter gdy FirebaseBootstrap.isAvailable',
+      () async {
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        final OskCloudMultiTenantRepository offlineRepo =
+            OskCloudMultiTenantRepository(prefs: prefs);
+        expect(
+          offlineRepo.cloudAdapter,
+          isA<LocalSharedStorageOskCloudAdapter>(),
+        );
+
+        final OskTenantSchoolRecord school =
+            await offlineRepo.registerSchoolTenant(
+          schoolId: 'osk_zero_demo',
+          managerAccessKey: 'KEY-ZERO-1234',
+          profile: const OskAdminSchoolProfile.empty(),
+        );
+        expect(school.ownerAccountId, isNot('default_owner'));
+        expect(school.profile.schoolCode, isNot('OSK-EXPERT-WAW'));
+
+        FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+        addTearDown(FirebaseBootstrap.resetForTesting);
+        final OskCloudMultiTenantRepository firebaseRepo =
+            OskCloudMultiTenantRepository(prefs: prefs);
+        expect(
+          firebaseRepo.cloudAdapter,
+          isA<FirebaseOskCloudBackendAdapter>(),
+        );
       },
     );
   });

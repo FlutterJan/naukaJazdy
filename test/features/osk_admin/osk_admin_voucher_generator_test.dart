@@ -7,6 +7,8 @@ import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 void main() {
   group('OskAdminVoucherGenerator — testy jednostkowe', () {
     test(
@@ -17,7 +19,9 @@ void main() {
 
         final OskInstructorAuthController controller =
             container.read(oskAdminStateProvider.notifier);
-        controller.launchOneClickLiveDemo();
+        controller.seedDemoStateForTesting(
+          school: OskAdminTestFixtures.testSchoolProfile,
+        );
 
         final List<OskAdminVoucherRecord> created =
             controller.generateStudentVouchers(
@@ -33,7 +37,7 @@ void main() {
         expect(uniqueCodes.length, 100);
 
         for (final OskAdminVoucherRecord record in created) {
-          expect(record.code, startsWith('OSK-EXPERT-B180-'));
+          expect(record.code, startsWith('OSK-TESTWA-B180-'));
           expect(record.status, OskAdminVoucherStatus.free);
           expect(record.groupName, 'Kurs Czerwiec 2026');
           final OskVoucherValidationResult validation =
@@ -76,7 +80,7 @@ void main() {
         expect(csv, contains('Kurs Czerwiec 2026'));
 
         final String html = OskAdminVoucherGeneratorView.buildPrintableA4Html(
-          school: OskAdminState.initial().school,
+          school: OskAdminTestFixtures.testSchoolProfile,
           records: <OskAdminVoucherRecord>[record],
         );
         expect(html, contains('@page { size: A4;'));
@@ -128,7 +132,15 @@ void main() {
                         onPressed: () {
                           ref
                               .read(oskAdminStateProvider.notifier)
-                              .launchOneClickLiveDemo();
+                              .seedDemoStateForTesting(
+                                school: OskAdminTestFixtures.testSchoolProfile,
+                                voucherRecords:
+                                    OskAdminTestFixtures.buildTestVoucherRecords(
+                                  OskAdminTestFixtures.testSchoolCode,
+                                  students:
+                                      OskAdminTestFixtures.buildDemo25Students(),
+                                ),
+                              );
                         },
                         child: const Text('Start Demo'),
                       ),
@@ -198,7 +210,7 @@ void main() {
               w.key is ValueKey<String> &&
               (w.key! as ValueKey<String>)
                   .value
-                  .startsWith('voucher_row_OSK-EXPERT-A180-'),
+                  .startsWith('voucher_row_OSK-TESTWA-A180-'),
         );
         expect(generatedRows, findsNWidgets(10));
         expect(find.text('Kurs Czerwiec 2026'), findsAtLeastNWidgets(10));
@@ -235,7 +247,7 @@ void main() {
           lastClipboardText,
           contains('Twój kod dostępu do aplikacji Nauka Jazdy PRO'),
         );
-        expect(lastClipboardText, contains('OSK-EXPERT-'));
+        expect(lastClipboardText, contains('OSK-TESTWA-'));
 
         // Eksport CSV do schowka
         final Finder csvButton =

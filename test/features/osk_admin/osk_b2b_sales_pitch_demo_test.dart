@@ -148,7 +148,7 @@ void main() {
     );
 
     testWidgets(
-      'CTA #1 launches Live Demo in OskAdminPortalScreen with 25 students',
+      'CTA #1 opens OskAdminPortalScreen with Firebase Auth sign-in/registration form',
       (WidgetTester tester) async {
         final ProviderContainer container = await pumpSalesPitchScreen(tester);
 
@@ -158,10 +158,10 @@ void main() {
         await tester.pumpAndSettle();
 
         final OskAdminState adminState = container.read(oskAdminStateProvider);
-        expect(adminState.isAuthenticated, isTrue);
-        expect(adminState.isDemoMode, isTrue);
-        expect(adminState.students.length, 25);
+        expect(adminState.isDemoMode, isFalse);
+        expect(adminState.students, isEmpty);
         expect(find.byType(OskAdminPortalScreen), findsOneWidget);
+        expect(find.byKey(const Key('osk_admin_email_field')), findsOneWidget);
       },
     );
 

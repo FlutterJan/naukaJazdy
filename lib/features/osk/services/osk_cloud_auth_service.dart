@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tryb działania aplikacji względem konta chmurowego.
@@ -32,23 +37,27 @@ enum OskUserRole {
   static OskUserRole fromString(String? value) {
     return switch (value) {
       'student' => OskUserRole.student,
-      'instructor' => OskUserRole.instructor,
+      'instructor' || 'owner' => OskUserRole.instructor,
       _ => OskUserRole.guest,
     };
   }
 }
 
-/// Metoda uwierzytelnienia użyta do nawiązania sesji B2B2C.
+/// Metoda uwierzytelnienia użyta do nawiązania sesji.
 enum OskAuthMethod {
   none,
+  anonymous,
   schoolCode,
   emailAndPin,
+  emailAndPassword,
   devicePairingCode;
 
   static OskAuthMethod fromString(String? value) {
     return switch (value) {
+      'anonymous' => OskAuthMethod.anonymous,
       'schoolCode' => OskAuthMethod.schoolCode,
       'emailAndPin' => OskAuthMethod.emailAndPin,
+      'emailAndPassword' => OskAuthMethod.emailAndPassword,
       'devicePairingCode' => OskAuthMethod.devicePairingCode,
       _ => OskAuthMethod.none,
     };
@@ -90,15 +99,26 @@ class OskAuthSession {
     this.expiresAt,
   });
 
-  /// Domyślna sesja B2C bez rejestracji i logowania.
-  factory OskAuthSession.b2cAnonymous({String deviceId = 'local_device'}) {
+  /// Domyślna sesja B2C bez wymogu rejestracji (oparta na UID Firebase lub lokalnym ID urządzenia).
+  factory OskAuthSession.b2cAnonymous({
+    String? userId,
+    String? deviceId,
+  }) {
+    final String resolvedDeviceId =
+        (deviceId != null && deviceId.trim().isNotEmpty)
+            ? deviceId.trim()
+            : 'unassigned_device';
+    final String resolvedUserId =
+        (userId != null && userId.trim().isNotEmpty)
+            ? userId.trim()
+            : 'anon_${OskCloudAuthService._shortHash(resolvedDeviceId)}';
     return OskAuthSession(
       mode: OskAuthMode.b2cAnonymous,
       role: OskUserRole.guest,
-      method: OskAuthMethod.none,
-      userId: 'b2c_local_user',
-      displayName: 'Kursant (Tryb lokalny)',
-      deviceId: deviceId,
+      method: OskAuthMethod.anonymous,
+      userId: resolvedUserId,
+      displayName: 'Kursant',
+      deviceId: resolvedDeviceId,
     );
   }
 
@@ -166,11 +186,19 @@ class OskAuthSession {
       };
 
   factory OskAuthSession.fromJson(Map<String, dynamic> json) {
+    final String parsedDeviceId =
+        (json['deviceId'] as String?)?.trim().isNotEmpty == true
+            ? (json['deviceId'] as String).trim()
+            : 'unassigned_device';
+    final String parsedUserId =
+        (json['userId'] as String?)?.trim().isNotEmpty == true
+            ? (json['userId'] as String).trim()
+            : 'anon_${OskCloudAuthService._shortHash(parsedDeviceId)}';
     return OskAuthSession(
       mode: OskAuthMode.fromString(json['mode'] as String?),
       role: OskUserRole.fromString(json['role'] as String?),
       method: OskAuthMethod.fromString(json['method'] as String?),
-      userId: (json['userId'] as String?) ?? 'b2c_local_user',
+      userId: parsedUserId,
       displayName: (json['displayName'] as String?) ?? 'Kursant',
       email: json['email'] as String?,
       schoolCode: json['schoolCode'] as String?,
@@ -178,7 +206,7 @@ class OskAuthSession {
       pkkNumber: json['pkkNumber'] as String?,
       accessToken: json['accessToken'] as String?,
       refreshToken: json['refreshToken'] as String?,
-      deviceId: (json['deviceId'] as String?) ?? 'local_device',
+      deviceId: parsedDeviceId,
       authenticatedAt: json['authenticatedAt'] is String
           ? DateTime.tryParse(json['authenticatedAt'] as String)
           : null,
@@ -227,7 +255,7 @@ class OskAuthSession {
       );
 }
 
-/// Wynik operacji logowania lub parowania urządzeń.
+/// Wynik operacji logowania, rejestracji lub parowania urządzeń.
 @immutable
 class OskAuthResult {
   final bool success;
@@ -294,15 +322,35 @@ class OskDevicePairingTicket {
   }
 }
 
-/// Serwis zarządzający kontami kursantów i instruktorów OSK oraz sesją B2C/B2B2C.
-///
-/// W trybie domyślnym (`b2cAnonymous`) aplikacja działa w 100% bez rejestracji.
-/// Po zalogowaniu kodem OSK (`OSK-XXXX-XXXX`), adresem e-mail + PIN/hasłem lub
-/// 6-cyfrowym kodem parowania urządzeń, sesja przechodzi w tryb `b2b2cAuthenticated`.
+/// Informacja o aktywnym członkostwie użytkownika w szkole OSK (`collectionGroup('members')`).
+@immutable
+class OskCloudSchoolMembership {
+  final String schoolId;
+  final String role;
+  final String? assignedInstructorId;
+  final String? displayName;
+  final String? email;
+  final bool active;
+
+  const OskCloudSchoolMembership({
+    required this.schoolId,
+    required this.role,
+    this.assignedInstructorId,
+    this.displayName,
+    this.email,
+    required this.active,
+  });
+}
+
+/// Serwis zarządzający sesjami B2C i B2B2C w oparciu o Firebase Auth
+/// (`signInAnonymously`, `signInWithEmailAndPassword`, `createUserWithEmailAndPassword`,
+/// `linkWithCredential`) z bezpiecznym trybem offline dla testów jednostkowych,
+/// gdy `FirebaseBootstrap.isAvailable == false`.
 class OskCloudAuthService {
   static const String sessionStorageKey = 'osk_cloud_auth_session_v1';
   static const String deviceIdStorageKey = 'osk_cloud_device_id_v1';
   static const String pairingTicketsStorageKey = 'osk_cloud_pairing_tickets_v1';
+  static const Duration _authRequestTimeout = Duration(seconds: 12);
 
   static final RegExp schoolCodeRegex = RegExp(r'^OSK-[A-Z0-9]{4}-[A-Z0-9]{4}$');
   static final RegExp emailRegex =
@@ -313,35 +361,75 @@ class OskCloudAuthService {
 
   factory OskCloudAuthService() => instance;
 
-  OskCloudAuthService._internal()
-      : sessionNotifier = ValueNotifier<OskAuthSession>(
+  OskCloudAuthService._internal({
+    FirebaseAuth? firebaseAuth,
+    FirebaseFirestore? firestore,
+  })  : _injectedAuth = firebaseAuth,
+        _injectedFirestore = firestore,
+        _queryMemberDocsOverride = null,
+        _deviceId = _generateDeviceId(),
+        sessionNotifier = ValueNotifier<OskAuthSession>(
           OskAuthSession.b2cAnonymous(),
-        );
+        ) {
+    sessionNotifier.value = OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+  }
 
   /// Izolowana instancja do testów jednostkowych i widżetowych.
   @visibleForTesting
-  OskCloudAuthService.detached()
-      : sessionNotifier = ValueNotifier<OskAuthSession>(
+  OskCloudAuthService.detached({
+    FirebaseAuth? firebaseAuth,
+    FirebaseFirestore? firestore,
+    Future<List<({String schoolId, Map<String, dynamic> data})>> Function(
+      String uid,
+    )? queryMemberDocsOverride,
+  })  : _injectedAuth = firebaseAuth,
+        _injectedFirestore = firestore,
+        _queryMemberDocsOverride = queryMemberDocsOverride,
+        _deviceId = _generateDeviceId(),
+        sessionNotifier = ValueNotifier<OskAuthSession>(
           OskAuthSession.b2cAnonymous(),
-        );
+        ) {
+    sessionNotifier.value = OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+  }
 
+  final FirebaseAuth? _injectedAuth;
+  final FirebaseFirestore? _injectedFirestore;
+  final Future<List<({String schoolId, Map<String, dynamic> data})>> Function(
+    String uid,
+  )? _queryMemberDocsOverride;
   final ValueNotifier<OskAuthSession> sessionNotifier;
   final Map<String, OskDevicePairingTicket> _pairingTickets =
       <String, OskDevicePairingTicket>{};
 
+  StreamSubscription<User?>? _authStateSubscription;
   SharedPreferences? _loadedPrefs;
   String? _lastRawSessionJson;
   bool _isInitialized = false;
-  String _deviceId = 'local_device';
+  String _deviceId;
 
   bool get isInitialized => _isInitialized;
   OskAuthSession get currentSession => sessionNotifier.value;
   String get deviceId => _deviceId;
 
+  FirebaseAuth? _resolveAuth() {
+    if (_injectedAuth != null) {
+      return _injectedAuth;
+    }
+    return FirebaseBootstrap.authOrNull;
+  }
+
+  FirebaseFirestore? _resolveFirestore() {
+    if (_injectedFirestore != null) {
+      return _injectedFirestore;
+    }
+    return FirebaseBootstrap.firestoreOrNull;
+  }
+
   Future<void> ensureInitialized({SharedPreferences? prefs}) async {
     final SharedPreferences resolvedPrefs =
         prefs ?? await SharedPreferences.getInstance();
     syncFromPrefs(resolvedPrefs);
+    await _ensureFirebaseSessionInitialized();
   }
 
   void syncFromPrefs(SharedPreferences prefs) {
@@ -350,7 +438,7 @@ class OskCloudAuthService {
       _deviceId = storedDeviceId.trim();
     } else {
       _deviceId = _generateDeviceId();
-      prefs.setString(deviceIdStorageKey, _deviceId);
+      unawaited(prefs.setString(deviceIdStorageKey, _deviceId));
     }
 
     final String? raw = prefs.getString(sessionStorageKey);
@@ -365,7 +453,7 @@ class OskCloudAuthService {
     _loadPairingTicketsFromPrefs(prefs);
 
     if (raw == null || raw.trim().isEmpty) {
-      sessionNotifier.value = OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+      sessionNotifier.value = _buildInitialB2cSession();
       _isInitialized = true;
       return;
     }
@@ -375,17 +463,175 @@ class OskCloudAuthService {
       if (decoded is Map<String, dynamic>) {
         final OskAuthSession parsed = OskAuthSession.fromJson(decoded);
         sessionNotifier.value = parsed.isExpired
-            ? OskAuthSession.b2cAnonymous(deviceId: _deviceId)
+            ? _buildInitialB2cSession()
             : parsed;
       } else {
-        sessionNotifier.value =
-            OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+        sessionNotifier.value = _buildInitialB2cSession();
       }
     } catch (_) {
-      sessionNotifier.value = OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+      sessionNotifier.value = _buildInitialB2cSession();
     }
 
     _isInitialized = true;
+  }
+
+  OskAuthSession _buildInitialB2cSession() {
+    final User? firebaseUser = _resolveAuth()?.currentUser;
+    if (firebaseUser != null && firebaseUser.uid.trim().isNotEmpty) {
+      return OskAuthSession.b2cAnonymous(
+        userId: firebaseUser.uid.trim(),
+        deviceId: _deviceId,
+      );
+    }
+    return OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+  }
+
+  Future<void> _ensureFirebaseSessionInitialized() async {
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth == null) {
+      return;
+    }
+
+    _authStateSubscription ??= auth.authStateChanges().listen(
+      (User? user) {
+        if (user != null) {
+          unawaited(_syncSessionFromFirebaseUser(user));
+        }
+      },
+      onError: (Object error) {
+        AppLogger.instance.info(
+          'OskCloudAuthService',
+          'Błąd strumienia authStateChanges: $error',
+        );
+      },
+    );
+
+    User? user = auth.currentUser;
+    if (user == null) {
+      try {
+        final UserCredential credential =
+            await auth.signInAnonymously().timeout(const Duration(seconds: 6));
+        user = credential.user;
+      } on FirebaseAuthException catch (error) {
+        AppLogger.instance.info(
+          'OskCloudAuthService',
+          'Anonimowe logowanie FirebaseAuth nieudane (${error.code}): ${error.message}',
+        );
+      } on TimeoutException {
+        AppLogger.instance.info(
+          'OskCloudAuthService',
+          'Przekroczono czas anonimowego logowania FirebaseAuth (tryb offline).',
+        );
+      } catch (error) {
+        AppLogger.instance.info(
+          'OskCloudAuthService',
+          'Fallback do sesji offline: $error',
+        );
+      }
+    }
+
+    if (user != null) {
+      await _syncSessionFromFirebaseUser(user);
+    }
+  }
+
+  Future<void> _syncSessionFromFirebaseUser(User user) async {
+    final String uid = user.uid.trim();
+    if (uid.isEmpty) {
+      return;
+    }
+    final String? idToken = await _safeGetIdToken(user);
+    final OskAuthSession current = currentSession;
+    final DateTime now = DateTime.now();
+
+    if (user.isAnonymous) {
+      if (current.isAuthenticatedB2b2c &&
+          current.method == OskAuthMethod.schoolCode) {
+        await _commitSession(
+          current.copyWith(
+            userId: uid,
+            accessToken: idToken ?? current.accessToken,
+            deviceId: _deviceId,
+          ),
+        );
+      } else {
+        await _commitSession(
+          OskAuthSession.b2cAnonymous(
+            userId: uid,
+            deviceId: _deviceId,
+          ).copyWith(accessToken: idToken),
+        );
+      }
+      return;
+    }
+
+    final String resolvedEmail =
+        (user.email ?? current.email ?? '').trim().toLowerCase();
+    final String resolvedName = (user.displayName ?? '').trim().isNotEmpty
+        ? user.displayName!.trim()
+        : (current.userId == uid && current.displayName.trim().isNotEmpty
+            ? current.displayName
+            : (resolvedEmail.isNotEmpty
+                ? resolvedEmail.split('@').first
+                : 'Użytkownik OSK'));
+
+    final OskAuthSession next = current.copyWith(
+      mode: OskAuthMode.b2b2cAuthenticated,
+      role: current.role == OskUserRole.guest ? OskUserRole.student : current.role,
+      method: current.method == OskAuthMethod.none ||
+              current.method == OskAuthMethod.anonymous
+          ? OskAuthMethod.emailAndPassword
+          : current.method,
+      userId: uid,
+      displayName: resolvedName,
+      email: resolvedEmail.isEmpty ? null : resolvedEmail,
+      accessToken: idToken ?? current.accessToken,
+      deviceId: _deviceId,
+      authenticatedAt: current.authenticatedAt ?? now,
+      expiresAt: current.expiresAt ?? now.add(const Duration(days: 90)),
+    );
+    await _commitSession(next);
+  }
+
+  /// Zapewnia anonimową sesję B2C w Firebase Auth (lub bezpieczną sesję offline w testach).
+  Future<OskAuthResult> signInAnonymously() async {
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth == null) {
+      final OskAuthSession offlineSession =
+          OskAuthSession.b2cAnonymous(deviceId: _deviceId);
+      await _commitSession(offlineSession);
+      return OskAuthResult.ok(offlineSession);
+    }
+
+    try {
+      User? user = auth.currentUser;
+      if (user == null) {
+        final UserCredential credential =
+            await auth.signInAnonymously().timeout(_authRequestTimeout);
+        user = credential.user;
+      }
+      if (user == null) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'anonymous_signin_failed',
+          errorMessagePl: 'Nie udało się utworzyć anonimowej sesji B2C.',
+        );
+      }
+      await _syncSessionFromFirebaseUser(user);
+      return OskAuthResult.ok(currentSession);
+    } on FirebaseAuthException catch (error) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: error.code,
+        errorMessagePl: _mapFirebaseAuthError(error),
+      );
+    } on TimeoutException {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'timeout',
+        errorMessagePl: 'Przekroczono czas połączenia z Firebase Auth.',
+      );
+    }
   }
 
   /// Normalizuje kod szkoły jazdy do formatu `OSK-XXXX-XXXX`.
@@ -421,22 +667,50 @@ class OskCloudAuthService {
     final String resolvedName = (studentName ?? '').trim().isNotEmpty
         ? studentName!.trim()
         : 'Kursant OSK';
-    final String userId = 'osk_${_shortHash(normalizedCode)}';
-    final String token = _buildToken(userId, now);
+
+    String resolvedUid = 'osk_${_shortHash(normalizedCode)}';
+    String? idToken;
+
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth != null) {
+      try {
+        User? user = auth.currentUser;
+        if (user == null) {
+          final UserCredential credential =
+              await auth.signInAnonymously().timeout(_authRequestTimeout);
+          user = credential.user;
+        }
+        if (user != null && user.uid.trim().isNotEmpty) {
+          resolvedUid = user.uid.trim();
+          idToken = await _safeGetIdToken(user);
+        }
+      } on FirebaseAuthException catch (error) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: error.code,
+          errorMessagePl: _mapFirebaseAuthError(error),
+        );
+      } on TimeoutException {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'timeout',
+          errorMessagePl: 'Przekroczono czas połączenia z Firebase Auth.',
+        );
+      }
+    }
 
     final OskAuthSession next = OskAuthSession(
       mode: OskAuthMode.b2b2cAuthenticated,
       role: OskUserRole.student,
       method: OskAuthMethod.schoolCode,
-      userId: userId,
+      userId: resolvedUid,
       displayName: resolvedName,
       schoolCode: normalizedCode,
       schoolName: (schoolName ?? '').trim().isNotEmpty
           ? schoolName!.trim()
           : 'Ośrodek Szkolenia Kierowców ($normalizedCode)',
       pkkNumber: (pkkNumber ?? '').trim().isNotEmpty ? pkkNumber!.trim() : null,
-      accessToken: token,
-      refreshToken: 'ref_$token',
+      accessToken: idToken,
       deviceId: _deviceId,
       authenticatedAt: now,
       expiresAt: now.add(const Duration(days: 90)),
@@ -446,7 +720,253 @@ class OskCloudAuthService {
     return OskAuthResult.ok(next);
   }
 
-  /// Logowanie adresem e-mail i kodem PIN lub hasłem (kursant lub instruktor).
+  /// Logowanie przez `FirebaseAuth.signInWithEmailAndPassword`.
+  Future<OskAuthResult> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+    OskUserRole role = OskUserRole.student,
+    String? schoolCode,
+    String? displayName,
+  }) async {
+    final String normalizedEmail = email.trim().toLowerCase();
+    if (!emailRegex.hasMatch(normalizedEmail)) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'invalid_email',
+        errorMessagePl: 'Podaj poprawny adres e-mail.',
+      );
+    }
+
+    if (password.length < 6) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'weak_password',
+        errorMessagePl: 'Hasło musi mieć co najmniej 6 znaków.',
+      );
+    }
+
+    String? normalizedSchoolCode;
+    if (schoolCode != null && schoolCode.trim().isNotEmpty) {
+      normalizedSchoolCode = normalizeSchoolCode(schoolCode);
+      if (!schoolCodeRegex.hasMatch(normalizedSchoolCode)) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'invalid_school_code',
+          errorMessagePl:
+              'Nieprawidłowy format kodu szkoły jazdy (OSK-XXXX-XXXX).',
+        );
+      }
+    }
+
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth == null) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'firebase_auth_unavailable',
+        errorMessagePl:
+            'Usługa Firebase Auth nie jest aktywna w tym środowisku.',
+      );
+    }
+
+    try {
+      final UserCredential credential = await auth
+          .signInWithEmailAndPassword(
+            email: normalizedEmail,
+            password: password,
+          )
+          .timeout(_authRequestTimeout);
+
+      final User? user = credential.user;
+      if (user == null) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'null_user',
+          errorMessagePl: 'Logowanie nie zwróciło profilu użytkownika.',
+        );
+      }
+
+      return await _finalizeAuthenticatedUser(
+        user: user,
+        fallbackEmail: normalizedEmail,
+        role: role,
+        schoolCode: normalizedSchoolCode,
+        displayName: displayName,
+      );
+    } on FirebaseAuthException catch (error) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: error.code,
+        errorMessagePl: _mapFirebaseAuthError(error),
+      );
+    } on TimeoutException {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'timeout',
+        errorMessagePl: 'Przekroczono czas połączenia z Firebase Auth.',
+      );
+    } catch (error) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'auth_error',
+        errorMessagePl: 'Błąd logowania: $error',
+      );
+    }
+  }
+
+  /// Rejestracja nowego konta e-mail + hasło. Jeśli użytkownik posiada aktywną
+  /// sesję anonimową B2C, scala ją bezpiecznie przez `linkWithCredential`.
+  Future<OskAuthResult> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+    String? displayName,
+    OskUserRole role = OskUserRole.student,
+    String? schoolCode,
+    bool linkIfAnonymous = true,
+  }) async {
+    final String normalizedEmail = email.trim().toLowerCase();
+    if (!emailRegex.hasMatch(normalizedEmail)) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'invalid_email',
+        errorMessagePl: 'Podaj poprawny adres e-mail.',
+      );
+    }
+
+    if (password.length < 6) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'weak_password',
+        errorMessagePl: 'Hasło musi mieć co najmniej 6 znaków.',
+      );
+    }
+
+    String? normalizedSchoolCode;
+    if (schoolCode != null && schoolCode.trim().isNotEmpty) {
+      normalizedSchoolCode = normalizeSchoolCode(schoolCode);
+      if (!schoolCodeRegex.hasMatch(normalizedSchoolCode)) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'invalid_school_code',
+          errorMessagePl:
+              'Nieprawidłowy format kodu szkoły jazdy (OSK-XXXX-XXXX).',
+        );
+      }
+    }
+
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth == null) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'firebase_auth_unavailable',
+        errorMessagePl:
+            'Rejestracja konta wymaga aktywnego połączenia z Firebase Auth.',
+      );
+    }
+
+    try {
+      final User? currentUser = auth.currentUser;
+      final UserCredential credential;
+      if (linkIfAnonymous &&
+          currentUser != null &&
+          currentUser.isAnonymous) {
+        final AuthCredential emailCredential = EmailAuthProvider.credential(
+          email: normalizedEmail,
+          password: password,
+        );
+        credential = await currentUser
+            .linkWithCredential(emailCredential)
+            .timeout(_authRequestTimeout);
+      } else {
+        credential = await auth
+            .createUserWithEmailAndPassword(
+              email: normalizedEmail,
+              password: password,
+            )
+            .timeout(_authRequestTimeout);
+      }
+
+      final User? user = credential.user;
+      if (user == null) {
+        return OskAuthResult.failure(
+          currentSession: currentSession,
+          errorCode: 'null_user',
+          errorMessagePl: 'Rejestracja nie zwróciła profilu użytkownika.',
+        );
+      }
+
+      final String cleanDisplayName = (displayName ?? '').trim();
+      if (cleanDisplayName.isNotEmpty) {
+        try {
+          await user.updateDisplayName(cleanDisplayName);
+        } catch (_) {
+          // Aktualizacja nazwy profilu jest opcjonalna.
+        }
+      }
+
+      return await _finalizeAuthenticatedUser(
+        user: user,
+        fallbackEmail: normalizedEmail,
+        role: role,
+        schoolCode: normalizedSchoolCode,
+        displayName: cleanDisplayName.isEmpty ? null : cleanDisplayName,
+      );
+    } on FirebaseAuthException catch (error) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: error.code,
+        errorMessagePl: _mapFirebaseAuthError(error),
+      );
+    } on TimeoutException {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'timeout',
+        errorMessagePl: 'Przekroczono czas rejestracji konta Firebase Auth.',
+      );
+    } catch (error) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'registration_error',
+        errorMessagePl: 'Błąd rejestracji konta: $error',
+      );
+    }
+  }
+
+  /// Jawnie konwertuje anonimowe konto B2C na stałe konto e-mail/hasło przez `linkWithCredential`,
+  /// zachowując dotychczasowy `uid`, postępy i uprawnienia `users/{uid}/entitlements/pro`.
+  Future<OskAuthResult> linkAnonymousAccountWithEmailAndPassword({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth == null) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'firebase_auth_unavailable',
+        errorMessagePl:
+            'Powiązanie konta wymaga aktywnego połączenia z Firebase Auth.',
+      );
+    }
+
+    final User? currentUser = auth.currentUser;
+    if (currentUser != null && !currentUser.isAnonymous) {
+      return OskAuthResult.failure(
+        currentSession: currentSession,
+        errorCode: 'already_linked',
+        errorMessagePl: 'Bieżące konto jest już powiązane z adresem e-mail.',
+      );
+    }
+
+    return registerWithEmailAndPassword(
+      email: email,
+      password: password,
+      displayName: displayName,
+      linkIfAnonymous: true,
+    );
+  }
+
+  /// Logowanie e-mail/hasło lub e-mail/PIN (w trybie Firebase używa `signInWithEmailAndPassword`,
+  /// w trybie testowym offline gdy `FirebaseBootstrap.isAvailable == false` obsługuje lokalną sesję).
   Future<OskAuthResult> signInWithEmailAndPin({
     required String email,
     required String pinOrPassword,
@@ -454,6 +974,17 @@ class OskCloudAuthService {
     String? schoolCode,
     String? displayName,
   }) async {
+    if (_resolveAuth() != null) {
+      return signInWithEmailAndPassword(
+        email: email,
+        password: pinOrPassword.trim(),
+        role: role,
+        schoolCode: schoolCode,
+        displayName: displayName,
+      );
+    }
+
+    // Bezpieczny tryb offline wyłącznie dla testów jednostkowych (Firebase niedostępny).
     final String normalizedEmail = email.trim().toLowerCase();
     if (!emailRegex.hasMatch(normalizedEmail)) {
       return OskAuthResult.failure(
@@ -468,7 +999,7 @@ class OskCloudAuthService {
       return OskAuthResult.failure(
         currentSession: currentSession,
         errorCode: 'weak_pin_or_password',
-        errorMessagePl: 'PIN lub hasło musi mieć co najmniej 4 znaki.',
+        errorMessagePl: 'Hasło musi mieć co najmniej 4 znaki.',
       );
     }
 
@@ -489,7 +1020,6 @@ class OskCloudAuthService {
     final OskUserRole resolvedRole =
         role == OskUserRole.guest ? OskUserRole.student : role;
     final String userId = 'usr_${_shortHash(normalizedEmail)}';
-    final String token = _buildToken(userId, now);
     final String fallbackName = normalizedEmail.split('@').first;
 
     final OskAuthSession next = OskAuthSession(
@@ -505,8 +1035,103 @@ class OskCloudAuthService {
       schoolName: normalizedSchoolCode != null
           ? 'Ośrodek Szkolenia Kierowców ($normalizedSchoolCode)'
           : null,
-      accessToken: token,
-      refreshToken: 'ref_$token',
+      deviceId: _deviceId,
+      authenticatedAt: now,
+      expiresAt: now.add(const Duration(days: 90)),
+    );
+
+    await _commitSession(next);
+    return OskAuthResult.ok(next);
+  }
+
+  /// Odczytuje przypisane szkoły użytkownika z `collectionGroup('members').where('uid', isEqualTo: uid)`.
+  Future<List<OskCloudSchoolMembership>> fetchSchoolMembershipsForCurrentUser() async {
+    final String? uid = _resolveAuth()?.currentUser?.uid ??
+        (currentSession.isAuthenticatedB2b2c ? currentSession.userId : null);
+    if (uid == null || uid.trim().isEmpty) {
+      return const <OskCloudSchoolMembership>[];
+    }
+
+    final List<({String schoolId, Map<String, dynamic> data})> rawDocs;
+    if (_queryMemberDocsOverride != null) {
+      rawDocs = await _queryMemberDocsOverride(uid.trim());
+    } else {
+      final FirebaseFirestore? firestore = _resolveFirestore();
+      if (firestore == null) {
+        return const <OskCloudSchoolMembership>[];
+      }
+      final QuerySnapshot<Map<String, dynamic>> snapshot = await firestore
+          .collectionGroup('members')
+          .where('uid', isEqualTo: uid.trim())
+          .get()
+          .timeout(_authRequestTimeout);
+      rawDocs = <({String schoolId, Map<String, dynamic> data})>[
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in snapshot.docs)
+          if (doc.reference.parent.parent?.id.trim().isNotEmpty == true)
+            (
+              schoolId: doc.reference.parent.parent!.id.trim(),
+              data: doc.data(),
+            ),
+      ];
+    }
+
+    final List<OskCloudSchoolMembership> memberships =
+        <OskCloudSchoolMembership>[];
+    for (final ({String schoolId, Map<String, dynamic> data}) entry
+        in rawDocs) {
+      final bool active = (entry.data['active'] as bool?) ?? false;
+      if (!active) {
+        continue;
+      }
+      memberships.add(
+        OskCloudSchoolMembership(
+          schoolId: entry.schoolId,
+          role: (entry.data['role'] as String?)?.trim() ?? 'student',
+          assignedInstructorId:
+              (entry.data['assignedInstructorId'] as String?)?.trim(),
+          displayName: (entry.data['displayName'] as String?)?.trim(),
+          email: (entry.data['email'] as String?)?.trim(),
+          active: active,
+        ),
+      );
+    }
+    return List<OskCloudSchoolMembership>.unmodifiable(memberships);
+  }
+
+  Future<OskAuthResult> _finalizeAuthenticatedUser({
+    required User user,
+    required String fallbackEmail,
+    required OskUserRole role,
+    String? schoolCode,
+    String? displayName,
+  }) async {
+    final DateTime now = DateTime.now();
+    final String? idToken = await _safeGetIdToken(user);
+    final OskUserRole resolvedRole =
+        role == OskUserRole.guest ? OskUserRole.student : role;
+    final String resolvedEmail =
+        (user.email ?? fallbackEmail).trim().toLowerCase();
+    final String fallbackName =
+        resolvedEmail.isNotEmpty ? resolvedEmail.split('@').first : 'Użytkownik';
+    final String resolvedName = (displayName ?? '').trim().isNotEmpty
+        ? displayName!.trim()
+        : ((user.displayName ?? '').trim().isNotEmpty
+            ? user.displayName!.trim()
+            : fallbackName);
+
+    final OskAuthSession next = OskAuthSession(
+      mode: OskAuthMode.b2b2cAuthenticated,
+      role: resolvedRole,
+      method: OskAuthMethod.emailAndPassword,
+      userId: user.uid,
+      displayName: resolvedName,
+      email: resolvedEmail,
+      schoolCode: schoolCode,
+      schoolName: schoolCode != null
+          ? 'Ośrodek Szkolenia Kierowców ($schoolCode)'
+          : null,
+      accessToken: idToken,
       deviceId: _deviceId,
       authenticatedAt: now,
       expiresAt: now.add(const Duration(days: 90)),
@@ -581,7 +1206,6 @@ class OskCloudAuthService {
       method: OskAuthMethod.devicePairingCode,
       deviceId: _deviceId,
       authenticatedAt: now,
-      accessToken: _buildToken(ticket.sessionSnapshot.userId, now),
     );
 
     _pairingTickets.remove(normalizedCode);
@@ -590,9 +1214,43 @@ class OskCloudAuthService {
     return OskAuthResult.ok(pairedSession);
   }
 
-  /// Wylogowuje z konta B2B2C i bezpiecznie przywraca domyślny tryb B2C bez utraty danych lokalnych.
+  /// Wylogowuje z konta B2B2C i bezpiecznie przywraca anonimowy tryb B2C bez utraty danych lokalnych.
   Future<void> signOut() async {
+    final FirebaseAuth? auth = _resolveAuth();
+    if (auth != null) {
+      try {
+        await auth.signOut();
+      } catch (error) {
+        AppLogger.instance.info(
+          'OskCloudAuthService',
+          'Błąd podczas signOut FirebaseAuth: $error',
+        );
+      }
+      try {
+        final UserCredential anon =
+            await auth.signInAnonymously().timeout(const Duration(seconds: 6));
+        if (anon.user != null) {
+          await _commitSession(
+            OskAuthSession.b2cAnonymous(
+              userId: anon.user!.uid,
+              deviceId: _deviceId,
+            ),
+          );
+          return;
+        }
+      } catch (_) {
+        // Offline po wylogowaniu — przechodzimy do lokalnej sesji B2C.
+      }
+    }
+
     await _commitSession(OskAuthSession.b2cAnonymous(deviceId: _deviceId));
+  }
+
+  /// Anuluje subskrypcje w testach jednostkowych.
+  @visibleForTesting
+  Future<void> disposeForTesting() async {
+    await _authStateSubscription?.cancel();
+    _authStateSubscription = null;
   }
 
   Future<void> _commitSession(OskAuthSession session) async {
@@ -643,14 +1301,41 @@ class OskCloudAuthService {
     await prefs.setString(pairingTicketsStorageKey, jsonEncode(encodedMap));
   }
 
+  static Future<String?> _safeGetIdToken(User user) async {
+    try {
+      return await user.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _mapFirebaseAuthError(FirebaseAuthException error) {
+    return switch (error.code) {
+      'invalid-email' => 'Podaj poprawny adres e-mail.',
+      'user-disabled' => 'To konto zostało zablokowane przez administratora.',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' =>
+        'Nieprawidłowy adres e-mail lub hasło.',
+      'email-already-in-use' ||
+      'credential-already-in-use' =>
+        'Ten adres e-mail jest już przypisany do innego konta. Zaloguj się.',
+      'weak-password' =>
+        'Hasło jest zbyt słabe (wymagane co najmniej 6 znaków).',
+      'too-many-requests' =>
+        'Zbyt wiele nieudanych prób logowania. Odczekaj chwilę i spróbuj ponownie.',
+      'network-request-failed' =>
+        'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.',
+      'operation-not-allowed' =>
+        'Logowanie e-mail/hasło nie jest włączone w konfiguracji Firebase.',
+      _ =>
+        'Błąd uwierzytelniania (${error.code}): ${error.message ?? 'spróbuj ponownie'}.',
+    };
+  }
+
   static String _shortHash(String input) {
     final Digest digest = sha256.convert(utf8.encode(input));
     return digest.toString().substring(0, 12);
-  }
-
-  static String _buildToken(String userId, DateTime issuedAt) {
-    final String payload = '$userId:${issuedAt.millisecondsSinceEpoch}';
-    return sha256.convert(utf8.encode(payload)).toString();
   }
 
   static String _generateDeviceId() {
@@ -673,7 +1358,8 @@ final oskCloudAuthServiceProvider = Provider<OskCloudAuthService>(
 );
 
 /// Reaktywny provider aktualnej sesji użytkownika (B2C / B2B2C).
-final oskAuthSessionProvider = NotifierProvider<OskAuthSessionNotifier, OskAuthSession>(
+final oskAuthSessionProvider =
+    NotifierProvider<OskAuthSessionNotifier, OskAuthSession>(
   OskAuthSessionNotifier.new,
 );
 

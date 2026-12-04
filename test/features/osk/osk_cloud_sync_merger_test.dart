@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -30,6 +32,94 @@ void main() {
       expect(auth.currentSession.isB2cAnonymous, isTrue);
       expect(auth.currentSession.isAuthenticatedB2b2c, isFalse);
       expect(auth.currentSession.role, OskUserRole.guest);
+      expect(auth.currentSession.userId, isNot('b2c_local_user'));
+      expect(auth.currentSession.deviceId, isNot('local_device'));
+    });
+
+    test(
+        'integruje FirebaseAuth (signInAnonymously, linkWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword) i collectionGroup(members)',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final _FakeFirebaseAuth fakeAuth = _FakeFirebaseAuth();
+      String? queriedUid;
+      addTearDown(fakeAuth.dispose);
+
+      final OskCloudAuthService auth = OskCloudAuthService.detached(
+        firebaseAuth: fakeAuth,
+        queryMemberDocsOverride: (String uid) async {
+          queriedUid = uid;
+          return <({String schoolId, Map<String, dynamic> data})>[
+            (
+              schoolId: 'school_alpha_01',
+              data: <String, dynamic>{
+                'uid': uid,
+                'role': 'owner',
+                'active': true,
+              },
+            ),
+            (
+              schoolId: 'school_inactive',
+              data: <String, dynamic>{
+                'uid': uid,
+                'role': 'owner',
+                'active': false,
+              },
+            ),
+          ];
+        },
+      );
+      addTearDown(auth.disposeForTesting);
+
+      await auth.ensureInitialized(prefs: prefs);
+      expect(fakeAuth.signInAnonymouslyCount, 1);
+      expect(auth.currentSession.isB2cAnonymous, isTrue);
+      expect(auth.currentSession.userId, 'fb_uid_anon_1');
+
+      // Konwersja anonimowej sesji B2C do konta e-mail przez linkWithCredential.
+      final OskAuthResult linked =
+          await auth.linkAnonymousAccountWithEmailAndPassword(
+        email: 'kursant@szkola.pl',
+        password: 'password123',
+        displayName: 'Jan Testowy',
+      );
+      expect(linked.success, isTrue);
+      expect(fakeAuth.linkWithCredentialCount, 1);
+      expect(linked.session.userId, 'fb_uid_anon_1');
+      expect(linked.session.email, 'kursant@szkola.pl');
+      expect(linked.session.isAuthenticatedB2b2c, isTrue);
+
+      // Odczyt przypisanych szkół z collectionGroup('members').where('uid', isEqualTo: uid).
+      final List<OskCloudSchoolMembership> memberships =
+          await auth.fetchSchoolMembershipsForCurrentUser();
+      expect(memberships, hasLength(1));
+      expect(memberships.single.schoolId, 'school_alpha_01');
+      expect(memberships.single.role, 'owner');
+      expect(queriedUid, 'fb_uid_anon_1');
+
+      // Wylogowanie przywraca anonimową sesję B2C.
+      await auth.signOut();
+      expect(fakeAuth.signOutCount, 1);
+      expect(auth.currentSession.isB2cAnonymous, isTrue);
+
+      // Rejestracja całkowicie nowego konta bez poprzedniej sesji.
+      fakeAuth.currentUserOverride = null;
+      final OskAuthResult created = await auth.registerWithEmailAndPassword(
+        email: 'nowy@osk.pl',
+        password: 'password123',
+        linkIfAnonymous: false,
+      );
+      expect(created.success, isTrue);
+      expect(fakeAuth.createUserCount, 1);
+      expect(created.session.userId, 'fb_uid_created_1');
+
+      // Logowanie istniejącym kontem e-mail + hasło.
+      final OskAuthResult signedIn = await auth.signInWithEmailAndPassword(
+        email: 'nowy@osk.pl',
+        password: 'password123',
+      );
+      expect(signedIn.success, isTrue);
+      expect(fakeAuth.signInEmailCount, 1);
+      expect(signedIn.session.email, 'nowy@osk.pl');
     });
 
     test('logowanie kodem OSK-XXXX-XXXX, e-mailem oraz 6-cyfrowym kodem parowania',
@@ -322,8 +412,14 @@ void main() {
         return http.Response('Not Found', 404);
       });
 
+      final RestJsonOskCloudBackendAdapter defaultUnconfigured =
+          RestJsonOskCloudBackendAdapter(httpClient: mockHttp, prefs: prefs);
+      expect(defaultUnconfigured.isConfigured, isFalse);
+      expect(defaultUnconfigured.baseUri, isNull);
+
       final RestJsonOskCloudBackendAdapter restAdapter =
           RestJsonOskCloudBackendAdapter(
+        baseUri: Uri.parse('https://sync.example.test/v1'),
         httpClient: mockHttp,
         prefs: prefs,
       );
@@ -587,5 +683,131 @@ class _ThrowingCloudAdapter implements OskCloudBackendAdapter {
       queuedForRetry: false,
       pendingQueueLength: 0,
     );
+  }
+}
+
+class _FakeFirebaseUser extends Fake implements User {
+  @override
+  final String uid;
+  @override
+  final bool isAnonymous;
+  @override
+  String? email;
+  @override
+  String? displayName;
+
+  final Future<UserCredential> Function(AuthCredential credential)? onLink;
+
+  _FakeFirebaseUser({
+    required this.uid,
+    required this.isAnonymous,
+    this.email,
+    this.onLink,
+  });
+
+  @override
+  Future<String> getIdToken([bool forceRefresh = false]) async =>
+      'token_$uid';
+
+  @override
+  Future<void> updateDisplayName(String? value) async {
+    displayName = value;
+  }
+
+  @override
+  Future<UserCredential> linkWithCredential(AuthCredential credential) async {
+    return onLink!(credential);
+  }
+}
+
+class _FakeUserCredential extends Fake implements UserCredential {
+  @override
+  final User? user;
+
+  _FakeUserCredential(this.user);
+}
+
+class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
+  final StreamController<User?> _authController =
+      StreamController<User?>.broadcast();
+  _FakeFirebaseUser? currentUserOverride;
+  int signInAnonymouslyCount = 0;
+  int linkWithCredentialCount = 0;
+  int createUserCount = 0;
+  int signInEmailCount = 0;
+  int signOutCount = 0;
+
+  @override
+  User? get currentUser => currentUserOverride;
+
+  @override
+  Stream<User?> authStateChanges() => _authController.stream;
+
+  @override
+  Future<UserCredential> signInAnonymously() async {
+    signInAnonymouslyCount++;
+    final _FakeFirebaseUser user = _FakeFirebaseUser(
+      uid: 'fb_uid_anon_$signInAnonymouslyCount',
+      isAnonymous: true,
+      onLink: (AuthCredential credential) async {
+        linkWithCredentialCount++;
+        final String linkedEmail =
+            credential is EmailAuthCredential ? credential.email : 'linked@test.pl';
+        final _FakeFirebaseUser upgraded = _FakeFirebaseUser(
+          uid: 'fb_uid_anon_$signInAnonymouslyCount',
+          isAnonymous: false,
+          email: linkedEmail,
+        );
+        currentUserOverride = upgraded;
+        _authController.add(upgraded);
+        return _FakeUserCredential(upgraded);
+      },
+    );
+    currentUserOverride = user;
+    _authController.add(user);
+    return _FakeUserCredential(user);
+  }
+
+  @override
+  Future<UserCredential> createUserWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    createUserCount++;
+    final _FakeFirebaseUser user = _FakeFirebaseUser(
+      uid: 'fb_uid_created_$createUserCount',
+      isAnonymous: false,
+      email: email,
+    );
+    currentUserOverride = user;
+    _authController.add(user);
+    return _FakeUserCredential(user);
+  }
+
+  @override
+  Future<UserCredential> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    signInEmailCount++;
+    final _FakeFirebaseUser user = _FakeFirebaseUser(
+      uid: currentUserOverride?.uid ?? 'fb_uid_signin_$signInEmailCount',
+      isAnonymous: false,
+      email: email,
+    );
+    currentUserOverride = user;
+    _authController.add(user);
+    return _FakeUserCredential(user);
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCount++;
+    currentUserOverride = null;
+    _authController.add(null);
+  }
+
+  Future<void> dispose() async {
+    await _authController.close();
   }
 }

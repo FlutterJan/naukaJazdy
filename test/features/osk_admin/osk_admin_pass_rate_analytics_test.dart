@@ -8,6 +8,8 @@ import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/osk_admin_test_fixtures.dart';
+
 Future<void> _pumpAnalyticsTabInLiveDemo(
   WidgetTester tester, {
   Size surfaceSize = const Size(1440, 960),
@@ -20,11 +22,16 @@ Future<void> _pumpAnalyticsTabInLiveDemo(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final ProviderContainer container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+    ],
+  );
+  addTearDown(container.dispose);
+
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         home: const OskAdminPortalScreen(),
@@ -33,7 +40,11 @@ Future<void> _pumpAnalyticsTabInLiveDemo(
   );
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byKey(const Key('osk_admin_live_demo_button')));
+  container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+        school: OskAdminTestFixtures.testSchoolProfile,
+        students: OskAdminTestFixtures.buildDemo25Students(),
+        instructors: OskAdminTestFixtures.testInstructors,
+      );
   await tester.pumpAndSettle();
 
   await tester.tap(find.byKey(const Key('osk_admin_tab_analytics')));
@@ -104,7 +115,8 @@ void main() {
 
         final OskAdminState demoState = OskAdminState.initial().copyWith(
           isAuthenticated: true,
-          students: OskAdminStateService.buildLiveDemo25Students(),
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: OskAdminTestFixtures.buildDemo25Students(),
         );
 
         tester.view.physicalSize = const Size(1440, 960);
@@ -177,7 +189,8 @@ void main() {
       (WidgetTester tester) async {
         final OskAdminState demoState = OskAdminState.initial().copyWith(
           isAuthenticated: true,
-          students: OskAdminStateService.buildLiveDemo25Students(),
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: OskAdminTestFixtures.buildDemo25Students(),
         );
 
         tester.view.physicalSize = const Size(1440, 960);
