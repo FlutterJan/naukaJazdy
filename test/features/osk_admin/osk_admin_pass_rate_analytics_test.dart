@@ -1,67 +1,169 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
-import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_pass_rate_analytics_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/osk_admin_test_fixtures.dart';
 
-Future<void> _pumpAnalyticsTabInLiveDemo(
-  WidgetTester tester, {
-  Size surfaceSize = const Size(1440, 960),
-}) async {
-  SharedPreferences.setMockInitialValues(<String, Object>{});
-  final SharedPreferences prefs = await SharedPreferences.getInstance();
+class _FakeAnalyticsGateway implements OskSchoolAnalyticsGateway {
+  final StreamController<OskSchoolAnalyticsSummary?> controller =
+      StreamController<OskSchoolAnalyticsSummary?>.broadcast();
 
-  tester.view.physicalSize = surfaceSize;
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
+  @override
+  Stream<OskSchoolAnalyticsSummary?> watchAnalyticsSummary(String schoolId) {
+    return controller.stream;
+  }
 
-  final ProviderContainer container = ProviderContainer(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-    ],
-  );
-  addTearDown(container.dispose);
+  Future<void> dispose() => controller.close();
+}
 
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const OskAdminPortalScreen(),
+OskSchoolAnalyticsSummary _buildTestAnalyticsSummary() {
+  final Map<int, OskModuleWeaknessStat> weakness = <int, OskModuleWeaknessStat>{
+    for (int m = 1; m <= 22; m++)
+      m: OskModuleWeaknessStat(
+        moduleId: m,
+        errorRatePercent: m == 8
+            ? 38.0
+            : m == 6
+                ? 29.0
+                : m == 2
+                    ? 24.0
+                    : 10.0,
+        wrongCount: m == 8
+            ? 19
+            : m == 6
+                ? 14
+                : m == 2
+                    ? 12
+                    : 3,
+        samplesCount: m == 8 || m == 6 || m == 2 ? 50 : 30,
+        averageQuizScorePercent: m == 8 ? 62.0 : 90.0,
       ),
+  };
+
+  final List<OskHardestQuestionStat> hardest = List<OskHardestQuestionStat>.generate(
+    10,
+    (int i) => OskHardestQuestionStat(
+      questionId: '${1000 + i}',
+      officialQuestionNumber: 'PYT-B-${1000 + i}',
+      moduleId: i == 0 ? 8 : (i == 1 ? 6 : ((i % 22) + 1)),
+      wrongCount: 20 - i,
+      attemptsCount: 40,
+      errorRatePercent: ((20 - i) / 40) * 100,
     ),
   );
-  await tester.pumpAndSettle();
 
-  container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
-        school: OskAdminTestFixtures.testSchoolProfile,
-        students: OskAdminTestFixtures.buildDemo25Students(),
-        instructors: OskAdminTestFixtures.testInstructors,
-      );
-  await tester.pumpAndSettle();
-
-  await tester.tap(find.byKey(const Key('osk_admin_tab_analytics')));
-  await tester.pumpAndSettle();
+  return OskSchoolAnalyticsSummary(
+    schoolId: OskAdminTestFixtures.testSchoolCode,
+    totalStudents: 25,
+    activeStudents: 20,
+    totalProtocolsCount: 10,
+    passedProtocolsCount: 6,
+    schoolPassRatePercent: 60.0,
+    averageExamScore: 67.2,
+    weaknessByModule: weakness,
+    hardestQuestions: hardest,
+  );
 }
 
 void main() {
-  group('OskAdminPassRateAnalyticsView', () {
+  group('OskAdminPassRateAnalyticsView (Zero-Demo)', () {
     testWidgets(
-      'renderuje symulator rankingu Starostwa i dynamicznie przelicza zdawalność po zmianie bramki',
+      'wyświetla czytelny stan pusty z instrukcją, gdy brak prób w analytics/summary',
       (WidgetTester tester) async {
-        await _pumpAnalyticsTabInLiveDemo(tester);
+        final OskAdminState prodState = OskAdminState.initial().copyWith(
+          isAuthenticated: true,
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: const <OskAdminStudentRecord>[],
+        );
+
+        tester.view.physicalSize = const Size(1440, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: OskAdminPassRateAnalyticsView(
+                  adminState: prodState,
+                  analyticsSummaryOverride: const OskSchoolAnalyticsSummary(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
         expect(
           find.byKey(const Key('osk_admin_pass_rate_analytics_view')),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const Key('osk_analytics_empty_state')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Brak jeszcze prób egzaminacyjnych kursantów'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('osk_starostwo_simulator_card')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('school_weakness_heatmap')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'czyta real-time strumień analytics/summary i przelicza symulator rankingu Starostwa',
+      (WidgetTester tester) async {
+        final _FakeAnalyticsGateway gateway = _FakeAnalyticsGateway();
+        addTearDown(gateway.dispose);
+
+        final OskAdminState schoolState = OskAdminState.initial().copyWith(
+          isAuthenticated: true,
+          school: OskAdminTestFixtures.testSchoolProfile,
+          students: OskAdminTestFixtures.buildDemo25Students(),
+        );
+
+        tester.view.physicalSize = const Size(1440, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: OskAdminPassRateAnalyticsView(
+                  adminState: schoolState,
+                  analyticsGateway: gateway,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.byKey(const Key('osk_analytics_loading_card')),
+          findsOneWidget,
+        );
+
+        gateway.controller.add(_buildTestAnalyticsSummary());
+        await tester.pumpAndSettle();
+
         expect(
           find.byKey(const Key('osk_starostwo_simulator_card')),
           findsOneWidget,
@@ -71,7 +173,6 @@ void main() {
           findsOneWidget,
         );
 
-        // Domyślnie bramka włączona -> przewidywana zdawalność > 86%
         final Text predictedWithGate = tester.widget<Text>(
           find.byKey(const Key('osk_analytics_predicted_pass_rate_value')),
         );
@@ -80,15 +181,17 @@ void main() {
         );
         expect(rateWithGate, greaterThan(86));
 
-        // Wyłączenie bramki obniża przewidywaną zdawalność do poziomu bazowego (~54%)
-        final Finder gateSwitch = find.byKey(const Key('osk_analytics_gate_switch'));
+        final Finder gateSwitch =
+            find.byKey(const Key('osk_analytics_gate_switch'));
         await tester.ensureVisible(gateSwitch);
         await tester.pumpAndSettle();
         await tester.tap(gateSwitch);
         await tester.pumpAndSettle();
-        expect(find.textContaining('Włącz bramkę, aby podnieść wynik >86%'), findsOneWidget);
+        expect(
+          find.textContaining('Włącz bramkę, aby podnieść wynik >86%'),
+          findsOneWidget,
+        );
 
-        // Ponowne włączenie i podniesienie progu na 70/74 pkt
         await tester.ensureVisible(gateSwitch);
         await tester.pumpAndSettle();
         await tester.tap(gateSwitch);
@@ -107,13 +210,13 @@ void main() {
     );
 
     testWidgets(
-      'renderuje 22 działy w SchoolWeaknessHeatmap, obsługuje filtrowanie, sortowanie i oba przyciski akcji',
+      'renderuje 22 działy z analytics/summary w SchoolWeaknessHeatmap, obsługuje filtrowanie i akcje',
       (WidgetTester tester) async {
         SchoolTopicWeaknessEntry? openedBoardTopic;
         SchoolTopicWeaknessEntry? sentPacketTopic;
         int? sentRecipients;
 
-        final OskAdminState demoState = OskAdminState.initial().copyWith(
+        final OskAdminState schoolState = OskAdminState.initial().copyWith(
           isAuthenticated: true,
           school: OskAdminTestFixtures.testSchoolProfile,
           students: OskAdminTestFixtures.buildDemo25Students(),
@@ -131,7 +234,8 @@ void main() {
               body: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: OskAdminPassRateAnalyticsView(
-                  adminState: demoState,
+                  adminState: schoolState,
+                  analyticsSummaryOverride: _buildTestAnalyticsSummary(),
                   onOpenClassroomBoard: (SchoolTopicWeaknessEntry entry) {
                     openedBoardTopic = entry;
                   },
@@ -152,12 +256,12 @@ void main() {
           findsOneWidget,
         );
 
-        // Wszystkie 22 działy tematyczne są obecne
         for (int i = 1; i <= 22; i++) {
           expect(find.byKey(Key('osk_heatmap_topic_$i')), findsOneWidget);
         }
 
-        // Test obu przycisków przy dziale nr 8 (Pierwszeństwo na skrzyżowaniach)
+        expect(find.textContaining('19 błędów / 50 odpowiedzi'), findsOneWidget);
+
         final Finder boardBtn = find.byKey(const Key('osk_heatmap_board_btn_8'));
         await tester.ensureVisible(boardBtn);
         await tester.tap(boardBtn);
@@ -173,21 +277,20 @@ void main() {
         expect(sentRecipients, greaterThan(0));
         expect(find.textContaining('✓ Wysłano pakiet'), findsOneWidget);
 
-        // Filtrowanie po kodzie znaku B-35 zostawia tylko pasujący dział
         final Finder searchField =
             find.byKey(const Key('osk_heatmap_search_field'));
         await tester.ensureVisible(searchField);
         await tester.enterText(searchField, 'B-35');
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('osk_heatmap_topic_2')), findsOneWidget);
+        expect(find.byKey(const Key('osk_heatmap_topic_6')), findsOneWidget);
         expect(find.byKey(const Key('osk_heatmap_topic_16')), findsNothing);
       },
     );
 
     testWidgets(
-      'wyświetla Top 10 pytań z bazy Ministerstwa i pozwala rozwijać wyjaśnienie AI Instruktora',
+      'wyświetla Top 10 pytań z analytics/summary i rozwija wyjaśnienie AI Instruktora',
       (WidgetTester tester) async {
-        final OskAdminState demoState = OskAdminState.initial().copyWith(
+        final OskAdminState schoolState = OskAdminState.initial().copyWith(
           isAuthenticated: true,
           school: OskAdminTestFixtures.testSchoolProfile,
           students: OskAdminTestFixtures.buildDemo25Students(),
@@ -204,7 +307,10 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
-                child: OskAdminPassRateAnalyticsView(adminState: demoState),
+                child: OskAdminPassRateAnalyticsView(
+                  adminState: schoolState,
+                  analyticsSummaryOverride: _buildTestAnalyticsSummary(),
+                ),
               ),
             ),
           ),
@@ -223,14 +329,13 @@ void main() {
           );
         }
 
-        // Pytanie #1 jest domyślnie rozwinięte, rozwińmy pytanie #2
         final Finder aiBtn2 = find.byKey(const Key('osk_top_question_ai_btn_2'));
         await tester.ensureVisible(aiBtn2);
         await tester.tap(aiBtn2);
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('§ 96 ust. 3 Rozporządzenia'),
+          find.byKey(const Key('osk_top_question_ai_panel_2')),
           findsOneWidget,
         );
       },

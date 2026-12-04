@@ -6,6 +6,41 @@ import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_ch
 import 'package:nauka_jazdy/features/practical/widgets/osk_practical_skills_checklist_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FakeChecklistRemoteGateway
+    implements OskPracticalChecklistRemoteGateway {
+  OskPracticalSkillsChecklist? remoteChecklist;
+  final List<({String schoolId, String studentId, double hours, String uid})>
+      saves =
+      <({String schoolId, String studentId, double hours, String uid})>[];
+
+  _FakeChecklistRemoteGateway({this.remoteChecklist});
+
+  @override
+  Future<OskPracticalSkillsChecklist?> fetchChecklist({
+    required String schoolId,
+    required String studentId,
+  }) async {
+    return remoteChecklist;
+  }
+
+  @override
+  Future<void> saveChecklist({
+    required String schoolId,
+    required String studentId,
+    required OskPracticalSkillsChecklist checklist,
+    required double totalHoursCompleted,
+    required String instructorUid,
+  }) async {
+    remoteChecklist = checklist;
+    saves.add((
+      schoolId: schoolId,
+      studentId: studentId,
+      hours: totalHoursCompleted,
+      uid: instructorUid,
+    ));
+  }
+}
+
 void main() {
   group('OskPracticalSkillsChecklist unit tests', () {
     test('zawiera dokładnie 20 obowiązkowych zadań w 4 kategoriach', () {
@@ -205,5 +240,86 @@ void main() {
         expect(find.byKey(const Key('osk_skill_row_8')), findsNothing);
       },
     );
+  });
+
+  group('OskPracticalLessonsChecklistService Firestore Zero-Demo tests', () {
+    test('checklistForAdminStudent zwraca domyślnie 0 dla wszystkich 20 zadań',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final OskPracticalLessonsChecklistService service =
+          OskPracticalLessonsChecklistService.detached();
+      service.syncFromPrefs(prefs);
+
+      final OskPracticalSkillsChecklist checklist =
+          service.checklistForAdminStudent(studentId: 'fresh_student');
+      expect(checklist.readinessPercent, 0);
+      expect(checklist.unpracticedCount, 20);
+    });
+
+    test('loadFromRemote i setSkillLevel synchronizują się z gatewayem Firestore',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+      final OskPracticalSkillsChecklist seededRemote =
+          OskPracticalSkillsChecklist.empty()
+              .copyWithSkillLevel('skill_03_hill_start', 2);
+      final _FakeChecklistRemoteGateway gateway =
+          _FakeChecklistRemoteGateway(remoteChecklist: seededRemote);
+
+      final OskPracticalLessonsChecklistService service =
+          OskPracticalLessonsChecklistService.detached(remoteGateway: gateway);
+      service.syncFromPrefs(prefs);
+
+      final OskPracticalSkillsChecklist loaded = await service.loadFromRemote(
+        schoolId: 'OSK-TEST',
+        studentId: 'stu_1',
+      );
+      expect(loaded.levelValueFor('skill_03_hill_start'), 2);
+
+      await service.setSkillLevel(
+        'skill_04_perpendicular_parking',
+        3,
+        studentId: 'stu_1',
+        schoolId: 'OSK-TEST',
+        totalHoursCompleted: 14.0,
+        instructorUid: 'inst_uid_1',
+      );
+
+      expect(gateway.saves.length, 1);
+      expect(gateway.saves.single.schoolId, 'OSK-TEST');
+      expect(gateway.saves.single.studentId, 'stu_1');
+      expect(gateway.saves.single.hours, 14.0);
+      expect(gateway.saves.single.uid, 'inst_uid_1');
+      expect(
+        gateway.remoteChecklist
+            ?.levelValueFor('skill_04_perpendicular_parking'),
+        3,
+      );
+    });
+
+    test('parseChecklistFromFirestore bezpiecznie odczytuje oceny i notatkę',
+        () {
+      final OskPracticalSkillsChecklist parsed =
+          FirestoreOskPracticalChecklistRemoteGateway
+              .parseChecklistFromFirestore(<String, dynamic>{
+        'studentId': 'stu_1',
+        'ratings': <String, dynamic>{
+          'skill_01_fluids_lights': 3,
+          'skill_02_arc_drive': 2,
+          'skill_20_internal_practical_exam': 1,
+        },
+        'notesByTask': <String, dynamic>{
+          'general': 'Dobra obserwacja lusterek',
+        },
+      });
+
+      expect(parsed.levelValueFor('skill_01_fluids_lights'), 3);
+      expect(parsed.levelValueFor('skill_02_arc_drive'), 2);
+      expect(parsed.levelValueFor('skill_20_internal_practical_exam'), 1);
+      expect(parsed.levelValueFor('skill_05_angled_parking'), 0);
+      expect(parsed.instructorNote, 'Dobra obserwacja lusterek');
+    });
   });
 }

@@ -1,10 +1,246 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/data/models/question_model.dart';
+import 'package:nauka_jazdy/data/models/road_sign_model.dart';
+import 'package:nauka_jazdy/data/repositories/question_repository.dart';
+import 'package:nauka_jazdy/features/knowledge/services/legal_article_citation_resolver.dart';
+import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
+import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/signs/classroom_board_screen.dart';
+import 'package:nauka_jazdy/features/signs/services/question_sign_linker_service.dart';
+
+/// Zagregowane statystyki błędów dla pojedynczego działu tematycznego (1..22)
+/// pochodzące z dokumentu `schools/{schoolId}/analytics/summary`.
+@immutable
+class OskModuleWeaknessStat {
+  final int moduleId;
+  final double errorRatePercent;
+  final int wrongCount;
+  final int samplesCount;
+  final double? averageQuizScorePercent;
+
+  const OskModuleWeaknessStat({
+    required this.moduleId,
+    required this.errorRatePercent,
+    required this.wrongCount,
+    required this.samplesCount,
+    this.averageQuizScorePercent,
+  });
+
+  factory OskModuleWeaknessStat.fromMap(
+    int moduleId,
+    Map<String, dynamic> map,
+  ) {
+    return OskModuleWeaknessStat(
+      moduleId: (map['moduleId'] as num?)?.toInt() ?? moduleId,
+      errorRatePercent:
+          ((map['errorRatePercent'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 100.0),
+      wrongCount: ((map['wrongCount'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      samplesCount:
+          ((map['samplesCount'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      averageQuizScorePercent:
+          (map['averageQuizScorePercent'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// Zagregowane statystyki pojedynczego najtrudniejszego pytania z `analytics/summary`.
+@immutable
+class OskHardestQuestionStat {
+  final String questionId;
+  final String officialQuestionNumber;
+  final int? moduleId;
+  final int wrongCount;
+  final int attemptsCount;
+  final double errorRatePercent;
+
+  const OskHardestQuestionStat({
+    required this.questionId,
+    this.officialQuestionNumber = '',
+    this.moduleId,
+    required this.wrongCount,
+    required this.attemptsCount,
+    required this.errorRatePercent,
+  });
+
+  factory OskHardestQuestionStat.fromMap(Map<String, dynamic> map) {
+    return OskHardestQuestionStat(
+      questionId: (map['questionId'] ?? '').toString().trim(),
+      officialQuestionNumber:
+          (map['officialQuestionNumber'] ?? '').toString().trim(),
+      moduleId: (map['moduleId'] as num?)?.toInt(),
+      wrongCount: ((map['wrongCount'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      attemptsCount:
+          ((map['attemptsCount'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      errorRatePercent:
+          ((map['errorRatePercent'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 100.0),
+    );
+  }
+}
+
+/// Model dokumentu `schools/{schoolId}/analytics/summary` wyliczanego przez Cloud Functions.
+@immutable
+class OskSchoolAnalyticsSummary {
+  final String schoolId;
+  final int totalStudents;
+  final int activeStudents;
+  final int totalProtocolsCount;
+  final int passedProtocolsCount;
+  final double schoolPassRatePercent;
+  final double averageExamScore;
+  final Map<int, OskModuleWeaknessStat> weaknessByModule;
+  final List<OskHardestQuestionStat> hardestQuestions;
+  final DateTime? updatedAt;
+
+  const OskSchoolAnalyticsSummary({
+    this.schoolId = '',
+    this.totalStudents = 0,
+    this.activeStudents = 0,
+    this.totalProtocolsCount = 0,
+    this.passedProtocolsCount = 0,
+    this.schoolPassRatePercent = 0.0,
+    this.averageExamScore = 0.0,
+    this.weaknessByModule = const <int, OskModuleWeaknessStat>{},
+    this.hardestQuestions = const <OskHardestQuestionStat>[],
+    this.updatedAt,
+  });
+
+  bool get hasExamOrQuizData =>
+      totalProtocolsCount > 0 ||
+      weaknessByModule.values.any(
+        (OskModuleWeaknessStat stat) => stat.samplesCount > 0,
+      ) ||
+      hardestQuestions.isNotEmpty;
+
+  factory OskSchoolAnalyticsSummary.fromFirestoreMap(
+    Map<String, dynamic> data,
+  ) {
+    final Map<int, OskModuleWeaknessStat> parsedWeakness =
+        <int, OskModuleWeaknessStat>{};
+    final Object? rawWeakness = data['weaknessByModule'];
+    if (rawWeakness is Map) {
+      rawWeakness.forEach((Object? key, Object? value) {
+        final int? moduleId = int.tryParse(key?.toString() ?? '');
+        if (moduleId == null || moduleId < 1 || moduleId > 22) return;
+        if (value is Map) {
+          final Map<String, dynamic> typed = Map<String, dynamic>.from(
+            value.map((Object? k, Object? v) => MapEntry(k.toString(), v)),
+          );
+          parsedWeakness[moduleId] =
+              OskModuleWeaknessStat.fromMap(moduleId, typed);
+        }
+      });
+    }
+
+    final List<OskHardestQuestionStat> parsedHardest =
+        <OskHardestQuestionStat>[];
+    final Object? rawHardest = data['hardestQuestions'];
+    if (rawHardest is List) {
+      for (final Object? item in rawHardest) {
+        if (item is Map) {
+          final Map<String, dynamic> typed = Map<String, dynamic>.from(
+            item.map((Object? k, Object? v) => MapEntry(k.toString(), v)),
+          );
+          final OskHardestQuestionStat stat =
+              OskHardestQuestionStat.fromMap(typed);
+          if (stat.questionId.isNotEmpty) {
+            parsedHardest.add(stat);
+          }
+        }
+      }
+    }
+
+    final Object? updatedRaw = data['updatedAt'];
+    DateTime? updatedAt;
+    if (updatedRaw is Timestamp) {
+      updatedAt = updatedRaw.toDate();
+    } else if (updatedRaw is DateTime) {
+      updatedAt = updatedRaw;
+    } else if (updatedRaw is String) {
+      updatedAt = DateTime.tryParse(updatedRaw);
+    }
+
+    return OskSchoolAnalyticsSummary(
+      schoolId: (data['schoolId'] as String?)?.trim() ?? '',
+      totalStudents:
+          ((data['totalStudents'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      activeStudents:
+          ((data['activeStudents'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      totalProtocolsCount:
+          ((data['totalProtocolsCount'] as num?)?.toInt() ?? 0).clamp(0, 1000000),
+      passedProtocolsCount:
+          ((data['passedProtocolsCount'] as num?)?.toInt() ?? 0)
+              .clamp(0, 1000000),
+      schoolPassRatePercent:
+          ((data['schoolPassRatePercent'] as num?)?.toDouble() ?? 0.0)
+              .clamp(0.0, 100.0),
+      averageExamScore:
+          ((data['averageExamScore'] as num?)?.toDouble() ?? 0.0)
+              .clamp(0.0, 74.0),
+      weaknessByModule: Map<int, OskModuleWeaknessStat>.unmodifiable(
+        parsedWeakness,
+      ),
+      hardestQuestions: List<OskHardestQuestionStat>.unmodifiable(parsedHardest),
+      updatedAt: updatedAt,
+    );
+  }
+}
+
+/// Bramka real-time odczytująca dokument `schools/{schoolId}/analytics/summary`.
+abstract interface class OskSchoolAnalyticsGateway {
+  Stream<OskSchoolAnalyticsSummary?> watchAnalyticsSummary(String schoolId);
+}
+
+/// Produkcyjna implementacja [OskSchoolAnalyticsGateway] czytająca Cloud Firestore.
+class FirestoreOskSchoolAnalyticsGateway implements OskSchoolAnalyticsGateway {
+  final FirebaseFirestore? _injectedFirestore;
+
+  FirestoreOskSchoolAnalyticsGateway({FirebaseFirestore? firestore})
+      : _injectedFirestore = firestore;
+
+  FirebaseFirestore? _resolveFirestore() {
+    if (_injectedFirestore != null) {
+      return _injectedFirestore;
+    }
+    if (!FirebaseBootstrap.isAvailable) {
+      return null;
+    }
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Stream<OskSchoolAnalyticsSummary?> watchAnalyticsSummary(String schoolId) {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (firestore == null || cleanSchoolId.isEmpty) {
+      return Stream<OskSchoolAnalyticsSummary?>.value(null);
+    }
+    return firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('analytics')
+        .doc('summary')
+        .snapshots()
+        .map((DocumentSnapshot<Map<String, dynamic>> snap) {
+      if (!snap.exists || snap.data() == null) {
+        return null;
+      }
+      return OskSchoolAnalyticsSummary.fromFirestoreMap(snap.data()!);
+    });
+  }
+}
 
 /// Wpis pojedynczego działu tematycznego na mapie cieplnej błędów szkoły OSK.
 @immutable
@@ -103,6 +339,8 @@ enum SchoolHeatmapSortMode {
 /// „Analityka Zdawalności OSK & Mapa Cieplna Błędów Kursantów”.
 class OskAdminPassRateAnalyticsView extends StatefulWidget {
   final OskAdminState adminState;
+  final OskSchoolAnalyticsSummary? analyticsSummaryOverride;
+  final OskSchoolAnalyticsGateway? analyticsGateway;
   final void Function(SchoolTopicWeaknessEntry entry)? onOpenClassroomBoard;
   final void Function(SchoolTopicWeaknessEntry entry, int recipientCount)?
       onSendRevisionPacket;
@@ -110,6 +348,8 @@ class OskAdminPassRateAnalyticsView extends StatefulWidget {
   const OskAdminPassRateAnalyticsView({
     super.key,
     required this.adminState,
+    this.analyticsSummaryOverride,
+    this.analyticsGateway,
     this.onOpenClassroomBoard,
     this.onSendRevisionPacket,
   });
@@ -129,41 +369,139 @@ class _OskAdminPassRateAnalyticsViewState
   int? _expandedAiQuestionRank = 1;
   final TextEditingController _searchController = TextEditingController();
 
+  StreamSubscription<OskSchoolAnalyticsSummary?>? _summarySubscription;
+  OskSchoolAnalyticsSummary? _summary;
+  bool _isLoadingSummary = false;
+
+  String get _resolvedSchoolId {
+    final String? branch = widget.adminState.activeBranchId?.trim();
+    if (branch != null && branch.isNotEmpty) {
+      return branch;
+    }
+    return widget.adminState.school.schoolCode.trim();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribeToSummary();
+  }
+
+  @override
+  void didUpdateWidget(covariant OskAdminPassRateAnalyticsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final String prevSchool = oldWidget.adminState.activeBranchId?.trim().isNotEmpty == true
+        ? oldWidget.adminState.activeBranchId!.trim()
+        : oldWidget.adminState.school.schoolCode.trim();
+    if (oldWidget.analyticsSummaryOverride != widget.analyticsSummaryOverride ||
+        oldWidget.analyticsGateway != widget.analyticsGateway ||
+        prevSchool != _resolvedSchoolId ||
+        oldWidget.adminState.isDemoMode != widget.adminState.isDemoMode ||
+        oldWidget.adminState.isDemoSession != widget.adminState.isDemoSession) {
+      _subscribeToSummary();
+    }
+  }
+
+  void _subscribeToSummary() {
+    _summarySubscription?.cancel();
+    _summarySubscription = null;
+
+    if (widget.analyticsSummaryOverride != null) {
+      _summary = widget.analyticsSummaryOverride;
+      _isLoadingSummary = false;
+      return;
+    }
+
+    final OskSchoolAnalyticsGateway? gateway = widget.analyticsGateway ??
+        ((FirebaseBootstrap.isAvailable &&
+                !widget.adminState.isDemoMode &&
+                !widget.adminState.isDemoSession)
+            ? FirestoreOskSchoolAnalyticsGateway()
+            : null);
+
+    final String schoolId = _resolvedSchoolId;
+    if (gateway == null || schoolId.isEmpty) {
+      _summary = null;
+      _isLoadingSummary = false;
+      return;
+    }
+
+    _isLoadingSummary = true;
+    _summarySubscription = gateway.watchAnalyticsSummary(schoolId).listen(
+      (OskSchoolAnalyticsSummary? summary) {
+        if (!mounted) return;
+        setState(() {
+          _summary = summary;
+          _isLoadingSummary = false;
+        });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.instance.info(
+          'OskAnalytics',
+          'Błąd odczytu analytics/summary dla $schoolId: $error',
+        );
+        if (!mounted) return;
+        setState(() {
+          _summary = null;
+          _isLoadingSummary = false;
+        });
+      },
+    );
+  }
+
   @override
   void dispose() {
+    _summarySubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  OskStarostwoSimulationResult _computeSimulation() {
+  OskStarostwoSimulationResult _computeSimulation(
+    OskSchoolAnalyticsSummary summary,
+  ) {
     final List<OskAdminStudentRecord> students = widget.adminState.students;
-    final List<OskAdminStudentRecord> attempted = students
-        .where((OskAdminStudentRecord s) => s.internalExamScore != null)
-        .toList();
+    final int baselineWithoutGate;
+    if (summary.totalProtocolsCount > 0) {
+      baselineWithoutGate = summary.schoolPassRatePercent.round().clamp(0, 100);
+    } else {
+      final List<OskModuleWeaknessStat> activeStats = summary
+          .weaknessByModule.values
+          .where((OskModuleWeaknessStat stat) => stat.samplesCount > 0)
+          .toList(growable: false);
+      if (activeStats.isNotEmpty) {
+        final double avgError = activeStats.fold<double>(
+              0.0,
+              (double sum, OskModuleWeaknessStat s) => sum + s.errorRatePercent,
+            ) /
+            activeStats.length;
+        baselineWithoutGate = (100 - avgError).round().clamp(0, 100);
+      } else {
+        baselineWithoutGate = 0;
+      }
+    }
 
-    final int passedFirstAttempt = attempted
-        .where((OskAdminStudentRecord s) =>
-            s.internalExamScore! >= 68 && s.internalExamAttempts <= 1)
-        .length;
-
-    final int rawFirstAttemptRate = attempted.isEmpty
-        ? 54
-        : ((passedFirstAttempt / attempted.length) * 100).round().clamp(38, 76);
-
-    final int baselineWithoutGate = rawFirstAttemptRate.clamp(48, 56);
     const int nationalAvg = 52;
     const int totalSchools = 38;
 
-    final int gateBonus = _mandatoryGateEnabled
-        ? (_internalExamPassThreshold >= 70 ? 37 : 34)
-        : 0;
-    final int predictedRate =
-        (baselineWithoutGate + gateBonus).clamp(48, 94);
+    final int predictedRate;
+    if (!_mandatoryGateEnabled) {
+      predictedRate = baselineWithoutGate;
+    } else if (_internalExamPassThreshold >= 70) {
+      predictedRate = math.min(
+        98,
+        math.max(baselineWithoutGate + 1, baselineWithoutGate + 34),
+      );
+    } else {
+      predictedRate = math.min(
+        93,
+        math.max(baselineWithoutGate, baselineWithoutGate + 29),
+      );
+    }
 
     final int rankWithoutGate =
-        ((100 - baselineWithoutGate) / 3.2).round().clamp(8, 28);
+        ((100 - baselineWithoutGate) / 3.2).round().clamp(1, totalSchools);
     final int simulatedRank = _mandatoryGateEnabled
-        ? (_internalExamPassThreshold >= 70 ? 1 : 2)
+        ? ((100 - predictedRate) / 3.2).round().clamp(1, rankWithoutGate)
         : rankWithoutGate;
 
     final int eligibleStudents = students
@@ -183,223 +521,50 @@ class _OskAdminPassRateAnalyticsViewState
     );
   }
 
-  List<SchoolTopicWeaknessEntry> _buildHeatmapEntries() {
-    final List<OskAdminStudentRecord> students = widget.adminState.students;
-    final int totalStudents = math.max(1, students.length);
+  List<SchoolTopicWeaknessEntry> _buildHeatmapEntries(
+    OskSchoolAnalyticsSummary summary,
+  ) {
+    const List<OskModule> modules = OskCourseCurriculumCatalog.allModules;
+    final List<SchoolTopicWeaknessEntry> entries = modules.map((OskModule mod) {
+      final OskModuleWeaknessStat? stat =
+          summary.weaknessByModule[mod.moduleNumber];
+      final int errorRate = stat?.errorRatePercent.round().clamp(0, 100) ?? 0;
+      final int mistakes = stat?.wrongCount ?? 0;
+      final int answers = stat?.samplesCount ?? 0;
 
-    int countTopicMentions(List<String> keywords) {
-      return students.where((OskAdminStudentRecord s) {
-        final String lower = s.weakestTopic.toLowerCase();
-        return keywords.any((String k) => lower.contains(k));
-      }).length;
-    }
+      final Set<String> signCodes = <String>{};
+      String? trapNote;
+      for (final OskLessonSlide slide in mod.slides) {
+        for (final String code in slide.relatedSignCodes) {
+          if (code.trim().isNotEmpty) {
+            signCodes.add(code.trim());
+          }
+        }
+        if (trapNote == null && slide.wordTrapWarningPl.trim().isNotEmpty) {
+          trapNote = slide.wordTrapWarningPl.trim();
+        }
+      }
 
-    final int priorityMentions =
-        countTopicMentions(const <String>['pierwszeń', 'skrzyżow', 't-6']);
-    final int signalMentions =
-        countTopicMentions(const <String>['sygnaliz', 'kierując', 'świetl']);
-    final int prohibitionMentions =
-        countTopicMentions(const <String>['zakaz', 'b-35', 'b-36', 'postój']);
-    final int pedestrianMentions =
-        countTopicMentions(const <String>['piesz', 'rower', 'uto', 'hulajn']);
-
-    final List<_RawTopicSeed> seeds = <_RawTopicSeed>[
-      _RawTopicSeed(
-        number: 8,
-        title: 'Pierwszeństwo na skrzyżowaniach',
-        baseError: 32 + math.min(6, priorityMentions),
-        codes: const <String>['D-1', 'A-7', 'B-20', 'T-6a'],
-        trap:
-            'Łamane pierwszeństwo z tabliczką T-6a/T-6c oraz zasada prawej ręki przy wyłączonej sygnalizacji.',
-      ),
-      _RawTopicSeed(
-        number: 6,
-        title: 'Sygnalizacja świetlna i kierujący ruchem',
-        baseError: 27 + math.min(5, signalMentions),
-        codes: const <String>['S-1', 'S-2', 'S-3', 'A-29'],
-        trap:
-            'Warunkowy skręt przy strzałce S-2 (obowiązkowe zatrzymanie przed sygnalizatorem) oraz sygnał kierującego ruchem.',
-      ),
-      _RawTopicSeed(
-        number: 2,
-        title: 'Znaki zakazu (B-35, B-36, B-1..B-44)',
-        baseError: 21 + math.min(4, prohibitionMentions),
-        codes: const <String>['B-35', 'B-36', 'B-37', 'B-38'],
-        trap:
-            'Rozróżnienie zakazu postoju B-35 (powyżej 1 min) od zakazu zatrzymywania B-36 oraz odwołanie przez skrzyżowanie.',
-      ),
-      _RawTopicSeed(
-        number: 12,
-        title: 'Zachowanie wobec pieszych, rowerzystów i UTO',
-        baseError: 20 + math.min(4, pedestrianMentions),
-        codes: const <String>['D-6', 'D-6b', 'C-13', 'A-16'],
-        trap:
-            'Pieszy wchodzący na przejście (art. 13 ust. 1a PoRD) oraz zakaz wyprzedzania bezpośrednio przed przejściem.',
-      ),
-      const _RawTopicSeed(
-        number: 10,
-        title: 'Manewry na drodze (wyprzedzanie, omijanie, zmiana pasa)',
-        baseError: 19,
-        codes: <String>['B-25', 'B-26', 'P-4', 'P-2'],
-        trap:
-            'Zakaz wyprzedzania na skrzyżowaniu o ruchu niekierowanym oraz przy linii ciągłej P-4.',
-      ),
-      const _RawTopicSeed(
-        number: 1,
-        title: 'Znaki ostrzegawcze',
-        baseError: 17,
-        codes: <String>['A-7', 'A-6a', 'A-17', 'A-30'],
-        trap:
-            'Odległość umieszczania znaków ostrzegawczych poza obszarem zabudowanym (150–300 m) vs w obszarze (do 100 m).',
-      ),
-      const _RawTopicSeed(
-        number: 5,
-        title: 'Znaki poziome',
-        baseError: 16,
-        codes: <String>['P-4', 'P-2', 'P-10', 'P-21'],
-        trap:
-            'Najeżdżanie na linię podwójną ciągłą P-4 oraz powierzchnię wyłączoną z ruchu P-21.',
-      ),
-      const _RawTopicSeed(
-        number: 9,
-        title: 'Prędkość i hamowanie',
-        baseError: 15,
-        codes: <String>['B-33', 'B-34', 'D-42', 'D-43'],
-        trap:
-            'Limity prędkości w strefie zamieszkania (20 km/h), obszarze zabudowanym (50 km/h całą dobę) i na drodze S.',
-      ),
-      const _RawTopicSeed(
-        number: 11,
-        title: 'Zatrzymanie i postój',
-        baseError: 14,
-        codes: <String>['B-35', 'B-36', 'D-18', 'T-30a'],
-        trap:
-            'Minimalna odległość 10 m od przejścia dla pieszych i skrzyżowania oraz 1,5 m szerokości chodnika dla pieszych.',
-      ),
-      const _RawTopicSeed(
-        number: 4,
-        title: 'Znaki informacyjne',
-        baseError: 13,
-        codes: <String>['D-1', 'D-2', 'D-3', 'D-40'],
-        trap:
-            'Zasady w strefie zamieszkania D-40 (bezwzględne pierwszeństwo pieszego) i na drodze jednokierunkowej D-3.',
-      ),
-      const _RawTopicSeed(
-        number: 7,
-        title: 'Sygnały dawane przez osoby uprawnione',
-        baseError: 13,
-        codes: <String>['S-1', 'B-20', 'A-29', 'D-1'],
-        trap:
-            'Hierarchia ważności poleceń policjanta przed sygnalizacją świetlną i znakami drogowymi (art. 5 PoRD).',
-      ),
-      const _RawTopicSeed(
-        number: 3,
-        title: 'Znaki nakazu',
-        baseError: 12,
-        codes: <String>['C-2', 'C-5', 'C-12', 'C-9'],
-        trap:
-            'Rozróżnienie C-12 (ruch okrężny) z A-7 od zwykłego skrzyżowania z wyspą bez podporządkowania.',
-      ),
-      const _RawTopicSeed(
-        number: 15,
-        title: 'Ruch na autostradach, ekspresowych i w strefach ruchu',
-        baseError: 12,
-        codes: <String>['D-9', 'D-7', 'D-52', 'B-32'],
-        trap:
-            'Korytarz życia, zakaz cofania i zawracania na autostradzie oraz bezpieczny odstęp (połowa prędkości w metrach).',
-      ),
-      const _RawTopicSeed(
-        number: 13,
-        title: 'Włączanie się do ruchu',
-        baseError: 11,
-        codes: <String>['A-7', 'D-41', 'D-40', 'P-14'],
-        trap:
-            'Obowiązek ustąpienia pierwszeństwa przy wyjeździe ze strefy zamieszkania, obiektu przydrożnego i pasa rozbiegowego.',
-      ),
-      const _RawTopicSeed(
-        number: 14,
-        title: 'Używanie świateł i sygnałów dźwiękowych',
-        baseError: 11,
-        codes: <String>['C-17', 'B-29', 'D-42', 'A-30'],
-        trap:
-            'Kiedy można użyć świateł przeciwmgłowych przednich i tylnych (przejrzystość < 50 m) oraz świateł do jazdy dziennej.',
-      ),
-      const _RawTopicSeed(
-        number: 21,
-        title: 'Pierwsza pomoc',
-        baseError: 10,
-        codes: <String>['D-14', 'D-21', 'A-30', 'D-18'],
-        trap:
-            'Sekwencja RKO u dorosłego (30 uciśnięć na głębokość 5–6 cm : 2 oddechy) i ocena oddechu przez 10 s.',
-      ),
-      const _RawTopicSeed(
-        number: 19,
-        title: 'Wpływ stanu psychofizycznego na jazdę',
-        baseError: 9,
-        codes: <String>['A-30', 'B-33', 'D-42', 'A-1'],
-        trap:
-            'Granica stanu po użyciu alkoholu (0,2–0,5‰) vs stanu nietrzeźwości (> 0,5‰) i czas wydalania alkoholu.',
-      ),
-      const _RawTopicSeed(
-        number: 20,
-        title: 'Postępowanie w razie wypadku',
-        baseError: 9,
-        codes: <String>['A-30', 'D-9', 'D-42', 'B-36'],
-        trap:
-            'Odległość ustawienia trójkąta ostrzegawczego: w obszarze zabudowanym (tuż za pojazdem/na nim), poza (30–50 m), autostrada (100 m).',
-      ),
-      const _RawTopicSeed(
-        number: 17,
-        title: 'Obowiązki kierowcy i dokumenty',
-        baseError: 8,
-        codes: <String>['D-42', 'B-18', 'B-19', 'D-18'],
-        trap:
-            'Dopuszczalna masa całkowita kat. B (3,5 t), brak obowiązku wożenia fizycznego prawa jazdy w PL oraz terminy badań.',
-      ),
-      const _RawTopicSeed(
-        number: 18,
-        title: 'Bezpieczeństwo i wyposażenie pojazdu',
-        baseError: 8,
-        codes: <String>['A-30', 'B-33', 'D-18', 'D-40'],
-        trap:
-            'Obowiązkowe wyposażenie w Polsce (gaśnica ABC + trójkąt ostrzegawczy) i minimalna głębokość bieżnika (1,6 mm).',
-      ),
-      const _RawTopicSeed(
-        number: 22,
-        title: 'Holowanie i awarie',
-        baseError: 7,
-        codes: <String>['D-9', 'B-33', 'A-30', 'D-42'],
-        trap:
-            'Prędkość holowania (30 km/h w obszarze zabudowanym, 60 km/h poza) oraz zakaz holowania na autostradzie przez inny pojazd niż pomoc drogowa.',
-      ),
-      const _RawTopicSeed(
-        number: 16,
-        title: 'Technika kierowania i obsługa pojazdu',
-        baseError: 6,
-        codes: <String>['A-32', 'A-22', 'A-23', 'A-30'],
-        trap:
-            'Działanie systemu ABS przy gwałtownym hamowaniu awaryjnym i zasada hamowania silnikiem na długim zjeździe.',
-      ),
-    ];
-
-    final List<SchoolTopicWeaknessEntry> entries = seeds.map((_RawTopicSeed s) {
-      final int answers = (totalStudents * 18) + (23 - s.number) * 6;
-      final int mistakes = ((answers * s.baseError) / 100).round();
       return SchoolTopicWeaknessEntry(
-        topicNumber: s.number,
-        title: s.title,
-        errorRatePercent: s.baseError,
+        topicNumber: mod.moduleNumber,
+        title: mod.titlePl,
+        errorRatePercent: errorRate,
         mistakesCountThisMonth: mistakes,
         totalAnswersThisMonth: answers,
-        recommendedSignCodes: s.codes,
-        sampleTrapNote: s.trap,
+        recommendedSignCodes: signCodes.toList(growable: false),
+        sampleTrapNote: trapNote ?? mod.subtitlePl,
       );
     }).toList();
 
     if (_sortMode == SchoolHeatmapSortMode.highestErrorRate) {
       entries.sort((SchoolTopicWeaknessEntry a, SchoolTopicWeaknessEntry b) {
         final int cmp = b.errorRatePercent.compareTo(a.errorRatePercent);
-        return cmp != 0 ? cmp : a.topicNumber.compareTo(b.topicNumber);
+        if (cmp != 0) return cmp;
+        final int mistakesCmp =
+            b.mistakesCountThisMonth.compareTo(a.mistakesCountThisMonth);
+        return mistakesCmp != 0
+            ? mistakesCmp
+            : a.topicNumber.compareTo(b.topicNumber);
       });
     } else {
       entries.sort((SchoolTopicWeaknessEntry a, SchoolTopicWeaknessEntry b) =>
@@ -419,200 +584,133 @@ class _OskAdminPassRateAnalyticsViewState
     }).toList();
   }
 
-  List<OskTopFailedQuestion> _buildTop10Questions() {
-    final int scale = math.max(1, (widget.adminState.students.length / 4).round());
-    return <OskTopFailedQuestion>[
-      OskTopFailedQuestion(
-        rank: 1,
-        officialCode: 'PYT-B-1042',
-        category: 'B',
-        points: 3,
-        topicNumber: 8,
-        topicName: 'Pierwszeństwo na skrzyżowaniach',
-        errorRatePercent: 61,
-        wrongAttemptsCount: 18 * scale,
-        questionText:
-            'Zbliżasz się do skrzyżowania ze znakiem D-1 i tabliczką T-6a wskazującą łamany przebieg drogi z pierwszeństwem w lewo. Czy masz obowiązek włączyć lewy kierunkowskaz, jadąc zgodnie z przebiegiem drogi z pierwszeństwem?',
-        correctAnswer: 'TAK — zmieniasz kierunek jazdy w lewo na skrzyżowaniu',
-        legalBasis: 'Art. 22 ust. 5 ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Kierujący ma obowiązek sygnalizować każdą zmianę kierunku jazdy lub pasa ruchu (art. 22 ust. 5 PoRD). Fakt, że jedziesz drogą z pierwszeństwem (T-6a), nie zwalnia z użycia kierunkowskazu przy skręcie w lewo.',
-        instructorLectureTip:
-            'Na rzutniku porównaj D-1 + T-6a z jazdą na wprost z drogi z pierwszeństwem w podporządkowaną (wtedy kierunkowskazu nie włączamy).',
-        relatedSignCodes: const <String>['D-1', 'T-6a', 'A-7'],
-      ),
-      OskTopFailedQuestion(
-        rank: 2,
-        officialCode: 'PYT-B-0874',
-        category: 'B',
-        points: 3,
-        topicNumber: 6,
-        topicName: 'Sygnalizacja świetlna i kierujący ruchem',
-        errorRatePercent: 54,
-        wrongAttemptsCount: 16 * scale,
-        questionText:
-            'Na sygnalizatorze S-2 świeci się sygnał czerwony oraz zielona strzałka zezwalająca na skręt w prawo. Czy możesz płynnie przejechać bez zatrzymania, jeśli na przejściu dla pieszych nikogo nie ma?',
-        correctAnswer: 'NIE — musisz zatrzymać się przed sygnalizatorem',
-        legalBasis: '§ 96 ust. 3 Rozporządzenia w sprawie znaków i sygnałów drogowych',
-        aiInstructorExplanation:
-            'Zielona strzałka warunkowa (S-2) nakazuje bezwzględne zatrzymanie się przed sygnalizatorem lub linią zatrzymania P-14, nawet gdy przejście i jezdnia poprzeczna są całkowicie puste.',
-        instructorLectureTip:
-            'Przypomnij kursantom: brak pełnego zatrzymania na strzałce S-2 na egzaminie WORD oznacza natychmiastowe przerwanie egzaminu praktycznego.',
-        relatedSignCodes: const <String>['S-2', 'S-1', 'P-14'],
-      ),
-      OskTopFailedQuestion(
-        rank: 3,
-        officialCode: 'PYT-B-1590',
-        category: 'B',
-        points: 3,
-        topicNumber: 12,
-        topicName: 'Zachowanie wobec pieszych, rowerzystów i UTO',
-        errorRatePercent: 49,
-        wrongAttemptsCount: 15 * scale,
-        questionText:
-            'Zbliżasz się do przejścia dla pieszych na drodze dwupasmowej w jednym kierunku. Pojazd na prawym pasie zwalnia przed przejściem, aby przepuścić pieszego. Czy wolno Ci go wyprzedzić?',
-        correctAnswer: 'NIE — zabrania się wyprzedzania na przejściu i bezpośrednio przed nim',
-        legalBasis: 'Art. 26 ust. 3 pkt 1 i 2 ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Wyprzedzanie na przejściu dla pieszych i bezpośrednio przed nim (poza przejściami o ruchu kierowanym) oraz omijanie pojazdu, który zatrzymał się w celu ustąpienia pieszemu, jest surowo zabronione (mandat 1500 zł i 15 pkt karnych).',
-        instructorLectureTip:
-            'Omów różnicę między wyprzedzaniem a omijaniem pojazdu stojącego przed przejściem D-6.',
-        relatedSignCodes: const <String>['D-6', 'A-16', 'P-10'],
-      ),
-      OskTopFailedQuestion(
-        rank: 4,
-        officialCode: 'PYT-B-0318',
-        category: 'B',
-        points: 2,
-        topicNumber: 2,
-        topicName: 'Znaki zakazu',
-        errorRatePercent: 44,
-        wrongAttemptsCount: 13 * scale,
-        questionText:
-            'Za znakiem B-35 „Zakaz postoju” na drodze dwukierunkowej w obszarze zabudowanym zatrzymujesz samochód na 45 sekund, aby wysadzić pasażera z bagażem. Czy naruszasz przepisy?',
-        correctAnswer: 'NIE — znak B-35 dopuszcza postój do 1 minuty',
-        legalBasis: '§ 28 ust. 1 Rozporządzenia w sprawie znaków i sygnałów drogowych',
-        aiInstructorExplanation:
-            'Znak B-35 zakazuje postoju (unieruchomienia pojazdu powyżej 1 minuty). Zatrzymanie na 45 sekund w celu wysadzenia pasażera jest dozwolone — zakazuje go dopiero znak B-36.',
-        instructorLectureTip:
-            'Wyświetl B-35 obok B-36, B-37 i B-38 na Tablicy Wykładowcy 16:9 i przećwicz zasadę „1 przekreślenie = 1 minuta wolna”.',
-        relatedSignCodes: const <String>['B-35', 'B-36', 'B-37', 'B-38'],
-      ),
-      OskTopFailedQuestion(
-        rank: 5,
-        officialCode: 'PYT-B-2114',
-        category: 'B',
-        points: 3,
-        topicNumber: 7,
-        topicName: 'Sygnały dawane przez osoby uprawnione',
-        errorRatePercent: 41,
-        wrongAttemptsCount: 12 * scale,
-        questionText:
-            'Policjant kierujący ruchem stoi przodem do Ciebie z ręką uniesioną pionowo do góry, a jednocześnie na sygnalizatorze świeci się światło zielone. Czy wolno Ci wjechać na skrzyżowanie?',
-        correctAnswer: 'NIE — ręka uniesiona do góry oznacza sygnał równoważny ze światłem żółtym',
-        legalBasis: 'Art. 5 ust. 1 PoRD oraz § 108 Rozporządzenia w sprawie znaków',
-        aiInstructorExplanation:
-            'Polecenia osoby uprawnionej stoją najwyżej w hierarchii ważności przed sygnalizacją świetlną. Podniesiona ręka policjanta nakazuje zatrzymanie przed skrzyżowaniem (chyba że zatrzymanie wymagałoby gwałtownego hamowania).',
-        instructorLectureTip:
-            'Przypomnij piramidę hierarchii: Policjant → Sygnalizacja → Znaki pionowe/poziome → Zasady ogólne.',
-        relatedSignCodes: const <String>['S-1', 'A-29', 'B-20'],
-      ),
-      OskTopFailedQuestion(
-        rank: 6,
-        officialCode: 'PYT-B-1903',
-        category: 'B',
-        points: 2,
-        topicNumber: 15,
-        topicName: 'Ruch na autostradach i drogach ekspresowych',
-        errorRatePercent: 38,
-        wrongAttemptsCount: 11 * scale,
-        questionText:
-            'Jedziesz autostradą z prędkością 120 km/h w normalnych warunkach pogodowych. Jaki minimalny odstęp od poprzedzającego pojazdu musisz zachować zgodnie z przepisami?',
-        correctAnswer: 'Minimum 60 metrów (połowa prędkości wyrażona w metrach)',
-        legalBasis: 'Art. 19 ust. 3a ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Na autostradzie i drodze ekspresowej minimalny odstęp między pojazdami wynosi połowę aktualnej prędkości wyrażoną w metrach: przy 120 km/h to 60 m (przy 140 km/h to 70 m).',
-        instructorLectureTip:
-            'Kursanci często mylą 100 m (tunel / trójkąt na autostradzie) z zasadą połowy prędkości.',
-        relatedSignCodes: const <String>['D-9', 'D-7'],
-      ),
-      OskTopFailedQuestion(
-        rank: 7,
-        officialCode: 'PYT-B-0642',
-        category: 'B',
-        points: 3,
-        topicNumber: 10,
-        topicName: 'Manewry na drodze',
-        errorRatePercent: 36,
-        wrongAttemptsCount: 10 * scale,
-        questionText:
-            'Czy na skrzyżowaniu o ruchu okrężnym (oznaczonym znakiem C-12) wolno wyprzedzać inny pojazd silnikowy z prawej strony lub z lewej strony?',
-        correctAnswer: 'TAK — na skrzyżowaniu o ruchu okrężnym wyprzedzanie jest dozwolone',
-        legalBasis: 'Art. 24 ust. 7 pkt 3 ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Ustawa PoRD zakazuje wyprzedzania na skrzyżowaniu z wyjątkiem skrzyżowania o ruchu okrężnym (C-12) lub na którym ruch jest kierowany.',
-        instructorLectureTip:
-            'Zwróć uwagę na wyjątek: rondo bez znaku C-12 nie jest skrzyżowaniem o ruchu okrężnym w rozumieniu przepisu!',
-        relatedSignCodes: const <String>['C-12', 'A-7', 'B-25'],
-      ),
-      OskTopFailedQuestion(
-        rank: 8,
-        officialCode: 'PYT-B-2488',
-        category: 'B',
-        points: 2,
-        topicNumber: 3,
-        topicName: 'Znaki nakazu i drogi dla rowerów',
-        errorRatePercent: 33,
-        wrongAttemptsCount: 9 * scale,
-        questionText:
-            'Wjeżdżasz na skrzyżowanie na którym skręcasz w drogę poprzeczną, a wzdłuż niej biegnie przejazd dla rowerzystów. Kto ma pierwszeństwo: Ty czy rowerzysta jadący na wprost?',
-        correctAnswer: 'Rowerzysta znajdujący się na przejeździe ma pierwszeństwo',
-        legalBasis: 'Art. 27 ust. 1 i 1a ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Kierujący pojazdem skręcający w drogę poprzeczną jest obowiązany ustąpić pierwszeństwa rowerzyście jadącemu na wprost po jezdni, pasie ruchu dla rowerów lub drodze dla rowerów.',
-        instructorLectureTip:
-            'Warto podkreślić: obowiązek dotyczy zarówno jazdy po przejeździe P-11, jak i pasie dla rowerów wzdłuż jezdni.',
-        relatedSignCodes: const <String>['D-6b', 'C-13', 'P-11'],
-      ),
-      OskTopFailedQuestion(
-        rank: 9,
-        officialCode: 'PYT-B-1725',
-        category: 'B',
-        points: 2,
-        topicNumber: 11,
-        topicName: 'Zatrzymanie i postój',
-        errorRatePercent: 31,
-        wrongAttemptsCount: 9 * scale,
-        questionText:
-            'W jakiej minimalnej odległości przed znakiem drogowym wolno zatrzymać samochód osobowy, jeśli pojazd zasłoniłby ten znak innym uczestnikom ruchu?',
-        correctAnswer: 'Minimum 10 metrów przed znakiem lub sygnałem',
-        legalBasis: 'Art. 49 ust. 1 pkt 4 ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Zabrania się zatrzymania pojazdu w odległości mniejszej niż 10 m od przedniej strony znaku lub sygnału drogowego, jeżeli zostałyby one zasłonięte przez pojazd.',
-        instructorLectureTip:
-            'Zestaw wszystkie odległości „10 m” i „15 m” na jednej tablicy: przejście 10 m, skrzyżowanie 10 m, znak 10 m, przystanek 15 m.',
-        relatedSignCodes: const <String>['B-36', 'D-15', 'D-18'],
-      ),
-      OskTopFailedQuestion(
-        rank: 10,
-        officialCode: 'PYT-B-2901',
-        category: 'B',
-        points: 1,
-        topicNumber: 20,
-        topicName: 'Postępowanie w razie wypadku i awarii',
-        errorRatePercent: 28,
-        wrongAttemptsCount: 8 * scale,
-        questionText:
-            'Twój pojazd uległ awarii na drodze twardej poza obszarem zabudowanym. W jakiej odległości za pojazdem należy ustawić trójkąt ostrzegawczy?',
-        correctAnswer: 'Od 30 do 50 metrów za pojazdem',
-        legalBasis: 'Art. 50 ust. 2 pkt 2 lit. b ustawy Prawo o ruchu drogowym',
-        aiInstructorExplanation:
-            'Poza obszarem zabudowanym (z wyjątkiem autostrad i dróg ekspresowych, gdzie obowiązuje 100 m) trójkąt ostrzegawczy ustawia się w odległości 30–50 m za pojazdem oraz włącza światła awaryjne.',
-        instructorLectureTip:
-            'Prosta reguła 0 – 30/50 – 100: miasto (za pojazdem), poza miastem (30–50 m), S/A (100 m).',
-        relatedSignCodes: const <String>['A-30', 'D-9', 'D-42'],
-      ),
-    ];
+  List<OskTopFailedQuestion> _buildTop10Questions(
+    OskSchoolAnalyticsSummary summary,
+  ) {
+    final QuestionRepository repo = QuestionRepository.instance;
+    final Map<int, OskModule> moduleByNumber = <int, OskModule>{
+      for (final OskModule mod in OskCourseCurriculumCatalog.allModules)
+        mod.moduleNumber: mod,
+    };
+
+    final List<OskTopFailedQuestion> result = <OskTopFailedQuestion>[];
+    final List<OskHardestQuestionStat> stats =
+        summary.hardestQuestions.take(10).toList(growable: false);
+
+    for (int i = 0; i < stats.length; i++) {
+      final OskHardestQuestionStat stat = stats[i];
+      QuestionModel? question;
+      if (repo.isInitialized) {
+        final int? numericId = int.tryParse(stat.questionId);
+        if (numericId != null) {
+          question = repo.getQuestionById(numericId);
+        }
+        if (question == null && stat.officialQuestionNumber.isNotEmpty) {
+          final int? officialNum = int.tryParse(
+            stat.officialQuestionNumber.replaceAll(RegExp(r'[^0-9]'), ''),
+          );
+          if (officialNum != null) {
+            question = repo.getByOfficialQuestionNumber(officialNum);
+          }
+        }
+      }
+
+      int topicNumber = stat.moduleId ?? 1;
+      if (stat.moduleId == null && question != null) {
+        final int catIdx = QuestionRepository.canonicalThematicCategories
+            .indexOf(question.thematicCategory);
+        if (catIdx >= 0) {
+          topicNumber = catIdx + 1;
+        }
+      }
+      final String topicName = moduleByNumber[topicNumber]?.titlePl ??
+          question?.thematicCategory ??
+          'Dział $topicNumber';
+
+      final String code = stat.officialQuestionNumber.isNotEmpty
+          ? stat.officialQuestionNumber
+          : (question != null ? 'PYT-${question.id}' : stat.questionId);
+
+      if (question != null) {
+        final List<String> signCodes = QuestionSignLinkerService.instance
+            .findRelatedSignsForQuestion(question)
+            .map((RoadSignModel s) => s.code)
+            .toList(growable: false);
+        final LegalCitation citation =
+            LegalArticleCitationResolver.instance.resolveForQuestion(
+          question,
+          detectedSignCodes: signCodes,
+        );
+        final String questionPl = (question.questionText['pl'] ?? '').trim();
+        final String answerDisplay = _formatCorrectAnswer(question);
+        final String explanation = question.explanationPl.trim().isNotEmpty
+            ? question.explanationPl.trim()
+            : citation.topicSummary;
+
+        result.add(
+          OskTopFailedQuestion(
+            rank: i + 1,
+            officialCode: code,
+            category: question.licenseCategories.isNotEmpty
+                ? question.licenseCategories.join('/')
+                : 'B',
+            points: question.points,
+            topicNumber: topicNumber,
+            topicName: topicName,
+            errorRatePercent: stat.errorRatePercent.round().clamp(0, 100),
+            wrongAttemptsCount: stat.wrongCount,
+            questionText: questionPl.isNotEmpty
+                ? questionPl
+                : 'Pytanie egzaminacyjne $code',
+            correctAnswer: answerDisplay,
+            legalBasis: citation.articleRef,
+            aiInstructorExplanation: explanation,
+            instructorLectureTip:
+                'Omów podstawę prawną (${citation.shortRef}) z grupą podczas wykładu z działu $topicNumber.',
+            relatedSignCodes: signCodes,
+          ),
+        );
+      } else {
+        result.add(
+          OskTopFailedQuestion(
+            rank: i + 1,
+            officialCode: code,
+            category: 'B',
+            points: 1,
+            topicNumber: topicNumber,
+            topicName: topicName,
+            errorRatePercent: stat.errorRatePercent.round().clamp(0, 100),
+            wrongAttemptsCount: stat.wrongCount,
+            questionText: 'Pytanie egzaminacyjne $code (Dział $topicNumber)',
+            correctAnswer:
+                'Sprawdź w bazie pytań WORD ($code)',
+            legalBasis: 'Prawo o ruchu drogowym (PoRD 2026)',
+            aiInstructorExplanation:
+                'W tej szkole odnotowano ${stat.wrongCount} błędnych odpowiedzi na ${stat.attemptsCount} prób (${stat.errorRatePercent.toStringAsFixed(1)}% błędów).',
+            instructorLectureTip:
+                'Wyszukaj pytanie $code w bazie pytań i omów je na Tablicy Wykładowcy 16:9.',
+            relatedSignCodes: const <String>[],
+          ),
+        );
+      }
+    }
+
+    return result;
+  }
+
+  static String _formatCorrectAnswer(QuestionModel question) {
+    final String raw = question.correctAnswer.trim();
+    final List<String> plAnswers = question.answers['pl'] ?? const <String>[];
+    final int idx = switch (raw.toUpperCase()) {
+      'A' => 0,
+      'B' => 1,
+      'C' => 2,
+      _ => -1,
+    };
+    if (idx >= 0 && idx < plAnswers.length && plAnswers[idx].trim().isNotEmpty) {
+      return '$raw — ${plAnswers[idx].trim()}';
+    }
+    return raw;
   }
 
   void _handleOpenClassroomBoard(SchoolTopicWeaknessEntry entry) {
@@ -623,7 +721,8 @@ class _OskAdminPassRateAnalyticsViewState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ClassroomBoardScreen(
-          initialCodes: entry.recommendedSignCodes,
+          initialCodes:
+              entry.recommendedSignCodes.take(4).toList(growable: false),
         ),
       ),
     );
@@ -672,16 +771,73 @@ class _OskAdminPassRateAnalyticsViewState
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final OskStarostwoSimulationResult sim = _computeSimulation();
+    final OskSchoolAnalyticsSummary? summary = _summary;
+    final bool hasData = summary != null && summary.hasExamOrQuizData;
+
+    if (_isLoadingSummary) {
+      return Column(
+        key: const Key('osk_admin_pass_rate_analytics_view'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _buildHeaderBanner(colors, summary: null, sim: null),
+          const SizedBox(height: 18),
+          Container(
+            key: const Key('osk_analytics_loading_card'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Ładowanie statystyk zdawalności szkoły z Firestore...',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (!hasData) {
+      return Column(
+        key: const Key('osk_admin_pass_rate_analytics_view'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _buildHeaderBanner(colors, summary: summary, sim: null),
+          const SizedBox(height: 18),
+          _AnalyticsEmptyStateCard(
+            schoolName: widget.adminState.school.schoolName,
+            studentsCount: widget.adminState.students.length,
+          ),
+        ],
+      );
+    }
+
+    final OskStarostwoSimulationResult sim = _computeSimulation(summary);
     final List<SchoolTopicWeaknessEntry> heatmapEntries =
-        _buildHeatmapEntries();
-    final List<OskTopFailedQuestion> topQuestions = _buildTop10Questions();
+        _buildHeatmapEntries(summary);
+    final List<OskTopFailedQuestion> topQuestions =
+        _buildTop10Questions(summary);
 
     return Column(
       key: const Key('osk_admin_pass_rate_analytics_view'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        _buildHeaderBanner(colors, sim),
+        _buildHeaderBanner(colors, summary: summary, sim: sim),
         const SizedBox(height: 18),
         _StarostwoRankingSimulatorCard(
           schoolName: widget.adminState.school.schoolName,
@@ -734,15 +890,50 @@ class _OskAdminPassRateAnalyticsViewState
   }
 
   Widget _buildHeaderBanner(
-    AppColorExtension colors,
-    OskStarostwoSimulationResult sim,
-  ) {
-    final int stuckModule7 = widget.adminState.students
-        .where(
-          (OskAdminStudentRecord s) =>
-              s.completedModules == 7 && !s.isTheoryPassed,
-        )
-        .length;
+    AppColorExtension colors, {
+    required OskSchoolAnalyticsSummary? summary,
+    required OskStarostwoSimulationResult? sim,
+  }) {
+    final String schoolName = widget.adminState.school.schoolName.trim().isEmpty
+        ? 'Twoja szkoła jazdy OSK'
+        : widget.adminState.school.schoolName.trim();
+    final String wordCenter =
+        widget.adminState.school.wordCenterName.trim().isEmpty
+            ? 'WORD'
+            : widget.adminState.school.wordCenterName.trim();
+    final int analyzedStudents = summary != null && summary.totalStudents > 0
+        ? summary.totalStudents
+        : widget.adminState.students.length;
+
+    OskModuleWeaknessStat? worstModule;
+    if (summary != null) {
+      for (final OskModuleWeaknessStat stat in summary.weaknessByModule.values) {
+        if (stat.samplesCount <= 0) continue;
+        if (worstModule == null ||
+            stat.errorRatePercent > worstModule.errorRatePercent) {
+          worstModule = stat;
+        }
+      }
+    }
+
+    String bottleneckText;
+    if (worstModule != null) {
+      final OskModule? mod = OskCourseCurriculumCatalog.allModules
+          .cast<OskModule?>()
+          .firstWhere(
+            (OskModule? m) => m?.moduleNumber == worstModule!.moduleId,
+            orElse: () => null,
+          );
+      final String title = mod?.titlePl ?? 'Dział ${worstModule.moduleId}';
+      bottleneckText =
+          'Najwyższy odsetek błędów: Moduł ${worstModule.moduleId} ($title) — ${worstModule.errorRatePercent.round()}% błędów';
+    } else if (summary != null && summary.totalProtocolsCount > 0) {
+      bottleneckText =
+          'Przeanalizowano ${summary.totalProtocolsCount} ukończonych egzaminów wewnętrznych OSK';
+    } else {
+      bottleneckText =
+          'Brak zarejestrowanych prób egzaminacyjnych i quizów kursantów';
+    }
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -768,16 +959,16 @@ class _OskAdminPassRateAnalyticsViewState
               ),
               const SizedBox(height: 4),
               Text(
-                '${widget.adminState.school.schoolName} • Ośrodek egzaminacyjny: ${widget.adminState.school.wordCenterName} • ${widget.adminState.students.length} kursantów w analizie',
+                '$schoolName • Ośrodek egzaminacyjny: $wordCenter • $analyzedStudents kursantów w analizie',
                 style: AppTypography.bodyMedium.copyWith(
                   color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Wąskie gardło: Moduł 7 (Piesi i UTO) — $stuckModule7 kursantów',
+                bottleneckText,
                 style: AppTypography.labelMedium.copyWith(
-                  color: colors.warning,
+                  color: worstModule != null ? colors.warning : colors.textSecondary,
                 ),
               ),
             ],
@@ -785,21 +976,141 @@ class _OskAdminPassRateAnalyticsViewState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: colors.success.withValues(alpha: 0.12),
+              color: (sim != null ? colors.success : colors.primary)
+                  .withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: colors.success.withValues(alpha: 0.35),
+                color: (sim != null ? colors.success : colors.primary)
+                    .withValues(alpha: 0.35),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(Icons.trending_up_rounded, color: colors.success, size: 20),
+                Icon(
+                  sim != null
+                      ? Icons.trending_up_rounded
+                      : Icons.hourglass_empty_rounded,
+                  color: sim != null ? colors.success : colors.primary,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Text(
-                  'Prognoza WORD: ${sim.predictedWordPassRatePercent}% (${sim.passRateDeltaPercent >= 0 ? '+' : ''}${sim.passRateDeltaPercent} p.p.)',
+                  sim != null
+                      ? 'Prognoza WORD: ${sim.predictedWordPassRatePercent}% (${sim.passRateDeltaPercent >= 0 ? '+' : ''}${sim.passRateDeltaPercent} p.p.)'
+                      : 'Oczekiwanie na pierwsze próby',
                   style: AppTypography.labelLarge.copyWith(
-                    color: colors.success,
+                    color: sim != null ? colors.success : colors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnalyticsEmptyStateCard extends StatelessWidget {
+  final String schoolName;
+  final int studentsCount;
+
+  const _AnalyticsEmptyStateCard({
+    required this.schoolName,
+    required this.studentsCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final String displaySchool =
+        schoolName.trim().isEmpty ? 'Twojej szkoły OSK' : schoolName.trim();
+
+    return Container(
+      key: const Key('osk_analytics_empty_state'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.analytics_outlined,
+                  color: colors.primary,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Brak jeszcze prób egzaminacyjnych kursantów',
+                      style: AppTypography.titleLarge.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Real-time analityka dla $displaySchool ($studentsCount kursantów na liście)',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Symulator rankingu Starostwa, mapa cieplna 22 działów oraz Top 10 najtrudniejszych pytań zasilają się automatycznie z dokumentu serwerowego analytics/summary po ukończeniu przez kursantów testów modułowych lub egzaminów wewnętrznych.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Jak uruchomić pierwsze pomiary w szkole:',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '1. Wygeneruj i przekaż kursantom kody dostępu w zakładce „2. Kody & QR”.\n'
+                  '2. Gdy kursanci rozwiążą quizy działowe lub przystąpią do Egzaminu Wewnętrznego OSK, aplikacja zsynchronizuje wyniki z chmurą.\n'
+                  '3. Wykresy, mapa cieplna 22 działów oraz lista najczęstszych błędów pojawią się tutaj automatycznie bez odświeżania strony.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                    height: 1.5,
                   ),
                 ),
               ],
@@ -1446,6 +1757,23 @@ class _TopFailedQuestionsSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (questions.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.border),
+              ),
+              child: Text(
+                'Brak jeszcze zarejestrowanych błędów w pytaniach egzaminacyjnych tej szkoły.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            )
+          else
           ...questions.map((OskTopFailedQuestion q) {
             final bool expanded = expandedRank == q.rank;
             return Container(
@@ -1596,21 +1924,4 @@ class _TopFailedQuestionsSection extends StatelessWidget {
       ),
     );
   }
-}
-
-@immutable
-class _RawTopicSeed {
-  final int number;
-  final String title;
-  final int baseError;
-  final List<String> codes;
-  final String trap;
-
-  const _RawTopicSeed({
-    required this.number,
-    required this.title,
-    required this.baseError,
-    required this.codes,
-    required this.trap,
-  });
 }

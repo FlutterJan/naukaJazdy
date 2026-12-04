@@ -322,11 +322,17 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
     final OskAdminState adminState = ref.read(oskAdminStateProvider);
     final OskInstructorAuthController notifier =
         ref.read(oskAdminStateProvider.notifier);
+    final String resolvedSchoolId =
+        (adminState.activeBranchId?.trim().isNotEmpty == true)
+            ? adminState.activeBranchId!.trim()
+            : adminState.school.schoolCode.trim();
 
     showOskAdminStudentDetailDrawer(
       context: context,
       student: student,
       school: adminState.school,
+      schoolId: resolvedSchoolId,
+      instructorUid: adminState.authenticatedUid,
       onUnlockInternalExam: (OskAdminStudentRecord s, String mode) {
         notifier.unlockInternalExamForStudent(student: s, mode: mode);
       },

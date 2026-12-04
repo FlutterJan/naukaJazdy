@@ -13,6 +13,9 @@ import 'package:nauka_jazdy/features/practical/services/osk_practical_lessons_ch
 /// - Panelu Instruktora (`OskAdminStudentDetailDrawer`).
 class OskPracticalSkillsChecklistCard extends StatefulWidget {
   final String studentId;
+  final String? schoolId;
+  final double totalHoursCompleted;
+  final String? instructorUid;
   final OskPracticalLessonsChecklistService? service;
   final OskPracticalSkillsChecklist? initialChecklistOverride;
   final ValueChanged<OskPracticalSkillsChecklist>? onChanged;
@@ -22,6 +25,9 @@ class OskPracticalSkillsChecklistCard extends StatefulWidget {
   const OskPracticalSkillsChecklistCard({
     super.key,
     this.studentId = OskPracticalLessonsChecklistService.defaultStudentId,
+    this.schoolId,
+    this.totalHoursCompleted = 0.0,
+    this.instructorUid,
     this.service,
     this.initialChecklistOverride,
     this.onChanged,
@@ -48,9 +54,45 @@ class _OskPracticalSkillsChecklistCardState
     super.initState();
     _isExpanded = widget.initiallyExpanded;
     if (widget.service == null && !_service.isInitialized) {
-      _service.ensureInitialized();
+      _initServiceSafely();
     }
+    _loadRemoteIfConfigured();
     _service.addListener(_onServiceUpdated);
+  }
+
+  @override
+  void didUpdateWidget(covariant OskPracticalSkillsChecklistCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.service != widget.service) {
+      (oldWidget.service ?? OskPracticalLessonsChecklistService.instance)
+          .removeListener(_onServiceUpdated);
+      _service.addListener(_onServiceUpdated);
+    }
+    if (oldWidget.schoolId != widget.schoolId ||
+        oldWidget.studentId != widget.studentId ||
+        oldWidget.service != widget.service) {
+      _loadRemoteIfConfigured();
+    }
+  }
+
+  Future<void> _initServiceSafely() async {
+    try {
+      await _service.ensureInitialized();
+    } catch (_) {
+      // W środowisku testowym bez SharedPreferences zachowujemy pustą pamięć podręczną.
+    }
+  }
+
+  void _loadRemoteIfConfigured() {
+    final String cleanSchoolId = widget.schoolId?.trim() ?? '';
+    final String cleanStudentId = widget.studentId.trim();
+    if (cleanSchoolId.isEmpty || cleanStudentId.isEmpty) {
+      return;
+    }
+    _service.loadFromRemote(
+      schoolId: cleanSchoolId,
+      studentId: cleanStudentId,
+    );
   }
 
   @override
@@ -87,12 +129,18 @@ class _OskPracticalSkillsChecklistCardState
       await _service.replaceChecklist(
         widget.initialChecklistOverride!.copyWithSkillLevel(skillId, level),
         studentId: widget.studentId,
+        schoolId: widget.schoolId,
+        totalHoursCompleted: widget.totalHoursCompleted,
+        instructorUid: widget.instructorUid,
       );
     } else {
       await _service.setSkillLevel(
         skillId,
         level,
         studentId: widget.studentId,
+        schoolId: widget.schoolId,
+        totalHoursCompleted: widget.totalHoursCompleted,
+        instructorUid: widget.instructorUid,
       );
     }
     widget.onChanged?.call(_service.checklistFor(studentId: widget.studentId));
