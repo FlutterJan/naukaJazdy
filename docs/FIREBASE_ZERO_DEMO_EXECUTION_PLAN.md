@@ -88,7 +88,7 @@
 - [x] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
 - [x] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
 - [x] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
-- [ ] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
+- [x] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
 - [ ] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
 - [ ] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
 - [ ] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
@@ -172,7 +172,7 @@
 ---
 
 ### PROMPT F06 `[NEON]`: Prawdziwa Flota, Instruktorzy i Transakcyjny Grafik Jazd (`instructors` + `schedule` + `bookDrivingSlot`)
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/osk/services/osk_driving_schedule_booking_service.dart` (L385–470, L825–855), `lib/features/osk/presentation/osk_student_booking_screen.dart` (L155–185), `lib/features/osk_admin/presentation/views/osk_instructor_schedule_view.dart`.
 - **Specyfikacja:**

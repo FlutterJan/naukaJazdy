@@ -9,6 +9,7 @@ import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_referral_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
@@ -1064,6 +1065,34 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                   instructorId: instructorId,
                   weekStart: weekStart,
                 );
+          },
+          onSaveInstructor: (OskDrivingInstructorVehicle instructor) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .saveInstructor(instructor);
+          },
+          onDeleteInstructor: (String instructorId) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .removeInstructor(instructorId);
+          },
+          onPublishSingleSlot: ({
+            required String instructorId,
+            required DateTime date,
+            required OskBookingTimeWindow window,
+          }) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .publishSingleFreeSlot(
+                  instructorId: instructorId,
+                  date: date,
+                  window: window,
+                );
+          },
+          onDeleteOpenSlot: (String slotId) {
+            return ref
+                .read(oskAdminStateProvider.notifier)
+                .deleteOpenScheduleSlot(slotId);
           },
           onConfirmCompletedDrive: ({
             required String slotId,

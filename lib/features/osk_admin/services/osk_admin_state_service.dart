@@ -526,6 +526,7 @@ enum OskInstructorSlotStatus {
 class OskInstructorScheduleSlot {
   final String id;
   final String instructorId;
+  final String? instructorUid;
   final String instructorName;
   final String vehicleModel;
   final String plateNumber;
@@ -545,6 +546,7 @@ class OskInstructorScheduleSlot {
   const OskInstructorScheduleSlot({
     required this.id,
     required this.instructorId,
+    this.instructorUid,
     required this.instructorName,
     required this.vehicleModel,
     required this.plateNumber,
@@ -561,6 +563,11 @@ class OskInstructorScheduleSlot {
     this.instructorNextDriveNote,
     this.completedAt,
   });
+
+  String get effectiveInstructorUid =>
+      (instructorUid != null && instructorUid!.trim().isNotEmpty)
+          ? instructorUid!.trim()
+          : instructorId;
 
   DateTime get startDateTime => DateTime(
         date.year,
@@ -590,6 +597,7 @@ class OskInstructorScheduleSlot {
   OskInstructorScheduleSlot copyWith({
     String? id,
     String? instructorId,
+    String? instructorUid,
     String? instructorName,
     String? vehicleModel,
     String? plateNumber,
@@ -609,6 +617,7 @@ class OskInstructorScheduleSlot {
     return OskInstructorScheduleSlot(
       id: id ?? this.id,
       instructorId: instructorId ?? this.instructorId,
+      instructorUid: instructorUid ?? this.instructorUid,
       instructorName: instructorName ?? this.instructorName,
       vehicleModel: vehicleModel ?? this.vehicleModel,
       plateNumber: plateNumber ?? this.plateNumber,
@@ -668,6 +677,7 @@ class OskMemberSchoolAssignment {
   final String? displayName;
   final OskAdminSchoolProfile profile;
   final List<OskAdminStaffMemberOption> instructors;
+  final List<OskDrivingInstructorVehicle> fleetInstructors;
 
   const OskMemberSchoolAssignment({
     required this.schoolId,
@@ -676,6 +686,7 @@ class OskMemberSchoolAssignment {
     this.displayName,
     required this.profile,
     this.instructors = const <OskAdminStaffMemberOption>[],
+    this.fleetInstructors = const <OskDrivingInstructorVehicle>[],
   });
 }
 
@@ -736,6 +747,7 @@ class OskAdminState {
   final OskStaffRole currentRole;
   final String? currentInstructorId;
   final List<OskAdminStaffMemberOption> availableInstructors;
+  final List<OskDrivingInstructorVehicle> instructors;
   final OskAdminSchoolProfile school;
   final List<OskAdminBranchOption> availableBranches;
   final String? activeBranchId;
@@ -762,6 +774,7 @@ class OskAdminState {
     this.currentRole = OskStaffRole.owner,
     this.currentInstructorId,
     this.availableInstructors = const <OskAdminStaffMemberOption>[],
+    this.instructors = const <OskDrivingInstructorVehicle>[],
     required this.school,
     this.availableBranches = const <OskAdminBranchOption>[],
     this.activeBranchId,
@@ -788,6 +801,7 @@ class OskAdminState {
       currentRole: OskStaffRole.owner,
       currentInstructorId: null,
       availableInstructors: <OskAdminStaffMemberOption>[],
+      instructors: <OskDrivingInstructorVehicle>[],
       school: OskAdminSchoolProfile.empty(),
     );
   }
@@ -939,6 +953,7 @@ class OskAdminState {
     String? currentInstructorId,
     bool clearCurrentInstructorId = false,
     List<OskAdminStaffMemberOption>? availableInstructors,
+    List<OskDrivingInstructorVehicle>? instructors,
     OskAdminSchoolProfile? school,
     List<OskAdminBranchOption>? availableBranches,
     String? activeBranchId,
@@ -976,6 +991,7 @@ class OskAdminState {
           ? null
           : (currentInstructorId ?? this.currentInstructorId),
       availableInstructors: availableInstructors ?? this.availableInstructors,
+      instructors: instructors ?? this.instructors,
       school: school ?? this.school,
       availableBranches: availableBranches ?? this.availableBranches,
       activeBranchId: clearActiveBranchId
@@ -1068,6 +1084,8 @@ class OskAdminStateService {
         totalVouchersPool: 0,
       ),
       students: const <OskAdminStudentRecord>[],
+      instructors: const <OskDrivingInstructorVehicle>[],
+      availableInstructors: const <OskAdminStaffMemberOption>[],
       generatedVoucherCodes: const <String>[],
       voucherRecords: const <OskAdminVoucherRecord>[],
       scheduleSlots: const <OskInstructorScheduleSlot>[],
@@ -1125,6 +1143,8 @@ class OskAdminStateService {
         totalVouchersPool: 0,
       ),
       students: const <OskAdminStudentRecord>[],
+      instructors: const <OskDrivingInstructorVehicle>[],
+      availableInstructors: const <OskAdminStaffMemberOption>[],
       generatedVoucherCodes: const <String>[],
       voucherRecords: const <OskAdminVoucherRecord>[],
       scheduleSlots: const <OskInstructorScheduleSlot>[],
@@ -1187,6 +1207,35 @@ abstract interface class OskAdminRemoteAdapter {
   Stream<List<OskAdminStudentRecord>> watchSchoolStudents(
     String schoolId, {
     String? instructorId,
+  });
+
+  Stream<List<OskDrivingInstructorVehicle>> watchSchoolInstructors(
+    String schoolId,
+  );
+
+  Stream<List<OskRemoteScheduleSlot>> watchSchoolScheduleSlots(
+    String schoolId, {
+    String? instructorId,
+  });
+
+  Future<void> upsertInstructorRemote({
+    required String schoolId,
+    required OskDrivingInstructorVehicle instructor,
+  });
+
+  Future<void> deleteInstructorRemote({
+    required String schoolId,
+    required String instructorId,
+  });
+
+  Future<void> publishScheduleSlotsRemote({
+    required String schoolId,
+    required List<OskInstructorScheduleSlot> slots,
+  });
+
+  Future<void> deleteScheduleSlotRemote({
+    required String schoolId,
+    required String slotId,
   });
 
   Future<void> assignHomeworkRemote({
@@ -1261,6 +1310,253 @@ class FirestoreOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
               .map(_studentFromDocument)
               .toList(growable: false),
         );
+  }
+
+  @override
+  Stream<List<OskDrivingInstructorVehicle>> watchSchoolInstructors(
+    String schoolId,
+  ) {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    if (firestore == null || cleanSchoolId.isEmpty) {
+      return const Stream<List<OskDrivingInstructorVehicle>>.empty();
+    }
+
+    return firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('instructors')
+        .where('active', isEqualTo: true)
+        .snapshots()
+        .map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+              .map(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    OskDrivingInstructorVehicle.fromFirestoreMap(
+                  Map<String, Object?>.from(doc.data()),
+                  docId: doc.id,
+                ),
+              )
+              .toList(growable: false),
+        );
+  }
+
+  @override
+  Stream<List<OskRemoteScheduleSlot>> watchSchoolScheduleSlots(
+    String schoolId, {
+    String? instructorId,
+  }) {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    if (firestore == null || cleanSchoolId.isEmpty) {
+      return const Stream<List<OskRemoteScheduleSlot>>.empty();
+    }
+
+    Query<Map<String, dynamic>> query = firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('schedule');
+    final String? cleanInstructor = instructorId?.trim();
+    if (cleanInstructor != null && cleanInstructor.isNotEmpty) {
+      query = query.where('instructorUid', isEqualTo: cleanInstructor);
+    }
+
+    return query.snapshots().map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+              .map(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    OskRemoteScheduleSlot.fromFirestoreMap(
+                  Map<String, Object?>.from(doc.data()),
+                  docId: doc.id,
+                ),
+              )
+              .whereType<OskRemoteScheduleSlot>()
+              .where((OskRemoteScheduleSlot s) => !s.isCancelled)
+              .toList(growable: false),
+        );
+  }
+
+  @override
+  Future<void> upsertInstructorRemote({
+    required String schoolId,
+    required OskDrivingInstructorVehicle instructor,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    final String cleanId = instructor.id.trim();
+    if (firestore == null || cleanSchoolId.isEmpty || cleanId.isEmpty) {
+      return;
+    }
+
+    final DocumentReference<Map<String, dynamic>> docRef = firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('instructors')
+        .doc(cleanId);
+
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> existing =
+          await docRef.get().timeout(requestTimeout);
+      if (!existing.exists) {
+        await docRef
+            .set(instructor.toFirestoreMap(isNew: true))
+            .timeout(requestTimeout);
+      } else {
+        await docRef
+            .update(instructor.toFirestoreMap(isNew: false))
+            .timeout(requestTimeout);
+      }
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAdminRemote',
+        'Błąd zapisu instruktora $cleanId (${error.code}): ${error.message}',
+      );
+    } on TimeoutException {
+      AppLogger.instance.info(
+        'FirestoreOskAdminRemote',
+        'Przekroczono czas zapisu instruktora $cleanId.',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAdminRemote',
+          'Nie udało się zapisać instruktora zdalnie: $error',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteInstructorRemote({
+    required String schoolId,
+    required String instructorId,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    final String cleanId = instructorId.trim();
+    if (firestore == null || cleanSchoolId.isEmpty || cleanId.isEmpty) {
+      return;
+    }
+    try {
+      await firestore
+          .collection('schools')
+          .doc(cleanSchoolId)
+          .collection('instructors')
+          .doc(cleanId)
+          .delete()
+          .timeout(requestTimeout);
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAdminRemote',
+        'Błąd usuwania instruktora $cleanId (${error.code}): ${error.message}',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAdminRemote',
+          'Nie udało się usunąć instruktora zdalnie: $error',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> publishScheduleSlotsRemote({
+    required String schoolId,
+    required List<OskInstructorScheduleSlot> slots,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    if (firestore == null || cleanSchoolId.isEmpty || slots.isEmpty) {
+      return;
+    }
+
+    final CollectionReference<Map<String, dynamic>> scheduleRef = firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('schedule');
+
+    try {
+      const int chunkSize = 400;
+      for (int offset = 0; offset < slots.length; offset += chunkSize) {
+        final List<OskInstructorScheduleSlot> chunk = slots.sublist(
+          offset,
+          (offset + chunkSize).clamp(0, slots.length),
+        );
+        final WriteBatch batch = firestore.batch();
+        for (final OskInstructorScheduleSlot slot in chunk) {
+          batch.set(
+            scheduleRef.doc(slot.id),
+            <String, Object?>{
+              'slotId': slot.id,
+              'instructorUid': slot.effectiveInstructorUid,
+              'studentId': slot.studentId,
+              'startAt': Timestamp.fromDate(slot.startDateTime.toUtc()),
+              'endAt': Timestamp.fromDate(slot.endDateTime.toUtc()),
+              'status': switch (slot.status) {
+                OskInstructorSlotStatus.free => 'open',
+                OskInstructorSlotStatus.booked => 'booked',
+                OskInstructorSlotStatus.completed => 'completed',
+              },
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        }
+        await batch.commit().timeout(requestTimeout);
+      }
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAdminRemote',
+        'Błąd zapisu grafiku jazd (${error.code}): ${error.message}',
+      );
+    } on TimeoutException {
+      AppLogger.instance.info(
+        'FirestoreOskAdminRemote',
+        'Przekroczono czas zapisu grafiku jazd w Firestore.',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAdminRemote',
+          'Nie udało się zapisać grafiku jazd zdalnie: $error',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteScheduleSlotRemote({
+    required String schoolId,
+    required String slotId,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = _normalizeSchoolId(schoolId);
+    final String cleanSlotId = slotId.trim();
+    if (firestore == null || cleanSchoolId.isEmpty || cleanSlotId.isEmpty) {
+      return;
+    }
+    try {
+      await firestore
+          .collection('schools')
+          .doc(cleanSchoolId)
+          .collection('schedule')
+          .doc(cleanSlotId)
+          .delete()
+          .timeout(requestTimeout);
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAdminRemote',
+        'Błąd usuwania slotu $cleanSlotId (${error.code}): ${error.message}',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAdminRemote',
+          'Nie udało się usunąć slotu zdalnie: $error',
+        );
+      }
+    }
   }
 
   @override
@@ -1686,8 +1982,16 @@ class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
       final Map<String, dynamic> schoolData = role == OskStaffRole.owner
           ? await _safeGetDoc(firestore, 'schools/$schoolId')
           : const <String, dynamic>{};
-      final List<OskAdminStaffMemberOption> instructors =
+      final List<OskDrivingInstructorVehicle> fleetInstructors =
           await _loadSchoolInstructors(firestore, schoolId);
+      final List<OskAdminStaffMemberOption> instructors = fleetInstructors
+          .map(
+            (OskDrivingInstructorVehicle item) => OskAdminStaffMemberOption(
+              id: item.effectiveInstructorUid,
+              displayName: item.instructorName,
+            ),
+          )
+          .toList(growable: false);
 
       final String resolvedSchoolCode =
           _firstNonEmptyString(<Object?>[
@@ -1782,6 +2086,7 @@ class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
           displayName: memberDisplayName,
           profile: profile,
           instructors: instructors,
+          fleetInstructors: fleetInstructors,
         ),
       );
     }
@@ -1802,7 +2107,7 @@ class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
     }
   }
 
-  Future<List<OskAdminStaffMemberOption>> _loadSchoolInstructors(
+  Future<List<OskDrivingInstructorVehicle>> _loadSchoolInstructors(
     FirebaseFirestore firestore,
     String schoolId,
   ) async {
@@ -1815,23 +2120,16 @@ class FirebaseOskAdminAuthGateway implements OskAdminAuthGateway {
           .get()
           .timeout(requestTimeout);
       return snap.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-            final Map<String, dynamic> data = doc.data();
-            final String uidVal = (data['uid'] as String?)?.trim() ?? '';
-            final String docId = (data['instructorId'] as String?)?.trim() ?? '';
-            final String id = uidVal.isNotEmpty
-                ? uidVal
-                : (docId.isNotEmpty ? docId : doc.id);
-            final String name =
-                (data['displayName'] as String?)?.trim() ?? 'Instruktor OSK';
-            return OskAdminStaffMemberOption(
-              id: id,
-              displayName: name,
-            );
-          })
+          .map(
+            (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                OskDrivingInstructorVehicle.fromFirestoreMap(
+              Map<String, Object?>.from(doc.data()),
+              docId: doc.id,
+            ),
+          )
           .toList(growable: false);
     } catch (_) {
-      return const <OskAdminStaffMemberOption>[];
+      return const <OskDrivingInstructorVehicle>[];
     }
   }
 
@@ -1865,6 +2163,10 @@ final Provider<OskAdminAuthGateway?> oskAdminAuthGatewayProvider =
 class OskInstructorAuthController extends Notifier<OskAdminState> {
   int _voucherSequence = 100;
   StreamSubscription<List<OskAdminStudentRecord>>? _studentsSubscription;
+  StreamSubscription<List<OskDrivingInstructorVehicle>>?
+      _instructorsSubscription;
+  StreamSubscription<List<OskRemoteScheduleSlot>>? _scheduleSubscription;
+  List<OskRemoteScheduleSlot> _rawRemoteSlots = <OskRemoteScheduleSlot>[];
   OskAdminRemoteAdapter? _remoteAdapter;
   OskAdminAuthGateway? _authGateway;
   OskSchoolCloudGateway? _schoolCloudGateway;
@@ -1874,7 +2176,10 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
   bool _isDisposed = false;
 
   @visibleForTesting
-  bool get hasActiveRemoteSubscription => _studentsSubscription != null;
+  bool get hasActiveRemoteSubscription =>
+      _studentsSubscription != null ||
+      _instructorsSubscription != null ||
+      _scheduleSubscription != null;
 
   @override
   OskAdminState build() {
@@ -1929,6 +2234,19 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     if (sub != null) {
       unawaited(sub.cancel());
     }
+    final StreamSubscription<List<OskDrivingInstructorVehicle>>? instSub =
+        _instructorsSubscription;
+    _instructorsSubscription = null;
+    if (instSub != null) {
+      unawaited(instSub.cancel());
+    }
+    final StreamSubscription<List<OskRemoteScheduleSlot>>? schedSub =
+        _scheduleSubscription;
+    _scheduleSubscription = null;
+    if (schedSub != null) {
+      unawaited(schedSub.cancel());
+    }
+    _rawRemoteSlots = <OskRemoteScheduleSlot>[];
   }
 
   bool get _shouldUseRemoteAdapter =>
@@ -1963,6 +2281,9 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
         state = state.copyWith(
           students: List<OskAdminStudentRecord>.unmodifiable(remoteStudents),
         );
+        if (_rawRemoteSlots.isNotEmpty) {
+          _syncScheduleSlotsFromRemote();
+        }
       },
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.instance.error(
@@ -1970,6 +2291,115 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           'Błąd strumienia kursantów OSK: $error',
         );
       },
+    );
+
+    _instructorsSubscription =
+        _remoteAdapter!.watchSchoolInstructors(schoolId).listen(
+      (List<OskDrivingInstructorVehicle> remoteInstructors) {
+        if (_isDisposed ||
+            state.isDemoMode ||
+            state.isDemoSession ||
+            !state.isAuthenticated) {
+          return;
+        }
+        final List<OskAdminStaffMemberOption> staffOptions = remoteInstructors
+            .map(
+              (OskDrivingInstructorVehicle inst) => OskAdminStaffMemberOption(
+                id: inst.effectiveInstructorUid,
+                displayName: inst.instructorName,
+              ),
+            )
+            .toList(growable: false);
+        state = state.copyWith(
+          instructors:
+              List<OskDrivingInstructorVehicle>.unmodifiable(remoteInstructors),
+          availableInstructors:
+              List<OskAdminStaffMemberOption>.unmodifiable(staffOptions),
+        );
+        if (_rawRemoteSlots.isNotEmpty) {
+          _syncScheduleSlotsFromRemote();
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.instance.error(
+          'OskInstructorAuthController',
+          'Błąd strumienia instruktorów OSK: $error',
+        );
+      },
+    );
+
+    _scheduleSubscription = _remoteAdapter!
+        .watchSchoolScheduleSlots(schoolId, instructorId: instructorFilter)
+        .listen(
+      (List<OskRemoteScheduleSlot> remoteSlots) {
+        if (_isDisposed ||
+            state.isDemoMode ||
+            state.isDemoSession ||
+            !state.isAuthenticated) {
+          return;
+        }
+        _rawRemoteSlots = List<OskRemoteScheduleSlot>.from(remoteSlots);
+        _syncScheduleSlotsFromRemote();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.instance.error(
+          'OskInstructorAuthController',
+          'Błąd strumienia grafiku OSK: $error',
+        );
+      },
+    );
+  }
+
+  void _syncScheduleSlotsFromRemote() {
+    final Map<String, OskDrivingInstructorVehicle> instByUid =
+        <String, OskDrivingInstructorVehicle>{};
+    for (final OskDrivingInstructorVehicle inst in state.instructors) {
+      instByUid[inst.id] = inst;
+      instByUid[inst.effectiveInstructorUid] = inst;
+    }
+    final Map<String, OskAdminStudentRecord> studentById =
+        <String, OskAdminStudentRecord>{
+      for (final OskAdminStudentRecord s in state.students) s.id: s,
+    };
+
+    final List<OskInstructorScheduleSlot> mapped = _rawRemoteSlots
+        .map((OskRemoteScheduleSlot remote) {
+          final OskDrivingInstructorVehicle? inst =
+              instByUid[remote.instructorUid];
+          final OskAdminStudentRecord? student =
+              remote.studentId != null ? studentById[remote.studentId!] : null;
+          final OskInstructorSlotStatus status = switch (remote.status) {
+            'booked' => OskInstructorSlotStatus.booked,
+            'completed' => OskInstructorSlotStatus.completed,
+            _ => OskInstructorSlotStatus.free,
+          };
+          return OskInstructorScheduleSlot(
+            id: remote.slotId,
+            instructorId: inst?.id ?? remote.instructorUid,
+            instructorUid: remote.instructorUid,
+            instructorName: inst?.instructorName ?? 'Instruktor OSK',
+            vehicleModel: inst?.carModel ?? 'Pojazd szkoleniowy',
+            plateNumber: inst?.plateNumber ?? '',
+            date: remote.date,
+            window: remote.window,
+            status: status,
+            studentId: remote.studentId,
+            studentName: student?.fullName,
+            studentPhone: student?.phone,
+            aiDiagnosticNote:
+                (remote.notes != null && remote.notes!.isNotEmpty)
+                    ? remote.notes
+                    : null,
+          );
+        })
+        .toList(growable: false)
+      ..sort(
+        (OskInstructorScheduleSlot a, OskInstructorScheduleSlot b) =>
+            a.startDateTime.compareTo(b.startDateTime),
+      );
+
+    state = state.copyWith(
+      scheduleSlots: List<OskInstructorScheduleSlot>.unmodifiable(mapped),
     );
   }
 
@@ -2154,6 +2584,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       currentInstructorId: resolvedInstructorId,
       clearCurrentInstructorId: primary.role == OskStaffRole.owner,
       availableInstructors: primary.instructors,
+      instructors: primary.fleetInstructors,
       school: primary.profile,
       availableBranches: branches,
       activeBranchId: primary.schoolId,
@@ -2189,11 +2620,23 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
         const <OskInstructorScheduleSlot>[],
     List<OskAdminStaffMemberOption> instructors =
         const <OskAdminStaffMemberOption>[],
+    List<OskDrivingInstructorVehicle> fleetInstructors =
+        const <OskDrivingInstructorVehicle>[],
     bool isDemoSession = true,
     bool persistDemoFlag = false,
     OskStaffRole role = OskStaffRole.owner,
   }) {
     _cancelRemoteSubscription();
+    final List<OskAdminStaffMemberOption> resolvedStaff = instructors.isNotEmpty
+        ? instructors
+        : fleetInstructors
+            .map(
+              (OskDrivingInstructorVehicle i) => OskAdminStaffMemberOption(
+                id: i.effectiveInstructorUid,
+                displayName: i.instructorName,
+              ),
+            )
+            .toList(growable: false);
     state = state.copyWith(
       isAuthenticated: true,
       isAuthLoading: false,
@@ -2204,7 +2647,10 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       currentRole: role,
       clearCurrentInstructorId: role == OskStaffRole.owner,
       availableInstructors: List<OskAdminStaffMemberOption>.unmodifiable(
-        instructors,
+        resolvedStaff,
+      ),
+      instructors: List<OskDrivingInstructorVehicle>.unmodifiable(
+        fleetInstructors,
       ),
       school: school,
       students: List<OskAdminStudentRecord>.unmodifiable(students),
@@ -2288,6 +2734,8 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       availableBranches: <OskAdminBranchOption>[branch],
       activeBranchId: schoolId,
       students: const <OskAdminStudentRecord>[],
+      instructors: const <OskDrivingInstructorVehicle>[],
+      availableInstructors: const <OskAdminStaffMemberOption>[],
       generatedVoucherCodes: const <String>[],
       voucherRecords: const <OskAdminVoucherRecord>[],
       scheduleSlots: const <OskInstructorScheduleSlot>[],
@@ -3116,22 +3564,224 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     );
   }
 
+  /// Dodaje lub aktualizuje instruktora i przypisany pojazd szkoleniowy
+  /// w stanie panelu oraz w kolekcji `schools/{schoolId}/instructors/{id}`.
+  Future<void> saveInstructor(OskDrivingInstructorVehicle instructor) async {
+    final String cleanName = instructor.instructorName.trim();
+    final String cleanCar = instructor.carModel.trim();
+    final String cleanPlate = instructor.plateNumber.trim().toUpperCase();
+    if (cleanName.isEmpty || cleanCar.isEmpty || cleanPlate.isEmpty) {
+      return;
+    }
+
+    final String resolvedId = instructor.id.trim().isNotEmpty
+        ? instructor.id.trim()
+        : 'inst_${DateTime.now().millisecondsSinceEpoch}';
+    final OskDrivingInstructorVehicle normalized = instructor.copyWith(
+      id: resolvedId,
+      instructorName: cleanName,
+      carModel: cleanCar,
+      plateNumber: cleanPlate,
+    );
+
+    final List<OskDrivingInstructorVehicle> nextList =
+        List<OskDrivingInstructorVehicle>.from(state.instructors);
+    final int existingIdx = nextList.indexWhere(
+      (OskDrivingInstructorVehicle item) => item.id == resolvedId,
+    );
+    if (existingIdx >= 0) {
+      nextList[existingIdx] = normalized;
+    } else {
+      nextList.add(normalized);
+    }
+
+    final List<OskAdminStaffMemberOption> nextStaff = nextList
+        .map(
+          (OskDrivingInstructorVehicle item) => OskAdminStaffMemberOption(
+            id: item.effectiveInstructorUid,
+            displayName: item.instructorName,
+          ),
+        )
+        .toList(growable: false);
+
+    state = state.copyWith(
+      instructors: List<OskDrivingInstructorVehicle>.unmodifiable(nextList),
+      availableInstructors:
+          List<OskAdminStaffMemberOption>.unmodifiable(nextStaff),
+      statusFeedback: existingIdx >= 0
+          ? 'Zaktualizowano instruktora $cleanName ($cleanCar • $cleanPlate).'
+          : 'Dodano instruktora $cleanName ($cleanCar • $cleanPlate) do floty OSK.',
+    );
+
+    if (_shouldUseRemoteAdapter) {
+      await _remoteAdapter!.upsertInstructorRemote(
+        schoolId: _activeSchoolId,
+        instructor: normalized,
+      );
+    }
+  }
+
+  /// Usuwa instruktora i pojazd z floty szkoły oraz z `schools/{schoolId}/instructors/{id}`.
+  Future<void> removeInstructor(String instructorId) async {
+    final String cleanId = instructorId.trim();
+    if (cleanId.isEmpty) return;
+
+    final List<OskDrivingInstructorVehicle> nextList = state.instructors
+        .where((OskDrivingInstructorVehicle item) => item.id != cleanId)
+        .toList(growable: false);
+    final List<OskAdminStaffMemberOption> nextStaff = nextList
+        .map(
+          (OskDrivingInstructorVehicle item) => OskAdminStaffMemberOption(
+            id: item.effectiveInstructorUid,
+            displayName: item.instructorName,
+          ),
+        )
+        .toList(growable: false);
+
+    state = state.copyWith(
+      instructors: List<OskDrivingInstructorVehicle>.unmodifiable(nextList),
+      availableInstructors:
+          List<OskAdminStaffMemberOption>.unmodifiable(nextStaff),
+      statusFeedback: 'Usunięto instruktora z floty OSK.',
+    );
+
+    if (_shouldUseRemoteAdapter) {
+      await _remoteAdapter!.deleteInstructorRemote(
+        schoolId: _activeSchoolId,
+        instructorId: cleanId,
+      );
+    }
+  }
+
+  /// Wystawia pojedynczy wolny 2-godzinny termin jazdy w `schools/{schoolId}/schedule/{slotId}`.
+  int publishSingleFreeSlot({
+    required String instructorId,
+    required DateTime date,
+    required OskBookingTimeWindow window,
+  }) {
+    final OskDrivingInstructorVehicle? inst = state.instructors
+        .cast<OskDrivingInstructorVehicle?>()
+        .firstWhere(
+          (OskDrivingInstructorVehicle? i) => i?.id == instructorId,
+          orElse: () => null,
+        );
+    if (inst == null) {
+      state = state.copyWith(
+        statusFeedback: 'Wybierz instruktora przed wystawieniem terminu.',
+      );
+      return 0;
+    }
+
+    final DateTime normalizedDate = DateTime(date.year, date.month, date.day);
+    final String dateKey =
+        '${normalizedDate.year.toString().padLeft(4, '0')}-${normalizedDate.month.toString().padLeft(2, '0')}-${normalizedDate.day.toString().padLeft(2, '0')}';
+    final String uniqueKey = '${inst.id}_${dateKey}_${window.id}';
+
+    final bool exists = state.scheduleSlots.any(
+      (OskInstructorScheduleSlot s) => s.uniqueSlotKey == uniqueKey,
+    );
+    if (exists) {
+      state = state.copyWith(
+        statusFeedback: 'Wybrane okienko ${window.label} ($dateKey) jest już w grafiku.',
+      );
+      return 0;
+    }
+
+    final OskInstructorScheduleSlot created = OskInstructorScheduleSlot(
+      id: 'slot_$uniqueKey',
+      instructorId: inst.id,
+      instructorUid: inst.effectiveInstructorUid,
+      instructorName: inst.instructorName,
+      vehicleModel: inst.carModel,
+      plateNumber: inst.plateNumber,
+      date: normalizedDate,
+      window: window,
+      status: OskInstructorSlotStatus.free,
+    );
+
+    final List<OskInstructorScheduleSlot> merged = <OskInstructorScheduleSlot>[
+      ...state.scheduleSlots,
+      created,
+    ]..sort(
+        (OskInstructorScheduleSlot a, OskInstructorScheduleSlot b) =>
+            a.startDateTime.compareTo(b.startDateTime),
+      );
+
+    state = state.copyWith(
+      scheduleSlots: merged,
+      statusFeedback:
+          'Wystawiono termin ${window.label} ($dateKey) dla ${inst.instructorName}.',
+    );
+
+    if (_shouldUseRemoteAdapter) {
+      unawaited(
+        _remoteAdapter!.publishScheduleSlotsRemote(
+          schoolId: _activeSchoolId,
+          slots: <OskInstructorScheduleSlot>[created],
+        ),
+      );
+    }
+    return 1;
+  }
+
+  /// Usuwa wolne (niezarezerwowane) okienko z grafiku oraz z `schools/{schoolId}/schedule/{slotId}`.
+  Future<void> deleteOpenScheduleSlot(String slotId) async {
+    final String cleanId = slotId.trim();
+    if (cleanId.isEmpty) return;
+
+    final int idx = state.scheduleSlots.indexWhere(
+      (OskInstructorScheduleSlot s) => s.id == cleanId,
+    );
+    if (idx < 0 || state.scheduleSlots[idx].status != OskInstructorSlotStatus.free) {
+      return;
+    }
+
+    final List<OskInstructorScheduleSlot> nextSlots =
+        List<OskInstructorScheduleSlot>.from(state.scheduleSlots)..removeAt(idx);
+    state = state.copyWith(
+      scheduleSlots: List<OskInstructorScheduleSlot>.unmodifiable(nextSlots),
+      statusFeedback: 'Usunięto wolny termin z grafiku jazd.',
+    );
+
+    if (_shouldUseRemoteAdapter) {
+      await _remoteAdapter!.deleteScheduleSlotRemote(
+        schoolId: _activeSchoolId,
+        slotId: cleanId,
+      );
+    }
+  }
+
   /// Jednym kliknięciem wystawia wolne 2-godzinne terminy jazd na cały bieżący tydzień
   /// (Pon–Pt lub kolejne 5 dni roboczych) dla wybranego instruktora lub wszystkich instruktorów.
   int publishWeeklyFreeSlots({
     String? instructorId,
     DateTime? weekStart,
   }) {
+    if (state.instructors.isEmpty) {
+      state = state.copyWith(
+        statusFeedback:
+            'Dodaj najpierw instruktora i samochód szkoleniowy, aby wystawić terminy.',
+      );
+      return 0;
+    }
+
     final DateTime now = DateTime.now();
     final DateTime baseDay = weekStart != null
         ? DateTime(weekStart.year, weekStart.month, weekStart.day)
         : DateTime(now.year, now.month, now.day);
 
     final List<OskDrivingInstructorVehicle> targets = instructorId == null
-        ? OskDrivingScheduleBookingService.defaultInstructors
-        : OskDrivingScheduleBookingService.defaultInstructors
-            .where((OskDrivingInstructorVehicle i) => i.id == instructorId)
+        ? state.instructors.where((OskDrivingInstructorVehicle i) => i.active).toList(growable: false)
+        : state.instructors
+            .where((OskDrivingInstructorVehicle i) => i.id == instructorId && i.active)
             .toList(growable: false);
+
+    if (targets.isEmpty) {
+      state = state.copyWith(
+        statusFeedback: 'Brak aktywnych instruktorów dla wybranego filtra.',
+      );
+      return 0;
+    }
 
     final Set<String> existingKeys = state.scheduleSlots
         .map((OskInstructorScheduleSlot s) => s.uniqueSlotKey)
@@ -3139,7 +3789,6 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     final List<OskInstructorScheduleSlot> created =
         <OskInstructorScheduleSlot>[];
 
-    int seq = state.scheduleSlots.length + 1;
     for (int dayOffset = 0; dayOffset < 5; dayOffset++) {
       final DateTime date = baseDay.add(Duration(days: dayOffset));
       for (final OskDrivingInstructorVehicle inst in targets) {
@@ -3153,8 +3802,9 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           existingKeys.add(uniqueKey);
           created.add(
             OskInstructorScheduleSlot(
-              id: 'slot_pub_${seq++}_${inst.id}',
+              id: 'slot_$uniqueKey',
               instructorId: inst.id,
+              instructorUid: inst.effectiveInstructorUid,
               instructorName: inst.instructorName,
               vehicleModel: inst.carModel,
               plateNumber: inst.plateNumber,
@@ -3188,6 +3838,16 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
       statusFeedback:
           'Wystawiono ${created.length} wolnych bloków 2h na ten tydzień.',
     );
+
+    if (_shouldUseRemoteAdapter) {
+      unawaited(
+        _remoteAdapter!.publishScheduleSlotsRemote(
+          schoolId: _activeSchoolId,
+          slots: created,
+        ),
+      );
+    }
+
     return created.length;
   }
 

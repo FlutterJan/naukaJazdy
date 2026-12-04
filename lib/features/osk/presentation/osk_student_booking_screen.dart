@@ -2,21 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 
 /// Ekran rezerwacji 2-godzinnych jazd praktycznych w samochodzie szkoleniowym OSK,
 /// połączony z automatyczną bramką zaliczenia teorii („Przepustka do Auta”).
 class OskStudentBookingScreen extends ConsumerStatefulWidget {
   final OskDrivingScheduleBookingService? bookingService;
   final OskCourseRepository? courseRepository;
+  final String? schoolId;
+  final String? studentUid;
+  final OskStudentBookingGateway? bookingGateway;
+  final OskSchoolPinVerifier? pinVerifier;
 
   const OskStudentBookingScreen({
     super.key,
     this.bookingService,
     this.courseRepository,
+    this.schoolId,
+    this.studentUid,
+    this.bookingGateway,
+    this.pinVerifier,
   });
 
   @override
@@ -29,10 +39,11 @@ class _OskStudentBookingScreenState
   late final OskDrivingScheduleBookingService _bookingService;
   late final OskCourseRepository _courseRepository;
 
-  late OskDrivingInstructorVehicle _selectedInstructor;
+  OskDrivingInstructorVehicle? _selectedInstructor;
   OskDrivingLessonGoal _selectedGoal = OskDrivingLessonGoal.yardAndFirstCity;
   int _weekOffset = 0;
   int _selectedMobileDayIndex = 0;
+  bool _isBookingActionInProgress = false;
 
   @override
   void initState() {
@@ -40,7 +51,7 @@ class _OskStudentBookingScreenState
     _bookingService =
         widget.bookingService ?? OskDrivingScheduleBookingService.instance;
     _courseRepository = widget.courseRepository ?? OskCourseRepository.instance;
-    _selectedInstructor = _bookingService.instructors.first;
+    _syncSelectedInstructor();
 
     _bookingService.addListener(_onStateChanged);
     _courseRepository.progressNotifier.addListener(_onStateChanged);
@@ -51,6 +62,19 @@ class _OskStudentBookingScreenState
     if (!_courseRepository.isInitialized) {
       _courseRepository.ensureInitialized();
     }
+
+    final String effectiveSchoolId = _bookingService.resolveActiveSchoolId(
+      overrideSchoolId: widget.schoolId,
+    );
+    if (effectiveSchoolId.isNotEmpty &&
+        (widget.bookingGateway != null || FirebaseBootstrap.isAvailable)) {
+      _bookingService.bindSchoolContext(
+        schoolId: effectiveSchoolId,
+        studentUid: widget.studentUid,
+        gateway: widget.bookingGateway,
+        pinVerifier: widget.pinVerifier,
+      );
+    }
   }
 
   @override
@@ -60,13 +84,31 @@ class _OskStudentBookingScreenState
     super.dispose();
   }
 
+  void _syncSelectedInstructor() {
+    final List<OskDrivingInstructorVehicle> list = _bookingService.instructors;
+    if (list.isEmpty) {
+      _selectedInstructor = null;
+      return;
+    }
+    if (_selectedInstructor == null ||
+        !list.any(
+          (OskDrivingInstructorVehicle i) => i.id == _selectedInstructor!.id,
+        )) {
+      _selectedInstructor = list.first;
+    }
+  }
+
   void _onStateChanged() {
     if (mounted) {
-      setState(() {});
+      setState(() {
+        _syncSelectedInstructor();
+      });
     }
   }
 
   Future<void> _handleSlotTap(OskScheduleSlot slot) async {
+    if (_isBookingActionInProgress) return;
+
     final OskBookingEligibilityStatus eligibility =
         _bookingService.evaluateEligibility();
 
@@ -88,28 +130,49 @@ class _OskStudentBookingScreenState
       return;
     }
 
-    final OskBookingActionResult result = await _bookingService.bookSlot(
-      instructor: _selectedInstructor,
-      date: slot.date,
-      window: slot.window,
-      goal: _selectedGoal,
-    );
+    final OskDrivingInstructorVehicle? instructor = _selectedInstructor;
+    if (instructor == null) {
+      return;
+    }
 
-    if (!mounted) return;
-    _showFeedbackSnackBar(
-      result.messagePl,
-      isError: !result.success,
-    );
+    setState(() => _isBookingActionInProgress = true);
+    try {
+      final OskBookingActionResult result = await _bookingService.bookSlot(
+        instructor: instructor,
+        date: slot.date,
+        window: slot.window,
+        goal: _selectedGoal,
+        slotId: slot.slotId,
+      );
+
+      if (!mounted) return;
+      _showFeedbackSnackBar(
+        result.messagePl,
+        isError: !result.success,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBookingActionInProgress = false);
+      }
+    }
   }
 
   Future<void> _handleCancelBooking(OskDrivingBookingRecord booking) async {
-    final OskBookingActionResult result =
-        await _bookingService.cancelBooking(booking.id);
-    if (!mounted) return;
-    _showFeedbackSnackBar(
-      result.messagePl,
-      isError: !result.success,
-    );
+    if (_isBookingActionInProgress) return;
+    setState(() => _isBookingActionInProgress = true);
+    try {
+      final OskBookingActionResult result =
+          await _bookingService.cancelBooking(booking.id);
+      if (!mounted) return;
+      _showFeedbackSnackBar(
+        result.messagePl,
+        isError: !result.success,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBookingActionInProgress = false);
+      }
+    }
   }
 
   Future<void> _showInstructorOverrideDialog() async {
@@ -118,6 +181,7 @@ class _OskStudentBookingScreenState
       text: 'Indywidualna zgoda kierownika OSK',
     );
     String? errorText;
+    bool isVerifying = false;
 
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -138,10 +202,13 @@ class _OskStudentBookingScreenState
                   TextField(
                     key: const Key('osk_override_pin_field'),
                     controller: pinController,
+                    enabled: !isVerifying,
                     obscureText: true,
                     keyboardType: TextInputType.number,
+                    maxLength: 4,
                     decoration: InputDecoration(
-                      labelText: 'PIN instruktora',
+                      labelText: 'PIN instruktora (4 cyfry)',
+                      counterText: '',
                       errorText: errorText,
                       border: const OutlineInputBorder(),
                     ),
@@ -149,6 +216,7 @@ class _OskStudentBookingScreenState
                   const SizedBox(height: 12),
                   TextField(
                     controller: noteController,
+                    enabled: !isVerifying,
                     decoration: const InputDecoration(
                       labelText: 'Powód / adnotacja w karcie',
                       border: OutlineInputBorder(),
@@ -158,22 +226,46 @@ class _OskStudentBookingScreenState
               ),
               actions: <Widget>[
                 TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  onPressed: isVerifying
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(false),
                   child: const Text('Anuluj'),
                 ),
                 FilledButton(
                   key: const Key('osk_override_confirm_btn'),
-                  onPressed: () {
-                    if (pinController.text.trim() !=
-                        OskDrivingScheduleBookingService.defaultInstructorPin) {
-                      setDialogState(() {
-                        errorText = 'Nieprawidłowy PIN instruktora';
-                      });
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: const Text('Odblokuj jazdy'),
+                  onPressed: isVerifying
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            isVerifying = true;
+                            errorText = null;
+                          });
+                          final OskSchoolPinVerificationResult verification =
+                              await _bookingService
+                                  .verifyAndUnlockInstructorOverride(
+                            pin: pinController.text.trim(),
+                            schoolId: widget.schoolId,
+                            note: noteController.text.trim(),
+                            pinVerifier: widget.pinVerifier,
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (verification.isValid) {
+                            Navigator.of(dialogContext).pop(true);
+                            return;
+                          }
+                          setDialogState(() {
+                            isVerifying = false;
+                            errorText = verification.errorMessagePl ??
+                                'Nieprawidłowy PIN instruktora';
+                          });
+                        },
+                  child: isVerifying
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Odblokuj jazdy'),
                 ),
               ],
             );
@@ -183,19 +275,12 @@ class _OskStudentBookingScreenState
     );
 
     pinController.dispose();
-    final String note = noteController.text.trim();
     noteController.dispose();
 
-    if (confirmed == true) {
-      await _bookingService.setManualInstructorOverride(
-        enabled: true,
-        note: note,
+    if (confirmed == true && mounted) {
+      _showFeedbackSnackBar(
+        'Odblokowano rezerwację jazd wyjątkiem instruktora OSK.',
       );
-      if (mounted) {
-        _showFeedbackSnackBar(
-          'Odblokowano rezerwację jazd wyjątkiem instruktora OSK.',
-        );
-      }
     }
   }
 
@@ -520,6 +605,9 @@ class _OskStudentBookingScreenState
   }
 
   Widget _buildInstructorSelector(AppColorExtension colors) {
+    final List<OskDrivingInstructorVehicle> instructors =
+        _bookingService.instructors;
+
     return Container(
       key: const Key('osk_booking_instructor_selector'),
       padding: const EdgeInsets.all(18),
@@ -536,71 +624,124 @@ class _OskStudentBookingScreenState
             style: AppTypography.titleMedium.copyWith(color: colors.textPrimary),
           ),
           const SizedBox(height: 12),
-          ..._bookingService.instructors.map(
-            (OskDrivingInstructorVehicle instructor) {
-              final bool selected = instructor.id == _selectedInstructor.id;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  key: Key('osk_instructor_${instructor.id}'),
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    setState(() {
-                      _selectedInstructor = instructor;
-                    });
-                  },
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? colors.primary.withValues(alpha: 0.12)
-                          : colors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? colors.primary : colors.border,
-                        width: selected ? 1.5 : 1,
+          if (_bookingService.isLoadingRemote && instructors.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else if (instructors.isEmpty)
+            Container(
+              key: const Key('osk_booking_no_instructors_empty'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.directions_car_outlined,
+                        color: colors.textSecondary,
+                        size: 20,
                       ),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.directions_car_outlined,
-                          color: selected ? colors.primary : colors.textSecondary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                instructor.displayLabel,
-                                style: AppTypography.titleSmall.copyWith(
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${instructor.gearboxLabel} • ${instructor.specializationPl}',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Brak instruktorów i pojazdów w grafiku szkoły',
+                          style: AppTypography.titleSmall.copyWith(
+                            color: colors.textPrimary,
                           ),
                         ),
-                        if (selected)
-                          Icon(Icons.check_circle, color: colors.primary),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Szkoła jazdy OSK nie dodała jeszcze instruktorów ani pojazdów szkoleniowych. '
+                    'Gdy pojawią się w Panelu OSK, zobaczysz ich tutaj automatycznie.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
-                ),
-              );
-            },
-          ),
+                ],
+              ),
+            )
+          else
+            ...instructors.map(
+              (OskDrivingInstructorVehicle instructor) {
+                final bool selected =
+                    instructor.id == _selectedInstructor?.id;
+                final String subtitle = instructor.metaSummary;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    key: Key('osk_instructor_${instructor.id}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      setState(() {
+                        _selectedInstructor = instructor;
+                      });
+                    },
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colors.primary.withValues(alpha: 0.12)
+                            : colors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? colors.primary : colors.border,
+                          width: selected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.directions_car_outlined,
+                            color:
+                                selected ? colors.primary : colors.textSecondary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  instructor.displayLabel,
+                                  style: AppTypography.titleSmall.copyWith(
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                if (subtitle.isNotEmpty) ...<Widget>[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    subtitle,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (selected)
+                            Icon(Icons.check_circle, color: colors.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -657,6 +798,17 @@ class _OskStudentBookingScreenState
     final DateTime lastDay = weekDays.last;
     final String rangeLabel =
         '${_formatShortDate(firstDay)} – ${_formatShortDate(lastDay)}';
+    final OskDrivingInstructorVehicle? instructor = _selectedInstructor;
+    final int totalWeekSlots = instructor == null
+        ? 0
+        : weekDays.fold<int>(
+            0,
+            (int sum, DateTime day) =>
+                sum +
+                _bookingService
+                    .getDaySlots(instructorId: instructor.id, date: day)
+                    .length,
+          );
 
     return Container(
       key: const Key('osk_booking_weekly_calendar'),
@@ -685,7 +837,9 @@ class _OskStudentBookingScreenState
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_selectedInstructor.displayLabel} • $rangeLabel',
+                      instructor == null
+                          ? rangeLabel
+                          : '${instructor.displayLabel} • $rangeLabel',
                       style: AppTypography.bodySmall.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -718,15 +872,31 @@ class _OskStudentBookingScreenState
             ],
           ),
           const SizedBox(height: 14),
-          if (isDesktop)
+          if (instructor == null)
+            _buildEmptyScheduleState(
+              colors: colors,
+              title: 'Brak wybranego instruktora',
+              subtitle:
+                  'Po dodaniu instruktorów przez szkołę OSK zobaczysz w tym miejscu dostępne bloki jazd.',
+            )
+          else if (totalWeekSlots == 0)
+            _buildEmptyScheduleState(
+              colors: colors,
+              title: 'Brak wystawionych terminów w tym tygodniu',
+              subtitle:
+                  'Szkoła jazdy OSK nie opublikowała jeszcze wolnych bloków 2h dla ${instructor.instructorName} w tym zakresie dat.',
+            )
+          else if (isDesktop)
             _buildDesktopWeekGrid(
               colors: colors,
+              instructor: instructor,
               weekDays: weekDays,
               isEligible: eligibility.isEligible,
             )
           else
             _buildMobileDayPickerAndSlots(
               colors: colors,
+              instructor: instructor,
               weekDays: weekDays,
               isEligible: eligibility.isEligible,
             ),
@@ -735,8 +905,51 @@ class _OskStudentBookingScreenState
     );
   }
 
+  Widget _buildEmptyScheduleState({
+    required AppColorExtension colors,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      key: const Key('osk_booking_no_slots_empty'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        children: <Widget>[
+          Icon(
+            Icons.event_busy_outlined,
+            size: 36,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTypography.titleSmall.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDesktopWeekGrid({
     required AppColorExtension colors,
+    required OskDrivingInstructorVehicle instructor,
     required List<DateTime> weekDays,
     required bool isEligible,
   }) {
@@ -745,7 +958,7 @@ class _OskStudentBookingScreenState
       children: List<Widget>.generate(weekDays.length, (int dayIndex) {
         final DateTime day = weekDays[dayIndex];
         final List<OskScheduleSlot> slots = _bookingService.getDaySlots(
-          instructorId: _selectedInstructor.id,
+          instructorId: instructor.id,
           date: day,
         );
         return Expanded(
@@ -778,17 +991,28 @@ class _OskStudentBookingScreenState
                   ),
                 ),
                 const SizedBox(height: 8),
-                ...slots.map(
-                  (OskScheduleSlot slot) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _buildSlotTile(
-                      colors: colors,
-                      slot: slot,
-                      dayIndex: dayIndex,
-                      isEligible: isEligible,
+                if (slots.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'Brak',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  )
+                else
+                  ...slots.map(
+                    (OskScheduleSlot slot) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _buildSlotTile(
+                        colors: colors,
+                        slot: slot,
+                        dayIndex: dayIndex,
+                        isEligible: isEligible,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -799,13 +1023,14 @@ class _OskStudentBookingScreenState
 
   Widget _buildMobileDayPickerAndSlots({
     required AppColorExtension colors,
+    required OskDrivingInstructorVehicle instructor,
     required List<DateTime> weekDays,
     required bool isEligible,
   }) {
     final int safeIndex = _selectedMobileDayIndex.clamp(0, weekDays.length - 1);
     final DateTime selectedDay = weekDays[safeIndex];
     final List<OskScheduleSlot> slots = _bookingService.getDaySlots(
-      instructorId: _selectedInstructor.id,
+      instructorId: instructor.id,
       date: selectedDay,
     );
 
@@ -834,17 +1059,29 @@ class _OskStudentBookingScreenState
           ),
         ),
         const SizedBox(height: 12),
-        ...slots.map(
-          (OskScheduleSlot slot) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _buildSlotTile(
-              colors: colors,
-              slot: slot,
-              dayIndex: safeIndex,
-              isEligible: isEligible,
+        if (slots.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'Brak wystawionych bloków jazd w tym dniu.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          )
+        else
+          ...slots.map(
+            (OskScheduleSlot slot) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _buildSlotTile(
+                colors: colors,
+                slot: slot,
+                dayIndex: safeIndex,
+                isEligible: isEligible,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

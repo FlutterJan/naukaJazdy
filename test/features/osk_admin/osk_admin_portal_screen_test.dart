@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_driving_schedule_booking_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_pdf_document_generator.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
@@ -24,11 +25,22 @@ class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
       cancelCount++;
     },
   );
+  final StreamController<List<OskDrivingInstructorVehicle>>
+      instructorsController =
+      StreamController<List<OskDrivingInstructorVehicle>>.broadcast();
+  final StreamController<List<OskRemoteScheduleSlot>> scheduleController =
+      StreamController<List<OskRemoteScheduleSlot>>.broadcast();
   static int cancelCount = 0;
   final List<String> watchedSchoolIds = <String>[];
   final List<String?> watchedInstructorIds = <String?>[];
   final List<String> assignedHomeworks = <String>[];
   final List<String> signedLessons = <String>[];
+  final List<OskDrivingInstructorVehicle> upsertedInstructors =
+      <OskDrivingInstructorVehicle>[];
+  final List<String> deletedInstructorIds = <String>[];
+  final List<OskInstructorScheduleSlot> publishedSlots =
+      <OskInstructorScheduleSlot>[];
+  final List<String> deletedSlotIds = <String>[];
 
   void resetCounts() {
     cancelCount = 0;
@@ -36,6 +48,10 @@ class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
     watchedInstructorIds.clear();
     assignedHomeworks.clear();
     signedLessons.clear();
+    upsertedInstructors.clear();
+    deletedInstructorIds.clear();
+    publishedSlots.clear();
+    deletedSlotIds.clear();
   }
 
   @override
@@ -46,6 +62,53 @@ class _FakeOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
     watchedSchoolIds.add(schoolId);
     watchedInstructorIds.add(instructorId);
     return studentsController.stream;
+  }
+
+  @override
+  Stream<List<OskDrivingInstructorVehicle>> watchSchoolInstructors(
+    String schoolId,
+  ) {
+    return instructorsController.stream;
+  }
+
+  @override
+  Stream<List<OskRemoteScheduleSlot>> watchSchoolScheduleSlots(
+    String schoolId, {
+    String? instructorId,
+  }) {
+    return scheduleController.stream;
+  }
+
+  @override
+  Future<void> upsertInstructorRemote({
+    required String schoolId,
+    required OskDrivingInstructorVehicle instructor,
+  }) async {
+    upsertedInstructors.add(instructor);
+  }
+
+  @override
+  Future<void> deleteInstructorRemote({
+    required String schoolId,
+    required String instructorId,
+  }) async {
+    deletedInstructorIds.add(instructorId);
+  }
+
+  @override
+  Future<void> publishScheduleSlotsRemote({
+    required String schoolId,
+    required List<OskInstructorScheduleSlot> slots,
+  }) async {
+    publishedSlots.addAll(slots);
+  }
+
+  @override
+  Future<void> deleteScheduleSlotRemote({
+    required String schoolId,
+    required String slotId,
+  }) async {
+    deletedSlotIds.add(slotId);
   }
 
   @override

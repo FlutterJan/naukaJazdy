@@ -31,6 +31,15 @@ class OskInstructorScheduleView extends StatefulWidget {
     required String instructorNote,
   }) onConfirmCompletedDrive;
   final VoidCallback? onOpenTrainingCard;
+  final Future<void> Function(OskDrivingInstructorVehicle instructor)?
+      onSaveInstructor;
+  final Future<void> Function(String instructorId)? onDeleteInstructor;
+  final int Function({
+    required String instructorId,
+    required DateTime date,
+    required OskBookingTimeWindow window,
+  })? onPublishSingleSlot;
+  final Future<void> Function(String slotId)? onDeleteOpenSlot;
 
   const OskInstructorScheduleView({
     super.key,
@@ -38,6 +47,10 @@ class OskInstructorScheduleView extends StatefulWidget {
     required this.onPublishWeeklyFreeSlots,
     required this.onConfirmCompletedDrive,
     this.onOpenTrainingCard,
+    this.onSaveInstructor,
+    this.onDeleteInstructor,
+    this.onPublishSingleSlot,
+    this.onDeleteOpenSlot,
   });
 
   @override
@@ -124,20 +137,126 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
   }
 
   void _handlePublishWeek() {
+    if (widget.adminState.instructors.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Dodaj najpierw co najmniej jednego instruktora i samochód szkoły OSK.',
+          ),
+        ),
+      );
+      return;
+    }
     final int created = widget.onPublishWeeklyFreeSlots(
-      instructorId: _selectedInstructorId,
+      instructorId: _effectiveSelectedInstructorId(),
       weekStart: _selectedDay,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          created > 0
-              ? 'Wystawiono $created wolnych terminów jazd (bloki 2h) na ten tydzień.'
-              : 'Wszystkie terminy na ten tydzień są już wystawione w grafiku.',
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            created > 0
+                ? 'Wystawiono $created wolnych terminów jazd (bloki 2h) na ten tydzień.'
+                : 'Wszystkie terminy na ten tydzień są już wystawione w grafiku.',
+          ),
         ),
-      ),
+      );
+  }
+
+  String? _effectiveSelectedInstructorId() {
+    if (_selectedInstructorId == null) return null;
+    final bool exists = widget.adminState.instructors.any(
+      (OskDrivingInstructorVehicle inst) => inst.id == _selectedInstructorId,
     );
+    return exists ? _selectedInstructorId : null;
+  }
+
+  Future<void> _openInstructorEditorDialog([
+    OskDrivingInstructorVehicle? initial,
+  ]) async {
+    final Future<void> Function(OskDrivingInstructorVehicle)? saveCallback =
+        widget.onSaveInstructor;
+    if (saveCallback == null) return;
+
+    final OskDrivingInstructorVehicle? saved =
+        await showDialog<OskDrivingInstructorVehicle>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return _InstructorVehicleEditorDialog(initial: initial);
+      },
+    );
+
+    if (saved != null && mounted) {
+      await saveCallback(saved);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                initial == null
+                    ? 'Dodano instruktora ${saved.instructorName} (${saved.carModel} • ${saved.plateNumber}).'
+                    : 'Zaktualizowano dane instruktora ${saved.instructorName}.',
+              ),
+            ),
+          );
+      }
+    }
+  }
+
+  Future<void> _openPublishSingleSlotDialog() async {
+    final int Function({
+      required String instructorId,
+      required DateTime date,
+      required OskBookingTimeWindow window,
+    })? callback = widget.onPublishSingleSlot;
+    final List<OskDrivingInstructorVehicle> instructors =
+        widget.adminState.instructors;
+    if (callback == null || instructors.isEmpty) return;
+
+    final ({
+      String instructorId,
+      DateTime date,
+      OskBookingTimeWindow window,
+    })? selection = await showDialog<
+        ({
+          String instructorId,
+          DateTime date,
+          OskBookingTimeWindow window,
+        })>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return _PublishSingleSlotDialog(
+          instructors: instructors,
+          initialInstructorId:
+              _effectiveSelectedInstructorId() ?? instructors.first.id,
+          initialDate: _selectedDay,
+        );
+      },
+    );
+
+    if (selection != null && mounted) {
+      final int created = callback(
+        instructorId: selection.instructorId,
+        date: selection.date,
+        window: selection.window,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                created > 0
+                    ? 'Wystawiono termin ${selection.window.label} (${_formatDateLabel(selection.date)}).'
+                    : 'Wybrane okienko jest już wystawione w grafiku.',
+              ),
+            ),
+          );
+      }
+    }
   }
 
   Future<void> _openConfirmDriveDialog(OskInstructorScheduleSlot slot) async {
@@ -167,6 +286,12 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
     final AppColorExtension colors = context.appColors;
     final List<OskInstructorScheduleSlot> slots = _filteredSlots();
     final List<DateTime> weekDays = _buildWeekDays();
+    final List<OskDrivingInstructorVehicle> instructors =
+        widget.adminState.instructors;
+    final String? effectiveInstructorId = _effectiveSelectedInstructorId();
+    final bool canManageFleet =
+        widget.adminState.currentRole == OskStaffRole.owner &&
+            widget.onSaveInstructor != null;
 
     final int totalBooked = widget.adminState.scheduleSlots
         .where(
@@ -241,9 +366,18 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
                           ),
                           label: const Text('Karta Przeprowadzonych Zajęć'),
                         ),
+                      if (widget.onPublishSingleSlot != null &&
+                          instructors.isNotEmpty)
+                        OutlinedButton.icon(
+                          key: const Key('osk_schedule_add_single_slot_button'),
+                          onPressed: _openPublishSingleSlotDialog,
+                          icon: const Icon(Icons.event_note_outlined, size: 18),
+                          label: const Text('+ Pojedynczy termin'),
+                        ),
                       FilledButton.icon(
                         key: const Key('osk_schedule_publish_week_button'),
-                        onPressed: _handlePublishWeek,
+                        onPressed:
+                            instructors.isEmpty ? null : _handlePublishWeek,
                         icon: const Icon(Icons.add_circle_outline_rounded),
                         label: const Text(
                           '+ Wystaw wolne terminy jazd na ten tydzień',
@@ -320,15 +454,14 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
                       ),
                       child: DropdownButton<String?>(
                         key: const Key('osk_schedule_instructor_filter'),
-                        value: _selectedInstructorId,
+                        value: effectiveInstructorId,
                         hint: const Text('Wszyscy instruktorzy'),
                         items: <DropdownMenuItem<String?>>[
                           const DropdownMenuItem<String?>(
                             value: null,
                             child: Text('Wszyscy instruktorzy'),
                           ),
-                          ...OskDrivingScheduleBookingService.defaultInstructors
-                              .map(
+                          ...instructors.map(
                             (OskDrivingInstructorVehicle inst) =>
                                 DropdownMenuItem<String?>(
                               value: inst.id,
@@ -402,6 +535,14 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
         ),
         const SizedBox(height: 16),
 
+        // Karta zarządzania kadrą instruktorską i flotą pojazdów OSK (`instructors`)
+        _buildInstructorsFleetCard(
+          colors: colors,
+          instructors: instructors,
+          canManageFleet: canManageFleet,
+        ),
+        const SizedBox(height: 16),
+
         if (slots.isEmpty)
           Container(
             width: double.infinity,
@@ -427,7 +568,10 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Kliknij „+ Wystaw wolne terminy jazd na ten tydzień”, aby uzupełnić grafik instruktorów.',
+                  instructors.isEmpty
+                      ? 'Dodaj najpierw instruktora i samochód powyżej, a następnie wystaw wolne terminy w grafiku.'
+                      : 'Kliknij „+ Wystaw wolne terminy jazd na ten tydzień” lub „+ Pojedynczy termin”, aby uzupełnić grafik instruktorów.',
+                  textAlign: TextAlign.center,
                   style: AppTypography.bodyMedium.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -720,11 +864,28 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
             ],
           ] else ...<Widget>[
             const SizedBox(height: 10),
-            Text(
-              'Wolne okienko w grafiku — widoczne dla kursantów z aktywną Przepustką do Auta.',
-              style: AppTypography.bodySmall.copyWith(
-                color: colors.textSecondary,
-              ),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Wolne okienko w grafiku — widoczne dla kursantów z aktywną Przepustką do Auta.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                if (widget.onDeleteOpenSlot != null)
+                  IconButton(
+                    key: Key('osk_schedule_delete_slot_${slot.id}'),
+                    tooltip: 'Usuń wolny termin',
+                    onPressed: () => widget.onDeleteOpenSlot!(slot.id),
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: colors.error,
+                    ),
+                  ),
+              ],
             ),
           ],
           if (isBooked) ...<Widget>[
@@ -777,6 +938,580 @@ class _OskInstructorScheduleViewState extends State<OskInstructorScheduleView> {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildInstructorsFleetCard({
+    required AppColorExtension colors,
+    required List<OskDrivingInstructorVehicle> instructors,
+    required bool canManageFleet,
+  }) {
+    return Container(
+      key: const Key('osk_schedule_fleet_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Kadra Instruktorska & Flota Pojazdów (${instructors.length})',
+                    style: AppTypography.titleMedium.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Realni instruktorzy i pojazdy szkoleniowe szkoły widoczni przy rezerwacji jazd przez kursantów.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              if (canManageFleet)
+                FilledButton.tonalIcon(
+                  key: const Key('osk_schedule_add_instructor_button'),
+                  onPressed: () => _openInstructorEditorDialog(),
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  label: const Text('+ Dodaj instruktora i auto'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (instructors.isEmpty)
+            Container(
+              key: const Key('osk_schedule_empty_instructors'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.border),
+              ),
+              child: Text(
+                'Brak skonfigurowanych instruktorów i pojazdów OSK. '
+                'Kliknij „+ Dodaj instruktora i auto”, aby zapisać pierwszą osobę i pojazd szkoleniowy.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: instructors.map((OskDrivingInstructorVehicle inst) {
+                return Container(
+                  key: Key('osk_fleet_instructor_${inst.id}'),
+                  width: 340,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          CupertinoIcons.car_detailed,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              inst.instructorName,
+                              style: AppTypography.titleSmall.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${inst.carModel} (${inst.plateNumber})',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              inst.phone.isNotEmpty
+                                  ? '${inst.categoriesLabel} • ${inst.phone}'
+                                  : inst.categoriesLabel,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (canManageFleet) ...<Widget>[
+                        IconButton(
+                          key: Key('osk_fleet_edit_${inst.id}'),
+                          tooltip: 'Edytuj instruktora',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _openInstructorEditorDialog(inst),
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        if (widget.onDeleteInstructor != null)
+                          IconButton(
+                            key: Key('osk_fleet_delete_${inst.id}'),
+                            tooltip: 'Usuń instruktora',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                widget.onDeleteInstructor!(inst.id),
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: colors.error,
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InstructorVehicleEditorDialog extends StatefulWidget {
+  final OskDrivingInstructorVehicle? initial;
+
+  const _InstructorVehicleEditorDialog({this.initial});
+
+  @override
+  State<_InstructorVehicleEditorDialog> createState() =>
+      _InstructorVehicleEditorDialogState();
+}
+
+class _InstructorVehicleEditorDialogState
+    extends State<_InstructorVehicleEditorDialog> {
+  static const List<String> _supportedCategories = <String>[
+    'A',
+    'A1',
+    'A2',
+    'AM',
+    'B',
+    'B+E',
+    'C',
+    'C+E',
+    'D',
+    'T',
+  ];
+
+  late final TextEditingController _nameController;
+  late final TextEditingController _carController;
+  late final TextEditingController _plateController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _emailController;
+  late final Set<String> _selectedCategories;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final OskDrivingInstructorVehicle? initial = widget.initial;
+    _nameController = TextEditingController(
+      text: initial?.instructorName ?? '',
+    );
+    _carController = TextEditingController(text: initial?.carModel ?? '');
+    _plateController = TextEditingController(text: initial?.plateNumber ?? '');
+    _phoneController = TextEditingController(text: initial?.phone ?? '');
+    _emailController = TextEditingController(text: initial?.email ?? '');
+    _selectedCategories = Set<String>.from(
+      initial?.categories.isNotEmpty == true
+          ? initial!.categories
+          : const <String>['B'],
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _carController.dispose();
+    _plateController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _handleSubmit() {
+    final String name = _nameController.text.trim();
+    final String car = _carController.text.trim();
+    final String plate = _plateController.text.trim().toUpperCase();
+    final String phone = _phoneController.text.trim();
+    final String email = _emailController.text.trim();
+
+    if (name.length < 2) {
+      setState(() => _errorText = 'Podaj imię i nazwisko instruktora.');
+      return;
+    }
+    if (car.length < 2) {
+      setState(() => _errorText = 'Podaj model pojazdu szkoleniowego.');
+      return;
+    }
+    if (plate.length < 3 || plate.length > 24) {
+      setState(
+        () => _errorText = 'Podaj poprawny numer rejestracyjny (3–24 znaki).',
+      );
+      return;
+    }
+    if (_selectedCategories.isEmpty) {
+      setState(
+        () => _errorText = 'Wybierz co najmniej jedną kategorię uprawnień.',
+      );
+      return;
+    }
+
+    final OskDrivingInstructorVehicle? existing = widget.initial;
+    final String id = existing?.id ??
+        'inst_${DateTime.now().millisecondsSinceEpoch}';
+
+    Navigator.of(context).pop(
+      OskDrivingInstructorVehicle(
+        id: id,
+        uid: existing?.uid,
+        instructorName: name,
+        phone: phone,
+        email: email,
+        carModel: car,
+        plateNumber: plate,
+        categories: _selectedCategories.toList(growable: false),
+        active: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    return AlertDialog(
+      key: const Key('osk_instructor_editor_dialog'),
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.border),
+      ),
+      title: Text(
+        widget.initial == null
+            ? 'Dodaj instruktora i samochód OSK'
+            : 'Edytuj instruktora i samochód OSK',
+        style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
+      ),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TextField(
+                key: const Key('osk_instructor_name_field'),
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Imię i nazwisko instruktora',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      key: const Key('osk_instructor_car_field'),
+                      controller: _carController,
+                      decoration: const InputDecoration(
+                        labelText: 'Model pojazdu szkoleniowego',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      key: const Key('osk_instructor_plate_field'),
+                      controller: _plateController,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                        labelText: 'Nr rejestracyjny',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      key: const Key('osk_instructor_phone_field'),
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Telefon kontaktowy',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      key: const Key('osk_instructor_email_field'),
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'E-mail (opcjonalnie)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Kategorie uprawnień',
+                style: AppTypography.labelLarge.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _supportedCategories.map((String cat) {
+                  final bool selected = _selectedCategories.contains(cat);
+                  return FilterChip(
+                    key: Key('osk_instructor_cat_$cat'),
+                    label: Text(cat),
+                    selected: selected,
+                    onSelected: (bool next) {
+                      setState(() {
+                        if (next) {
+                          _selectedCategories.add(cat);
+                        } else if (_selectedCategories.length > 1) {
+                          _selectedCategories.remove(cat);
+                        }
+                      });
+                    },
+                  );
+                }).toList(growable: false),
+              ),
+              if (_errorText != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(
+                  _errorText!,
+                  style: AppTypography.bodySmall.copyWith(color: colors.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton.icon(
+          key: const Key('osk_instructor_save_button'),
+          onPressed: _handleSubmit,
+          icon: const Icon(Icons.save_rounded, size: 18),
+          label: const Text('Zapisz instruktora'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PublishSingleSlotDialog extends StatefulWidget {
+  final List<OskDrivingInstructorVehicle> instructors;
+  final String initialInstructorId;
+  final DateTime initialDate;
+
+  const _PublishSingleSlotDialog({
+    required this.instructors,
+    required this.initialInstructorId,
+    required this.initialDate,
+  });
+
+  @override
+  State<_PublishSingleSlotDialog> createState() =>
+      _PublishSingleSlotDialogState();
+}
+
+class _PublishSingleSlotDialogState extends State<_PublishSingleSlotDialog> {
+  late String _instructorId;
+  late DateTime _selectedDate;
+  OskBookingTimeWindow _window = OskBookingTimeWindow.slot08_10;
+
+  @override
+  void initState() {
+    super.initState();
+    _instructorId = widget.initialInstructorId;
+    _selectedDate = DateTime(
+      widget.initialDate.year,
+      widget.initialDate.month,
+      widget.initialDate.day,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorExtension colors = context.appColors;
+    final DateTime today = DateTime.now();
+    final List<DateTime> availableDays = List<DateTime>.generate(
+      14,
+      (int i) => DateTime(today.year, today.month, today.day).add(
+        Duration(days: i),
+      ),
+      growable: false,
+    );
+
+    return AlertDialog(
+      key: const Key('osk_publish_single_slot_dialog'),
+      backgroundColor: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.border),
+      ),
+      title: Text(
+        'Wystaw wolny termin jazdy (2h)',
+        style: AppTypography.titleLarge.copyWith(color: colors.textPrimary),
+      ),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            DropdownButtonFormField<String>(
+              key: const Key('osk_single_slot_instructor_dropdown'),
+              initialValue: _instructorId,
+              decoration: const InputDecoration(
+                labelText: 'Instruktor i pojazd',
+                border: OutlineInputBorder(),
+              ),
+              items: widget.instructors
+                  .map(
+                    (OskDrivingInstructorVehicle i) => DropdownMenuItem<String>(
+                      value: i.id,
+                      child: Text(i.displayLabel),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (String? value) {
+                if (value != null) {
+                  setState(() => _instructorId = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<DateTime>(
+              key: const Key('osk_single_slot_date_dropdown'),
+              initialValue: availableDays.any((DateTime d) => d == _selectedDate)
+                  ? _selectedDate
+                  : availableDays.first,
+              decoration: const InputDecoration(
+                labelText: 'Dzień',
+                border: OutlineInputBorder(),
+              ),
+              items: availableDays
+                  .map(
+                    (DateTime d) => DropdownMenuItem<DateTime>(
+                      value: d,
+                      child: Text(
+                        '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}',
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (DateTime? value) {
+                if (value != null) {
+                  setState(() => _selectedDate = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<OskBookingTimeWindow>(
+              key: const Key('osk_single_slot_window_dropdown'),
+              initialValue: _window,
+              decoration: const InputDecoration(
+                labelText: 'Blok godzinowy',
+                border: OutlineInputBorder(),
+              ),
+              items: OskBookingTimeWindow.values
+                  .map(
+                    (OskBookingTimeWindow w) =>
+                        DropdownMenuItem<OskBookingTimeWindow>(
+                      value: w,
+                      child: Text(w.label),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (OskBookingTimeWindow? value) {
+                if (value != null) {
+                  setState(() => _window = value);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Anuluj'),
+        ),
+        FilledButton(
+          key: const Key('osk_single_slot_submit_button'),
+          onPressed: () {
+            Navigator.of(context).pop((
+              instructorId: _instructorId,
+              date: _selectedDate,
+              window: _window,
+            ));
+          },
+          child: const Text('Wystaw termin'),
+        ),
+      ],
     );
   }
 }
