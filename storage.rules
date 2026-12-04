@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// =============================================================================
+// Firebase Storage Security Rules (`nauka_jazdy` B2B OSK)
+// =============================================================================
+//
+// - Public read access ONLY for school co-branding logo assets under
+//   `schools/{schoolId}/branding/*`.
+// - Upload/overwrite/delete under `schools/{schoolId}/branding/*` restricted
+//   exclusively to an active `owner` in Firestore:
+//   `schools/{schoolId}/members/{uid}` (`active == true && role == 'owner'`),
+//   with max file size 2 MB and `image/*` content type.
+// - All other Storage paths are denied by default.
+//
+// =============================================================================
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSchoolOwner(schoolId) {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/schools/$(schoolId)/members/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/schools/$(schoolId)/members/$(request.auth.uid)).data.active == true &&
+        firestore.get(/databases/(default)/documents/schools/$(schoolId)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // OSK school branding logos (public read, owner-only 2 MB image/* upload)
+    match /schools/{schoolId}/branding/{fileName} {
+      allow read: if true;
+      allow create, update: if isSchoolOwner(schoolId) &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 2 * 1024 * 1024 &&
+        request.resource.contentType != null &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isSchoolOwner(schoolId);
+    }
+
+    // Default deny fallback for all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

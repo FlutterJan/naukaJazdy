@@ -1,18 +1,53 @@
 rules_version = '2';
 
 // =============================================================================
-// Assumed Data Model & Multi-Tenant RBAC (`nauka_jazdy` B2B OSK)
+// Assumed Data Model & Multi-Tenant RBAC (`nauka_jazdy` B2B OSK — Zero-Demo)
 // =============================================================================
 //
 // Reference schema: docs/FIRESTORE_SCHEMA.md
 //
 // Multi-tenancy & authority model:
-//   All school data resides under `schools/{schoolId}`. Every read/write rule
-//   requires an active membership document at:
-//     `schools/{schoolId}/members/$(request.auth.uid)` with `active == true`.
-//   Initial school and `owner` membership provisioning, plus all voucher
-//   issuance/redemption/revocation, are performed exclusively via Cloud
-//   Functions / Firebase Admin SDK.
+//   - All school operational data resides under `schools/{schoolId}`.
+//   - Read/write access under `schools/{schoolId}` requires an active
+//     membership document at `schools/{schoolId}/members/$(request.auth.uid)`
+//     with `active == true` (except public `get` on `public/branding`).
+//   - Critical mutations (school/owner provisioning, voucher generation &
+//     redemption, B2B orders, B2C entitlements, PIN security, pairing tickets,
+//     and analytics aggregation) are performed exclusively by Cloud Functions /
+//     Firebase Admin SDK.
+//
+// Collection: platform_config/{docId}
+// Document ID: 'legal_entity' ONLY
+// Public read (`get` only, `list` denied); ALL client writes forbidden.
+//
+// Collection: b2b_orders/{orderId}
+// Document ID: {orderId}
+// Read allowed ONLY for order ownerUid, active owner of schoolId, or
+// platformAdmin (`request.auth.token.platformAdmin == true`); ALL client writes
+// forbidden.
+//
+// Collection: users/{uid}/entitlements/{docId}
+// Document ID: {docId} (e.g. 'pro')
+// Read allowed ONLY for request.auth.uid == uid; ALL client writes forbidden.
+//
+// Collection: pairing_tickets/{ticketId}
+// Document ID: {ticketId}
+// `get` allowed ONLY for creatorUid == request.auth.uid; `list` and ALL client
+// writes forbidden.
+//
+// Collection: question_reports/{reportId}
+// Document ID: {reportId}
+// Fields:
+//   - reportId: string (required, immutable, == reportId, 1..128 chars)
+//   - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - questionId: string (1..64 chars) | int (1..999999) (required)
+//   - officialQuestionNumber: string (optional, 0..64 chars)
+//   - issueType: string (required, in ['legal_error', 'typo', 'translation', 'media_broken', 'explanation', 'other'])
+//   - comment: string (required, 1..1000 chars)
+//   - languageCode: string (required, in ['PL', 'EN', 'DE', 'UA'])
+//   - appVersion: string (required, 1..32 chars)
+//   - status: string (required; == 'open' on create; 1..32 chars for platformAdmin update)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
 //
 // Collection: schools/{schoolId}
 // Document ID: {schoolId}
@@ -34,7 +69,7 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable)
 //   - updatedAt: timestamp (required)
 //
-// Collection: schools/{schoolId}/members/{uid}
+// Collection: schools/{schoolId}/members/{uid} (+ collectionGroup('members'))
 // Document ID: {uid} (Firebase Auth UID)
 // Fields:
 //   - uid: string (required, immutable, == uid, 1..128 chars)
@@ -45,6 +80,80 @@ rules_version = '2';
 //   - email: string (optional, valid email, <= 254 chars)
 //   - createdAt: timestamp (required, immutable)
 //   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/settings/{docId}
+// Document ID: 'security' ONLY
+// `get` allowed for school owner ONLY; `list` and ALL client writes forbidden.
+//
+// Collection: schools/{schoolId}/public/{docId}
+// Document ID: 'branding' ONLY
+// Public `get` (`list`, `delete` denied); `create`/`update` for school owner ONLY.
+// Fields:
+//   - schoolId: string (required, == schoolId, 1..128 chars)
+//   - schoolCode: string (required, 1..64 chars)
+//   - schoolName: string (required, 1..160 chars)
+//   - city: string (required, 1..100 chars)
+//   - phone: string (required, 0..32 chars)
+//   - email: string (optional, '' or valid email, <= 254 chars)
+//   - websiteUrl: string (optional, '' or valid http(s) URL, <= 1000 chars)
+//   - logoUrl: string (optional, '' or valid http(s) URL, <= 1000 chars)
+//   - accentColorHex: int (required)
+//   - googleMapsReviewUrl: string (optional, '' or valid http(s) URL, <= 1000 chars)
+//   - referralBonusText: string (optional, 0..500 chars)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/instructors/{instructorId}
+// Document ID: {instructorId}
+// Read for active members; write for school owner ONLY.
+// Fields:
+//   - instructorId: string (required, immutable, == instructorId, 1..128 chars)
+//   - uid: string | null (optional, 1..128 chars if non-null)
+//   - displayName: string (required, 1..120 chars)
+//   - phone: string (required, 0..32 chars)
+//   - email: string (optional, '' or valid email, <= 254 chars)
+//   - carModel: string (required, 1..120 chars)
+//   - plateNumber: string (required, 1..24 chars)
+//   - categories: list (required, size <= 20, elements in valid license categories)
+//   - active: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/groups/{groupId}
+// Document ID: {groupId}
+// Fields:
+//   - groupId: string (required, immutable, == groupId, 1..128 chars)
+//   - name: string (required, 1..160 chars)
+//   - licenseCategory: string (required, in ['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T'])
+//   - instructorUid: string (required, 1..128 chars)
+//   - instructorName: string (required, 1..120 chars)
+//   - startDate: timestamp (required)
+//   - endDate: timestamp (required, >= startDate)
+//   - sessions: list (required, size <= 30)
+//   - studentIds: list (required, size <= 500)
+//   - active: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/announcements/{announcementId}
+// Document ID: {announcementId}
+// Fields:
+//   - announcementId: string (required, immutable, == announcementId, 1..128 chars)
+//   - title: string (required, 1..160 chars)
+//   - body: string (required, 1..4000 chars)
+//   - type: string (required, in ['info', 'urgent', 'schedule', 'exam'])
+//   - targetGroupId: string | null (optional, 1..128 chars if non-null)
+//   - authorUid: string (required, immutable, 1..128 chars)
+//   - authorName: string (required, 1..120 chars)
+//   - pinned: bool (optional)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/announcements/{announcementId}/acks/{uid}
+// Document ID: {uid}
+// Fields:
+//   - uid: string (required, == uid, == request.auth.uid, 1..128 chars)
+//   - announcementId: string (required, == announcementId, 1..128 chars)
+//   - readAt: timestamp (required, == request.time)
 //
 // Collection: schools/{schoolId}/students/{studentId}
 // Document ID: {studentId}
@@ -88,6 +197,49 @@ rules_version = '2';
 //   - flashcardsMastered: map (required, size <= 5000)
 //   - payloadChecksumSha256: string (required, 1..128 chars)
 //
+// Collection: schools/{schoolId}/students/{studentId}/assignments/{assignmentId}
+// Document ID: {assignmentId}
+// Fields:
+//   - assignmentId: string (required, immutable, == assignmentId, 1..128 chars)
+//   - studentId: string (required, immutable, == studentId, 1..128 chars)
+//   - assignedByUid: string (required, 1..128 chars)
+//   - assignedByName: string (required, 1..120 chars)
+//   - title: string (required, 1..160 chars)
+//   - description: string (optional, 0..1000 chars)
+//   - type: string (required, in ['module', 'thematic_category', 'exam_traps', 'word_simulation', 'custom'])
+//   - targetId: string (required, 1..128 chars)
+//   - dueAt: timestamp (required)
+//   - status: string (required, in ['pending', 'in_progress', 'completed', 'overdue'])
+//   - scorePercent: int | null (optional, 0..100 if non-null)
+//   - completedAt: timestamp | null (optional)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/students/{studentId}/practical/{docId}
+// Document ID: 'skills_checklist' ONLY
+// Fields:
+//   - studentId: string (required, == studentId, 1..128 chars)
+//   - ratings: map (required, size <= 30)
+//   - notesByTask: map (optional, size <= 30)
+//   - totalHoursCompleted: number (required, 0..1000)
+//   - readinessPercent: int (required, 0..100)
+//   - lastInstructorUid: string (required, 1..128 chars)
+//   - updatedAt: timestamp (required)
+//
+// Collection: schools/{schoolId}/students/{studentId}/driving_lessons/{lessonId}
+// Document ID: {lessonId}
+// Fields:
+//   - lessonId: string (required, immutable, == lessonId, 1..128 chars)
+//   - studentId: string (required, immutable, == studentId, 1..128 chars)
+//   - instructorUid: string (required, 1..128 chars)
+//   - instructorName: string (required, 1..120 chars)
+//   - startedAt: timestamp (required)
+//   - durationMinutes: int (required, 1..480)
+//   - topicSummary: string (required, 1..500 chars)
+//   - notes: string (optional, 0..2000 chars)
+//   - instructorSigned: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//
 // Collection: schools/{schoolId}/vouchers/{voucherId}
 // Document ID: {voucherId}
 // Read-only for school owner; ALL client writes forbidden (Admin SDK / Cloud Functions only).
@@ -122,6 +274,21 @@ rules_version = '2';
 //   - notes: string (optional, 0..1000 chars)
 //   - updatedAt: timestamp (required)
 //
+// Collection: schools/{schoolId}/lecturer_notes/{questionId}
+// Document ID: {questionId}
+// Fields:
+//   - questionId: string (required, immutable, == questionId, 1..64 chars)
+//   - officialQuestionNumber: string (optional, 0..64 chars)
+//   - noteText: string (required, 1..2000 chars)
+//   - authorUid: string (required, == request.auth.uid, 1..128 chars)
+//   - authorName: string (required, 1..120 chars)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Collection: schools/{schoolId}/analytics/{docId}
+// Document ID: 'summary' ONLY
+// Read allowed for school owner or instructor; ALL client writes forbidden.
+//
 // =============================================================================
 
 service cloud.firestore {
@@ -139,6 +306,12 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isPlatformAdmin() {
+      return isAuthenticated() &&
+        ('platformAdmin' in request.auth.token) &&
+        request.auth.token.platformAdmin == true;
     }
 
     function memberPath(schoolId) {
@@ -202,9 +375,81 @@ service cloud.firestore {
         email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
     }
 
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= 1000 &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidLicenseCategory(category) {
+      return category is string &&
+        category in ['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T'];
+    }
+
     // -------------------------------------------------------------------------
     // Domain Validators (invoked on BOTH create and update)
     // -------------------------------------------------------------------------
+    function isValidQuestionReportBase(data, reportId) {
+      let requiredFields = [
+        'reportId',
+        'uid',
+        'questionId',
+        'issueType',
+        'comment',
+        'languageCode',
+        'appVersion',
+        'status',
+        'createdAt'
+      ];
+      let allowedFields = [
+        'reportId',
+        'uid',
+        'questionId',
+        'officialQuestionNumber',
+        'issueType',
+        'comment',
+        'languageCode',
+        'appVersion',
+        'status',
+        'createdAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.reportId, 1, 128) &&
+        data.reportId == reportId &&
+        isNonEmptyString(data.uid, 1, 128) &&
+        (isNonEmptyString(data.questionId, 1, 64) ||
+          (data.questionId is int &&
+            data.questionId >= 1 &&
+            data.questionId <= 999999)) &&
+        (!('officialQuestionNumber' in data) ||
+          (data.officialQuestionNumber is string &&
+            data.officialQuestionNumber.size() <= 64)) &&
+        data.issueType is string &&
+        data.issueType in [
+          'legal_error',
+          'typo',
+          'translation',
+          'media_broken',
+          'explanation',
+          'other'
+        ] &&
+        isNonEmptyString(data.comment, 1, 1000) &&
+        data.languageCode is string &&
+        data.languageCode in ['PL', 'EN', 'DE', 'UA'] &&
+        isNonEmptyString(data.appVersion, 1, 32) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidQuestionReport(data, reportId) {
+      return isValidQuestionReportBase(data, reportId) &&
+        data.uid == request.auth.uid &&
+        data.status is string &&
+        data.status == 'open' &&
+        data.createdAt == request.time;
+    }
+
     function isValidSchool(data, schoolId) {
       let requiredFields = [
         'schoolId',
@@ -306,6 +551,196 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPublicBranding(data, schoolId) {
+      let requiredFields = [
+        'schoolId',
+        'schoolCode',
+        'schoolName',
+        'city',
+        'phone',
+        'accentColorHex',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'schoolId',
+        'schoolCode',
+        'schoolName',
+        'city',
+        'phone',
+        'email',
+        'websiteUrl',
+        'logoUrl',
+        'accentColorHex',
+        'googleMapsReviewUrl',
+        'referralBonusText',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.schoolId, 1, 128) &&
+        data.schoolId == schoolId &&
+        isNonEmptyString(data.schoolCode, 1, 64) &&
+        isNonEmptyString(data.schoolName, 1, 160) &&
+        isNonEmptyString(data.city, 1, 100) &&
+        data.phone is string &&
+        data.phone.size() <= 32 &&
+        (!('email' in data) ||
+          (data.email is string &&
+            (data.email.size() == 0 || isValidEmail(data.email)))) &&
+        (!('websiteUrl' in data) ||
+          (data.websiteUrl is string &&
+            (data.websiteUrl.size() == 0 || isValidUrl(data.websiteUrl)))) &&
+        (!('logoUrl' in data) ||
+          (data.logoUrl is string &&
+            (data.logoUrl.size() == 0 || isValidUrl(data.logoUrl)))) &&
+        data.accentColorHex is int &&
+        (!('googleMapsReviewUrl' in data) ||
+          (data.googleMapsReviewUrl is string &&
+            (data.googleMapsReviewUrl.size() == 0 ||
+              isValidUrl(data.googleMapsReviewUrl)))) &&
+        (!('referralBonusText' in data) ||
+          (data.referralBonusText is string &&
+            data.referralBonusText.size() <= 500)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstructor(data, instructorId) {
+      let requiredFields = [
+        'instructorId',
+        'displayName',
+        'phone',
+        'carModel',
+        'plateNumber',
+        'categories',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'instructorId',
+        'uid',
+        'displayName',
+        'phone',
+        'email',
+        'carModel',
+        'plateNumber',
+        'categories',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.instructorId, 1, 128) &&
+        data.instructorId == instructorId &&
+        (!('uid' in data) ||
+          data.uid == null ||
+          isNonEmptyString(data.uid, 1, 128)) &&
+        isNonEmptyString(data.displayName, 1, 120) &&
+        data.phone is string &&
+        data.phone.size() <= 32 &&
+        (!('email' in data) ||
+          (data.email is string &&
+            (data.email.size() == 0 || isValidEmail(data.email)))) &&
+        isNonEmptyString(data.carModel, 1, 120) &&
+        isNonEmptyString(data.plateNumber, 1, 24) &&
+        data.categories is list &&
+        data.categories.size() <= 20 &&
+        data.categories.hasOnly(['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T']) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCourseGroup(data, groupId) {
+      let fields = [
+        'groupId',
+        'name',
+        'licenseCategory',
+        'instructorUid',
+        'instructorName',
+        'startDate',
+        'endDate',
+        'sessions',
+        'studentIds',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isNonEmptyString(data.groupId, 1, 128) &&
+        data.groupId == groupId &&
+        isNonEmptyString(data.name, 1, 160) &&
+        isValidLicenseCategory(data.licenseCategory) &&
+        isNonEmptyString(data.instructorUid, 1, 128) &&
+        isNonEmptyString(data.instructorName, 1, 120) &&
+        data.startDate is timestamp &&
+        data.endDate is timestamp &&
+        data.endDate >= data.startDate &&
+        data.sessions is list &&
+        data.sessions.size() <= 30 &&
+        data.studentIds is list &&
+        data.studentIds.size() <= 500 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data, announcementId) {
+      let requiredFields = [
+        'announcementId',
+        'title',
+        'body',
+        'type',
+        'authorUid',
+        'authorName',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'announcementId',
+        'title',
+        'body',
+        'type',
+        'targetGroupId',
+        'authorUid',
+        'authorName',
+        'pinned',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.announcementId, 1, 128) &&
+        data.announcementId == announcementId &&
+        isNonEmptyString(data.title, 1, 160) &&
+        isNonEmptyString(data.body, 1, 4000) &&
+        data.type is string &&
+        data.type in ['info', 'urgent', 'schedule', 'exam'] &&
+        (!('targetGroupId' in data) ||
+          data.targetGroupId == null ||
+          isNonEmptyString(data.targetGroupId, 1, 128)) &&
+        isNonEmptyString(data.authorUid, 1, 128) &&
+        isNonEmptyString(data.authorName, 1, 120) &&
+        (!('pinned' in data) || data.pinned is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncementAck(data, announcementId, uid) {
+      let fields = ['uid', 'announcementId', 'readAt'];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isNonEmptyString(data.uid, 1, 128) &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        isNonEmptyString(data.announcementId, 1, 128) &&
+        data.announcementId == announcementId &&
+        data.readAt is timestamp &&
+        data.readAt == request.time;
+    }
+
     function isValidStudent(data, studentId) {
       let requiredFields = [
         'studentId',
@@ -364,8 +799,7 @@ service cloud.firestore {
         (data.email.size() == 0 || isValidEmail(data.email)) &&
         data.languageCode is string &&
         data.languageCode in ['PL', 'EN', 'DE', 'UA'] &&
-        data.licenseCategory is string &&
-        data.licenseCategory in ['A', 'A1', 'A2', 'AM', 'B', 'B+E', 'C', 'C+E', 'D', 'T'] &&
+        isValidLicenseCategory(data.licenseCategory) &&
         data.groupName is string &&
         data.groupName.size() <= 100 &&
         isNonEmptyString(data.assignedInstructorId, 1, 128) &&
@@ -442,6 +876,150 @@ service cloud.firestore {
         data.flashcardsMastered is map &&
         data.flashcardsMastered.size() <= 5000 &&
         isNonEmptyString(data.payloadChecksumSha256, 1, 128);
+    }
+
+    function isValidAssignment(data, studentId, assignmentId) {
+      let requiredFields = [
+        'assignmentId',
+        'studentId',
+        'assignedByUid',
+        'assignedByName',
+        'title',
+        'type',
+        'targetId',
+        'dueAt',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'assignmentId',
+        'studentId',
+        'assignedByUid',
+        'assignedByName',
+        'title',
+        'description',
+        'type',
+        'targetId',
+        'dueAt',
+        'status',
+        'scorePercent',
+        'completedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.assignmentId, 1, 128) &&
+        data.assignmentId == assignmentId &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        data.studentId == studentId &&
+        isNonEmptyString(data.assignedByUid, 1, 128) &&
+        isNonEmptyString(data.assignedByName, 1, 120) &&
+        isNonEmptyString(data.title, 1, 160) &&
+        (!('description' in data) ||
+          (data.description is string && data.description.size() <= 1000)) &&
+        data.type is string &&
+        data.type in [
+          'module',
+          'thematic_category',
+          'exam_traps',
+          'word_simulation',
+          'custom'
+        ] &&
+        isNonEmptyString(data.targetId, 1, 128) &&
+        data.dueAt is timestamp &&
+        data.status is string &&
+        data.status in ['pending', 'in_progress', 'completed', 'overdue'] &&
+        (!('scorePercent' in data) ||
+          data.scorePercent == null ||
+          (data.scorePercent is int &&
+            data.scorePercent >= 0 &&
+            data.scorePercent <= 100)) &&
+        (!('completedAt' in data) ||
+          data.completedAt == null ||
+          data.completedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPracticalChecklist(data, studentId) {
+      let requiredFields = [
+        'studentId',
+        'ratings',
+        'totalHoursCompleted',
+        'readinessPercent',
+        'lastInstructorUid',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'studentId',
+        'ratings',
+        'notesByTask',
+        'totalHoursCompleted',
+        'readinessPercent',
+        'lastInstructorUid',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        data.studentId == studentId &&
+        data.ratings is map &&
+        data.ratings.size() <= 30 &&
+        (!('notesByTask' in data) ||
+          (data.notesByTask is map && data.notesByTask.size() <= 30)) &&
+        data.totalHoursCompleted is number &&
+        data.totalHoursCompleted >= 0 &&
+        data.totalHoursCompleted <= 1000 &&
+        data.readinessPercent is int &&
+        data.readinessPercent >= 0 &&
+        data.readinessPercent <= 100 &&
+        isNonEmptyString(data.lastInstructorUid, 1, 128) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDrivingLesson(data, studentId, lessonId) {
+      let requiredFields = [
+        'lessonId',
+        'studentId',
+        'instructorUid',
+        'instructorName',
+        'startedAt',
+        'durationMinutes',
+        'topicSummary',
+        'instructorSigned',
+        'createdAt'
+      ];
+      let allowedFields = [
+        'lessonId',
+        'studentId',
+        'instructorUid',
+        'instructorName',
+        'startedAt',
+        'durationMinutes',
+        'topicSummary',
+        'notes',
+        'instructorSigned',
+        'createdAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.lessonId, 1, 128) &&
+        data.lessonId == lessonId &&
+        isNonEmptyString(data.studentId, 1, 128) &&
+        data.studentId == studentId &&
+        isNonEmptyString(data.instructorUid, 1, 128) &&
+        isNonEmptyString(data.instructorName, 1, 120) &&
+        data.startedAt is timestamp &&
+        data.durationMinutes is int &&
+        data.durationMinutes >= 1 &&
+        data.durationMinutes <= 480 &&
+        isNonEmptyString(data.topicSummary, 1, 500) &&
+        (!('notes' in data) ||
+          (data.notes is string && data.notes.size() <= 2000)) &&
+        data.instructorSigned is bool &&
+        data.createdAt is timestamp;
     }
 
     function isValidStudyLog(data) {
@@ -528,6 +1106,96 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidLecturerNote(data, questionId) {
+      let requiredFields = [
+        'questionId',
+        'noteText',
+        'authorUid',
+        'authorName',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'questionId',
+        'officialQuestionNumber',
+        'noteText',
+        'authorUid',
+        'authorName',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.questionId, 1, 64) &&
+        data.questionId == questionId &&
+        (!('officialQuestionNumber' in data) ||
+          (data.officialQuestionNumber is string &&
+            data.officialQuestionNumber.size() <= 64)) &&
+        isNonEmptyString(data.noteText, 1, 2000) &&
+        isNonEmptyString(data.authorUid, 1, 128) &&
+        isNonEmptyString(data.authorName, 1, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Platform-Level & User-Level Collections
+    // -------------------------------------------------------------------------
+
+    // Public legal & payment entity details (read-only 'legal_entity' doc)
+    match /platform_config/{docId} {
+      allow get: if docId == 'legal_entity';
+      allow list, create, update, delete: if false;
+    }
+
+    // B2B Voucher / Plan Orders (Admin SDK / Cloud Functions writes only)
+    match /b2b_orders/{orderId} {
+      allow read: if isAuthenticated() &&
+        (isPlatformAdmin() ||
+          resource.data.ownerUid == request.auth.uid ||
+          ('schoolId' in resource.data &&
+            resource.data.schoolId is string &&
+            resource.data.schoolId.size() > 0 &&
+            isOwner(resource.data.schoolId)));
+      allow create, update, delete: if false;
+    }
+
+    // B2C / PRO User Entitlements (Admin SDK / Cloud Functions / IAP webhooks only)
+    match /users/{uid}/entitlements/{docId} {
+      allow read: if isAuthenticated() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+
+    // Ephemeral Cross-Device Pairing Tickets (Cloud Function writes only)
+    match /pairing_tickets/{ticketId} {
+      allow get: if isAuthenticated() &&
+        resource != null &&
+        ('creatorUid' in resource.data) &&
+        resource.data.creatorUid == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Exam Question Issue Reports (anti-spam authenticated create)
+    match /question_reports/{reportId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.uid == request.auth.uid || isPlatformAdmin());
+      allow create: if isAuthenticated() &&
+        isValidQuestionReport(request.resource.data, reportId);
+      allow update: if isPlatformAdmin() &&
+        isValidQuestionReportBase(request.resource.data, reportId) &&
+        isNonEmptyString(request.resource.data.status, 1, 32) &&
+        request.resource.data.reportId == resource.data.reportId &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    // Collection Group Query Support for `members` (own memberships ONLY)
+    match /{path=**}/members/{uid} {
+      allow read: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
     // -------------------------------------------------------------------------
     // Multi-Tenant Collections under schools/{schoolId}
     // -------------------------------------------------------------------------
@@ -557,6 +1225,80 @@ service cloud.firestore {
             (request.resource.data.role == resource.data.role &&
               request.resource.data.active == resource.data.active));
         allow delete: if isOwner(schoolId) && uid != request.auth.uid;
+      }
+
+      // Kiosk / School Security Settings (Admin SDK / Cloud Functions writes only)
+      match /settings/{docId} {
+        allow get: if docId == 'security' && isOwner(schoolId);
+        allow list, create, update, delete: if false;
+      }
+
+      // Public White-Label Co-Branding Document (exclusively docId == 'branding')
+      match /public/{docId} {
+        allow get: if docId == 'branding';
+        allow list, delete: if false;
+        allow create, update: if docId == 'branding' &&
+          isOwner(schoolId) &&
+          isValidPublicBranding(request.resource.data, schoolId);
+      }
+
+      // Driving School Instructors & Assigned Vehicles Registry
+      match /instructors/{instructorId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if isOwner(schoolId) &&
+          isValidInstructor(request.resource.data, instructorId);
+        allow update: if isOwner(schoolId) &&
+          isValidInstructor(request.resource.data, instructorId) &&
+          request.resource.data.instructorId == resource.data.instructorId &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(schoolId);
+      }
+
+      // Course Groups & 30h Lecture Schedules
+      match /groups/{groupId} {
+        allow read: if isOwner(schoolId) ||
+          isInstructor(schoolId) ||
+          (isStudent(schoolId) && request.auth.uid in resource.data.studentIds);
+        allow create: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              request.resource.data.instructorUid == request.auth.uid)) &&
+          isValidCourseGroup(request.resource.data, groupId);
+        allow update: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              resource.data.instructorUid == request.auth.uid &&
+              request.resource.data.instructorUid == request.auth.uid)) &&
+          isValidCourseGroup(request.resource.data, groupId) &&
+          request.resource.data.groupId == resource.data.groupId &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(schoolId);
+      }
+
+      // School Announcements & Read Acknowledgements
+      match /announcements/{announcementId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if (isOwner(schoolId) || isInstructor(schoolId)) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          isValidAnnouncement(request.resource.data, announcementId);
+        allow update: if (isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              resource.data.authorUid == request.auth.uid)) &&
+          isValidAnnouncement(request.resource.data, announcementId) &&
+          request.resource.data.announcementId == resource.data.announcementId &&
+          request.resource.data.authorUid == resource.data.authorUid &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(schoolId) ||
+          (isInstructor(schoolId) &&
+            resource.data.authorUid == request.auth.uid);
+
+        match /acks/{uid} {
+          allow read: if isOwner(schoolId) ||
+            isInstructor(schoolId) ||
+            (isStudent(schoolId) && uid == request.auth.uid);
+          allow create, update: if isActiveMember(schoolId) &&
+            uid == request.auth.uid &&
+            isValidAnnouncementAck(request.resource.data, announcementId, uid);
+          allow delete: if false;
+        }
       }
 
       // Student Records
@@ -599,6 +1341,75 @@ service cloud.firestore {
             isValidProgressSnapshot(request.resource.data, studentId) &&
             request.resource.data.studentId == resource.data.studentId;
           allow delete: if false;
+        }
+
+        // Student Homework Assignments
+        match /assignments/{assignmentId} {
+          allow read: if isOwner(schoolId) ||
+            (isStudent(schoolId) && studentId == request.auth.uid) ||
+            (isInstructor(schoolId) &&
+              isAssignedInstructorForStudent(schoolId, studentId));
+          allow create: if (isOwner(schoolId) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId) &&
+                request.resource.data.assignedByUid == request.auth.uid)) &&
+            isValidAssignment(request.resource.data, studentId, assignmentId);
+          allow update: if isValidAssignment(
+              request.resource.data,
+              studentId,
+              assignmentId
+            ) &&
+            request.resource.data.assignmentId == resource.data.assignmentId &&
+            request.resource.data.studentId == resource.data.studentId &&
+            request.resource.data.createdAt == resource.data.createdAt &&
+            (isOwner(schoolId) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId)) ||
+              (isStudent(schoolId) &&
+                studentId == request.auth.uid &&
+                request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'scorePercent', 'completedAt', 'updatedAt'])));
+          allow delete: if isOwner(schoolId) ||
+            (isInstructor(schoolId) &&
+              isAssignedInstructorForStudent(schoolId, studentId));
+        }
+
+        // Practical 20 WORD Skills Checklist (exclusively docId == 'skills_checklist')
+        match /practical/{docId} {
+          allow read: if docId == 'skills_checklist' &&
+            (isOwner(schoolId) ||
+              (isStudent(schoolId) && studentId == request.auth.uid) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId)));
+          allow create, update: if docId == 'skills_checklist' &&
+            (isOwner(schoolId) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId))) &&
+            isValidPracticalChecklist(request.resource.data, studentId);
+          allow delete: if docId == 'skills_checklist' && isOwner(schoolId);
+        }
+
+        // Practical Driving Lessons Log
+        match /driving_lessons/{lessonId} {
+          allow read: if isOwner(schoolId) ||
+            (isStudent(schoolId) && studentId == request.auth.uid) ||
+            (isInstructor(schoolId) &&
+              isAssignedInstructorForStudent(schoolId, studentId));
+          allow create: if (isOwner(schoolId) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId) &&
+                request.resource.data.instructorUid == request.auth.uid)) &&
+            isValidDrivingLesson(request.resource.data, studentId, lessonId);
+          allow update: if (isOwner(schoolId) ||
+              (isInstructor(schoolId) &&
+                isAssignedInstructorForStudent(schoolId, studentId) &&
+                resource.data.instructorUid == request.auth.uid &&
+                request.resource.data.instructorUid == request.auth.uid)) &&
+            isValidDrivingLesson(request.resource.data, studentId, lessonId) &&
+            request.resource.data.lessonId == resource.data.lessonId &&
+            request.resource.data.studentId == resource.data.studentId &&
+            request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if isOwner(schoolId);
         }
       }
 
@@ -659,6 +1470,27 @@ service cloud.firestore {
         allow delete: if isOwner(schoolId) ||
           (isInstructor(schoolId) &&
             resource.data.instructorUid == request.auth.uid);
+      }
+
+      // School Lecturer Question Notes
+      match /lecturer_notes/{questionId} {
+        allow read: if isActiveMember(schoolId);
+        allow create: if (isOwner(schoolId) || isInstructor(schoolId)) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          isValidLecturerNote(request.resource.data, questionId);
+        allow update: if (isOwner(schoolId) || isInstructor(schoolId)) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          isValidLecturerNote(request.resource.data, questionId) &&
+          request.resource.data.questionId == resource.data.questionId &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(schoolId) || isInstructor(schoolId);
+      }
+
+      // Aggregated School Pass Rate & Weakness Analytics (Cloud Function writes only)
+      match /analytics/{docId} {
+        allow read: if docId == 'summary' &&
+          (isOwner(schoolId) || isInstructor(schoolId));
+        allow create, update, delete: if false;
       }
     }
   }

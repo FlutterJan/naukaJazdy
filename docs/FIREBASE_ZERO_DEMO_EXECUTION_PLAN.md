@@ -83,7 +83,7 @@
 
 ## 3. Tablica Postępu — Kolejka Migracji Zero-Demo (Prompty F01–F12)
 
-- [ ] **PROMPT F01 `[CARBON]`:** Rozszerzenie `docs/FIRESTORE_SCHEMA.md`, `firestore.rules` (przez `firestore-rules-author`), `firestore.indexes.json` oraz `storage.rules` pod 100% kolekcji Zero-Demo
+- [x] **PROMPT F01 `[CARBON]`:** Rozszerzenie `docs/FIRESTORE_SCHEMA.md`, `firestore.rules` (przez `firestore-rules-author`), `firestore.indexes.json` oraz `storage.rules` pod 100% kolekcji Zero-Demo
 - [ ] **PROMPT F02 `[CARBON]`:** Produkcyjne Cloud Functions v2 (`registerOskSchoolOwner`, `verifySchoolPin`, `issueOskVoucherBatch`, `createPairingCustomToken`, `bookDrivingSlot`, `createB2bOrder`, trigger `aggregateSchoolAnalytics`)
 - [ ] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
 - [ ] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
@@ -103,7 +103,7 @@
 ---
 
 ### PROMPT F01 `[CARBON]`: Rozszerzenie `FIRESTORE_SCHEMA.md`, `firestore.rules`, `firestore.indexes.json` i `storage.rules`
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"`. **OBOWIĄZKOWO deleguj modyfikację `firestore.rules` do subagenta `firestore-rules-author`!**
 - **Kontekst Oszczędności Tokenów:** `docs/FIRESTORE_SCHEMA.md`, `docs/FIREBASE_PRODUCTION_MIGRATION_CHECKLIST.md`, `firebase.json`, `firestore.rules`.
 - **Specyfikacja:**
