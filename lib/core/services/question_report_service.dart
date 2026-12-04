@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -158,7 +160,7 @@ class DefaultQuestionReportTransport implements QuestionReportTransport {
 /// Serwis zapisujący i wysyłający zgłoszenia uwag do pytań (`#ID`, wersja aplikacji, kategoria).
 class QuestionReportService {
   static const String keySavedReports = 'question_issue_reports_v1';
-  static const String supportEmail = 'jan.zam2006@gmail.com';
+  static const String supportEmail = '';
   static const String defaultAppVersion = '2.0.0+1';
   static const int maxStoredReports = 100;
 
@@ -227,6 +229,19 @@ class QuestionReportService {
         effectiveWebhook,
         payload.toJson(),
       );
+    }
+
+    // Jeśli Firestore jest dostępny, zapisz również zgłoszenie w kolekcji question_reports
+    try {
+      final FirebaseFirestore? firestore = FirebaseBootstrap.firestoreOrNull;
+      if (firestore != null) {
+        await firestore.collection('question_reports').add(<String, dynamic>{
+          ...payload.toJson(),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (_) {
+      // Ignorujemy błędy zapisu do chmury w trybie offline
     }
 
     bool sentViaEmail = false;

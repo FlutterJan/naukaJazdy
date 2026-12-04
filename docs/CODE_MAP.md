@@ -55,7 +55,7 @@
 * `lib/core/services/media_preloader_service.dart` & `lib/shared/widgets/exam_media_viewer.dart` — warstwa CDN `MediaCdnConfig` (`MEDIA_CDN_URL`/`MEDIA_FALLBACK_URL`), automatyczny fallback mirroru przy HTTP >= 400/timeout, `prefetchWindow(ahead: 3)` z deduplikacją w `QuestionScreen`/`ExamQuestionScreen` oraz `_MediaShimmerSkeleton` (`disableAnimationsOf`).
 * `lib/core/services/notification_service.dart` — lokalne przypomnienia o nauce i serii dni (`streak`).
 * `lib/core/services/offline_media_manager.dart` — pobieranie paczek mediów (zdjęć/wideo) do pamięci urządzenia dla trybu 100% Offline.
-* `lib/core/services/question_report_service.dart` — zgłaszanie uwag do pytań.
+* `lib/core/services/question_report_service.dart` — zgłaszanie uwag do pytań bezpośrednio do kolekcji `question_reports` w Firestore.
 * `lib/core/services/question_tts_service.dart` — synteza mowy / czytanie pytań dla dostępności.
 * `lib/core/services/quick_actions_service.dart` — skróty z ikony aplikacji na ekranie głównym iOS/Android.
 * `lib/core/services/review_prompt_service.dart` — wyzwalanie oceny w App Store / Google Play po udanym egzaminie.

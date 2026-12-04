@@ -92,7 +92,7 @@
 - [x] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
 - [x] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
 - [x] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
-- [ ] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
+- [x] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
 - [ ] **PROMPT F11 `[HYDROGEN]`:** Usunięcie przycisków/opisów „Live Demo” z produkcyjnego UI (sterowanie przez Remote Config `enable_b2b_demo_preview = false`) + czyste stany puste (*empty states*) z CTA dla nowych szkół
 - [ ] **PROMPT F12 `[CARBON]`:** 🏆 Końcowy Audyt Zero-Demo (`tool/audit_zero_demo_data.dart` w CI), `flutter analyze` (0 błędów), 100% testów PASS i `flutter build web --release`
 
@@ -221,7 +221,7 @@
 ---
 
 ### PROMPT F10 `[HYDROGEN]`: Zgłoszenia Pytań do Firestore (`question_reports`) + Dynamiczny CDN w Firebase Remote Config
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`.
 - **Kontekst Oszczędności Tokenów:** `pubspec.yaml`, `lib/core/services/question_report_service.dart` (L155–230), `lib/core/services/media_preloader_service.dart` (L1–60).
 - **Specyfikacja:**
