@@ -93,7 +93,7 @@
 - [x] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
 - [x] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
 - [x] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
-- [ ] **PROMPT F11 `[HYDROGEN]`:** Usunięcie przycisków/opisów „Live Demo” z produkcyjnego UI (sterowanie przez Remote Config `enable_b2b_demo_preview = false`) + czyste stany puste (*empty states*) z CTA dla nowych szkół
+- [x] **PROMPT F11 `[HYDROGEN]`:** Usunięcie przycisków/opisów „Live Demo” z produkcyjnego UI (sterowanie przez Remote Config `enable_b2b_demo_preview = false`) + czyste stany puste (*empty states*) z CTA dla nowych szkół
 - [ ] **PROMPT F12 `[CARBON]`:** 🏆 Końcowy Audyt Zero-Demo (`tool/audit_zero_demo_data.dart` w CI), `flutter analyze` (0 błędów), 100% testów PASS i `flutter build web --release`
 
 ---
@@ -232,7 +232,7 @@
 ---
 
 ### PROMPT F11 `[HYDROGEN]`: Ukrycie „Live Demo” z Produkcyjnego UI (Remote Config Flag) i Czyste Stany Puste OSK
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[HYDROGEN]`** → `model="flash_lite"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/profile/presentation/profile_screen.dart` (L1725–1750), `lib/features/osk_admin/presentation/osk_admin_portal_screen.dart` (L380–415), `lib/features/osk_admin/presentation/osk_b2b_landing_page_screen.dart` (L450–480), `lib/features/osk_admin/presentation/osk_b2b_sales_pitch_demo_screen.dart` (L220–280).
 - **Specyfikacja:**
@@ -243,7 +243,7 @@
 ---
 
 ### PROMPT F12 `[CARBON]`: 🏆 Końcowy Audyt Zero-Demo (CI Guard), Pełne Testy i Budowa Release
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[CARBON]`** → `model="pro"`.
 - **Kontekst Oszczędności Tokenów:** `docs/CODE_MAP.md`, `docs/FIREBASE_PRODUCTION_MIGRATION_CHECKLIST.md`.
 - **Specyfikacja:**
