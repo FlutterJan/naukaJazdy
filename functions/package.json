@@ -1,6 +1,6 @@
 {
   "name": "nauka-jazdy-functions",
-  "description": "Cloud Functions v2 backend dla jednorazowych voucherów OSK i proxy Gemini API (AI Instruktor).",
+  "description": "Produkcyjny backend Cloud Functions v2 dla OSK i B2C (szkoły, PIN, vouchery, parowanie, grafik, B2B, analityka, AI Instruktor).",
   "scripts": {
     "build": "tsc",
     "serve": "npm run build && firebase emulators:start --only functions",
