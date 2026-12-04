@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
@@ -169,6 +171,40 @@ void main() {
       expect(deleted, isTrue);
       expect(service.announcements, isEmpty);
     });
+
+    test('synchronizuje ogłoszenia i potwierdzenia odczytu w czasie rzeczywistym przez gateway', () async {
+      final _FakeAnnouncementsRemoteGateway gateway =
+          _FakeAnnouncementsRemoteGateway();
+      final OskSchoolAnnouncementsService service =
+          OskSchoolAnnouncementsService.forTesting(remoteGateway: gateway);
+
+      service.bindSchool(
+        schoolId: 'SCH_1',
+        userUid: 'student_uid_1',
+        isStaff: false,
+      );
+
+      final OskSchoolAnnouncement remoteAnn = OskSchoolAnnouncement(
+        id: 'ann_remote_1',
+        type: OskAnnouncementType.organizational,
+        title: 'Zdalny komunikat biura',
+        body: 'Nowy harmonogram zajęć.',
+        createdAt: DateTime.now(),
+      );
+      gateway.emit(<OskSchoolAnnouncement>[remoteAnn]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(service.announcements.length, 1);
+      expect(service.announcements.first.id, 'ann_remote_1');
+
+      await service.acknowledgeAnnouncement(
+        announcementId: 'ann_remote_1',
+        studentId: 'student_uid_1',
+      );
+      expect(gateway.acknowledgedCalls, <String>['SCH_1/ann_remote_1/student_uid_1']);
+
+      service.dispose();
+    });
   });
 
   group('OskSchoolAnnouncementBanner & OskAdminAnnouncementsView (Widget)', () {
@@ -295,4 +331,44 @@ void main() {
       expect(find.text('1 / 2 kursantów potwierdziło'), findsOneWidget);
     });
   });
+}
+
+class _FakeAnnouncementsRemoteGateway implements OskAnnouncementsRemoteGateway {
+  final StreamController<List<OskSchoolAnnouncement>> _controller =
+      StreamController<List<OskSchoolAnnouncement>>.broadcast();
+  final List<String> acknowledgedCalls = <String>[];
+
+  void emit(List<OskSchoolAnnouncement> items) {
+    _controller.add(items);
+  }
+
+  @override
+  Stream<List<OskSchoolAnnouncement>> watchAnnouncements({
+    required String schoolId,
+    required bool isStaff,
+    String? userUid,
+  }) =>
+      _controller.stream;
+
+  @override
+  Future<void> publishAnnouncement({
+    required String schoolId,
+    required OskSchoolAnnouncement announcement,
+    String? authorUid,
+  }) async {}
+
+  @override
+  Future<void> acknowledgeAnnouncement({
+    required String schoolId,
+    required String announcementId,
+    required String studentUid,
+  }) async {
+    acknowledgedCalls.add('$schoolId/$announcementId/$studentUid');
+  }
+
+  @override
+  Future<void> deleteAnnouncement({
+    required String schoolId,
+    required String announcementId,
+  }) async {}
 }

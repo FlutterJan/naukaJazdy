@@ -1,6 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Kategoria komunikatu publikowanego przez Biuro OSK dla kursantów.
@@ -217,19 +223,36 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
   OskSchoolAnnouncementsService._();
 
   /// Konstruktor do izolowanych testów jednostkowych i widżetowych.
-  OskSchoolAnnouncementsService.forTesting({SharedPreferences? prefs})
-      : _prefs = prefs {
+  OskSchoolAnnouncementsService.forTesting({
+    SharedPreferences? prefs,
+    OskAnnouncementsRemoteGateway? remoteGateway,
+  })  : _prefs = prefs,
+        _remoteGateway = remoteGateway {
     if (prefs != null) {
       _loadFromPrefs(prefs);
     }
   }
 
   SharedPreferences? _prefs;
+  OskAnnouncementsRemoteGateway? _remoteGateway;
   final List<OskSchoolAnnouncement> _announcements = <OskSchoolAnnouncement>[];
   int _idCounter = 0;
 
+  String? _boundSchoolId;
+  String? _boundUserUid;
+  bool _boundIsStaff = false;
+  StreamSubscription<List<OskSchoolAnnouncement>>? _remoteSubscription;
+
   List<OskSchoolAnnouncement> get announcements =>
       List<OskSchoolAnnouncement>.unmodifiable(_announcements);
+
+  String? get boundSchoolId => _boundSchoolId;
+
+  OskAnnouncementsRemoteGateway? get _effectiveGateway {
+    if (_remoteGateway != null) return _remoteGateway;
+    if (!FirebaseBootstrap.isAvailable) return null;
+    return FirestoreOskAnnouncementsGateway();
+  }
 
   Future<void> initialize(SharedPreferences prefs) async {
     _prefs = prefs;
@@ -237,10 +260,98 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void resetForTesting({SharedPreferences? prefs}) {
+  /// Podpina serwis pod strumień ogłoszeń `schools/{schoolId}/announcements`
+  /// oraz potwierdzeń `acks/{uid}` w czasie rzeczywistym.
+  void bindSchool({
+    required String schoolId,
+    String? userUid,
+    bool isStaff = false,
+    OskAnnouncementsRemoteGateway? gateway,
+  }) {
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (cleanSchoolId.isEmpty) {
+      unbindSchool();
+      return;
+    }
+
+    final String? cleanUid =
+        (userUid?.trim().isNotEmpty ?? false) ? userUid!.trim() : null;
+    if (gateway != null) {
+      _remoteGateway = gateway;
+    }
+
+    if (_boundSchoolId == cleanSchoolId &&
+        _boundUserUid == cleanUid &&
+        _boundIsStaff == isStaff &&
+        _remoteSubscription != null) {
+      return;
+    }
+
+    unbindSchool();
+    _boundSchoolId = cleanSchoolId;
+    _boundUserUid = cleanUid;
+    _boundIsStaff = isStaff;
+
+    final OskAnnouncementsRemoteGateway? activeGateway = _effectiveGateway;
+    if (activeGateway == null) {
+      return;
+    }
+
+    _remoteSubscription = activeGateway
+        .watchAnnouncements(
+          schoolId: cleanSchoolId,
+          isStaff: isStaff,
+          userUid: cleanUid,
+        )
+        .listen(
+      (List<OskSchoolAnnouncement> remoteItems) {
+        _announcements
+          ..clear()
+          ..addAll(remoteItems);
+        _announcements.sort(
+          (OskSchoolAnnouncement a, OskSchoolAnnouncement b) =>
+              b.createdAt.compareTo(a.createdAt),
+        );
+        unawaited(_saveToPrefs());
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.instance.error(
+          'OskSchoolAnnouncementsService',
+          'Błąd strumienia ogłoszeń OSK ($cleanSchoolId): $error',
+        );
+      },
+    );
+  }
+
+  /// Odłącza aktywną subskrypcję Firestore.
+  void unbindSchool() {
+    final StreamSubscription<List<OskSchoolAnnouncement>>? sub =
+        _remoteSubscription;
+    _remoteSubscription = null;
+    _boundSchoolId = null;
+    _boundUserUid = null;
+    _boundIsStaff = false;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+  }
+
+  @override
+  void dispose() {
+    unbindSchool();
+    super.dispose();
+  }
+
+  void resetForTesting({
+    SharedPreferences? prefs,
+    OskAnnouncementsRemoteGateway? remoteGateway,
+  }) {
+    unbindSchool();
     _announcements.clear();
     _idCounter = 0;
     _prefs = prefs;
+    _remoteGateway = remoteGateway;
     if (prefs != null) {
       _loadFromPrefs(prefs);
     }
@@ -355,6 +466,16 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     _announcements.insert(0, announcement);
     await _saveToPrefs();
     notifyListeners();
+
+    final String? schoolId = _boundSchoolId;
+    final OskAnnouncementsRemoteGateway? gateway = _effectiveGateway;
+    if (schoolId != null && gateway != null) {
+      await gateway.publishAnnouncement(
+        schoolId: schoolId,
+        announcement: announcement,
+        authorUid: _boundUserUid,
+      );
+    }
     return announcement;
   }
 
@@ -385,6 +506,16 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     );
     await _saveToPrefs();
     notifyListeners();
+
+    final String? schoolId = _boundSchoolId;
+    final OskAnnouncementsRemoteGateway? gateway = _effectiveGateway;
+    if (schoolId != null && gateway != null) {
+      await gateway.acknowledgeAnnouncement(
+        schoolId: schoolId,
+        announcementId: announcementId,
+        studentUid: _boundUserUid ?? normalizedStudentId,
+      );
+    }
     return true;
   }
 
@@ -397,6 +528,15 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     if (_announcements.length == before) return false;
     await _saveToPrefs();
     notifyListeners();
+
+    final String? schoolId = _boundSchoolId;
+    final OskAnnouncementsRemoteGateway? gateway = _effectiveGateway;
+    if (schoolId != null && gateway != null) {
+      await gateway.deleteAnnouncement(
+        schoolId: schoolId,
+        announcementId: announcementId,
+      );
+    }
     return true;
   }
 
@@ -422,27 +562,398 @@ class OskSchoolAnnouncementsService extends ChangeNotifier {
     );
     return unread.isEmpty ? null : unread.first;
   }
+}
 
-  /// Zasiewa przykładowe ogłoszenia demo, jeśli tablica jest pusta (tryb Live Demo OSK).
-  Future<void> seedDemoAnnouncementsIfEmpty({
-    String schoolName = 'OSK Expert Warszawa Centrum',
-    int totalStudents = 25,
-  }) async {
-    if (_announcements.isNotEmpty) return;
+/// Abstrakcyjna bramka chmurowa dla ogłoszeń szkoły OSK i potwierdzeń odczytu.
+abstract interface class OskAnnouncementsRemoteGateway {
+  Stream<List<OskSchoolAnnouncement>> watchAnnouncements({
+    required String schoolId,
+    required bool isStaff,
+    String? userUid,
+  });
 
-    final DateTime now = DateTime.now();
-    await publishAnnouncement(
-      type: OskAnnouncementType.firstAid,
-      title: 'Obowiązkowe zajęcia z Pierwszej Pomocy (ratownik medyczny)',
-      body:
-          'Zapraszamy na zajęcia praktyczne z RKO i postępowania przy wypadku drogowym w sali wykładowej nr 1. Obecność obowiązkowa przed egzaminem wewnętrznym.',
-      eventDate: DateTime(now.year, now.month, now.day + 3, 17, 0),
-      actionUrl: 'tel:+48221002030',
-      actionLabel: 'Potwierdź telefonicznie w biurze',
-      authorName: 'Marek Kowalczyk (Kierownik OSK)',
-      schoolName: schoolName,
-      targetStudentCount: totalStudents,
-      createdAtOverride: now.subtract(const Duration(hours: 2)),
+  Future<void> publishAnnouncement({
+    required String schoolId,
+    required OskSchoolAnnouncement announcement,
+    String? authorUid,
+  });
+
+  Future<void> acknowledgeAnnouncement({
+    required String schoolId,
+    required String announcementId,
+    required String studentUid,
+  });
+
+  Future<void> deleteAnnouncement({
+    required String schoolId,
+    required String announcementId,
+  });
+}
+
+/// Produkcyjna implementacja [OskAnnouncementsRemoteGateway] oparta o Cloud Firestore:
+/// - `schools/{schoolId}/announcements/{announcementId}`
+/// - `schools/{schoolId}/announcements/{announcementId}/acks/{studentUid}`
+class FirestoreOskAnnouncementsGateway implements OskAnnouncementsRemoteGateway {
+  final FirebaseFirestore? _injectedFirestore;
+  final FirebaseAuth? _injectedAuth;
+  final Duration requestTimeout;
+
+  FirestoreOskAnnouncementsGateway({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    this.requestTimeout = const Duration(seconds: 12),
+  })  : _injectedFirestore = firestore,
+        _injectedAuth = auth;
+
+  FirebaseFirestore? _resolveFirestore() {
+    if (_injectedFirestore != null) return _injectedFirestore;
+    return FirebaseBootstrap.firestoreOrNull;
+  }
+
+  FirebaseAuth? _resolveAuth() {
+    if (_injectedAuth != null) return _injectedAuth;
+    return FirebaseBootstrap.authOrNull;
+  }
+
+  static String _firestoreTypeFor(OskAnnouncementType type) {
+    return switch (type) {
+      OskAnnouncementType.firstAid => 'urgent',
+      OskAnnouncementType.lectureSchedule => 'schedule',
+      OskAnnouncementType.extraDrives => 'exam',
+      OskAnnouncementType.organizational => 'info',
+    };
+  }
+
+  static OskAnnouncementType _announcementTypeFromFirestore(String? raw) {
+    return switch (raw?.trim()) {
+      'urgent' => OskAnnouncementType.firstAid,
+      'schedule' => OskAnnouncementType.lectureSchedule,
+      'exam' => OskAnnouncementType.extraDrives,
+      'info' => OskAnnouncementType.organizational,
+      _ => OskAnnouncementType.values
+              .where((OskAnnouncementType t) => t.name == raw)
+              .firstOrNull ??
+          OskAnnouncementType.organizational,
+    };
+  }
+
+  static String _clip(String input, int maxLen) {
+    final String trimmed = input.trim();
+    if (trimmed.length <= maxLen) return trimmed;
+    return trimmed.substring(0, maxLen);
+  }
+
+  @override
+  Stream<List<OskSchoolAnnouncement>> watchAnnouncements({
+    required String schoolId,
+    required bool isStaff,
+    String? userUid,
+  }) {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (firestore == null || cleanSchoolId.isEmpty) {
+      return const Stream<List<OskSchoolAnnouncement>>.empty();
+    }
+
+    final CollectionReference<Map<String, dynamic>> colRef = firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('announcements');
+
+    late final StreamController<List<OskSchoolAnnouncement>> controller;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? listSub;
+    final Map<String, StreamSubscription<Object?>> ackSubs =
+        <String, StreamSubscription<Object?>>{};
+    final Map<String, OskSchoolAnnouncement> byId =
+        <String, OskSchoolAnnouncement>{};
+    final Map<String, List<String>> acksByAnnouncementId =
+        <String, List<String>>{};
+
+    void emitMerged() {
+      if (controller.isClosed) return;
+      final List<OskSchoolAnnouncement> items = byId.values
+          .map(
+            (OskSchoolAnnouncement ann) => ann.copyWith(
+              acknowledgedByStudentIds: List<String>.unmodifiable(
+                acksByAnnouncementId[ann.id] ?? const <String>[],
+              ),
+            ),
+          )
+          .toList(growable: false)
+        ..sort(
+          (OskSchoolAnnouncement a, OskSchoolAnnouncement b) =>
+              b.createdAt.compareTo(a.createdAt),
+        );
+      controller.add(items);
+    }
+
+    void attachAckWatcher(
+      DocumentReference<Map<String, dynamic>> annRef,
+      String annId,
+    ) {
+      if (ackSubs.containsKey(annId)) return;
+      if (isStaff) {
+        ackSubs[annId] = annRef.collection('acks').snapshots().listen(
+          (QuerySnapshot<Map<String, dynamic>> ackSnap) {
+            acksByAnnouncementId[annId] = ackSnap.docs
+                .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => d.id)
+                .toList(growable: false);
+            emitMerged();
+          },
+          onError: (Object error) {
+            AppLogger.instance.info(
+              'FirestoreOskAnnouncements',
+              'Błąd odczytu potwierdzeń ogłoszenia $annId: $error',
+            );
+          },
+        );
+      } else if (userUid != null && userUid.trim().isNotEmpty) {
+        final String cleanUid = userUid.trim();
+        ackSubs[annId] =
+            annRef.collection('acks').doc(cleanUid).snapshots().listen(
+          (DocumentSnapshot<Map<String, dynamic>> ackDoc) {
+            acksByAnnouncementId[annId] =
+                ackDoc.exists ? <String>[cleanUid] : const <String>[];
+            emitMerged();
+          },
+          onError: (Object error) {
+            AppLogger.instance.info(
+              'FirestoreOskAnnouncements',
+              'Błąd odczytu statusu potwierdzenia $annId: $error',
+            );
+          },
+        );
+      }
+    }
+
+    controller = StreamController<List<OskSchoolAnnouncement>>(
+      onListen: () {
+        listSub = colRef
+            .orderBy('createdAt', descending: true)
+            .snapshots()
+            .listen(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) {
+            final Set<String> activeIds = <String>{};
+            for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+                in snapshot.docs) {
+              final Map<String, Object?> data =
+                  Map<String, Object?>.from(doc.data());
+              final String id =
+                  (data['announcementId'] as String?)?.trim().isNotEmpty == true
+                      ? (data['announcementId'] as String).trim()
+                      : doc.id;
+              activeIds.add(id);
+
+              final Object? rawCreatedAt = data['createdAt'];
+              final DateTime createdAt = rawCreatedAt is Timestamp
+                  ? rawCreatedAt.toDate()
+                  : (DateTime.tryParse(rawCreatedAt?.toString() ?? '') ??
+                      DateTime.now());
+
+              final String? targetGroup =
+                  (data['targetGroupId'] as String?)?.trim();
+
+              byId[id] = OskSchoolAnnouncement(
+                id: id,
+                type: _announcementTypeFromFirestore(data['type'] as String?),
+                title: (data['title'] as String?) ?? '',
+                body: (data['body'] as String?) ?? '',
+                targetGroupName: (targetGroup == null || targetGroup.isEmpty)
+                    ? null
+                    : targetGroup,
+                authorName:
+                    (data['authorName'] as String?)?.trim().isNotEmpty == true
+                        ? (data['authorName'] as String).trim()
+                        : 'Biuro OSK',
+                schoolName: cleanSchoolId,
+                createdAt: createdAt,
+                acknowledgedByStudentIds:
+                    acksByAnnouncementId[id] ?? const <String>[],
+              );
+              attachAckWatcher(doc.reference, id);
+            }
+
+            final List<String> removedIds = byId.keys
+                .where((String key) => !activeIds.contains(key))
+                .toList(growable: false);
+            for (final String removedId in removedIds) {
+              byId.remove(removedId);
+              acksByAnnouncementId.remove(removedId);
+              final StreamSubscription<Object?>? oldSub =
+                  ackSubs.remove(removedId);
+              if (oldSub != null) {
+                unawaited(oldSub.cancel());
+              }
+            }
+            emitMerged();
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!controller.isClosed) {
+              controller.addError(error, stackTrace);
+            }
+          },
+        );
+      },
+      onCancel: () async {
+        await listSub?.cancel();
+        for (final StreamSubscription<Object?> sub in ackSubs.values) {
+          await sub.cancel();
+        }
+        ackSubs.clear();
+      },
     );
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> publishAnnouncement({
+    required String schoolId,
+    required OskSchoolAnnouncement announcement,
+    String? authorUid,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    final String resolvedUid = (authorUid?.trim().isNotEmpty ?? false)
+        ? authorUid!.trim()
+        : (_resolveAuth()?.currentUser?.uid ?? '');
+    if (firestore == null || cleanSchoolId.isEmpty || resolvedUid.isEmpty) {
+      return;
+    }
+
+    final String? cleanGroup =
+        (announcement.targetGroupName?.trim().isNotEmpty ?? false)
+            ? _clip(announcement.targetGroupName!, 128)
+            : null;
+
+    try {
+      await firestore
+          .collection('schools')
+          .doc(cleanSchoolId)
+          .collection('announcements')
+          .doc(announcement.id)
+          .set(<String, Object?>{
+            'announcementId': _clip(announcement.id, 128),
+            'title': _clip(announcement.title, 160),
+            'body': _clip(announcement.body, 4000),
+            'type': _firestoreTypeFor(announcement.type),
+            'targetGroupId': cleanGroup,
+            'authorUid': _clip(resolvedUid, 128),
+            'authorName': _clip(
+              announcement.authorName.trim().isEmpty
+                  ? 'Biuro OSK'
+                  : announcement.authorName,
+              120,
+            ),
+            'pinned': false,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          })
+          .timeout(requestTimeout);
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAnnouncements',
+        'Błąd publikacji ogłoszenia ${announcement.id} (${error.code}): ${error.message}',
+      );
+    } on TimeoutException {
+      AppLogger.instance.info(
+        'FirestoreOskAnnouncements',
+        'Przekroczono czas publikacji ogłoszenia ${announcement.id}.',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAnnouncements',
+          'Nie udało się zapisać ogłoszenia zdalnie: $error',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> acknowledgeAnnouncement({
+    required String schoolId,
+    required String announcementId,
+    required String studentUid,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    final String resolvedUid =
+        _resolveAuth()?.currentUser?.uid ?? studentUid.trim();
+    if (firestore == null ||
+        cleanSchoolId.isEmpty ||
+        announcementId.trim().isEmpty ||
+        resolvedUid.isEmpty) {
+      return;
+    }
+
+    try {
+      await firestore
+          .collection('schools')
+          .doc(cleanSchoolId)
+          .collection('announcements')
+          .doc(announcementId.trim())
+          .collection('acks')
+          .doc(resolvedUid)
+          .set(<String, Object?>{
+            'uid': _clip(resolvedUid, 128),
+            'announcementId': _clip(announcementId, 128),
+            'readAt': FieldValue.serverTimestamp(),
+          })
+          .timeout(requestTimeout);
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAnnouncements',
+        'Błąd zapisu potwierdzenia odczytu (${error.code}): ${error.message}',
+      );
+    } on TimeoutException {
+      AppLogger.instance.info(
+        'FirestoreOskAnnouncements',
+        'Przekroczono czas potwierdzenia ogłoszenia $announcementId.',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAnnouncements',
+          'Nie udało się zapisać potwierdzenia zdalnie: $error',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteAnnouncement({
+    required String schoolId,
+    required String announcementId,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (firestore == null ||
+        cleanSchoolId.isEmpty ||
+        announcementId.trim().isEmpty) {
+      return;
+    }
+
+    try {
+      await firestore
+          .collection('schools')
+          .doc(cleanSchoolId)
+          .collection('announcements')
+          .doc(announcementId.trim())
+          .delete()
+          .timeout(requestTimeout);
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskAnnouncements',
+        'Błąd usuwania ogłoszenia $announcementId (${error.code}): ${error.message}',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskAnnouncements',
+          'Nie udało się usunąć ogłoszenia zdalnie: $error',
+        );
+      }
+    }
   }
 }

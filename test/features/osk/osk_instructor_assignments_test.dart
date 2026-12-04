@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +114,52 @@ void main() {
       expect(custom.categoryIndices, const <int>[8]);
       expect(custom.targetQuestionCount, 15);
       expect(custom.solveButtonLabel, 'Rozwiąż zadanie teraz (0/15)');
+    });
+
+    test('Zero-Demo: domyślny instruktor to Instruktor OSK i real-time gateway synchronizuje zadania', () async {
+      final _FakeAssignmentsRemoteGateway gateway =
+          _FakeAssignmentsRemoteGateway();
+      final OskInstructorAssignmentsService isolated =
+          OskInstructorAssignmentsService.forTesting(remoteGateway: gateway);
+
+      final OskInstructorAssignment localDefault = isolated.assignCustomTopic(
+        studentId: 'stu_zero',
+        studentName: 'Kursant',
+        title: 'Powtórka znaków',
+        categoryIndices: const <int>[2],
+      );
+      expect(localDefault.instructorName, 'Instruktor OSK');
+
+      isolated.bindStudentAssignments(
+        schoolId: 'SCH_1',
+        studentId: 'stu_zero',
+      );
+      gateway.emit(<OskInstructorAssignment>[
+        OskInstructorAssignment(
+          id: 'hw_remote_1',
+          studentId: 'stu_zero',
+          studentName: 'Kursant',
+          instructorName: 'Instruktor OSK',
+          title: 'Zdalne zadanie z Firestore',
+          instructorNote: 'Przerób przed jazdą.',
+          categoryIndices: const <int>[8],
+          targetQuestionCount: 10,
+          assignedAt: DateTime.now(),
+          dueAt: DateTime.now().add(const Duration(days: 1)),
+        ),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(isolated.assignments.length, 1);
+      expect(isolated.assignments.first.id, 'hw_remote_1');
+
+      isolated.completeAssignment(
+        assignmentId: 'hw_remote_1',
+        correctCount: 9,
+        answeredCount: 10,
+      );
+      expect(gateway.updatedIds, <String>['SCH_1/hw_remote_1']);
+      isolated.dispose();
     });
   });
 
@@ -302,4 +350,36 @@ void main() {
       },
     );
   });
+}
+
+class _FakeAssignmentsRemoteGateway implements OskAssignmentsRemoteGateway {
+  final StreamController<List<OskInstructorAssignment>> _controller =
+      StreamController<List<OskInstructorAssignment>>.broadcast();
+  final List<String> updatedIds = <String>[];
+
+  void emit(List<OskInstructorAssignment> items) {
+    _controller.add(items);
+  }
+
+  @override
+  Stream<List<OskInstructorAssignment>> watchStudentAssignments({
+    required String schoolId,
+    required String studentId,
+  }) =>
+      _controller.stream;
+
+  @override
+  Future<void> createAssignment({
+    required String schoolId,
+    required OskInstructorAssignment assignment,
+    String? assignedByUid,
+  }) async {}
+
+  @override
+  Future<void> updateAssignmentProgress({
+    required String schoolId,
+    required OskInstructorAssignment assignment,
+  }) async {
+    updatedIds.add('$schoolId/${assignment.id}');
+  }
 }

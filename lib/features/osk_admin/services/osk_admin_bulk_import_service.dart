@@ -95,8 +95,8 @@ class OskAdminBulkImportService {
 
   static const String sampleCsvTemplate =
       'Imię i Nazwisko;PKK;Kategoria;Kontakt;Grupa\n'
-      'Anna Nowakowska;02611088899911122233;B;501 222 333;B-2026/11 Dzienna\n'
-      'Piotr Wiśniewski;02611088899911122244;B;piotr.w@example.pl;B-2026/11 Dzienna';
+      'Anna Nowakowska;02611088899911122233;B;501 222 333;Kat. B – Dzienna\n'
+      'Piotr Wiśniewski;02611088899911122244;B;piotr.w@example.pl;Kat. B – Dzienna';
 
   /// Normalizuje numer PKK poprzez usunięcie spacji, twardych spacji i myślników.
   /// Celowo nie usuwa liter ani znaków specjalnych, aby błędny format odpadł w walidacji.
@@ -167,7 +167,7 @@ class OskAdminBulkImportService {
   static BulkStudentImportReport parseBytes(
     Uint8List bytes, {
     required Iterable<OskAdminStudentRecord> existingStudents,
-    String defaultGroup = 'B-2026/11 Dzienna',
+    String defaultGroup = 'Kat. B – Dzienna',
     String defaultCategory = 'B',
   }) {
     final String decoded;
@@ -190,7 +190,7 @@ class OskAdminBulkImportService {
   static BulkStudentImportReport parseAndValidate({
     required String rawText,
     required Iterable<OskAdminStudentRecord> existingStudents,
-    String defaultGroup = 'B-2026/11 Dzienna',
+    String defaultGroup = 'Kat. B – Dzienna',
     String defaultCategory = 'B',
   }) {
     final String normalized = normalizeTabularInput(rawText).trim();

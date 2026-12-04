@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_announcements_service.dart';
@@ -33,6 +34,44 @@ class _OskAdminAnnouncementsViewState extends State<OskAdminAnnouncementsView> {
 
   OskSchoolAnnouncementsService get _service =>
       widget.service ?? OskSchoolAnnouncementsService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRemoteBinding();
+  }
+
+  @override
+  void didUpdateWidget(covariant OskAdminAnnouncementsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.adminState.activeBranchId != widget.adminState.activeBranchId ||
+        oldWidget.adminState.school.schoolCode !=
+            widget.adminState.school.schoolCode ||
+        oldWidget.adminState.authenticatedUid !=
+            widget.adminState.authenticatedUid ||
+        oldWidget.adminState.isDemoSession != widget.adminState.isDemoSession) {
+      _syncRemoteBinding();
+    }
+  }
+
+  void _syncRemoteBinding() {
+    if (widget.service != null) return;
+    if (widget.adminState.isDemoSession ||
+        widget.adminState.isDemoMode ||
+        !FirebaseBootstrap.isAvailable) {
+      return;
+    }
+    final String schoolId =
+        (widget.adminState.activeBranchId?.trim().isNotEmpty == true)
+            ? widget.adminState.activeBranchId!.trim()
+            : widget.adminState.school.schoolCode.trim();
+    if (schoolId.isEmpty) return;
+    _service.bindSchool(
+      schoolId: schoolId,
+      userUid: widget.adminState.authenticatedUid,
+      isStaff: true,
+    );
+  }
 
   @override
   void dispose() {

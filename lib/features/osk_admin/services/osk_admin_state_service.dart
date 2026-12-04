@@ -1242,10 +1242,12 @@ abstract interface class OskAdminRemoteAdapter {
     required String schoolId,
     required String studentId,
     required String instructorId,
+    String? instructorName,
     required String taskDescription,
     String? assignmentId,
     List<int> categoryIndices = const <int>[],
     int targetQuestionCount = 20,
+    DateTime? dueAt,
   });
 
   Future<void> signPracticalLessonRemote({
@@ -1564,10 +1566,12 @@ class FirestoreOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
     required String schoolId,
     required String studentId,
     required String instructorId,
+    String? instructorName,
     required String taskDescription,
     String? assignmentId,
     List<int> categoryIndices = const <int>[],
     int targetQuestionCount = 20,
+    DateTime? dueAt,
   }) async {
     final FirebaseFirestore? firestore = _resolveFirestore();
     final String cleanSchoolId = _normalizeSchoolId(schoolId);
@@ -1576,9 +1580,29 @@ class FirestoreOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
       return;
     }
 
+    final DateTime now = DateTime.now();
     final String docId = (assignmentId != null && assignmentId.trim().isNotEmpty)
         ? assignmentId.trim()
-        : 'hw_${DateTime.now().millisecondsSinceEpoch}';
+        : 'hw_${now.millisecondsSinceEpoch}';
+    final String resolvedAssignedByUid =
+        FirebaseBootstrap.authOrNull?.currentUser?.uid.trim().isNotEmpty == true
+            ? FirebaseBootstrap.authOrNull!.currentUser!.uid.trim()
+            : (instructorId.trim().isEmpty
+                ? 'instructor'
+                : instructorId.trim());
+    final String resolvedAuthorName =
+        (instructorName?.trim().isNotEmpty ?? false)
+            ? instructorName!.trim()
+            : 'Instruktor OSK';
+    final int safeCount = targetQuestionCount.clamp(1, 50);
+    final String catsPart =
+        categoryIndices.isEmpty ? '8' : categoryIndices.join(',');
+    final String targetId = 'cats:$catsPart;n:$safeCount';
+    final DateTime effectiveDueAt =
+        dueAt ?? DateTime(now.year, now.month, now.day + 1, 18);
+    final String cleanTitle = taskDescription.trim().isEmpty
+        ? 'Zadanie treningowe OSK'
+        : taskDescription.trim();
 
     final DocumentReference<Map<String, dynamic>> docRef = firestore
         .collection('schools')
@@ -1590,21 +1614,29 @@ class FirestoreOskAdminRemoteAdapter implements OskAdminRemoteAdapter {
 
     try {
       await docRef
-          .set(
-            <String, Object?>{
-              'assignmentId': docId,
-              'studentId': cleanStudentId,
-              'instructorId': instructorId.trim().isEmpty
-                  ? 'inst_default'
-                  : instructorId.trim(),
-              'title': taskDescription.trim(),
-              'categoryIndices': categoryIndices,
-              'targetQuestionCount': targetQuestionCount.clamp(1, 50),
-              'assignedAt': FieldValue.serverTimestamp(),
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          )
+          .set(<String, Object?>{
+            'assignmentId': docId,
+            'studentId': cleanStudentId,
+            'assignedByUid': resolvedAssignedByUid,
+            'assignedByName': resolvedAuthorName.length > 120
+                ? resolvedAuthorName.substring(0, 120)
+                : resolvedAuthorName,
+            'title': cleanTitle.length > 160
+                ? cleanTitle.substring(0, 160)
+                : cleanTitle,
+            'description': cleanTitle.length > 1000
+                ? cleanTitle.substring(0, 1000)
+                : cleanTitle,
+            'type': categoryIndices.isNotEmpty ? 'thematic_category' : 'custom',
+            'targetId':
+                targetId.length > 128 ? targetId.substring(0, 128) : targetId,
+            'dueAt': Timestamp.fromDate(effectiveDueAt.toUtc()),
+            'status': 'pending',
+            'scorePercent': null,
+            'completedAt': null,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          })
           .timeout(requestTimeout);
     } on FirebaseException catch (error) {
       AppLogger.instance.error(
@@ -3308,6 +3340,7 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
           studentId: student.id,
           instructorId:
               state.currentInstructorId ?? student.effectiveAssignedInstructorId,
+          instructorName: _resolveInstructorNameById(state.currentInstructorId),
           taskDescription: cleanTask,
         ),
       );

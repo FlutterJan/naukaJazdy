@@ -80,10 +80,12 @@ class _FakeScheduleAdminRemoteAdapter implements OskAdminRemoteAdapter {
     required String schoolId,
     required String studentId,
     required String instructorId,
+    String? instructorName,
     required String taskDescription,
     String? assignmentId,
     List<int> categoryIndices = const <int>[],
     int targetQuestionCount = 20,
+    DateTime? dueAt,
   }) async {}
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
@@ -32,6 +33,19 @@ class OskLecturerNoteGoldCard extends StatelessWidget {
 
     final OskLecturerNoteOverrideService effectiveService =
         service ?? OskLecturerNoteOverrideService.instance;
+    if (service == null && FirebaseBootstrap.isAvailable) {
+      final OskActiveSchoolContext ctx =
+          OskLecturerNoteOverrideService.resolveActiveSchoolContext(
+        overrideSchoolId: schoolIdOverride,
+        overrideSchoolName: schoolNameOverride,
+      );
+      if (ctx.hasLinkedSchool) {
+        effectiveService.bindSchool(
+          schoolId: ctx.schoolId,
+          schoolName: ctx.schoolName,
+        );
+      }
+    }
 
     return ListenableBuilder(
       listenable: effectiveService,
@@ -219,6 +233,19 @@ class OskAddLecturerNoteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final OskLecturerNoteOverrideService effectiveService =
         service ?? OskLecturerNoteOverrideService.instance;
+    if (service == null && FirebaseBootstrap.isAvailable) {
+      final OskActiveSchoolContext ctx =
+          OskLecturerNoteOverrideService.resolveActiveSchoolContext(
+        overrideSchoolId: schoolIdOverride,
+        overrideSchoolName: schoolNameOverride,
+      );
+      if (ctx.hasLinkedSchool) {
+        effectiveService.bindSchool(
+          schoolId: ctx.schoolId,
+          schoolName: ctx.schoolName,
+        );
+      }
+    }
 
     return ListenableBuilder(
       listenable: effectiveService,

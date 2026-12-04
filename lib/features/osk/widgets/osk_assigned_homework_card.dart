@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/dashboard/dashboard_screen.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_homework_practice_screen.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 
 /// Wyróżniona karta zdalnego zadania treningowego od instruktora OSK,
 /// wyświetlana na górze [DashboardScreen] oraz [OskCourseRoadmapScreen].
@@ -46,6 +49,28 @@ class OskAssignedHomeworkCard extends StatelessWidget {
     );
   }
 
+  void _ensureCloudBinding(OskInstructorAssignmentsService resolvedService) {
+    if (service != null || !FirebaseBootstrap.isAvailable) return;
+    final String? voucherSchoolId =
+        OskVoucherService.instance.activeVoucher?.payload.schoolId.trim();
+    final String? sessionSchoolId =
+        OskCloudAuthService.instance.currentSession.schoolCode?.trim();
+    final String schoolId = (voucherSchoolId != null && voucherSchoolId.isNotEmpty)
+        ? voucherSchoolId
+        : (sessionSchoolId ?? '');
+    if (schoolId.isEmpty) return;
+
+    final String effectiveStudentId = (studentId?.trim().isNotEmpty ?? false)
+        ? studentId!.trim()
+        : (FirebaseBootstrap.authOrNull?.currentUser?.uid.trim() ?? '');
+    if (effectiveStudentId.isEmpty) return;
+
+    resolvedService.bindStudentAssignments(
+      schoolId: schoolId,
+      studentId: effectiveStudentId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final OskInstructorAssignmentsService resolvedService =
@@ -55,11 +80,19 @@ class OskAssignedHomeworkCard extends StatelessWidget {
       return _buildCard(context, assignmentOverride!);
     }
 
+    _ensureCloudBinding(resolvedService);
+    final String? effectiveStudentId =
+        (studentId?.trim().isNotEmpty ?? false)
+            ? studentId!.trim()
+            : FirebaseBootstrap.authOrNull?.currentUser?.uid.trim();
+
     return ListenableBuilder(
       listenable: resolvedService,
       builder: (BuildContext context, Widget? _) {
         final OskInstructorAssignment? assignment =
-            resolvedService.getVisibleAssignmentForStudent(studentId: studentId);
+            resolvedService.getVisibleAssignmentForStudent(
+          studentId: effectiveStudentId,
+        );
         if (assignment == null) {
           return const SizedBox.shrink();
         }

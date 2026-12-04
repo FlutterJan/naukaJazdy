@@ -89,7 +89,7 @@
 - [x] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
 - [x] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
 - [x] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
-- [ ] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
+- [x] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
 - [ ] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
 - [ ] **PROMPT F09 `[NEON]`:** Prawdziwe Dane Prawne i Zamówienia B2B z `platform_config/legal_entity` i `b2b_orders` + synchronizacja uprawnień B2C `users/{uid}/entitlements/pro` — usunięcie fikcyjnej `Sp. z o.o.`, NIP `525-299-10-42` i wykropkowań RODO
 - [ ] **PROMPT F10 `[HYDROGEN]`:** Zgłoszenia błędów pytań do Firestore `question_reports` (usunięcie prywatnego Gmaila) + dynamiczne URL-e CDN mediów z Firebase Remote Config (`media_cdn_primary_url` / `fallback`)
@@ -184,7 +184,7 @@
 ---
 
 ### PROMPT F07 `[NEON]`: Real-Time Ogłoszenia, Zadania Domowe, Grupy Kursowe i Wskazówki Wykładowcy w Firestore
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/osk/services/osk_school_announcements_service.dart` (L420–460), `lib/features/osk/services/osk_instructor_assignments_service.dart` (L170–200, L310–385), `lib/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart` (L210–275, L1325–1360), `lib/features/osk_admin/services/osk_lecturer_note_override_service.dart` (L85–175), `lib/features/osk_admin/presentation/views/osk_admin_students_roster_view.dart` (L195–230).
 - **Specyfikacja:**

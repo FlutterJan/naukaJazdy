@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_announcements_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Widoczny baner nieprzeczytanych ogłoszeń z Biura OSK, wyświetlany pod
@@ -29,6 +32,10 @@ class OskSchoolAnnouncementBanner extends StatelessWidget {
   String _resolveStudentId(OskStudentCourseProgress progress) {
     final String? override = studentIdOverride?.trim();
     if (override != null && override.isNotEmpty) return override;
+    final String? authUid = FirebaseBootstrap.authOrNull?.currentUser?.uid.trim();
+    if (authUid != null && authUid.isNotEmpty) {
+      return authUid;
+    }
     if (progress.pkkNumber.trim().isNotEmpty) {
       return progress.pkkNumber.trim();
     }
@@ -36,6 +43,26 @@ class OskSchoolAnnouncementBanner extends StatelessWidget {
       return progress.studentFullName.trim();
     }
     return 'local_student';
+  }
+
+  void _ensureCloudBinding(
+    OskSchoolAnnouncementsService resolvedService,
+    String studentId,
+  ) {
+    if (service != null || !FirebaseBootstrap.isAvailable) return;
+    final String? voucherSchoolId =
+        OskVoucherService.instance.activeVoucher?.payload.schoolId.trim();
+    final String? sessionSchoolId =
+        OskCloudAuthService.instance.currentSession.schoolCode?.trim();
+    final String schoolId = (voucherSchoolId != null && voucherSchoolId.isNotEmpty)
+        ? voucherSchoolId
+        : (sessionSchoolId ?? '');
+    if (schoolId.isEmpty) return;
+    resolvedService.bindSchool(
+      schoolId: schoolId,
+      userUid: FirebaseBootstrap.authOrNull?.currentUser?.uid ?? studentId,
+      isStaff: false,
+    );
   }
 
   String _formatDateTime(DateTime date) {
@@ -112,6 +139,7 @@ class OskSchoolAnnouncementBanner extends StatelessWidget {
         final OskStudentCourseProgress progress =
             OskCourseRepository.instance.progress;
         final String studentId = _resolveStudentId(progress);
+        _ensureCloudBinding(resolvedService, studentId);
         final List<OskSchoolAnnouncement> unreadList =
             resolvedService.unreadForStudent(
           studentId: studentId,

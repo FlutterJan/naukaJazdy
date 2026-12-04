@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nauka_jazdy/core/platform/platform_env.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/services/app_logger.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/data/osk_course_curriculum_catalog.dart';
@@ -137,6 +142,183 @@ class OskCourseGroupModel {
       weekdays: weekdays ?? this.weekdays,
     );
   }
+
+  /// Konwertuje grupę do mapy zgodnej z regułami Firestore `schools/{schoolId}/groups/{groupId}`.
+  Map<String, Object?> toFirestoreMap({
+    required String instructorUid,
+    required bool isNew,
+  }) {
+    final String cleanCat = licenseCategory.trim().toUpperCase();
+    const Set<String> allowedCats = <String>{
+      'A',
+      'A1',
+      'A2',
+      'AM',
+      'B',
+      'B+E',
+      'C',
+      'C+E',
+      'D',
+      'T',
+    };
+    final String safeCategory =
+        allowedCats.contains(cleanCat) ? cleanCat : 'B';
+    final DateTime safeEndDate = plannedEndDate.isBefore(startDate)
+        ? startDate
+        : plannedEndDate;
+    final String safeName = groupName.trim().isEmpty
+        ? OskCourseGroupScheduleGenerator.defaultGroupName(
+            category: safeCategory,
+            now: startDate,
+          )
+        : (groupName.trim().length > 160
+            ? groupName.trim().substring(0, 160)
+            : groupName.trim());
+    final String safeLecturer = lecturerName.trim().isEmpty
+        ? 'Wykładowca OSK'
+        : (lecturerName.trim().length > 120
+            ? lecturerName.trim().substring(0, 120)
+            : lecturerName.trim());
+    final String safeInstructorUid = instructorUid.trim().isEmpty
+        ? 'owner'
+        : (instructorUid.trim().length > 128
+            ? instructorUid.trim().substring(0, 128)
+            : instructorUid.trim());
+
+    final List<Map<String, Object?>> serializedSessions = scheduleSessions
+        .take(30)
+        .map(
+          (OskGroupScheduleSession s) => <String, Object?>{
+            'sessionNumber': s.sessionNumber,
+            'moduleNumber': s.moduleNumber,
+            'moduleTitle': s.moduleTitle,
+            'dateIso': s.date.toIso8601String(),
+            'startTime': s.startTime,
+            'endTime': s.endTime,
+            'teachingHours': s.teachingHours,
+            'roomOrLink': s.roomOrLink,
+            'isCompleted': s.isCompleted,
+          },
+        )
+        .toList(growable: false);
+
+    return <String, Object?>{
+      if (isNew) 'groupId': groupId,
+      'name': safeName,
+      'licenseCategory': safeCategory,
+      'instructorUid': safeInstructorUid,
+      'instructorName': safeLecturer,
+      'startDate': Timestamp.fromDate(startDate.toUtc()),
+      'endDate': Timestamp.fromDate(safeEndDate.toUtc()),
+      'sessions': serializedSessions,
+      'studentIds': studentIds.take(500).toList(growable: false),
+      'active': true,
+      if (isNew) 'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
+
+  static OskCourseGroupModel fromFirestoreMap(
+    Map<String, Object?> data, {
+    required String docId,
+  }) {
+    final DateTime fallbackStart =
+        OskCourseGroupScheduleGenerator.nextOrCurrentMonday();
+    final Object? rawStart = data['startDate'];
+    final DateTime startDate = rawStart is Timestamp
+        ? rawStart.toDate()
+        : (DateTime.tryParse(rawStart?.toString() ?? '') ?? fallbackStart);
+    final Object? rawEnd = data['endDate'];
+    final DateTime endDate = rawEnd is Timestamp
+        ? rawEnd.toDate()
+        : (DateTime.tryParse(rawEnd?.toString() ?? '') ?? startDate);
+
+    final List<Object?> rawSessions =
+        (data['sessions'] as List<Object?>?) ?? const <Object?>[];
+    final List<OskGroupScheduleSession> parsedSessions =
+        <OskGroupScheduleSession>[];
+    for (int i = 0; i < rawSessions.length; i++) {
+      final Object? item = rawSessions[i];
+      if (item is Map) {
+        final Map<String, Object?> map = Map<String, Object?>.from(item);
+        final int sessionNum =
+            (map['sessionNumber'] as num?)?.toInt() ?? (i + 1);
+        final int moduleNum =
+            (map['moduleNumber'] as num?)?.toInt() ?? sessionNum;
+        final Object? rawDate = map['dateIso'] ?? map['date'];
+        final DateTime sessionDate = rawDate is Timestamp
+            ? rawDate.toDate()
+            : (DateTime.tryParse(rawDate?.toString() ?? '') ?? startDate);
+        parsedSessions.add(
+          OskGroupScheduleSession(
+            sessionNumber: sessionNum,
+            moduleNumber: moduleNum,
+            moduleTitle: (map['moduleTitle'] as String?) ?? 'Moduł $moduleNum',
+            date: sessionDate,
+            startTime: (map['startTime'] as String?) ?? '17:00',
+            endTime: (map['endTime'] as String?) ?? '18:30',
+            teachingHours: (map['teachingHours'] as num?)?.toInt() ?? 2,
+            roomOrLink: (map['roomOrLink'] as String?) ??
+                'Sala Wykładowa A / E-Wykład',
+            isCompleted: (map['isCompleted'] as bool?) ?? false,
+          ),
+        );
+      }
+    }
+
+    final Set<int> weekdays = parsedSessions
+        .map((OskGroupScheduleSession s) => s.date.weekday)
+        .toSet();
+    final List<OskGroupScheduleSession> effectiveSessions =
+        parsedSessions.isNotEmpty
+            ? parsedSessions
+            : OskCourseGroupScheduleGenerator.generate30hSchedule(
+                startDate: startDate,
+                weekdays: weekdays,
+              );
+
+    final List<String> studentIds =
+        ((data['studentIds'] as List<Object?>?) ?? const <Object?>[])
+            .map((Object? e) => e?.toString().trim() ?? '')
+            .where((String s) => s.isNotEmpty)
+            .toList(growable: false);
+
+    final String groupId =
+        (data['groupId'] as String?)?.trim().isNotEmpty == true
+            ? (data['groupId'] as String).trim()
+            : docId;
+    final String category =
+        (data['licenseCategory'] as String?)?.trim().isNotEmpty == true
+            ? (data['licenseCategory'] as String).trim()
+            : 'B';
+    final String groupName =
+        (data['name'] as String?)?.trim().isNotEmpty == true
+            ? (data['name'] as String).trim()
+            : OskCourseGroupScheduleGenerator.defaultGroupName(
+                category: category,
+                now: startDate,
+              );
+    final String lecturer =
+        (data['instructorName'] as String?)?.trim().isNotEmpty == true
+            ? (data['instructorName'] as String).trim()
+            : 'Wykładowca OSK';
+
+    return OskCourseGroupModel(
+      groupId: groupId,
+      groupName: groupName,
+      licenseCategory: category,
+      trainingMode: OskCourseTrainingMode.hybrid,
+      lecturerName: lecturer,
+      startDate: startDate,
+      plannedEndDate:
+          effectiveSessions.isNotEmpty ? effectiveSessions.last.date : endDate,
+      studentIds: studentIds,
+      scheduleSessions: effectiveSessions,
+      weekdays: weekdays.isEmpty
+          ? const <int>{DateTime.monday, DateTime.wednesday, DateTime.friday}
+          : weekdays,
+    );
+  }
 }
 
 /// Generator harmonogramu 30h (15 bloków × 2h) oraz wydruku A4 dla Starostwa.
@@ -204,42 +386,60 @@ abstract final class OskCourseGroupScheduleGenerator {
     return sessions;
   }
 
+  static const List<String> _polishMonths = <String>[
+    'Styczeń',
+    'Luty',
+    'Marzec',
+    'Kwiecień',
+    'Maj',
+    'Czerwiec',
+    'Lipiec',
+    'Sierpień',
+    'Wrzesień',
+    'Październik',
+    'Listopad',
+    'Grudzień',
+  ];
+
+  /// Zwraca najbliższy poniedziałek (lub bieżący dzień, jeśli to poniedziałek).
+  static DateTime nextOrCurrentMonday([DateTime? reference]) {
+    final DateTime base = reference ?? DateTime.now();
+    final DateTime dayOnly = DateTime(base.year, base.month, base.day);
+    final int delta = (DateTime.monday - dayOnly.weekday + 7) % 7;
+    return dayOnly.add(Duration(days: delta));
+  }
+
+  static String polishMonthName(int month) {
+    final int idx = (month - 1).clamp(0, _polishMonths.length - 1);
+    return _polishMonths[idx];
+  }
+
+  static String defaultGroupName({String category = 'B', DateTime? now}) {
+    final DateTime ref = now ?? DateTime.now();
+    final String cleanCat =
+        category.trim().isEmpty ? 'B' : category.trim().toUpperCase();
+    return 'Kurs Kat. $cleanCat – ${polishMonthName(ref.month)} ${ref.year}';
+  }
+
+  static String defaultGroupCode({String category = 'B', DateTime? now}) {
+    final DateTime ref = now ?? DateTime.now();
+    final String cleanCat =
+        category.trim().isEmpty ? 'B' : category.trim().toUpperCase();
+    final String month = ref.month.toString().padLeft(2, '0');
+    return '$cleanCat-${ref.year}/$month Dzienna';
+  }
+
   /// Buduje domyślne grupy kursowe na podstawie listy kursantów szkoły.
   static List<OskCourseGroupModel> buildDefaultGroupsFromStudents({
     required List<OskAdminStudentRecord> students,
     required OskAdminSchoolProfile school,
+    DateTime? now,
   }) {
     if (students.isEmpty) {
-      final DateTime start = DateTime(2026, 11, 2);
-      final List<OskGroupScheduleSession> sessions = generate30hSchedule(
-        startDate: start,
-        weekdays: const <int>{
-          DateTime.monday,
-          DateTime.wednesday,
-          DateTime.friday,
-        },
-        completedSessionsCount: 11,
-      );
-      return <OskCourseGroupModel>[
-        OskCourseGroupModel(
-          groupId: 'grp_default_b_wieczorowa',
-          groupName: 'Kurs Kat. B – Grupa Wieczorowa (Listopad 2026)',
-          licenseCategory: 'B',
-          trainingMode: OskCourseTrainingMode.hybrid,
-          lecturerName: school.leadInstructorName,
-          startDate: start,
-          plannedEndDate: sessions.last.date,
-          studentIds: const <String>[],
-          scheduleSessions: sessions,
-          weekdays: const <int>{
-            DateTime.monday,
-            DateTime.wednesday,
-            DateTime.friday,
-          },
-        ),
-      ];
+      return const <OskCourseGroupModel>[];
     }
 
+    final DateTime baseMonday = nextOrCurrentMonday(now);
     final Map<String, List<OskAdminStudentRecord>> grouped =
         <String, List<OskAdminStudentRecord>>{};
     for (final OskAdminStudentRecord student in students) {
@@ -264,7 +464,7 @@ abstract final class OskCourseGroupScheduleGenerator {
               DateTime.wednesday,
               DateTime.friday,
             };
-      final DateTime start = DateTime(2026, 11, 2).add(Duration(days: index));
+      final DateTime start = baseMonday.add(Duration(days: index - 1));
       final int avgCompleted = members.isEmpty
           ? 0
           : (members
@@ -390,10 +590,124 @@ abstract final class OskCourseGroupScheduleGenerator {
   }
 }
 
+/// Abstrakcyjna bramka chmurowa dla grup kursowych `schools/{schoolId}/groups/{groupId}`.
+abstract interface class OskCourseGroupsRemoteGateway {
+  Stream<List<OskCourseGroupModel>> watchGroups(String schoolId);
+
+  Future<void> saveGroup({
+    required String schoolId,
+    required OskCourseGroupModel group,
+    required String instructorUid,
+    required bool isNew,
+  });
+}
+
+/// Produkcyjna implementacja [OskCourseGroupsRemoteGateway] oparta o Cloud Firestore.
+class FirestoreOskCourseGroupsGateway implements OskCourseGroupsRemoteGateway {
+  final FirebaseFirestore? _injectedFirestore;
+  final Duration requestTimeout;
+
+  FirestoreOskCourseGroupsGateway({
+    FirebaseFirestore? firestore,
+    this.requestTimeout = const Duration(seconds: 12),
+  }) : _injectedFirestore = firestore;
+
+  FirebaseFirestore? _resolveFirestore() {
+    if (_injectedFirestore != null) return _injectedFirestore;
+    return FirebaseBootstrap.firestoreOrNull;
+  }
+
+  @override
+  Stream<List<OskCourseGroupModel>> watchGroups(String schoolId) {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (firestore == null || cleanSchoolId.isEmpty) {
+      return const Stream<List<OskCourseGroupModel>>.empty();
+    }
+
+    return firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('groups')
+        .orderBy('startDate', descending: true)
+        .snapshots()
+        .map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+              .where(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    (doc.data()['active'] as bool?) ?? true,
+              )
+              .map(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    OskCourseGroupModel.fromFirestoreMap(
+                  Map<String, Object?>.from(doc.data()),
+                  docId: doc.id,
+                ),
+              )
+              .toList(growable: false),
+        );
+  }
+
+  @override
+  Future<void> saveGroup({
+    required String schoolId,
+    required OskCourseGroupModel group,
+    required String instructorUid,
+    required bool isNew,
+  }) async {
+    final FirebaseFirestore? firestore = _resolveFirestore();
+    final String cleanSchoolId = schoolId.trim().replaceAll('/', '_');
+    if (firestore == null || cleanSchoolId.isEmpty || group.groupId.isEmpty) {
+      return;
+    }
+
+    final DocumentReference<Map<String, dynamic>> docRef = firestore
+        .collection('schools')
+        .doc(cleanSchoolId)
+        .collection('groups')
+        .doc(group.groupId);
+
+    try {
+      if (isNew) {
+        await docRef
+            .set(group.toFirestoreMap(instructorUid: instructorUid, isNew: true))
+            .timeout(requestTimeout);
+      } else {
+        await docRef
+            .update(
+              group.toFirestoreMap(instructorUid: instructorUid, isNew: false),
+            )
+            .timeout(requestTimeout);
+      }
+    } on FirebaseException catch (error) {
+      AppLogger.instance.error(
+        'FirestoreOskCourseGroups',
+        'Błąd zapisu grupy ${group.groupId} (${error.code}): ${error.message}',
+      );
+    } on TimeoutException {
+      AppLogger.instance.info(
+        'FirestoreOskCourseGroups',
+        'Przekroczono czas zapisu grupy ${group.groupId}.',
+      );
+    } catch (error) {
+      if (!PlatformEnv.isSocketException(error)) {
+        AppLogger.instance.info(
+          'FirestoreOskCourseGroups',
+          'Nie udało się zapisać grupy zdalnie: $error',
+        );
+      }
+    }
+  }
+}
+
 /// Widok zarządzania grupami kursowymi i harmonogramem 30h wykładów OSK.
 class OskAdminCourseGroupsView extends StatefulWidget {
   final List<OskAdminStudentRecord> students;
   final OskAdminSchoolProfile? school;
+  final String? schoolId;
+  final String? currentUserUid;
+  final bool isDemoSession;
+  final OskCourseGroupsRemoteGateway? remoteGateway;
   final List<OskCourseGroupModel>? initialGroups;
   final ValueChanged<OskAdminStudentRecord>? onStudentTap;
   final List<String> Function(OskCourseGroupModel group)? onGenerateGroupVouchers;
@@ -402,6 +716,10 @@ class OskAdminCourseGroupsView extends StatefulWidget {
     super.key,
     required this.students,
     this.school,
+    this.schoolId,
+    this.currentUserUid,
+    this.isDemoSession = false,
+    this.remoteGateway,
     this.initialGroups,
     this.onStudentTap,
     this.onGenerateGroupVouchers,
@@ -414,13 +732,28 @@ class OskAdminCourseGroupsView extends StatefulWidget {
 
 class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
   late List<OskCourseGroupModel> _groups;
-  late String _selectedGroupId;
+  String? _selectedGroupId;
   List<String> _lastGeneratedCodes = const <String>[];
   String? _lastGeneratedForGroupName;
   int _localVoucherSeq = 400;
+  StreamSubscription<List<OskCourseGroupModel>>? _groupsSubscription;
+  String? _subscribedSchoolId;
+  final Set<String> _remoteGroupIds = <String>{};
 
   OskAdminSchoolProfile get _effectiveSchool =>
-      widget.school ?? OskAdminState.initial().school;
+      widget.school ?? const OskAdminSchoolProfile.empty();
+
+  String get _effectiveSchoolId {
+    final String? explicit = widget.schoolId?.trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    return _effectiveSchool.schoolCode.trim();
+  }
+
+  OskCourseGroupsRemoteGateway? get _effectiveRemoteGateway {
+    if (widget.remoteGateway != null) return widget.remoteGateway;
+    if (!FirebaseBootstrap.isAvailable) return null;
+    return FirestoreOskCourseGroupsGateway();
+  }
 
   @override
   void initState() {
@@ -431,12 +764,89 @@ class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
             students: widget.students,
             school: _effectiveSchool,
           );
-    _selectedGroupId = _groups.first.groupId;
+    _selectedGroupId = _groups.isEmpty ? null : _groups.first.groupId;
+    _syncRemoteGroupsSubscription();
+  }
+
+  @override
+  void dispose() {
+    _cancelRemoteGroupsSubscription();
+    super.dispose();
+  }
+
+  void _cancelRemoteGroupsSubscription() {
+    final StreamSubscription<List<OskCourseGroupModel>>? sub =
+        _groupsSubscription;
+    _groupsSubscription = null;
+    _subscribedSchoolId = null;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+  }
+
+  void _syncRemoteGroupsSubscription() {
+    if (widget.isDemoSession || widget.initialGroups != null) {
+      _cancelRemoteGroupsSubscription();
+      return;
+    }
+    final String schoolId = _effectiveSchoolId;
+    final OskCourseGroupsRemoteGateway? gateway = _effectiveRemoteGateway;
+    if (schoolId.isEmpty || gateway == null) {
+      _cancelRemoteGroupsSubscription();
+      return;
+    }
+    if (_subscribedSchoolId == schoolId && _groupsSubscription != null) {
+      return;
+    }
+
+    _cancelRemoteGroupsSubscription();
+    _subscribedSchoolId = schoolId;
+    _groupsSubscription = gateway.watchGroups(schoolId).listen(
+      (List<OskCourseGroupModel> remoteGroups) {
+        if (!mounted) return;
+        _remoteGroupIds
+          ..clear()
+          ..addAll(remoteGroups.map((OskCourseGroupModel g) => g.groupId));
+        final List<OskCourseGroupModel> fallbackFromStudents =
+            OskCourseGroupScheduleGenerator.buildDefaultGroupsFromStudents(
+          students: widget.students,
+          school: _effectiveSchool,
+        );
+        final Set<String> remoteNames =
+            remoteGroups.map((OskCourseGroupModel g) => g.groupName).toSet();
+        final List<OskCourseGroupModel> merged = <OskCourseGroupModel>[
+          ...remoteGroups,
+          ...fallbackFromStudents.where(
+            (OskCourseGroupModel g) => !remoteNames.contains(g.groupName),
+          ),
+        ];
+        setState(() {
+          _groups = merged;
+          if (_groups.isEmpty) {
+            _selectedGroupId = null;
+          } else if (_selectedGroupId == null ||
+              !_groups.any((OskCourseGroupModel g) => g.groupId == _selectedGroupId)) {
+            _selectedGroupId = _groups.first.groupId;
+          }
+        });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.instance.error(
+          'OskAdminCourseGroupsView',
+          'Błąd strumienia grup kursowych ($schoolId): $error',
+        );
+      },
+    );
   }
 
   @override
   void didUpdateWidget(covariant OskAdminCourseGroupsView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.schoolId != widget.schoolId ||
+        oldWidget.isDemoSession != widget.isDemoSession ||
+        oldWidget.school?.schoolCode != widget.school?.schoolCode) {
+      _syncRemoteGroupsSubscription();
+    }
     if (widget.initialGroups == null &&
         oldWidget.students.length != widget.students.length) {
       final List<OskCourseGroupModel> rebuilt =
@@ -462,16 +872,24 @@ class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
           return prev.copyWith(studentIds: r.studentIds);
         }),
       ];
-      if (!_groups.any((OskCourseGroupModel g) => g.groupId == _selectedGroupId)) {
+      if (_groups.isEmpty) {
+        _selectedGroupId = null;
+      } else if (_selectedGroupId == null ||
+          !_groups.any((OskCourseGroupModel g) => g.groupId == _selectedGroupId)) {
         _selectedGroupId = _groups.first.groupId;
       }
     }
   }
 
-  OskCourseGroupModel get _selectedGroup => _groups.firstWhere(
-        (OskCourseGroupModel g) => g.groupId == _selectedGroupId,
-        orElse: () => _groups.first,
-      );
+  OskCourseGroupModel? get _selectedGroup {
+    if (_groups.isEmpty) return null;
+    final String? targetId = _selectedGroupId;
+    if (targetId == null) return _groups.first;
+    return _groups.firstWhere(
+      (OskCourseGroupModel g) => g.groupId == targetId,
+      orElse: () => _groups.first,
+    );
+  }
 
   List<OskAdminStudentRecord> _studentsForGroup(OskCourseGroupModel group) {
     final Set<String> idSet = group.studentIds.toSet();
@@ -517,17 +935,41 @@ class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
   }
 
   void _toggleSessionCompletion(int sessionNumber) {
+    final OskCourseGroupModel? currentGroup = _selectedGroup;
+    if (currentGroup == null) return;
+    OskCourseGroupModel? updatedGroup;
+
     setState(() {
       _groups = _groups.map((OskCourseGroupModel g) {
-        if (g.groupId != _selectedGroup.groupId) return g;
+        if (g.groupId != currentGroup.groupId) return g;
         final List<OskGroupScheduleSession> updatedSessions =
             g.scheduleSessions.map((OskGroupScheduleSession s) {
           if (s.sessionNumber != sessionNumber) return s;
           return s.copyWith(isCompleted: !s.isCompleted);
         }).toList(growable: false);
-        return g.copyWith(scheduleSessions: updatedSessions);
+        updatedGroup = g.copyWith(scheduleSessions: updatedSessions);
+        return updatedGroup!;
       }).toList(growable: false);
     });
+
+    if (updatedGroup != null && !widget.isDemoSession) {
+      final OskCourseGroupsRemoteGateway? gateway = _effectiveRemoteGateway;
+      final String schoolId = _effectiveSchoolId;
+      if (gateway != null && schoolId.isNotEmpty) {
+        final bool isNew = !_remoteGroupIds.contains(updatedGroup!.groupId);
+        if (isNew) {
+          _remoteGroupIds.add(updatedGroup!.groupId);
+        }
+        unawaited(
+          gateway.saveGroup(
+            schoolId: schoolId,
+            group: updatedGroup!,
+            instructorUid: widget.currentUserUid ?? 'owner',
+            isNew: isNew,
+          ),
+        );
+      }
+    }
   }
 
   void _handleGenerateGroupVouchers(OskCourseGroupModel group) {
@@ -584,6 +1026,21 @@ class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
         _groups = <OskCourseGroupModel>[created, ..._groups];
         _selectedGroupId = created.groupId;
       });
+      if (!widget.isDemoSession) {
+        final OskCourseGroupsRemoteGateway? gateway = _effectiveRemoteGateway;
+        final String schoolId = _effectiveSchoolId;
+        if (gateway != null && schoolId.isNotEmpty) {
+          _remoteGroupIds.add(created.groupId);
+          unawaited(
+            gateway.saveGroup(
+              schoolId: schoolId,
+              group: created,
+              instructorUid: widget.currentUserUid ?? 'owner',
+              isNew: true,
+            ),
+          );
+        }
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -769,14 +1226,63 @@ class _OskAdminCourseGroupsViewState extends State<OskAdminCourseGroupsView> {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
-    final OskCourseGroupModel selectedGroup = _selectedGroup;
+    final OskCourseGroupModel? selectedGroup = _selectedGroup;
+    final List<OskAdminStudentRecord> tomorrowDrives = widget.students
+        .where((OskAdminStudentRecord s) => s.firstDriveTomorrow)
+        .toList(growable: false);
+
+    if (selectedGroup == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _buildHeaderBar(colors),
+          const SizedBox(height: 16),
+          Container(
+            key: const Key('course_groups_empty_state'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Brak aktywnych grup kursowych',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Utwórz pierwszą grupę kursową (np. Kat. B Dzienna lub Weekendowa), aby automatycznie wygenerować 15 bloków wykładów po 2h (30h) oraz wydruk A4 dla Starostwa.',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: _openCreateGroupDialog,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Utwórz pierwszą grupę'),
+                ),
+              ],
+            ),
+          ),
+          if (tomorrowDrives.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            _buildTomorrowDrivesCard(colors, tomorrowDrives),
+          ],
+        ],
+      );
+    }
+
     final List<OskAdminStudentRecord> groupStudents =
         _studentsForGroup(selectedGroup);
     final _GroupProgressStats selectedStats =
         _computeGroupStats(selectedGroup, groupStudents);
-    final List<OskAdminStudentRecord> tomorrowDrives = widget.students
-        .where((OskAdminStudentRecord s) => s.firstDriveTomorrow)
-        .toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1327,7 +1833,7 @@ class _CreateCourseGroupDialogState extends State<_CreateCourseGroupDialog> {
   late final TextEditingController _lecturerController;
   String _category = 'B';
   OskCourseTrainingMode _trainingMode = OskCourseTrainingMode.hybrid;
-  DateTime _startDate = DateTime(2026, 11, 23);
+  late DateTime _startDate;
   final Set<int> _selectedWeekdays = <int>{
     DateTime.monday,
     DateTime.wednesday,
@@ -1348,8 +1854,13 @@ class _CreateCourseGroupDialogState extends State<_CreateCourseGroupDialog> {
   @override
   void initState() {
     super.initState();
+    final DateTime now = DateTime.now();
+    _startDate = OskCourseGroupScheduleGenerator.nextOrCurrentMonday(now);
     _nameController = TextEditingController(
-      text: 'Kurs Kat. B – Grupa Wieczorowa (Listopad 2026)',
+      text: OskCourseGroupScheduleGenerator.defaultGroupName(
+        category: _category,
+        now: now,
+      ),
     );
     _lecturerController = TextEditingController(text: widget.defaultLecturer);
   }
@@ -1368,11 +1879,12 @@ class _CreateCourseGroupDialogState extends State<_CreateCourseGroupDialog> {
       );
 
   Future<void> _pickStartDate() async {
+    final DateTime now = DateTime.now();
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _startDate,
-      firstDate: DateTime(2025, 1, 1),
-      lastDate: DateTime(2030, 12, 31),
+      firstDate: DateTime(now.year - 1, 1, 1),
+      lastDate: DateTime(now.year + 4, 12, 31),
     );
     if (picked != null) {
       setState(() {

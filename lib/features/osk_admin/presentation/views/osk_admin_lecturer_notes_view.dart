@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/data/models/question_model.dart';
@@ -32,10 +33,48 @@ class _OskAdminLecturerNotesViewState extends State<OskAdminLecturerNotesView> {
   OskLecturerNoteOverrideService get _service =>
       widget.service ?? OskLecturerNoteOverrideService.instance;
 
+  String get _effectiveSchoolId {
+    final String? branchId = widget.adminState.activeBranchId?.trim();
+    if (branchId != null && branchId.isNotEmpty) {
+      return branchId;
+    }
+    return widget.adminState.school.schoolCode.trim();
+  }
+
   @override
   void initState() {
     super.initState();
     _service.ensureInitialized();
+    _syncRemoteBinding();
+  }
+
+  @override
+  void didUpdateWidget(covariant OskAdminLecturerNotesView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.adminState.activeBranchId != widget.adminState.activeBranchId ||
+        oldWidget.adminState.school.schoolCode !=
+            widget.adminState.school.schoolCode ||
+        oldWidget.adminState.authenticatedUid !=
+            widget.adminState.authenticatedUid ||
+        oldWidget.adminState.isDemoSession != widget.adminState.isDemoSession) {
+      _syncRemoteBinding();
+    }
+  }
+
+  void _syncRemoteBinding() {
+    if (widget.service != null) return;
+    if (widget.adminState.isDemoSession ||
+        widget.adminState.isDemoMode ||
+        !FirebaseBootstrap.isAvailable) {
+      return;
+    }
+    final String schoolId = _effectiveSchoolId;
+    if (schoolId.isEmpty) return;
+    _service.bindSchool(
+      schoolId: schoolId,
+      schoolName: widget.adminState.school.schoolName,
+      authorUid: widget.adminState.authenticatedUid,
+    );
   }
 
   @override
@@ -72,7 +111,7 @@ class _OskAdminLecturerNotesViewState extends State<OskAdminLecturerNotesView> {
   @override
   Widget build(BuildContext context) {
     final AppColorExtension colors = context.appColors;
-    final String schoolId = widget.adminState.school.schoolCode;
+    final String schoolId = _effectiveSchoolId;
     final String schoolName = widget.adminState.school.schoolName;
     final String authorName =
         widget.adminState.school.leadInstructorName.trim().isNotEmpty

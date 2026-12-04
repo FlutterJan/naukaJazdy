@@ -7,6 +7,7 @@ import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_assigned_homework_card.dart';
+import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_course_groups_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_bulk_import_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/shared/widgets/app_card.dart';
@@ -195,7 +196,7 @@ class _OskAdminStudentsRosterViewState
       context: context,
       builder: (BuildContext dialogContext) {
         return _AddStudentDialog(
-          defaultGroup: '${widget.adminState.school.city.isNotEmpty ? 'B' : 'B'}-2026/11 Dzienna',
+          defaultGroup: OskCourseGroupScheduleGenerator.defaultGroupCode(),
         );
       },
     );
@@ -221,7 +222,7 @@ class _OskAdminStudentsRosterViewState
           existingGroups: availableGroups,
           defaultGroup: availableGroups.isNotEmpty
               ? availableGroups.first
-              : 'B-2026/11 Dzienna',
+              : OskCourseGroupScheduleGenerator.defaultGroupCode(),
         );
       },
     );
@@ -1684,7 +1685,7 @@ class _BulkImportStudentsDialogState extends State<_BulkImportStudentsDialog> {
                 decoration: InputDecoration(
                   labelText: 'Dane CSV / wklejona tabela z Excela',
                   hintText:
-                      'Imię i Nazwisko;PKK;Kategoria;Kontakt;Grupa\nJan Kowalski;02611088899911122233;B;501222333;B-2026/11 Dzienna',
+                      'Imię i Nazwisko;PKK;Kategoria;Kontakt;Grupa\nJan Kowalski;02611088899911122233;B;501222333;Kat. B – Dzienna',
                   alignLabelWithHint: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

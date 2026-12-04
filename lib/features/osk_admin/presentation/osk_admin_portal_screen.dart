@@ -1032,6 +1032,11 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
           key: const ValueKey<String>('tab_groups'),
           students: adminState.visibleStudents,
           school: adminState.school,
+          schoolId: (adminState.activeBranchId?.trim().isNotEmpty == true)
+              ? adminState.activeBranchId!.trim()
+              : adminState.school.schoolCode.trim(),
+          currentUserUid: adminState.authenticatedUid,
+          isDemoSession: adminState.isDemoSession || adminState.isDemoMode,
           onStudentTap: _showStudentDetailsDialog,
           onGenerateGroupVouchers: (OskCourseGroupModel group) {
             final int count =

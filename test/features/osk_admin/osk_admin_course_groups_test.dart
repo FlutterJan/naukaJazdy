@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
@@ -62,6 +64,29 @@ void main() {
       expect(html, contains('Moduł 01'));
       expect(html, contains('Moduł 15'));
     });
+
+    test('Zero-Demo: zwraca pustą listę grup bez kursantów i wylicza daty dynamicznie', () {
+      const OskAdminSchoolProfile school = OskAdminTestFixtures.testSchoolProfile;
+      final List<OskCourseGroupModel> emptyGroups =
+          OskCourseGroupScheduleGenerator.buildDefaultGroupsFromStudents(
+        students: const <OskAdminStudentRecord>[],
+        school: school,
+      );
+      expect(emptyGroups, isEmpty);
+
+      final DateTime ref = DateTime(2027, 3, 10); // Wednesday
+      final DateTime monday =
+          OskCourseGroupScheduleGenerator.nextOrCurrentMonday(ref);
+      expect(monday, DateTime(2027, 3, 15));
+      expect(
+        OskCourseGroupScheduleGenerator.defaultGroupName(now: ref),
+        'Kurs Kat. B – Marzec 2027',
+      );
+      expect(
+        OskCourseGroupScheduleGenerator.defaultGroupCode(now: ref),
+        'B-2027/03 Dzienna',
+      );
+    });
   });
 
   group('OskAdminCourseGroupsView', () {
@@ -119,6 +144,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('course_groups_empty_state')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('create_course_group_button')));
       await tester.pumpAndSettle();
@@ -182,5 +209,83 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('synchronizuje grupy w czasie rzeczywistym przez OskCourseGroupsRemoteGateway',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1440, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final _FakeCourseGroupsRemoteGateway gateway =
+          _FakeCourseGroupsRemoteGateway();
+
+      await tester.pumpWidget(
+        wrapWithApp(
+          OskAdminCourseGroupsView(
+            students: const <OskAdminStudentRecord>[],
+            school: OskAdminTestFixtures.testSchoolProfile,
+            schoolId: 'SCH_GROUPS_1',
+            currentUserUid: 'owner_1',
+            remoteGateway: gateway,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final DateTime start =
+          OskCourseGroupScheduleGenerator.nextOrCurrentMonday();
+      final List<OskGroupScheduleSession> sessions =
+          OskCourseGroupScheduleGenerator.generate30hSchedule(
+        startDate: start,
+        weekdays: const <int>{DateTime.monday, DateTime.wednesday},
+      );
+      gateway.emit(<OskCourseGroupModel>[
+        OskCourseGroupModel(
+          groupId: 'grp_firestore_1',
+          groupName: 'Grupa Zdalna Firestore',
+          licenseCategory: 'B',
+          trainingMode: OskCourseTrainingMode.hybrid,
+          lecturerName: 'Instruktor OSK',
+          startDate: start,
+          plannedEndDate: sessions.last.date,
+          studentIds: const <String>[],
+          scheduleSessions: sessions,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Grupa Zdalna Firestore'), findsWidgets);
+
+      await tester.ensureVisible(find.byKey(const Key('session_toggle_1')));
+      await tester.tap(find.byKey(const Key('session_toggle_1')));
+      await tester.pumpAndSettle();
+
+      expect(gateway.savedGroupIds, contains('SCH_GROUPS_1/grp_firestore_1'));
+    });
   });
+}
+
+class _FakeCourseGroupsRemoteGateway implements OskCourseGroupsRemoteGateway {
+  final StreamController<List<OskCourseGroupModel>> _controller =
+      StreamController<List<OskCourseGroupModel>>.broadcast();
+  final List<String> savedGroupIds = <String>[];
+
+  void emit(List<OskCourseGroupModel> groups) {
+    _controller.add(groups);
+  }
+
+  @override
+  Stream<List<OskCourseGroupModel>> watchGroups(String schoolId) =>
+      _controller.stream;
+
+  @override
+  Future<void> saveGroup({
+    required String schoolId,
+    required OskCourseGroupModel group,
+    required String instructorUid,
+    required bool isNew,
+  }) async {
+    savedGroupIds.add('$schoolId/${group.groupId}');
+  }
 }

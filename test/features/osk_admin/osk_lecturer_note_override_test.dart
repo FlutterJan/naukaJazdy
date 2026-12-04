@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,9 +7,12 @@ import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/osk_admin_portal_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/widgets/osk_lecturer_note_widgets.dart';
+import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_lecturer_note_override_service.dart';
 import 'package:nauka_jazdy/shared/widgets/explanation_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/osk_admin_test_fixtures.dart';
 
 Widget _wrapWithApp(Widget child, {SharedPreferences? prefs}) {
   return ProviderScope(
@@ -152,6 +157,55 @@ void main() {
         'Sprawdź lewe lusterko przed zmianą pasa przy zjeździe z ronda.',
       );
     });
+
+    test('synchronizuje wskazówki wykładowcy w czasie rzeczywistym przez gateway', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final _FakeLecturerNotesRemoteGateway gateway =
+          _FakeLecturerNotesRemoteGateway();
+      final OskLecturerNoteOverrideService service =
+          OskLecturerNoteOverrideService.detached(
+        prefs: prefs,
+        remoteGateway: gateway,
+      );
+
+      service.bindSchool(
+        schoolId: 'SCH_NOTES_1',
+        schoolName: 'OSK Centrum',
+        authorUid: 'lecturer_1',
+      );
+
+      gateway.emit(<OskLecturerNoteOverride>[
+        OskLecturerNoteOverride(
+          id: 'SCH_NOTES_1::99',
+          schoolId: 'SCH_NOTES_1',
+          schoolName: 'OSK Centrum',
+          questionId: 99,
+          noteText: 'Wskazówka z Firestore dla S-2.',
+          authorName: 'Wykładowca OSK',
+          isPreset: false,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+
+      final OskLecturerNoteOverride? synced = service.getNoteForQuestion(
+        questionId: 99,
+        schoolId: 'SCH_NOTES_1',
+        includePresets: false,
+      );
+      expect(synced?.noteText, 'Wskazówka z Firestore dla S-2.');
+
+      await service.upsertNote(
+        schoolId: 'SCH_NOTES_1',
+        schoolName: 'OSK Centrum',
+        questionId: 120,
+        noteText: 'Nowa wskazówka wysłana do Firestore.',
+        authorName: 'Wykładowca OSK',
+      );
+      expect(gateway.upsertedCalls, contains('SCH_NOTES_1/120'));
+      service.dispose();
+    });
   });
 
   group('OskLecturerNoteWidgets & Admin Integration — Widget Tests', () {
@@ -265,12 +319,16 @@ void main() {
 
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
+      addTearDown(container.dispose);
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const OskAdminPortalScreen(),
@@ -279,15 +337,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Uruchom tryb Live Demo w Panelu OSK
-      final Finder demoBtn =
-          find.byKey(const Key('osk_admin_live_demo_button'));
-      await tester.tap(demoBtn);
+      container.read(oskAdminStateProvider.notifier).seedDemoStateForTesting(
+            school: OskAdminTestFixtures.testSchoolProfile,
+            students: OskAdminTestFixtures.buildDemo25Students(),
+            instructors: OskAdminTestFixtures.testInstructors,
+          );
       await tester.pumpAndSettle();
 
       final Finder lecturerTab =
           find.byKey(const Key('osk_admin_tab_lecturer_notes'));
       expect(lecturerTab, findsOneWidget);
+      await tester.ensureVisible(lecturerTab);
       await tester.tap(lecturerTab);
       await tester.pumpAndSettle();
 
@@ -301,4 +361,39 @@ void main() {
       );
     });
   });
+}
+
+class _FakeLecturerNotesRemoteGateway implements OskLecturerNotesRemoteGateway {
+  final StreamController<List<OskLecturerNoteOverride>> _controller =
+      StreamController<List<OskLecturerNoteOverride>>.broadcast();
+  final List<String> upsertedCalls = <String>[];
+
+  void emit(List<OskLecturerNoteOverride> items) {
+    _controller.add(items);
+  }
+
+  @override
+  Stream<List<OskLecturerNoteOverride>> watchNotes({
+    required String schoolId,
+    required String schoolKey,
+    required String schoolName,
+  }) =>
+      _controller.stream;
+
+  @override
+  Future<void> upsertNote({
+    required String schoolId,
+    required int questionId,
+    required String noteText,
+    required String authorName,
+    String? authorUid,
+  }) async {
+    upsertedCalls.add('$schoolId/$questionId');
+  }
+
+  @override
+  Future<void> deleteNote({
+    required String schoolId,
+    required int questionId,
+  }) async {}
 }

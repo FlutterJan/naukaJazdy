@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/services/haptic_service.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
@@ -6,6 +7,7 @@ import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/presentation/osk_homework_practice_screen.dart';
 import 'package:nauka_jazdy/features/osk/repositories/osk_course_repository.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_cloud_auth_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_instructor_assignments_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_announcements_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
@@ -105,6 +107,10 @@ class _CompactOskStatusStripState extends State<CompactOskStatusStrip>
   String _resolveStudentId(OskStudentCourseProgress progress) {
     final String? override = widget.studentIdOverride?.trim();
     if (override != null && override.isNotEmpty) return override;
+    final String? authUid = FirebaseBootstrap.authOrNull?.currentUser?.uid.trim();
+    if (authUid != null && authUid.isNotEmpty) {
+      return authUid;
+    }
     if (progress.pkkNumber.trim().isNotEmpty) {
       return progress.pkkNumber.trim();
     }
@@ -112,6 +118,40 @@ class _CompactOskStatusStripState extends State<CompactOskStatusStrip>
       return progress.studentFullName.trim();
     }
     return 'local_student';
+  }
+
+  void _ensureCloudBindings({
+    required OskSchoolAnnouncementsService announcementsService,
+    required OskInstructorAssignmentsService assignmentsService,
+    required String studentId,
+  }) {
+    if (!FirebaseBootstrap.isAvailable) return;
+    final String? voucherSchoolId =
+        OskVoucherService.instance.activeVoucher?.payload.schoolId.trim();
+    final String? sessionSchoolId =
+        OskCloudAuthService.instance.currentSession.schoolCode?.trim();
+    final String schoolId = (voucherSchoolId != null && voucherSchoolId.isNotEmpty)
+        ? voucherSchoolId
+        : (sessionSchoolId ?? '');
+    if (schoolId.isEmpty) return;
+
+    final String? uid = FirebaseBootstrap.authOrNull?.currentUser?.uid.trim();
+    final String effectiveStudentId =
+        (uid != null && uid.isNotEmpty) ? uid : studentId;
+
+    if (widget.announcementsService == null) {
+      announcementsService.bindSchool(
+        schoolId: schoolId,
+        userUid: effectiveStudentId,
+        isStaff: false,
+      );
+    }
+    if (widget.assignmentsService == null && effectiveStudentId != 'local_student') {
+      assignmentsService.bindStudentAssignments(
+        schoolId: schoolId,
+        studentId: effectiveStudentId,
+      );
+    }
   }
 
   OskSchoolBrandingModel? _resolveBranding(
@@ -269,6 +309,11 @@ class _CompactOskStatusStripState extends State<CompactOskStatusStrip>
             _resolveBranding(progress, activeVoucher);
 
         final String resolvedStudentId = _resolveStudentId(progress);
+        _ensureCloudBindings(
+          announcementsService: resolvedAnnouncementsService,
+          assignmentsService: resolvedAssignmentsService,
+          studentId: resolvedStudentId,
+        );
         final List<OskSchoolAnnouncement> unreadAnnouncements =
             resolvedAnnouncementsService.unreadForStudent(
           studentId: resolvedStudentId,
