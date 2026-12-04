@@ -64,6 +64,8 @@
 * `test/core/asset_bundle_manifest_test.dart`, `tool/reference_data/*.xlsx`, `tool/archive_signs_svg/` & `tool/archive_pogrupowaneBazy/` — weryfikacja odchudzonego manifestu `pubspec.yaml` (`assets/DANE1.csv`, `assets/signs_png/` 418 PNG, `RoadSignBadge` PNG + `PolishOfficialSignCanvas`, grupowanie 22 działów z `DANE1.csv` w `QuestionRepository`, archiwizacja 11 MB SVG i duplikatów CSV poza bundlem).
 * `.agents/skills/` (10 skilli: `apple-design`, `emil-design-eng`, `animate`, `gestures`, `find-animation-opportunities`, `mobile-native`, `ui-ux-pro-max`, `impeccable`, `frontend-design`, `academy-guide`) & `docs/SKILLS_UI_UX_MOTION_AUDIT_AND_PLAN.md` — zainstalowane skille UI/UX/animacji/edukacji oraz 15-promptowy plan naprawy aplikacji.
 * `docs/PRODUCTION_BLOCKERS_REPAIR_PLAN.md` — wspólny master-plan naprawy B2C, B2B OSK, UI/UX i animacji (28 promptów z routingiem `CARBON`/`NEON`/`HYDROGEN` + uniwersalny prompt `/run-workflow`).
+* `docs/FIREBASE_PRODUCTION_MIGRATION_CHECKLIST.md` — kompletny audyt pozostałych danych demo / magic values (PIN-y, fikcyjne szkoły/instruktorzy/statystyki, sprzedawca B2B, lokalne serwisy) i lista docelowych kolekcji/funkcji Firebase do wdrożenia produkcyjnego Zero-Demo.
+* `docs/FIREBASE_ZERO_DEMO_EXECUTION_PLAN.md` — 12-promptowy plan wdrożenia Zero-Demo na Firebase (`F01–F12`, `4 CARBON / 6 NEON / 2 HYDROGEN`, ~1,5–2h autonomicznie + 25 min konfiguracji konta Firebase) z opisem przepływu danych szkół/kursantów i gotowym promptem `/run-workflow`.
 
 ### `lib/data/` (Modele Danych, Presety i Repozytoria)
 * `lib/data/models/question_model.dart` — `QuestionModel` (ID, oficjalny numer, treść i odpowiedzi w 4 językach, `MediaType`, punkty `1/2/3`, kategorie `A/B/C/D/T`, dział tematyczny, `explanation`).
