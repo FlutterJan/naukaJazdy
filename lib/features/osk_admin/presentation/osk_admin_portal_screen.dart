@@ -11,6 +11,7 @@ import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_cloud_service.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_school_referral_service.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk/widgets/osk_school_header_banner.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_announcements_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_audit_docs_view.dart';
@@ -174,22 +175,35 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
                 ),
                 FilledButton.icon(
                   key: const Key('osk_admin_confirm_generate_codes'),
-                  onPressed: () {
-                    final List<OskAdminVoucherRecord> created = ref
-                        .read(oskAdminStateProvider.notifier)
-                        .generateStudentVouchers(
-                          count: selectedCount,
-                          category: selectedCategory,
-                        );
-                    Navigator.of(dialogContext).pop();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Wygenerowano ${created.length} nowych kodów (${created.first.code}...).',
+                  onPressed: () async {
+                    final ScaffoldMessengerState messenger =
+                        ScaffoldMessenger.of(context);
+                    final NavigatorState navigator =
+                        Navigator.of(dialogContext);
+                    try {
+                      final List<OskAdminVoucherRecord> created = await ref
+                          .read(oskAdminStateProvider.notifier)
+                          .issueStudentVoucherBatch(
+                            count: selectedCount,
+                            category: selectedCategory,
+                          );
+                      navigator.pop();
+                      if (mounted && created.isNotEmpty) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Wygenerowano ${created.length} nowych kodów (${created.first.code}...).',
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      }
+                    } on OskVoucherCloudException catch (error) {
+                      navigator.pop();
+                      if (mounted) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(error.messagePl)),
+                        );
+                      }
                     }
                   },
                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
@@ -1001,8 +1015,10 @@ class _OskAdminPortalScreenState extends ConsumerState<OskAdminPortalScreen> {
             required String category,
             required int durationDays,
             String? groupName,
-          }) {
-            ref.read(oskAdminStateProvider.notifier).generateStudentVouchers(
+          }) async {
+            await ref
+                .read(oskAdminStateProvider.notifier)
+                .issueStudentVoucherBatch(
                   count: count,
                   category: category,
                   durationDays: durationDays,

@@ -51,6 +51,25 @@ class _FakeCloudAdapter implements OskVoucherCloudAdapter {
     registeredStudentName = studentFullName;
     return true;
   }
+
+  @override
+  Future<OskIssueVoucherBatchResult> issueVoucherBatch({
+    required String schoolId,
+    required int count,
+    LicenseCategory category = LicenseCategory.b,
+    int durationDays = 90,
+    int expiresInDays = 365,
+    String? batchLabel,
+  }) async {
+    return const LocalOfflineOskVoucherCloudAdapter().issueVoucherBatch(
+      schoolId: schoolId,
+      count: count,
+      category: category,
+      durationDays: durationDays,
+      expiresInDays: expiresInDays,
+      batchLabel: batchLabel,
+    );
+  }
 }
 
 void main() {
@@ -440,6 +459,86 @@ void main() {
         offlineRes.validation.status,
         OskVoucherValidationStatus.networkError,
       );
+    });
+
+    test(
+        'domyślna ścieżka produkcyjna bez adaptera testowego NIE używa LocalDemo i wymaga Firebase, a issueVoucherBatch woła Cloud Function',
+        () async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(false);
+      OskVoucherService.instance.configure(prefs: prefs);
+      OskVoucherService.instance.resetCloudAdapterForTesting();
+
+      final String code = OskVoucherService.generateVoucherCode(
+        schoolId: 'AUTOSTART',
+        category: LicenseCategory.b,
+        durationDays: 90,
+      );
+
+      final OskVoucherRedemptionResult noFirebaseResult =
+          await OskVoucherService.instance.redeemVoucher(
+        rawCode: code,
+        studentFullName: 'Jan Kowalski',
+        subscriptionService: SubscriptionService.instance,
+        courseRepository: OskCourseRepository.instance,
+      );
+      expect(noFirebaseResult.success, isFalse);
+      expect(
+        noFirebaseResult.validation.status,
+        OskVoucherValidationStatus.networkError,
+      );
+      expect(
+        OskVoucherService.resolveSchoolMetadata('2026').schoolName,
+        isNot('OSK Partner 2026'),
+      );
+
+      // Sprawdź issueVoucherBatch przez FirebaseFunctionsOskVoucherCloudAdapter
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+      final FirebaseFunctionsOskVoucherCloudAdapter batchAdapter =
+          FirebaseFunctionsOskVoucherCloudAdapter(
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          expect(fn, 'issueOskVoucherBatch');
+          expect(params['schoolId'], 'school_abc');
+          expect(params['count'], 2);
+          expect(params['licenseCategory'], 'B');
+          expect(params['durationDays'], 90);
+          return <String, dynamic>{
+            'schoolId': 'school_abc',
+            'batchId': 'batch_1',
+            'count': 2,
+            'remainingAvailableVouchers': 8,
+            'codes': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'voucherId': 'v1',
+                'code': 'DEMO-AAAA-BBBB-CCCC',
+                'licenseCategory': 'B',
+                'durationDays': 90,
+                'expiresAtIso': '2027-06-15T12:00:00.000Z',
+              },
+              <String, dynamic>{
+                'voucherId': 'v2',
+                'code': 'DEMO-DDDD-EEEE-FFFF',
+                'licenseCategory': 'B',
+                'durationDays': 90,
+                'expiresAtIso': '2027-06-15T12:00:00.000Z',
+              },
+            ],
+          };
+        },
+      );
+      OskVoucherService.instance.configure(
+        prefs: prefs,
+        cloudAdapter: batchAdapter,
+      );
+      final OskIssueVoucherBatchResult issued =
+          await OskVoucherService.instance.issueVoucherBatch(
+        schoolId: 'school_abc',
+        count: 2,
+      );
+      expect(issued.batchId, 'batch_1');
+      expect(issued.remainingAvailableVouchers, 8);
+      expect(issued.codes.length, 2);
+      expect(issued.codes.first.code, 'DEMO-AAAA-BBBB-CCCC');
     });
   });
 }

@@ -640,6 +640,22 @@ class _SchoolLogoBadge extends StatelessWidget {
   }
 }
 
+class _OskConfettiParticle {
+  final double startXFactor;
+  final double driftFactor;
+  final double speedFactor;
+  final int colorIndex;
+  final double rotationSign;
+
+  const _OskConfettiParticle({
+    required this.startXFactor,
+    required this.driftFactor,
+    required this.speedFactor,
+    required this.colorIndex,
+    required this.rotationSign,
+  });
+}
+
 class _OskConfettiPainter extends CustomPainter {
   final double progress;
 
@@ -653,21 +669,35 @@ class _OskConfettiPainter extends CustomPainter {
     Color(0xFF0EA5E9),
   ];
 
+  static final List<_OskConfettiParticle> _particles = _generateParticles();
+
+  static List<_OskConfettiParticle> _generateParticles() {
+    final math.Random rng = math.Random.secure();
+    return List<_OskConfettiParticle>.generate(36, (int i) {
+      return _OskConfettiParticle(
+        startXFactor: rng.nextDouble(),
+        driftFactor: (rng.nextDouble() - 0.5) * 90,
+        speedFactor: 0.65 + rng.nextDouble() * 0.55,
+        colorIndex: i % _palette.length,
+        rotationSign: i.isEven ? 3 : -3,
+      );
+    }, growable: false);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0 || progress >= 1) return;
     final double opacity = (1.0 - progress).clamp(0.0, 1.0);
     final Paint paint = Paint();
-    final math.Random rng = math.Random(2026);
-    for (int i = 0; i < 36; i++) {
-      final double startX = rng.nextDouble() * size.width;
-      final double drift = (rng.nextDouble() - 0.5) * 90 * progress;
-      final double y = -12 + progress * (size.height + 40) * (0.65 + rng.nextDouble() * 0.55);
+    for (final _OskConfettiParticle p in _particles) {
+      final double startX = p.startXFactor * size.width;
+      final double drift = p.driftFactor * progress;
+      final double y = -12 + progress * (size.height + 40) * p.speedFactor;
       final double x = startX + drift;
-      paint.color = _palette[i % _palette.length].withValues(alpha: opacity);
+      paint.color = _palette[p.colorIndex].withValues(alpha: opacity);
       canvas.save();
       canvas.translate(x, y);
-      canvas.rotate(progress * math.pi * (i.isEven ? 3 : -3));
+      canvas.rotate(progress * math.pi * p.rotationSign);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           const Rect.fromLTWH(-4, -2.5, 8, 5),

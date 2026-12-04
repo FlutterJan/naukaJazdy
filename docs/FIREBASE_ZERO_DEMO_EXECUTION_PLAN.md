@@ -87,7 +87,7 @@
 - [x] **PROMPT F02 `[CARBON]`:** Produkcyjne Cloud Functions v2 (`registerOskSchoolOwner`, `verifySchoolPin`, `issueOskVoucherBatch`, `createPairingCustomToken`, `bookDrivingSlot`, `createB2bOrder`, trigger `aggregateSchoolAnalytics`)
 - [x] **PROMPT F03 `[CARBON]`:** Prawdziwy `FirebaseAuth` (B2C + B2B OSK), usunięcie PIN-ów `'2026'`/`'1234'` i usunięcie domyślnej szkoły `OSK-EXPERT-WAW` + 25 fikcyjnych kursantów z `OskAdminStateService` i `OskCloudAuthService`
 - [x] **PROMPT F04 `[NEON]`:** Kreator Pierwszej Konfiguracji Szkoły OSK, Co-Branding z Firestore (`public/branding`) + upload logo do `Firebase Storage` + konfiguracja PIN-u Kiosku (`verifySchoolPin`) — usunięcie `demoProfiles`
-- [ ] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
+- [x] **PROMPT F05 `[NEON]`:** Serwerowy generator paczek voucherów (`issueOskVoucherBatch`), oferta B2B z prawdziwymi kodami i bezpieczne parowanie urządzeń QR (`createPairingCustomToken`) — usunięcie `_hmacSalt` i `LocalDemoOskVoucherCloudAdapter`
 - [ ] **PROMPT F06 `[NEON]`:** Moduł Floty i Instruktorów (`schools/{schoolId}/instructors`) + transakcyjny grafik jazd (`schedule` + `bookDrivingSlot`) — usunięcie fikcyjnych instruktorów, tablic `DW ...` i `seed == 1 || 5 || 9`
 - [ ] **PROMPT F07 `[NEON]`:** Real-time Komunikacja OSK ↔ Kursant w Firestore: Ogłoszenia (`announcements` + `acks`), Zadania Domowe (`assignments`), Grupy Kursowe (`groups`) i Notatki Wykładowcy (`lecturer_notes`)
 - [ ] **PROMPT F08 `[NEON]`:** Prawdziwa Karta Kursanta (20 zadań WORD + jazdy `practical/skills_checklist`) oraz Real-Time Analityka Zdawalności (`analytics/summary`) — usunięcie `_RawTopicSeed`, `buildSeedChecklist` i generatora `student.id.codeUnits`
@@ -160,7 +160,7 @@
 ---
 
 ### PROMPT F05 `[NEON]`: Serwerowy Generator Voucherów (`issueOskVoucherBatch`) i Bezpieczne Parowanie QR (`createPairingCustomToken`)
-- **Status:** `- [ ]`
+- **Status:** `- [x]`
 - **Model / Tier `run_workflow`:** **`[NEON]`** → `model="flash"`.
 - **Kontekst Oszczędności Tokenów:** `lib/features/osk/services/osk_voucher_service.dart` (L290–350, L610–660, L750–970), `lib/features/osk/presentation/osk_voucher_redeem_sheet.dart` (L650–675), `lib/features/osk/services/osk_cross_device_pairing_service.dart` (L100–145), `lib/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart`, `lib/features/osk_admin/presentation/views/osk_sales_proposal_generator_screen.dart` (L135–165, L390–405).
 - **Specyfikacja:**

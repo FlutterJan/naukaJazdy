@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
+import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_voucher_print_preview_screen.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_voucher_print_sheet_generator.dart';
@@ -18,8 +21,8 @@ enum OskVoucherListFilter {
   const OskVoucherListFilter(this.label);
 }
 
-/// Callback wywołujący hurtowe generowanie nowej puli kodów PRO.
-typedef OskGenerateVoucherBatchCallback = void Function({
+/// Callback wywołujący hurtowe generowanie nowej puli kodów PRO (serwerowe `issueOskVoucherBatch`).
+typedef OskGenerateVoucherBatchCallback = FutureOr<void> Function({
   required int count,
   required String category,
   required int durationDays,
@@ -81,6 +84,7 @@ class _OskAdminVoucherGeneratorViewState
   final TextEditingController _groupController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   OskVoucherListFilter _activeFilter = OskVoucherListFilter.all;
+  bool _isGeneratingBatch = false;
 
   @override
   void dispose() {
@@ -111,12 +115,15 @@ class _OskAdminVoucherGeneratorViewState
   }
 
   List<String> get _suggestedGroups {
-    final Set<String> groups = <String>{
-      'Kurs Czerwiec 2026',
-    };
+    final Set<String> groups = <String>{};
     for (final OskAdminStudentRecord s in widget.adminState.students) {
       if (s.groupName.trim().isNotEmpty) {
         groups.add(s.groupName.trim());
+      }
+    }
+    for (final OskAdminVoucherRecord v in widget.adminState.voucherRecords) {
+      if ((v.groupName ?? '').trim().isNotEmpty) {
+        groups.add(v.groupName!.trim());
       }
     }
     return groups.take(5).toList(growable: false);
@@ -128,22 +135,46 @@ class _OskAdminVoucherGeneratorViewState
         .length;
   }
 
-  void _handleGenerateBatch() {
+  Future<void> _handleGenerateBatch() async {
+    if (_isGeneratingBatch) return;
     final String groupText = _groupController.text.trim();
-    widget.onGenerateBatch(
-      count: _selectedCount,
-      category: _selectedCategory,
-      durationDays: _selectedDurationDays,
-      groupName: groupText.isEmpty ? null : groupText,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Wygenerowano $_selectedCount podpisanych kodów PRO (Kat. $_selectedCategory, $_selectedDurationDays dni).',
+    setState(() => _isGeneratingBatch = true);
+    try {
+      await Future<void>.value(
+        widget.onGenerateBatch(
+          count: _selectedCount,
+          category: _selectedCategory,
+          durationDays: _selectedDurationDays,
+          groupName: groupText.isEmpty ? null : groupText,
         ),
-      ),
-    );
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Wygenerowano $_selectedCount jednorazowych kodów PRO (Kat. $_selectedCategory, $_selectedDurationDays dni).',
+          ),
+        ),
+      );
+    } on OskVoucherCloudException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.messagePl)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nie udało się wygenerować paczki kodów PRO. Sprawdź połączenie z serwerem.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isGeneratingBatch = false);
+      }
+    }
   }
 
   Future<void> _copySmsMessage(OskAdminVoucherRecord record) async {
@@ -277,7 +308,7 @@ class _OskAdminVoucherGeneratorViewState
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Generuj unikalne, kryptograficznie podpisane kody PRO w formacie $previewFormat.',
+                      'Generuj jednorazowe kody PRO po stronie serwera ($previewFormat).',
                       style: AppTypography.bodySmall.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -356,7 +387,7 @@ class _OskAdminVoucherGeneratorViewState
             key: const Key('voucher_group_field'),
             controller: _groupController,
             decoration: InputDecoration(
-              hintText: 'np. Kurs Czerwiec 2026',
+              hintText: 'np. Grupa B1 (opcjonalnie)',
               prefixIcon: const Icon(Icons.groups_outlined),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -364,28 +395,30 @@ class _OskAdminVoucherGeneratorViewState
               isDense: true,
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: _suggestedGroups.map((String group) {
-              return ActionChip(
-                label: Text(group, style: AppTypography.bodySmall),
-                onPressed: () {
-                  setState(() {
-                    _groupController.text = group;
-                  });
-                },
-              );
-            }).toList(growable: false),
-          ),
+          if (_suggestedGroups.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: _suggestedGroups.map((String group) {
+                return ActionChip(
+                  label: Text(group, style: AppTypography.bodySmall),
+                  onPressed: () {
+                    setState(() {
+                      _groupController.text = group;
+                    });
+                  },
+                );
+              }).toList(growable: false),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: <Widget>[
               Expanded(
                 child: FilledButton.icon(
                   key: const Key('voucher_generate_batch_button'),
-                  onPressed: _handleGenerateBatch,
+                  onPressed: _isGeneratingBatch ? null : _handleGenerateBatch,
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -395,8 +428,21 @@ class _OskAdminVoucherGeneratorViewState
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.bolt_rounded),
-                  label: const Text('Wygeneruj Pakiety Kodów PRO'),
+                  icon: _isGeneratingBatch
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.bolt_rounded),
+                  label: Text(
+                    _isGeneratingBatch
+                        ? 'Generowanie na serwerze...'
+                        : 'Wygeneruj Pakiety Kodów PRO',
+                  ),
                 ),
               ),
             ],
@@ -595,7 +641,7 @@ class _OskAdminVoucherGeneratorViewState
                 Expanded(
                   flex: 3,
                   child: Text(
-                    'Kod PRO (Podpis HMAC)',
+                    'Kod aktywacyjny OSK',
                     style: AppTypography.labelMedium.copyWith(
                       color: colors.textSecondary,
                     ),

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_admin_voucher_generator_view.dart';
 import 'package:nauka_jazdy/features/osk_admin/services/osk_admin_state_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/osk_admin_test_fixtures.dart';
 
@@ -85,6 +87,85 @@ void main() {
         );
         expect(html, contains('@page { size: A4;'));
         expect(html, contains('OSK-EXPERT-B90-AAAA1234'));
+      },
+    );
+
+    test(
+      'issueStudentVoucherBatch woła Cloud Function issueOskVoucherBatch i aktualizuje pulę kodów',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+        addTearDown(FirebaseBootstrap.resetForTesting);
+
+        final FirebaseFunctionsOskVoucherCloudAdapter cloudAdapter =
+            FirebaseFunctionsOskVoucherCloudAdapter(
+          callOverride: (String fn, Map<String, dynamic> params) async {
+            expect(fn, 'issueOskVoucherBatch');
+            expect(params['schoolId'], 'TESTWAW');
+            expect(params['count'], 2);
+            expect(params['licenseCategory'], 'A');
+            expect(params['durationDays'], 180);
+            expect(params['batchLabel'], 'Grupa A1');
+            return <String, dynamic>{
+              'schoolId': 'TESTWAW',
+              'batchId': 'batch_srv_1',
+              'count': 2,
+              'remainingAvailableVouchers': 18,
+              'codes': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'voucherId': 'v_1',
+                  'code': 'TEST-1111-2222-3333',
+                  'licenseCategory': 'A',
+                  'durationDays': 180,
+                  'expiresAtIso': '2027-06-15T12:00:00.000Z',
+                },
+                <String, dynamic>{
+                  'voucherId': 'v_2',
+                  'code': 'TEST-4444-5555-6666',
+                  'licenseCategory': 'A',
+                  'durationDays': 180,
+                  'expiresAtIso': '2027-06-15T12:00:00.000Z',
+                },
+              ],
+            };
+          },
+        );
+        final OskVoucherService voucherService = OskVoucherService.instance
+          ..configure(prefs: prefs, cloudAdapter: cloudAdapter);
+        addTearDown(voucherService.resetCloudAdapterForTesting);
+
+        final ProviderContainer container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final OskInstructorAuthController controller =
+            container.read(oskAdminStateProvider.notifier);
+        controller.state = OskAdminState(
+          isAuthenticated: true,
+          isDemoMode: false,
+          isDemoSession: false,
+          activeBranchId: 'TESTWAW',
+          school: OskAdminTestFixtures.testSchoolProfile.copyWith(
+            availableVouchersCount: 20,
+          ),
+        );
+
+        final List<OskAdminVoucherRecord> created =
+            await controller.issueStudentVoucherBatch(
+          count: 2,
+          category: 'A',
+          durationDays: 180,
+          groupName: 'Grupa A1',
+          voucherService: voucherService,
+        );
+
+        expect(created.length, 2);
+        expect(created.first.code, 'TEST-1111-2222-3333');
+        expect(created.first.groupName, 'Grupa A1');
+        expect(
+          container.read(oskAdminStateProvider).school.availableVouchersCount,
+          18,
+        );
       },
     );
   });

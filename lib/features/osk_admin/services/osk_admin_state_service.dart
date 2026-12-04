@@ -2910,7 +2910,93 @@ class OskInstructorAuthController extends Notifier<OskAdminState> {
     );
   }
 
-  /// Generuje paczkę nowych, unikalnych i podpisanych kryptograficznie kodów dostępu OSK.
+  /// Generuje paczkę jednorazowych kodów dostępu OSK po stronie serwera
+  /// przez Cloud Function `issueOskVoucherBatch` i aktualizuje stan panelu.
+  Future<List<OskAdminVoucherRecord>> issueStudentVoucherBatch({
+    int count = 5,
+    String category = 'B',
+    int durationDays = 90,
+    String? groupName,
+    OskVoucherService? voucherService,
+  }) async {
+    if (state.isDemoSession || state.isDemoMode) {
+      return generateStudentVouchers(
+        count: count,
+        category: category,
+        durationDays: durationDays,
+        groupName: groupName,
+      );
+    }
+
+    final String targetSchoolId = _activeSchoolId;
+    if (targetSchoolId.isEmpty) {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.invalidFormat,
+        messagePl:
+            'Brak aktywnego identyfikatora szkoły OSK. Skonfiguruj profil szkoły.',
+      );
+    }
+
+    final int safeCount = count.clamp(1, 100);
+    final LicenseCategory licenseCategory = LicenseCategory.values.firstWhere(
+      (LicenseCategory c) => c.code == category.trim().toUpperCase(),
+      orElse: () => LicenseCategory.b,
+    );
+    final int safeDuration =
+        OskVoucherService.supportedDurations.contains(durationDays)
+            ? durationDays
+            : 90;
+    final String? cleanGroup =
+        (groupName == null || groupName.trim().isEmpty) ? null : groupName.trim();
+
+    final OskIssueVoucherBatchResult batchResult =
+        await (voucherService ?? OskVoucherService.instance).issueVoucherBatch(
+      schoolId: targetSchoolId,
+      count: safeCount,
+      category: licenseCategory,
+      durationDays: safeDuration,
+      batchLabel: cleanGroup,
+    );
+
+    final DateTime now = DateTime.now();
+    final List<OskAdminVoucherRecord> createdRecords = batchResult.codes
+        .map(
+          (OskIssuedVoucherItem item) => OskAdminVoucherRecord(
+            code: item.code,
+            category: item.licenseCategory.code,
+            durationDays: item.durationDays,
+            groupName: cleanGroup,
+            status: OskAdminVoucherStatus.free,
+            createdAt: now,
+            expiresAt: item.expiresAt,
+          ),
+        )
+        .toList(growable: false);
+
+    final List<String> createdCodes = createdRecords
+        .map((OskAdminVoucherRecord r) => r.code)
+        .toList(growable: false);
+
+    state = state.copyWith(
+      generatedVoucherCodes: <String>[
+        ...createdCodes,
+        ...state.generatedVoucherCodes,
+      ],
+      voucherRecords: <OskAdminVoucherRecord>[
+        ...createdRecords,
+        ...state.voucherRecords,
+      ],
+      school: state.school.copyWith(
+        availableVouchersCount: batchResult.remainingAvailableVouchers,
+      ),
+      activeTab: OskAdminTab.vouchers,
+      statusFeedback:
+          'Wygenerowano na serwerze ${createdRecords.length} nowych kodów PRO (Kat. ${licenseCategory.code}, $safeDuration dni${cleanGroup != null ? ', grupa: $cleanGroup' : ''}).',
+    );
+    return createdRecords;
+  }
+
+  /// Generuje paczkę nowych kodów dostępu OSK lokalnie (do testów jednostkowych i podglądu).
   List<OskAdminVoucherRecord> generateStudentVouchers({
     int count = 5,
     String category = 'B',

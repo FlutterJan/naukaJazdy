@@ -34,10 +34,16 @@ class OskDeviceSyncScreen extends ConsumerStatefulWidget {
 
 class _OskDeviceSyncScreenState extends ConsumerState<OskDeviceSyncScreen> {
   final TextEditingController _importController = TextEditingController();
+  final TextEditingController _pairingCodeController = TextEditingController();
   OskCrossDeviceExportResult? _exportResult;
   OskCrossDeviceImportResult? _lastImportResult;
+  OskCloudPairingTicket? _cloudPairingTicket;
   String? _importError;
+  String? _pairingError;
+  String? _pairingSuccessMessage;
   bool _isImporting = false;
+  bool _isCreatingTicket = false;
+  bool _isRedeemingPairing = false;
   bool _showQrCode = true;
 
   OskCrossDevicePairingService get _pairingService =>
@@ -64,6 +70,7 @@ class _OskDeviceSyncScreenState extends ConsumerState<OskDeviceSyncScreen> {
   @override
   void dispose() {
     _importController.dispose();
+    _pairingCodeController.dispose();
     super.dispose();
   }
 
@@ -170,6 +177,64 @@ class _OskDeviceSyncScreenState extends ConsumerState<OskDeviceSyncScreen> {
     await _cloudSyncService.syncNow();
     if (!mounted) return;
     _regenerateExportPackage();
+  }
+
+  Future<void> _createCloudPairingTicket() async {
+    if (_isCreatingTicket) return;
+    setState(() {
+      _isCreatingTicket = true;
+      _pairingError = null;
+      _pairingSuccessMessage = null;
+    });
+    try {
+      final OskCloudPairingTicket ticket =
+          await _pairingService.createCloudPairingTicket();
+      if (!mounted) return;
+      setState(() {
+        _cloudPairingTicket = ticket;
+        _isCreatingTicket = false;
+      });
+    } on OskCrossDevicePairingException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pairingError = e.message;
+        _isCreatingTicket = false;
+      });
+    }
+  }
+
+  Future<void> _redeemCloudPairingCode() async {
+    if (_isRedeemingPairing) return;
+    final String code = _pairingCodeController.text.trim();
+    if (code.isEmpty) {
+      setState(() {
+        _pairingError = 'Wpisz jednorazowy kod parowania z drugiego urządzenia.';
+      });
+      return;
+    }
+    setState(() {
+      _isRedeemingPairing = true;
+      _pairingError = null;
+      _pairingSuccessMessage = null;
+    });
+    try {
+      final OskCloudPairingRedeemResult result =
+          await _pairingService.redeemCloudPairingTicket(code);
+      if (!mounted) return;
+      setState(() {
+        _isRedeemingPairing = false;
+        _pairingCodeController.clear();
+        _pairingSuccessMessage =
+            'Połączono urządzenie z kontem (${result.signedInUid ?? result.targetUid}).';
+        _exportResult = _pairingService.exportSyncPackage();
+      });
+    } on OskCrossDevicePairingException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pairingError = e.message;
+        _isRedeemingPairing = false;
+      });
+    }
   }
 
   void _openEnlargedQrDialog(OskQrMatrix matrix) {
@@ -745,6 +810,135 @@ class _OskDeviceSyncScreenState extends ConsumerState<OskDeviceSyncScreen> {
                   ),
                 ),
               ),
+              const Divider(height: 28),
+              Text(
+                'Bezpieczne parowanie konta kodem jednorazowym (TTL 5 min)',
+                style: AppTypography.titleSmall.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Wygeneruj jednorazowy bilet parowania na tym urządzeniu albo wpisz kod z drugiego urządzenia, aby połączyć sesję Firebase.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('osk_generate_pairing_ticket_button'),
+                  onPressed:
+                      _isCreatingTicket ? null : _createCloudPairingTicket,
+                  icon: _isCreatingTicket
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.qr_code_rounded, size: 18),
+                  label: Text(
+                    _isCreatingTicket
+                        ? 'Tworzenie biletu parowania...'
+                        : 'Wygeneruj jednorazowy kod parowania (5 min)',
+                  ),
+                ),
+              ),
+              if (_cloudPairingTicket != null) ...<Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.primary),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Kod parowania (ważny ${_cloudPairingTicket!.ttlSeconds ~/ 60} min):',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        _cloudPairingTicket!.pairingCode,
+                        key: const Key('osk_cloud_pairing_code_text'),
+                        style: AppTypography.titleMedium.copyWith(
+                          color: colors.primary,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('osk_redeem_pairing_code_field'),
+                controller: _pairingCodeController,
+                decoration: InputDecoration(
+                  hintText: 'Wpisz kod parowania z drugiego urządzenia',
+                  errorText: _pairingError,
+                  filled: true,
+                  fillColor: colors.surfaceElevated,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.border),
+                  ),
+                  isDense: true,
+                ),
+                onChanged: (_) {
+                  if (_pairingError != null) {
+                    setState(() => _pairingError = null);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  key: const Key('osk_redeem_pairing_code_button'),
+                  onPressed:
+                      _isRedeemingPairing ? null : _redeemCloudPairingCode,
+                  icon: _isRedeemingPairing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.link_rounded, size: 18),
+                  label: Text(
+                    _isRedeemingPairing
+                        ? 'Łączenie konta...'
+                        : 'Połącz urządzenie kodem',
+                  ),
+                ),
+              ),
+              if (_pairingSuccessMessage != null) ...<Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  key: const Key('osk_cloud_pairing_success_banner'),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colors.successSurface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: colors.success.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Text(
+                    _pairingSuccessMessage!,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
                 'Kiedy działa automatyczna synchronizacja?',

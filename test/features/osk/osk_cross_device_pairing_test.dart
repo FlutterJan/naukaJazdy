@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_provider.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/data/models/user_progress_model.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_course_models.dart';
@@ -217,6 +218,69 @@ void main() {
       expect(matrix.isDark(3, 3), isTrue);
       expect(matrix.isDark(1, 1), isFalse);
     });
+
+    test(
+        'createCloudPairingTicket i redeemCloudPairingTicket wywołują createPairingCustomToken i logują przez Custom Token',
+        () async {
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+      addTearDown(FirebaseBootstrap.resetForTesting);
+
+      final OskCourseRepository repo = OskCourseRepository.detached();
+      await repo.ensureInitialized();
+      final OskCloudSyncService cloud = OskCloudSyncService.detached(
+        authService: OskCloudAuthService.detached(),
+        courseRepository: repo,
+        adapter: LocalSharedStorageOskCloudAdapter(),
+      );
+
+      final List<Map<String, dynamic>> calls = <Map<String, dynamic>>[];
+      String? receivedCustomToken;
+      final OskCrossDevicePairingService pairing =
+          OskCrossDevicePairingService.detached(
+        courseRepository: repo,
+        cloudSyncService: cloud,
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          expect(fn, 'createPairingCustomToken');
+          calls.add(params);
+          if (params['action'] == 'create') {
+            return <String, dynamic>{
+              'action': 'create',
+              'ticketId': 'ticket_xyz',
+              'pairingCode': 'ABCDE-23456',
+              'expiresAtIso': '2026-12-04T19:00:00.000Z',
+              'ttlSeconds': 300,
+            };
+          }
+          expect(params['action'], 'redeem');
+          expect(params['code'], 'ABCDE-23456');
+          expect(params['ticketId'], 'ticket_xyz');
+          return <String, dynamic>{
+            'action': 'redeem',
+            'ticketId': 'ticket_xyz',
+            'targetUid': 'uid_source_1',
+            'customToken': 'jwt_custom_token_123',
+          };
+        },
+        signInWithCustomTokenOverride: (String customToken) async {
+          receivedCustomToken = customToken;
+          return 'uid_source_1';
+        },
+      );
+
+      final OskCloudPairingTicket ticket =
+          await pairing.createCloudPairingTicket();
+      expect(ticket.ticketId, 'ticket_xyz');
+      expect(ticket.pairingCode, 'ABCDE-23456');
+      expect(ticket.qrMatrix, isNotNull);
+
+      final OskCloudPairingRedeemResult redeemed =
+          await pairing.redeemCloudPairingTicket(ticket.qrPayload);
+      expect(redeemed.ticketId, 'ticket_xyz');
+      expect(redeemed.targetUid, 'uid_source_1');
+      expect(redeemed.signedInUid, 'uid_source_1');
+      expect(receivedCustomToken, 'jwt_custom_token_123');
+      expect(calls.length, 2);
+    });
   });
 
   group('OskDeviceSyncScreen Widget Tests', () {
@@ -334,6 +398,85 @@ void main() {
         authService: authB,
       );
       expect(find.byKey(const Key('osk_qr_code_view')), findsOneWidget);
+    });
+
+    testWidgets(
+        'generuje jednorazowy kod parowania i łączy urządzenie przez createPairingCustomToken',
+        (WidgetTester tester) async {
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+      addTearDown(FirebaseBootstrap.resetForTesting);
+
+      final OskCourseRepository repo = OskCourseRepository.detached();
+      await repo.ensureInitialized();
+      final OskCloudAuthService auth = OskCloudAuthService.detached();
+      final OskCloudSyncService cloud = OskCloudSyncService.detached(
+        authService: auth,
+        courseRepository: repo,
+        adapter: LocalSharedStorageOskCloudAdapter(),
+      );
+      final OskCrossDevicePairingService pairing =
+          OskCrossDevicePairingService.detached(
+        courseRepository: repo,
+        cloudSyncService: cloud,
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          if (params['action'] == 'create') {
+            return <String, dynamic>{
+              'action': 'create',
+              'ticketId': 't_ui_1',
+              'pairingCode': 'QWERT-78923',
+              'expiresAtIso': '2026-12-04T19:00:00.000Z',
+              'ttlSeconds': 300,
+            };
+          }
+          return <String, dynamic>{
+            'action': 'redeem',
+            'ticketId': 't_ui_1',
+            'targetUid': 'uid_paired_ui',
+            'customToken': 'jwt_ui_token',
+          };
+        },
+        signInWithCustomTokenOverride: (String token) async => 'uid_paired_ui',
+      );
+
+      await pumpSyncScreen(
+        tester,
+        size: const Size(1440, 900),
+        pairingService: pairing,
+        cloudSyncService: cloud,
+        authService: auth,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const Key('osk_generate_pairing_ticket_button')),
+      );
+      await tester.tap(
+        find.byKey(const Key('osk_generate_pairing_ticket_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_cloud_pairing_code_text')),
+        findsOneWidget,
+      );
+      expect(find.text('QWERT-78923'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('osk_redeem_pairing_code_field')),
+        'QWERT-78923',
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('osk_redeem_pairing_code_button')),
+      );
+      await tester.tap(
+        find.byKey(const Key('osk_redeem_pairing_code_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('osk_cloud_pairing_success_banner')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('uid_paired_ui'), findsOneWidget);
     });
   });
 }

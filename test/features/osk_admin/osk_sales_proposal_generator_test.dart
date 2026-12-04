@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_theme.dart';
 import 'package:nauka_jazdy/features/osk/services/osk_voucher_service.dart';
 import 'package:nauka_jazdy/features/osk_admin/presentation/views/osk_sales_proposal_generator_screen.dart';
@@ -12,7 +13,7 @@ void main() {
   group('OskSalesProposalGeneratorService (Unit)', () {
     test('normalizes school names with Polish diacritics to valid schoolId', () {
       final String id1 = OskSalesProposalGeneratorService.normalizeSchoolId(
-        'OSK Auto-Szkoła Marek Wiśniewski',
+        'OSK Auto-Szkoła Przykładowa',
       );
       expect(id1, startsWith('AUTOSZKOLA'));
       expect(id1.length, inInclusiveRange(2, 12));
@@ -28,7 +29,7 @@ void main() {
         () {
       final OskSalesProposalBundle bundle =
           OskSalesProposalGeneratorService.generateBundle(
-        schoolName: 'OSK Auto-Szkoła Marek Wiśniewski',
+        schoolName: 'OSK Kierowca Pro',
         city: 'Wrocław',
         monthlyStudents: 40,
         salt: 123456,
@@ -78,18 +79,74 @@ void main() {
         expect(html, contains(code));
       }
     });
+
+    test(
+        'issueStarterProposalOnline calls createB2bOrder and issueOskVoucherBatch',
+        () async {
+      final List<String> calledFunctions = <String>[];
+      final OskSalesProposalBundle bundle =
+          await OskSalesProposalGeneratorService.issueStarterProposalOnline(
+        schoolName: 'OSK Start Kraków',
+        city: 'Kraków',
+        monthlyStudents: 35,
+        nip: '1234563218',
+        registryNumber: '01231261',
+        billingEmail: 'biuro@oskstart.pl',
+        callOverride: (String fn, Map<String, dynamic> params) async {
+          calledFunctions.add(fn);
+          if (fn == 'createB2bOrder') {
+            expect(params['planId'], 'starter_trial_10');
+            expect(params['nip'], '1234563218');
+            return <String, dynamic>{
+              'orderId': 'ord_1',
+              'status': 'paid',
+              'schoolId': 'school_start_krk',
+              'vouchersQuantity': 10,
+            };
+          }
+          expect(fn, 'issueOskVoucherBatch');
+          expect(params['schoolId'], 'school_start_krk');
+          expect(params['count'], 10);
+          return <String, dynamic>{
+            'schoolId': 'school_start_krk',
+            'batchId': 'batch_start_1',
+            'count': 10,
+            'remainingAvailableVouchers': 0,
+            'codes': List<Map<String, dynamic>>.generate(
+              10,
+              (int i) => <String, dynamic>{
+                'voucherId': 'v_$i',
+                'code': 'START-AAA$i-BBB$i-CCC$i',
+                'licenseCategory': 'B',
+                'durationDays': 90,
+              },
+            ),
+          };
+        },
+      );
+
+      expect(calledFunctions, <String>['createB2bOrder', 'issueOskVoucherBatch']);
+      expect(bundle.branding.schoolId, 'school_start_krk');
+      expect(bundle.codes.length, 10);
+      expect(bundle.codes.first, 'START-AAA0-BBB0-CCC0');
+    });
   });
 
   group('OskSalesProposalGeneratorScreen (Widget)', () {
-    Widget buildTestApp() {
+    Widget buildTestApp({
+      Future<Map<String, dynamic>> Function(
+        String functionName,
+        Map<String, dynamic> parameters,
+      )? callOverride,
+    }) {
       return MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const OskSalesProposalGeneratorScreen(),
+        home: OskSalesProposalGeneratorScreen(callOverride: callOverride),
       );
     }
 
     testWidgets(
-        'updates Page 1 proposal and renders 10 starter QR cards on Page 2',
+        'starts with empty fields, updates Page 1 proposal and renders 10 starter QR cards on Page 2',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -105,13 +162,16 @@ void main() {
       );
       expect(find.byKey(const Key('proposal_city_input')), findsOneWidget);
       expect(find.byKey(const Key('proposal_students_input')), findsOneWidget);
-      expect(find.byKey(const Key('proposal_page_1_card')), findsOneWidget);
       expect(
-        find.textContaining('OSK Auto-Szkoła Marek Wiśniewski (Wrocław)'),
-        findsWidgets,
+        find.byKey(const Key('proposal_empty_state_card')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Marek Wiśniewski'),
+        findsNothing,
       );
 
-      // Zmień 3 dane wejściowe i wygeneruj ponownie
+      // Wpisz 3 dane wejściowe i wygeneruj ofertę
       await tester.enterText(
         find.byKey(const Key('proposal_school_name_input')),
         'OSK Turbo Jazda',
@@ -124,9 +184,13 @@ void main() {
         find.byKey(const Key('proposal_students_input')),
         '60',
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('proposal_generate_button')),
+      );
       await tester.tap(find.byKey(const Key('proposal_generate_button')));
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('proposal_page_1_card')), findsOneWidget);
       expect(
         find.textContaining('OSK Turbo Jazda (Kraków)'),
         findsWidgets,
@@ -175,6 +239,20 @@ void main() {
       await tester.pumpWidget(buildTestApp());
       await tester.pumpAndSettle();
 
+      await tester.enterText(
+        find.byKey(const Key('proposal_school_name_input')),
+        'OSK Lider',
+      );
+      await tester.enterText(
+        find.byKey(const Key('proposal_city_input')),
+        'Gdańsk',
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('proposal_generate_button')),
+      );
+      await tester.tap(find.byKey(const Key('proposal_generate_button')));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(const Key('proposal_copy_codes_button')));
       await tester.pumpAndSettle();
       expect(clipboardText, isNotNull);
@@ -184,6 +262,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(clipboardText, contains('<!DOCTYPE html>'));
       expect(clipboardText, contains('STRONA 2/2'));
+    });
+
+    testWidgets(
+        'issues real starter codes via createB2bOrder and issueOskVoucherBatch when online',
+        (WidgetTester tester) async {
+      FirebaseBootstrap.setAvailabilityOverrideForTesting(true);
+      addTearDown(FirebaseBootstrap.resetForTesting);
+
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestApp(
+          callOverride: (String fn, Map<String, dynamic> params) async {
+            if (fn == 'createB2bOrder') {
+              return <String, dynamic>{
+                'orderId': 'ord_ui',
+                'status': 'paid',
+                'schoolId': 'school_ui_1',
+              };
+            }
+            return <String, dynamic>{
+              'schoolId': 'school_ui_1',
+              'batchId': 'batch_ui_1',
+              'count': 10,
+              'remainingAvailableVouchers': 0,
+              'codes': List<Map<String, dynamic>>.generate(
+                10,
+                (int i) => <String, dynamic>{
+                  'voucherId': 'vu_$i',
+                  'code': 'SRVUI-AA$i-BB$i-CC$i',
+                  'licenseCategory': 'B',
+                  'durationDays': 90,
+                },
+              ),
+            };
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('proposal_school_name_input')),
+        'OSK Chmura',
+      );
+      await tester.enterText(
+        find.byKey(const Key('proposal_city_input')),
+        'Poznań',
+      );
+      await tester.enterText(
+        find.byKey(const Key('proposal_nip_input')),
+        '1234563218',
+      );
+      await tester.enterText(
+        find.byKey(const Key('proposal_registry_input')),
+        '09991234',
+      );
+      await tester.enterText(
+        find.byKey(const Key('proposal_email_input')),
+        'biuro@oskchmura.pl',
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('proposal_generate_button')),
+      );
+      await tester.tap(find.byKey(const Key('proposal_generate_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('proposal_page_1_card')), findsOneWidget);
+      await tester.tap(find.text('Strona 2: 10 Kart QR (8+2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('SRVUI-AA0-BB0-CC0'), findsOneWidget);
     });
   });
 }

@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nauka_jazdy/core/providers/app_settings_models.dart';
+import 'package:nauka_jazdy/core/services/firebase_bootstrap.dart';
 import 'package:nauka_jazdy/core/theme/app_colors.dart';
 import 'package:nauka_jazdy/core/theme/app_typography.dart';
 import 'package:nauka_jazdy/features/osk/models/osk_school_branding_model.dart';
@@ -103,7 +109,7 @@ class OskSalesProposalGeneratorService {
   ];
 
   /// Normalizuje nazwę szkoły jazdy do bezpiecznego identyfikatora `2..12` znaków A-Z0-9
-  /// (np. `OSK Auto-Szkoła Marek Wiśniewski` -> `AUTOSZKOLAMW` lub `AUTOSZKOLA`).
+  /// (np. `OSK Auto-Szkoła` -> `AUTOSZKOLA`).
   static String normalizeSchoolId(String rawName) {
     String upper = rawName.toUpperCase();
     const Map<String, String> polishMap = <String, String>{
@@ -130,29 +136,40 @@ class OskSalesProposalGeneratorService {
     return alnum.length > 12 ? alnum.substring(0, 12) : alnum;
   }
 
-  /// Tworzy kompletny pakiet handlowy A4 z 10 działającymi kodami PRO (`B90`).
+  /// Tworzy kompletny pakiet handlowy A4 z podglądem 10 kodów PRO (`B90`).
+  ///
+  /// Do wydania prawdziwych kodów aktywnych w bazie Firestore użyj [issueStarterProposalOnline].
   static OskSalesProposalBundle generateBundle({
     required String schoolName,
     required String city,
     required int monthlyStudents,
+    String? registryNumber,
     int? salt,
     DateTime? now,
   }) {
-    final String cleanName = schoolName.trim().isEmpty
-        ? 'OSK Auto-Szkoła Marek Wiśniewski'
-        : schoolName.trim();
-    final String cleanCity = city.trim().isEmpty ? 'Wrocław' : city.trim();
+    final String cleanName = schoolName.trim();
+    if (cleanName.isEmpty) {
+      throw ArgumentError.value(
+        schoolName,
+        'schoolName',
+        'Podaj nazwę docelowej szkoły jazdy OSK.',
+      );
+    }
+    final String cleanCity = city.trim().isEmpty ? 'Polska' : city.trim();
     final int clampedStudents = monthlyStudents.clamp(10, 200);
     final DateTime timestamp = now ?? DateTime.now();
     final String schoolId = normalizeSchoolId(cleanName);
-    final int effectiveSalt = salt ?? timestamp.microsecondsSinceEpoch;
+    final String cleanRegistry =
+        (registryNumber != null && registryNumber.trim().isNotEmpty)
+            ? registryNumber.trim().toUpperCase()
+            : 'OSK/$schoolId/${timestamp.year}';
 
     final OskAdminSchoolProfile profile = OskAdminSchoolProfile(
       schoolCode: schoolId,
       schoolName: cleanName,
-      registryNumber: 'OSK/$schoolId/2026',
+      registryNumber: cleanRegistry,
       city: cleanCity,
-      address: '$cleanCity (Prezentacja B2B)',
+      address: '$cleanCity (Oferta B2B)',
       leadInstructorName: 'Właściciel / Kierownik OSK',
       wordCenterName: 'WORD $cleanCity',
       accentColorHex: 0xFF2563EB,
@@ -184,7 +201,7 @@ class OskSalesProposalGeneratorService {
         sequenceIndex: i + 1,
         category: LicenseCategory.b,
         durationDays: starterDurationDays,
-        salt: effectiveSalt,
+        salt: salt,
       );
       vouchers.add(
         OskAdminVoucherRecord(
@@ -211,6 +228,260 @@ class OskSalesProposalGeneratorService {
       starterVouchers: List<OskAdminVoucherRecord>.unmodifiable(vouchers),
       generatedAt: timestamp,
     );
+  }
+
+  /// Tworzy realną pulę 10 kodów startowych po stronie serwera przez Cloud Functions
+  /// `createB2bOrder` (`starter_trial_10`, jeśli brak `existingSchoolId`) oraz `issueOskVoucherBatch`.
+  static Future<OskSalesProposalBundle> issueStarterProposalOnline({
+    required String schoolName,
+    required String city,
+    required int monthlyStudents,
+    String? existingSchoolId,
+    String? nip,
+    String? registryNumber,
+    String? billingEmail,
+    OskVoucherService? voucherService,
+    FirebaseFunctions? functions,
+    Future<Map<String, dynamic>> Function(
+      String functionName,
+      Map<String, dynamic> parameters,
+    )? callOverride,
+    DateTime? now,
+  }) async {
+    final String cleanName = schoolName.trim();
+    if (cleanName.length < 2) {
+      throw ArgumentError.value(
+        schoolName,
+        'schoolName',
+        'Podaj pełną nazwę szkoły OSK (min. 2 znaki).',
+      );
+    }
+    final String cleanCity = city.trim().isEmpty ? 'Polska' : city.trim();
+    final int clampedStudents = monthlyStudents.clamp(10, 200);
+    final DateTime timestamp = now ?? DateTime.now();
+    final String schoolCode = normalizeSchoolId(cleanName);
+
+    String resolvedSchoolId = (existingSchoolId ?? '').trim();
+    final String cleanNip = (nip ?? '').replaceAll(RegExp(r'[\s-]'), '').trim();
+    final String cleanRegistry = (registryNumber ?? '').trim().toUpperCase();
+    final String cleanEmail = (billingEmail ?? '').trim();
+
+    if (resolvedSchoolId.isEmpty) {
+      if (!RegExp(r'^\d{10}$').hasMatch(cleanNip)) {
+        throw ArgumentError.value(
+          nip,
+          'nip',
+          'Podaj poprawny 10-cyfrowy numer NIP szkoły OSK.',
+        );
+      }
+      if (cleanRegistry.length < 2) {
+        throw ArgumentError.value(
+          registryNumber,
+          'registryNumber',
+          'Podaj numer ewidencyjny OSK ze Starostwa.',
+        );
+      }
+      if (!cleanEmail.contains('@')) {
+        throw ArgumentError.value(
+          billingEmail,
+          'billingEmail',
+          'Podaj poprawny adres e-mail do rozliczeń B2B.',
+        );
+      }
+      if (callOverride == null && !FirebaseBootstrap.isAvailable) {
+        throw const OskVoucherCloudException(
+          status: OskVoucherValidationStatus.networkError,
+          messagePl:
+              'Usługa chmurowa Firebase jest niedostępna. Sprawdź połączenie z internetem.',
+        );
+      }
+
+      final String rodoSha256 = sha256
+          .convert(
+            utf8.encode(
+              'RODO-ART28-STARTER-TRIAL|$cleanNip|$cleanRegistry|$cleanName|${timestamp.toIso8601String()}',
+            ),
+          )
+          .toString();
+
+      final Map<String, dynamic> orderParams = <String, dynamic>{
+        'schoolCode': schoolCode,
+        'schoolName': cleanName,
+        'nip': cleanNip,
+        'registryNumber': cleanRegistry,
+        'billingEmail': cleanEmail,
+        'city': cleanCity,
+        'planId': 'starter_trial_10',
+        'vouchersQuantity': starterCodesCount,
+        'rodoDocumentSha256': rodoSha256,
+      };
+
+      final Map<String, dynamic> orderResult = await _invokeFunction(
+        functionName: 'createB2bOrder',
+        parameters: orderParams,
+        functions: functions,
+        callOverride: callOverride,
+      );
+      resolvedSchoolId = ((orderResult['schoolId'] as String?) ?? '').trim();
+      if (resolvedSchoolId.isEmpty) {
+        throw const OskVoucherCloudException(
+          status: OskVoucherValidationStatus.networkError,
+          messagePl:
+              'Serwer nie zwrócił identyfikatora szkoły OSK po utworzeniu zamówienia startowego.',
+        );
+      }
+    }
+
+    final OskIssueVoucherBatchResult batchResult;
+    if (callOverride != null) {
+      final Map<String, dynamic> rawBatch = await _invokeFunction(
+        functionName: 'issueOskVoucherBatch',
+        parameters: <String, dynamic>{
+          'schoolId': resolvedSchoolId,
+          'count': starterCodesCount,
+          'licenseCategory': LicenseCategory.b.code,
+          'durationDays': starterDurationDays,
+          'expiresInDays': 365,
+          'batchLabel': 'Pakiet Startowy ($cleanCity)',
+        },
+        functions: functions,
+        callOverride: callOverride,
+      );
+      batchResult =
+          FirebaseFunctionsOskVoucherCloudAdapter.parseIssueBatchResponse(
+        rawBatch,
+        fallbackSchoolId: resolvedSchoolId,
+        fallbackCategory: LicenseCategory.b,
+        fallbackDurationDays: starterDurationDays,
+      );
+    } else {
+      batchResult = await (voucherService ?? OskVoucherService.instance)
+          .issueVoucherBatch(
+        schoolId: resolvedSchoolId,
+        count: starterCodesCount,
+        category: LicenseCategory.b,
+        durationDays: starterDurationDays,
+        batchLabel: 'Pakiet Startowy ($cleanCity)',
+      );
+    }
+
+    final List<OskAdminVoucherRecord> vouchers = <OskAdminVoucherRecord>[];
+    for (int i = 0; i < batchResult.codes.length; i++) {
+      final OskIssuedVoucherItem item = batchResult.codes[i];
+      vouchers.add(
+        OskAdminVoucherRecord(
+          code: item.code,
+          category: item.licenseCategory.code,
+          durationDays: item.durationDays,
+          status: OskAdminVoucherStatus.free,
+          createdAt: timestamp,
+          expiresAt: item.expiresAt,
+          groupName: 'Pakiet Startowy ($cleanCity)',
+          assignedStudentName: 'Kursant #${i + 1}',
+        ),
+      );
+    }
+
+    final OskAdminSchoolProfile profile = OskAdminSchoolProfile(
+      schoolCode: schoolCode,
+      schoolName: cleanName,
+      nip: cleanNip,
+      registryNumber:
+          cleanRegistry.isNotEmpty ? cleanRegistry : 'OSK/$schoolCode/${timestamp.year}',
+      city: cleanCity,
+      address: '$cleanCity (Pakiet Startowy B2B)',
+      leadInstructorName: 'Właściciel / Kierownik OSK',
+      wordCenterName: 'WORD $cleanCity',
+      accentColorHex: 0xFF2563EB,
+      availableVouchersCount: batchResult.remainingAvailableVouchers,
+    );
+
+    final OskSchoolBrandingModel branding = OskSchoolBrandingModel(
+      schoolId: resolvedSchoolId,
+      schoolName: cleanName,
+      city: cleanCity,
+      accentColorHex: 0xFF2563EB,
+    );
+
+    final OskB2bSavingsQuote vsTraditional = OskB2bSavingsQuote.calculate(
+      monthlyStudents: clampedStudents,
+      competitorTier: OskCompetitorTier.traditionalWithBook,
+      pricingPlan: OskOurPricingPlan.schoolSubscription,
+    );
+
+    final OskB2bSavingsQuote vsOnline = OskB2bSavingsQuote.calculate(
+      monthlyStudents: clampedStudents,
+      competitorTier: OskCompetitorTier.standardOnlineCodes,
+      pricingPlan: OskOurPricingPlan.schoolSubscription,
+    );
+
+    return OskSalesProposalBundle(
+      schoolName: cleanName,
+      city: cleanCity,
+      monthlyStudents: clampedStudents,
+      normalizedSchoolId: schoolCode,
+      schoolProfile: profile,
+      branding: branding,
+      savingsVsTraditional: vsTraditional,
+      savingsVsOnline: vsOnline,
+      starterVouchers: List<OskAdminVoucherRecord>.unmodifiable(vouchers),
+      generatedAt: timestamp,
+    );
+  }
+
+  static Future<Map<String, dynamic>> _invokeFunction({
+    required String functionName,
+    required Map<String, dynamic> parameters,
+    FirebaseFunctions? functions,
+    Future<Map<String, dynamic>> Function(
+      String functionName,
+      Map<String, dynamic> parameters,
+    )? callOverride,
+  }) async {
+    try {
+      if (callOverride != null) {
+        return await callOverride(functionName, parameters)
+            .timeout(const Duration(seconds: 20));
+      }
+      final HttpsCallable callable =
+          (functions ?? FirebaseFunctions.instance).httpsCallable(functionName);
+      final HttpsCallableResult<dynamic> result =
+          await callable.call<dynamic>(parameters).timeout(
+                const Duration(seconds: 20),
+              );
+      final Object? rawData = result.data;
+      if (rawData is Map) {
+        return rawData.map<String, dynamic>(
+          (Object? key, Object? value) =>
+              MapEntry<String, dynamic>(key.toString(), value),
+        );
+      }
+      return <String, dynamic>{};
+    } on OskVoucherCloudException {
+      rethrow;
+    } on FirebaseFunctionsException catch (error) {
+      final String msg = error.message?.trim() ?? '';
+      throw OskVoucherCloudException(
+        status: error.code == 'unauthenticated' ||
+                error.code == 'permission-denied'
+            ? OskVoucherValidationStatus.unauthenticated
+            : OskVoucherValidationStatus.networkError,
+        messagePl: msg.isNotEmpty
+            ? msg
+            : 'Błąd wywołania funkcji serwera ($functionName).',
+      );
+    } on TimeoutException {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.networkError,
+        messagePl:
+            'Przekroczono czas oczekiwania na odpowiedź serwera Firebase.',
+      );
+    } catch (_) {
+      throw const OskVoucherCloudException(
+        status: OskVoucherValidationStatus.networkError,
+        messagePl: 'Nie udało się połączyć z serwerem Firebase.',
+      );
+    }
   }
 
   /// Buduje gotowy do druku / zapisu jako PDF 2-stronicowy dokument HTML5 A4:
@@ -347,7 +618,7 @@ class OskSalesProposalGeneratorService {
         <tr>
           <th>Możliwość platformy</th>
           <th>Tradycyjne kody</th>
-          <th>Nauka Jazdy OSK 2026</th>
+          <th>Nauka Jazdy OSK</th>
         </tr>
       </thead>
       <tbody>
@@ -389,12 +660,24 @@ class OskSalesProposalGeneratorScreen extends StatefulWidget {
   final String initialSchoolName;
   final String initialCity;
   final int initialMonthlyStudents;
+  final String? existingSchoolId;
+  final OskVoucherService? voucherService;
+  final FirebaseFunctions? functions;
+  @visibleForTesting
+  final Future<Map<String, dynamic>> Function(
+    String functionName,
+    Map<String, dynamic> parameters,
+  )? callOverride;
 
   const OskSalesProposalGeneratorScreen({
     super.key,
-    this.initialSchoolName = 'OSK Auto-Szkoła Marek Wiśniewski',
-    this.initialCity = 'Wrocław',
+    this.initialSchoolName = '',
+    this.initialCity = '',
     this.initialMonthlyStudents = 40,
+    this.existingSchoolId,
+    this.voucherService,
+    this.functions,
+    @visibleForTesting this.callOverride,
   });
 
   @override
@@ -407,10 +690,15 @@ class _OskSalesProposalGeneratorScreenState
   late final TextEditingController _schoolNameController;
   late final TextEditingController _cityController;
   late final TextEditingController _studentsController;
+  late final TextEditingController _nipController;
+  late final TextEditingController _registryController;
+  late final TextEditingController _emailController;
   final FocusNode _keyboardFocusNode = FocusNode();
 
-  late OskSalesProposalBundle _bundle;
+  OskSalesProposalBundle? _bundle;
   int _selectedPageIndex = 0;
+  bool _isGenerating = false;
+  String? _formError;
 
   @override
   void initState() {
@@ -420,11 +708,18 @@ class _OskSalesProposalGeneratorScreenState
     _cityController = TextEditingController(text: widget.initialCity);
     _studentsController =
         TextEditingController(text: widget.initialMonthlyStudents.toString());
-    _bundle = OskSalesProposalGeneratorService.generateBundle(
-      schoolName: widget.initialSchoolName,
-      city: widget.initialCity,
-      monthlyStudents: widget.initialMonthlyStudents,
-    );
+    _nipController = TextEditingController();
+    _registryController = TextEditingController();
+    _emailController = TextEditingController();
+    if (widget.initialSchoolName.trim().isNotEmpty &&
+        !FirebaseBootstrap.isAvailable &&
+        widget.callOverride == null) {
+      _bundle = OskSalesProposalGeneratorService.generateBundle(
+        schoolName: widget.initialSchoolName,
+        city: widget.initialCity,
+        monthlyStudents: widget.initialMonthlyStudents,
+      );
+    }
   }
 
   @override
@@ -432,6 +727,9 @@ class _OskSalesProposalGeneratorScreenState
     _schoolNameController.dispose();
     _cityController.dispose();
     _studentsController.dispose();
+    _nipController.dispose();
+    _registryController.dispose();
+    _emailController.dispose();
     _keyboardFocusNode.dispose();
     super.dispose();
   }
@@ -441,15 +739,77 @@ class _OskSalesProposalGeneratorScreenState
     return (parsed ?? 40).clamp(10, 200);
   }
 
-  void _regenerateBundle() {
+  Future<void> _regenerateBundle() async {
+    if (_isGenerating) return;
+    final String cleanSchoolName = _schoolNameController.text.trim();
+    if (cleanSchoolName.length < 2) {
+      setState(() {
+        _formError = 'Podaj pełną nazwę docelowej szkoły jazdy OSK (min. 2 znaki).';
+      });
+      return;
+    }
+
     final int students = _parseStudentsCount();
+    final bool useServer =
+        FirebaseBootstrap.isAvailable || widget.callOverride != null;
+    if (!useServer) {
+      setState(() {
+        _formError = null;
+        _bundle = OskSalesProposalGeneratorService.generateBundle(
+          schoolName: cleanSchoolName,
+          city: _cityController.text,
+          monthlyStudents: students,
+          registryNumber: _registryController.text,
+        );
+      });
+      return;
+    }
+
     setState(() {
-      _bundle = OskSalesProposalGeneratorService.generateBundle(
-        schoolName: _schoolNameController.text,
+      _isGenerating = true;
+      _formError = null;
+    });
+    try {
+      final OskSalesProposalBundle issued =
+          await OskSalesProposalGeneratorService.issueStarterProposalOnline(
+        schoolName: cleanSchoolName,
         city: _cityController.text,
         monthlyStudents: students,
+        existingSchoolId: widget.existingSchoolId,
+        nip: _nipController.text,
+        registryNumber: _registryController.text,
+        billingEmail: _emailController.text,
+        voucherService: widget.voucherService,
+        functions: widget.functions,
+        callOverride: widget.callOverride,
       );
-    });
+      if (!mounted) return;
+      setState(() {
+        _bundle = issued;
+        _isGenerating = false;
+      });
+    } on ArgumentError catch (error) {
+      if (!mounted) return;
+      final String message =
+          error.message?.toString() ?? 'Uzupełnij wymagane dane B2B szkoły OSK.';
+      setState(() {
+        _formError = message;
+        _isGenerating = false;
+      });
+    } on OskVoucherCloudException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _formError = error.messagePl;
+        _isGenerating = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _formError =
+            'Nie udało się wygenerować 10 kodów startowych na serwerze Firebase.';
+        _isGenerating = false;
+      });
+    }
   }
 
   void _selectPage(int index) {
@@ -460,38 +820,44 @@ class _OskSalesProposalGeneratorScreenState
   }
 
   Future<void> _copyPrintableHtml() async {
+    final OskSalesProposalBundle? bundle = _bundle;
+    if (bundle == null) return;
     final String html =
-        OskSalesProposalGeneratorService.buildPrintable2PageA4Html(_bundle);
+        OskSalesProposalGeneratorService.buildPrintable2PageA4Html(bundle);
     await Clipboard.setData(ClipboardData(text: html));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Skopiowano 2-stronicową ofertę A4 (HTML/SVG) dla ${_bundle.schoolName} z 10 kodami QR.',
+          'Skopiowano 2-stronicową ofertę A4 (HTML/SVG) dla ${bundle.schoolName} z 10 kodami QR.',
         ),
       ),
     );
   }
 
   Future<void> _copyAllTenCodes() async {
-    final String joined = _bundle.codes.join('\n');
+    final OskSalesProposalBundle? bundle = _bundle;
+    if (bundle == null) return;
+    final String joined = bundle.codes.join('\n');
     await Clipboard.setData(ClipboardData(text: joined));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Skopiowano 10 działających kodów PRO (${_bundle.normalizedSchoolId}) do schowka.',
+          'Skopiowano 10 działających kodów PRO (${bundle.normalizedSchoolId}) do schowka.',
         ),
       ),
     );
   }
 
   void _openPrintPreviewSheet() {
+    final OskSalesProposalBundle? bundle = _bundle;
+    if (bundle == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => OskVoucherPrintPreviewScreen(
-          school: _bundle.schoolProfile,
-          records: _bundle.starterVouchers,
+          school: bundle.schoolProfile,
+          records: bundle.starterVouchers,
         ),
       ),
     );
@@ -538,7 +904,7 @@ class _OskSalesProposalGeneratorScreenState
               padding: const EdgeInsets.only(right: 8),
               child: TextButton.icon(
                 key: const Key('proposal_copy_codes_button'),
-                onPressed: _copyAllTenCodes,
+                onPressed: _bundle == null ? null : _copyAllTenCodes,
                 icon: const Icon(Icons.vpn_key_outlined, size: 18),
                 label: const Text('Kopiuj 10 kodów'),
               ),
@@ -547,7 +913,7 @@ class _OskSalesProposalGeneratorScreenState
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton.icon(
                 key: const Key('proposal_copy_html_button'),
-                onPressed: _copyPrintableHtml,
+                onPressed: _bundle == null ? null : _copyPrintableHtml,
                 icon: const Icon(Icons.print_outlined, size: 18),
                 label: const Text('Kopiuj Pakiet A4 (HTML)'),
               ),
@@ -628,7 +994,7 @@ class _OskSalesProposalGeneratorScreenState
             controller: _schoolNameController,
             decoration: const InputDecoration(
               labelText: '1. Nazwa docelowej szkoły jazdy',
-              hintText: 'np. OSK Auto-Szkoła Marek Wiśniewski',
+              hintText: 'np. OSK Twoja Szkoła Jazdy',
               prefixIcon: Icon(Icons.directions_car_outlined),
               border: OutlineInputBorder(),
             ),
@@ -640,7 +1006,7 @@ class _OskSalesProposalGeneratorScreenState
             controller: _cityController,
             decoration: const InputDecoration(
               labelText: '2. Miasto',
-              hintText: 'np. Wrocław',
+              hintText: 'np. Kraków',
               prefixIcon: Icon(Icons.location_city_outlined),
               border: OutlineInputBorder(),
             ),
@@ -662,6 +1028,50 @@ class _OskSalesProposalGeneratorScreenState
               border: OutlineInputBorder(),
             ),
           ),
+          if ((widget.existingSchoolId ?? '').trim().isEmpty &&
+              (FirebaseBootstrap.isAvailable ||
+                  widget.callOverride != null)) ...<Widget>[
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('proposal_nip_input'),
+              controller: _nipController,
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              decoration: const InputDecoration(
+                labelText: '4. NIP szkoły (do zamówienia startowego)',
+                hintText: '10 cyfr NIP',
+                prefixIcon: Icon(Icons.receipt_long_outlined),
+                border: OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('proposal_registry_input'),
+              controller: _registryController,
+              decoration: const InputDecoration(
+                labelText: '5. Numer ewidencyjny OSK (Starostwo)',
+                hintText: 'np. 01231261',
+                prefixIcon: Icon(Icons.verified_outlined),
+                border: OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('proposal_email_input'),
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: '6. E-mail szkoły (rozliczenia B2B)',
+                hintText: 'np. biuro@twojaszkola.pl',
+                prefixIcon: Icon(Icons.email_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -671,11 +1081,29 @@ class _OskSalesProposalGeneratorScreenState
                 label: Text('$count/mies.'),
                 onPressed: () {
                   _studentsController.text = count.toString();
-                  _regenerateBundle();
+                  if (_schoolNameController.text.trim().isNotEmpty) {
+                    _regenerateBundle();
+                  }
                 },
               );
             }).toList(),
           ),
+          if (_formError != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('proposal_form_error_banner'),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.errorSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colors.error),
+              ),
+              child: Text(
+                _formError!,
+                style: AppTypography.bodySmall.copyWith(color: colors.error),
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Semantics(
             button: true,
@@ -684,54 +1112,69 @@ class _OskSalesProposalGeneratorScreenState
               height: 48,
               child: FilledButton.icon(
                 key: const Key('proposal_generate_button'),
-                onPressed: _regenerateBundle,
-                icon: const Icon(Icons.bolt),
-                label: const Text('Generuj Pakiet A4 + 10 Kodów PRO'),
+                onPressed: _isGenerating ? null : _regenerateBundle,
+                icon: _isGenerating
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.bolt),
+                label: Text(
+                  _isGenerating
+                      ? 'Wydawanie kodów na serwerze...'
+                      : 'Generuj Pakiet A4 + 10 Kodów PRO',
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('proposal_open_cards_preview_button'),
-            onPressed: _openPrintPreviewSheet,
+            onPressed: _bundle == null ? null : _openPrintPreviewSheet,
             icon: const Icon(Icons.qr_code_2),
             label: const Text('Otwórz osobny podgląd kart QR'),
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colors.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.border),
+          if (_bundle != null) ...<Widget>[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Wygenerowany profil szkoły:',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_bundle!.schoolName} (${_bundle!.city})',
+                    style: AppTypography.titleSmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'ID szkoły: ${_bundle!.normalizedSchoolId} • ${_bundle!.starterVouchers.length} kodów B90',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Wygenerowany profil szkoły:',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_bundle.schoolName} (${_bundle.city})',
-                  style: AppTypography.titleSmall.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'ID szkoły: ${_bundle.normalizedSchoolId} • 10 aktywnych kodów B90',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -741,6 +1184,46 @@ class _OskSalesProposalGeneratorScreenState
     AppColorExtension colors,
     Duration animDuration,
   ) {
+    final OskSalesProposalBundle? bundle = _bundle;
+    if (bundle == null) {
+      return Container(
+        key: const Key('proposal_empty_state_card'),
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Icon(
+              Icons.description_outlined,
+              size: 44,
+              color: colors.primary,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Brak wygenerowanej oferty A4',
+              style: AppTypography.titleMedium.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Wpisz nazwę docelowej szkoły jazdy OSK oraz miasto w formularzu po lewej stronie, aby wygenerować 2-stronicową ofertę A4 i 10 kodów startowych PRO.',
+              style: AppTypography.bodyMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -783,15 +1266,18 @@ class _OskSalesProposalGeneratorScreenState
         AnimatedSwitcher(
           duration: animDuration,
           child: _selectedPageIndex == 0
-              ? _buildPage1CoverLetter(colors)
-              : _buildPage2QrCardsSheet(colors),
+              ? _buildPage1CoverLetter(colors, bundle)
+              : _buildPage2QrCardsSheet(colors, bundle),
         ),
       ],
     );
   }
 
-  Widget _buildPage1CoverLetter(AppColorExtension colors) {
-    final OskB2bSavingsQuote quote = _bundle.savingsVsTraditional;
+  Widget _buildPage1CoverLetter(
+    AppColorExtension colors,
+    OskSalesProposalBundle bundle,
+  ) {
+    final OskB2bSavingsQuote quote = bundle.savingsVsTraditional;
     return Container(
       key: const Key('proposal_page_1_card'),
       padding: const EdgeInsets.all(24),
@@ -832,7 +1318,7 @@ class _OskSalesProposalGeneratorScreenState
           ),
           const SizedBox(height: 14),
           Text(
-            _bundle.proposalHeadline,
+            bundle.proposalHeadline,
             key: const Key('proposal_page_1_headline'),
             style: AppTypography.headlineSmall.copyWith(
               color: colors.textPrimary,
@@ -841,7 +1327,7 @@ class _OskSalesProposalGeneratorScreenState
           ),
           const SizedBox(height: 10),
           Text(
-            'Wyliczenie rocznych oszczędności dla ${_bundle.monthlyStudents} kursantów miesięcznie oraz podgląd Co-Brandingu z nazwą Państwa szkoły jazdy w nagłówku aplikacji.',
+            'Wyliczenie rocznych oszczędności dla ${bundle.monthlyStudents} kursantów miesięcznie oraz podgląd Co-Brandingu z nazwą Państwa szkoły jazdy w nagłówku aplikacji.',
             style: AppTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
@@ -925,7 +1411,7 @@ class _OskSalesProposalGeneratorScreenState
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          '${_bundle.schoolName} (${_bundle.city})',
+                          '${bundle.schoolName} (${bundle.city})',
                           style: AppTypography.titleSmall.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
@@ -1051,7 +1537,10 @@ class _OskSalesProposalGeneratorScreenState
     );
   }
 
-  Widget _buildPage2QrCardsSheet(AppColorExtension colors) {
+  Widget _buildPage2QrCardsSheet(
+    AppColorExtension colors,
+    OskSalesProposalBundle bundle,
+  ) {
     return Container(
       key: const Key('proposal_page_2_card'),
       padding: const EdgeInsets.all(24),
@@ -1068,7 +1557,7 @@ class _OskSalesProposalGeneratorScreenState
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'Arkusz 10 Darmowych Kart Startowych QR (8+2) — ${_bundle.schoolName}',
+                  'Arkusz 10 Darmowych Kart Startowych QR (8+2) — ${bundle.schoolName}',
                   style: AppTypography.titleMedium.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w800,
@@ -1094,7 +1583,7 @@ class _OskSalesProposalGeneratorScreenState
           ),
           const SizedBox(height: 6),
           Text(
-            'Wszystkie 10 kodów są kryptograficznie podpisane i gotowe do aktywacji na sali wykładowej jeszcze dziś.',
+            'Wszystkie 10 kodów są gotowe do aktywacji na sali wykładowej jeszcze dziś.',
             style: AppTypography.bodySmall.copyWith(
               color: colors.textSecondary,
             ),
@@ -1106,7 +1595,7 @@ class _OskSalesProposalGeneratorScreenState
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _bundle.starterVouchers.length,
+                itemCount: bundle.starterVouchers.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
                   crossAxisSpacing: 12,
@@ -1115,8 +1604,8 @@ class _OskSalesProposalGeneratorScreenState
                 ),
                 itemBuilder: (BuildContext context, int index) {
                   final OskAdminVoucherRecord record =
-                      _bundle.starterVouchers[index];
-                  return _buildStarterQrCard(colors, record, index);
+                      bundle.starterVouchers[index];
+                  return _buildStarterQrCard(colors, bundle, record, index);
                 },
               );
             },
@@ -1128,6 +1617,7 @@ class _OskSalesProposalGeneratorScreenState
 
   Widget _buildStarterQrCard(
     AppColorExtension colors,
+    OskSalesProposalBundle bundle,
     OskAdminVoucherRecord record,
     int index,
   ) {
@@ -1147,7 +1637,7 @@ class _OskSalesProposalGeneratorScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text(
-                  '✂ Karta #${index + 1} • ${_bundle.schoolName}',
+                  '✂ Karta #${index + 1} • ${bundle.schoolName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.labelMedium.copyWith(
